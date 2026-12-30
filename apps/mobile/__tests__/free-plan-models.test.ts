@@ -8,6 +8,7 @@ import {
 } from '@agiworkforce/types';
 import {
   canAccessCloudModelForTier,
+  DEFAULT_AUTO_MODE_ID,
   getDefaultCloudModelIdForTier,
   getModelListForCloudAccess,
 } from '../src/features/model-picker/service';
@@ -42,8 +43,9 @@ describe('the AGI Cloud models a Free account can pick on the phone', () => {
     }
   });
 
-  it('keeps the fast OpenAI model as the Free default', () => {
-    expect(getDefaultCloudModelIdForTier('free')).toBe(FAST_OPENAI);
+  it('starts Free on Auto, which outlives an outage of one provider', () => {
+    expect(getDefaultCloudModelIdForTier('free')).toBe(DEFAULT_AUTO_MODE_ID);
+    expect(getDefaultCloudModelIdForTier('premium')).not.toBe(DEFAULT_AUTO_MODE_ID);
   });
 
   it('still keeps the fast OpenAI and fast Anthropic models on a paid plan', () => {

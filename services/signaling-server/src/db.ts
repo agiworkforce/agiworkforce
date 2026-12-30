@@ -5,6 +5,7 @@ import {
   DB_QUERY_TIMEOUT_MS,
   DB_STATEMENT_TIMEOUT_MS,
 } from './constants.js';
+import { assertDatabaseIsolation } from './database-isolation.js';
 import { signalingDatabaseUrl } from './database-url.js';
 import { queryWithStatementTimeout } from './db-query.js';
 import { withinDeadline } from './deadline.js';
@@ -44,6 +45,7 @@ if (!databaseUrl) {
     'SIGNALING service requires NEON_DATABASE_URL (or DATABASE_URL) for pairing persistence.',
   );
 }
+assertDatabaseIsolation(databaseUrl);
 
 const IDLE_TIMEOUT_MS = 5_000;
 

@@ -236,7 +236,8 @@ export const PRODUCTION_DEPENDENCIES: readonly ProductionDependency[] = [
     timeoutMs: 600_000,
     retry: 'shared-policy',
     circuitBreaker: true,
-    failureBehaviour: 'routing fails over to another provider for the same model family',
+    failureBehaviour:
+      'Auto moves to another route or model family; a model picked by name stays and the person is told',
     lifecycle: 'in-use',
     replacement: 'models are declared in the catalogue, so a provider is a routing entry',
   },

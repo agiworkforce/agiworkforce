@@ -42,6 +42,7 @@ vi.mock('@/lib/cost-tracker', () => ({
 }));
 vi.mock('@/lib/rate-limit', () => ({
   clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
+  getClientIpForRateLimit: vi.fn(() => '203.0.113.7'),
   withRateLimit: vi.fn().mockResolvedValue(null),
 }));
 

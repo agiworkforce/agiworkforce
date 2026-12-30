@@ -155,10 +155,10 @@ erDiagram
 | Files and artifacts              | `media_assets` (0036), chat file intakes (0422), `web_artifacts` (0039), `published_artifacts` (0095), live artifacts (0380)                                                                                                 | Owner or workspace; bytes live in object storage, rows hold the keys                                                                                                                                                                                                                                                                                                                                           |
 | Agents and automation            | `scheduled_tasks` (0009), `cloud_agent_runs` (0061), `cloud_code_sessions` (0075), `user_agents` (0370, 0454), background jobs (0208)                                                                                        | Owner or workspace; run children cascade from the run                                                                                                                                                                                                                                                                                                                                                          |
 | Connectors and plugins           | `user_connectors` (0048), custom connectors (0052), OAuth broker (0097), GitHub App links in `github_installations` (0017; from 0498 with the GitHub account that made the link), plugin registry (0096), org plugins (0326) | Owner or workspace; workspace policy tables are governance tables                                                                                                                                                                                                                                                                                                                                              |
-| Plans, credits and usage         | `subscriptions` (0003), `token_credits`, `credit_transactions` (0004), `managed_usage_requests` (0056), Free budget ledger (0440, 0463)                                                                                      | Owner, except the Free budget ledger: platform tables with all `app_rls` privileges revoked (0440:151-163), reached only through `security definer` functions such as `free_usage_admit`; three of its four tables have no owner column. The plan key is a billing catalog key (0442, renamed to `premium` and `ultra` in 0474); the catalog is in code                                                        |
+| Plans, credits and usage         | `subscriptions` (0003), `token_credits`, `credit_transactions` (0004), `managed_usage_requests` (0056, 0517), Free budget ledger (0440, 0463, 0515, 0516)                                                                    | Owner, except the Free budget ledger: platform tables with all `app_rls` privileges revoked (0440:151-163), reached only through `security definer` functions such as `free_usage_reserve`; three of its four tables have no owner column. The plan key is a billing catalog key (0442, renamed to `premium` and `ultra` in 0474); the catalog is in code                                                      |
 | Workspace governance             | `organization_admin_policies` (0076), spend limits (0142, 0436), audit destinations (0143), permission grid (0200), SSO and SCIM (0076, 0083, 0084)                                                                          | Workspace permission; 0144 revokes the scoped role's write on six tables, the others are written by the scoped role under a permission policy (0200)                                                                                                                                                                                                                                                           |
 | Evidence and compliance          | `security_audit_logs` (0014), `enterprise_audit_events` (0076), `consent_records` (0113), `data_rights_requests` (0114), `legal_holds` (0138), `erasure_tombstones` (0103)                                                   | Append-only or owner-written; `legal_holds` is write-protected as a governance table (0144); see below                                                                                                                                                                                                                                                                                                         |
-| Platform cost records            | `provider_cost_events`, `cogs_adjustments` (0127)                                                                                                                                                                            | Cross-tenant by design (`CROSS_TENANT_TABLES`, `scripts/check-db-isolation.mjs`); written and read by service code on the unscoped handle; kept with the person detached on erasure                                                                                                                                                                                                                            |
+| Platform cost records            | `provider_cost_events`, `cogs_adjustments` (0127)                                                                                                                                                                            | Summed across tenants by service code on the unscoped handle; from 0519 the scoped role reads and adds only its own `provider_cost_events` rows and never reaches `cogs_adjustments`; kept with the person detached on erasure                                                                                                                                                                                 |
 | Council                          | `councils`, `council_agents`, `council_tasks`, `council_messages`, `council_artifacts`, `council_presets` (0507)                                                                                                             | Owner only; all but the presets cascade from the run                                                                                                                                                                                                                                                                                                                                                           |
 | Automation inputs                | `event_triggers`, `event_trigger_events` (0210), `background_jobs` (0208), `mcp_background_tasks` (0486)                                                                                                                     | Owner; the scoped role manages its own triggers, only reads trigger events, and may select, insert and update an MCP task row. Which jobs exist and who drains them is in `background-work-and-events.md`                                                                                                                                                                                                      |
 | Push and devices                 | `web_push_subscriptions` (0151), `mobile_push_session_lifetimes` (0475), `signaling_sessions` (0354)                                                                                                                         | Owner for the push tables; the scoped role has no access to `signaling_sessions`, whose expired rows the relay sweeps                                                                                                                                                                                                                                                                                          |
@@ -201,14 +201,16 @@ table with a user column but no tenant is declared with its reason in `CROSS_TEN
    permission that the route in front of each table checks, so a custom role sees the rows as well.
 4. **Evidence tables** refuse update and delete by row trigger for every role except the table owner,
    because a privilege `REVOKE` alone can be undone silently by a later re-grant or by 0037's default
-   privileges on a new table (0291): `security_audit_logs` (0043, 0123), the consent ledger (0116) and
+   privileges on a new table (0291): `security_audit_logs` (0043, 0123; from 0520 the owner too,
+   outside the two purge functions), the consent ledger (0116) and
    eight further tables (0291).
 5. **Cross-tenant platform tables** have a user column but no tenant to scope a read to, and are
-   declared with a reason in `CROSS_TENANT_TABLES`. The cost tables `provider_cost_events` and
-   `cogs_adjustments` (0127) are here: the registry reason states every read is a platform-wide aggregate.
-   No migration enables row level security on them or revokes `app_rls` privileges, so 0037's default
-   privileges leave them reachable by the scoped role (read from migration text, not a live grants
-   query). The Free budget ledger (0440) is the contrasting pattern: all `app_rls` privileges revoked.
+   declared with a reason in `CROSS_TENANT_TABLES`. 0037's default privileges leave such a table
+   reachable by the scoped role until a migration revokes them, as 0440 does for the Free budget
+   ledger, 0519 for `cogs_adjustments` and 0521 for the tables only the service uses. The tables still
+   open that way are listed in `OPEN_TO_CUSTOMER_ROLE` (`apps/web/scripts/rls-probe.mjs`), and
+   `pnpm db:rls-probe` fails for any other table or view. `provider_cost_events` is written by scoped requests too
+   (free dictation, live voice), so 0519 gives it row level security for the account's own rows instead.
 
 A new table must enable row level security with a policy, or carry a registry reason
 (`check:migration-table-privileges`); the chain does not guarantee this for every older table. `pnpm db:rls-probe` checks only its fixed
@@ -304,7 +306,7 @@ Production apply requires `--confirm-production` (`pnpm db:migrate -- apply --ta
 `pnpm db:migrate -- status` against that target. `scripts/config/production-migrations-applied.json`
 is a recorded watermark that the guards read; it is a record, not a measurement, and has been
 behind production before. Compare its `appliedThrough` with the newest file in `apps/web/db/neon/` to
-see what is waiting. On 2026-12-26 twenty files are ahead of it, 0487 to 0506, all awaiting migration.
+see what is waiting. Today those are 0487 and every later file.
 They are applied before the code on `main` is promoted; what breaks when they are missing is in
 `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first". Four of them build an index on a
 table that is in use, and writes to it wait until that migration ends: 0488 on `credit_transactions`, 0489 on
@@ -354,9 +356,6 @@ the recipe for testing SQL against a real Postgres.
 
 ## Known gaps
 
-- `DATA-LAYER-RUNTIME-ENV-NODE-ENV-01`: `NODE_ENV=production` counts as a deployed runtime, so a
-  compiled build started locally with the web env file can attach to a remote database without the
-  explicit override.
 - `DATA-LAYER-PER-QUERY-TRANSACTION-01`: every scoped query opens its own transaction, so a route
   with several reads pays four statements per read.
 - `DESKTOP-SCHEMA-OUTSIDE-MIGRATION-CHAIN-01`: the desktop's local store creates tables outside its
@@ -369,5 +368,5 @@ register, the families added since 0463, "Transactions and consistency" and the 
 against the code; in the retention and policy sections only what 0487 to 0506 and their code change was read. It does not state how many migrations any environment
 has applied (ask `scripts/config/production-migrations-applied.json` for the record and
 `pnpm db:migrate -- status` for the truth), it did not run `pnpm db:rls-probe`, and the entity model is read from migration text, not
-from a live schema, so a table later dropped or altered by an unread file can differ. The scoped role's reach to `provider_cost_events` and `cogs_adjustments` (class 5 above) is read from
-migration text on 2026-12-05; no live grants query was run, and `pnpm db:rls-probe` does not cover them.
+from a live schema, so a table later dropped or altered by an unread file can differ. The scoped role's reach to
+`provider_cost_events` and `cogs_adjustments` is checked by `pnpm db:rls-probe`.

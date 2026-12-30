@@ -1,3 +1,4 @@
+import { shortenPageText } from '../content/elementReader';
 import { scanForInjection } from '../computer-use/injectionScan';
 
 /**
@@ -73,9 +74,8 @@ export function addressForModel(url: string, whole = false): string {
     return ADDRESS_WITHHELD;
   if (whole) return url;
   const short = url.split(/[?#]/u, 1)[0]!;
-  return short.length > MAX_SHOWN_ADDRESS_CHARS
-    ? `${short.slice(0, MAX_SHOWN_ADDRESS_CHARS)}\u2026`
-    : short;
+  // Half of a key in a path is no longer known as one, so the address ends at a whole part.
+  return shortenPageText(short, MAX_SHOWN_ADDRESS_CHARS);
 }
 
 /** A debugger event of a page the agent drives; only the page's own request for a new tab is kept. */

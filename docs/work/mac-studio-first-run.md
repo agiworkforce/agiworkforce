@@ -16,8 +16,10 @@ it is empty.
   change of DNS, of the live address or of Vercel's schedule, anything in Stripe's live mode, a store
   submission, a message to anyone, anything that costs money.
 - `docs/MAC_STUDIO_SETUP.md` is the one list of steps for the machine and the server on it. Steps
-  marked "You" are the founder's. Nothing in it has run on a Mac: stop at the first thing that
-  differs, fix it at its owner and correct the document in the same commit.
+  marked "You" are the founder's. It was rehearsed on this Mac on 2026-12-29 with made-up data
+  (`docs/runbooks/self-host.md`, "What was proven"), not with Cloudflare, Neon or the account AGI
+  Server: stop at the first thing that differs, fix it at its owner and correct the document in the
+  same commit.
 - The server runs in a Mac account of its own, AGI Server (`docs/MAC_STUDIO_SETUP.md`, step 1). No agent signs in there:
   the founder runs section 1's steps for the server, and an agent reads what they paste.
 - The live database is paused until about 2027-01-01. Before that, test on local data only.
@@ -34,10 +36,9 @@ it is empty.
 4. After the first two real backups read `live.sh check`. It gives the oldest backup's age and says
    nothing of a cut listing, a foreign file or a small backup. If it does, the real storage answers
    differently from our stand-in: fix `scripts/lib/object-store.mjs` first.
-5. Rehearse the restore once before the switch: `live.sh recover`, then `live.sh migrate <commit>` and `live.sh update <commit>`. It
+5. Repeat the restore once with the real store before the switch: `live.sh recover`, then `live.sh migrate <commit>` and `live.sh update <commit>`. It
    stays shut until deleted accounts are gone and then says "The product is open". Its scheduled jobs must still wait.
-6. Break a version on purpose once and check that the old one returns. Restart with
-   `sudo fdesetup authrestart` and check that the product returns without a login.
+6. Restart with `sudo fdesetup authrestart` and check that the product returns without a login.
 
 ## 2. Everything that needs `.env.local`
 

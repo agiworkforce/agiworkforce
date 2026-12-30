@@ -385,16 +385,10 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
 
 ## Known gaps
 
-- `BILLING-CHAT-HOLD-SIZED-BEFORE-ASSEMBLY-01`: the paid hold is placed before the system preamble,
-  tool inventory and memory are added and before compaction, so a large turn can be held at a
-  fraction of its cost.
+- One call can still pass a usage limit by its own cost.
 - `BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01`: a tool turn that fails after output bills the
   partial output while a turn without tools that fails after output bills nothing; the owner has not
   decided which is right.
-- `BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01`: a hold whose settlement hits a retryable
-  database error leaves the request reserving, and same-key retry is unsafe.
-- `BILLING-FREE-DAY-COUNTER-SERIALISES-01`: every metered Free admission locks one shared daily row,
-  which caps Free throughput below the scale target.
 - `ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`: several chat models have one admitted route, so
   failover has nowhere to go.
 - `WEB-STREAM-RESUME-WAIT-WINDOW-01`: the web client gives up on a replay after about a second and the

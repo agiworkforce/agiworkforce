@@ -139,6 +139,19 @@ function stubDirectory(pages: Record<string, ReturnType<typeof page>>, connected
   return calls;
 }
 
+async function confirmationOf(action: () => unknown): Promise<DirectoryActionConfirmation> {
+  let thrown: unknown;
+  await act(async () => {
+    try {
+      await action();
+    } catch (caught: unknown) {
+      thrown = caught;
+    }
+  });
+  expect(thrown).toBeInstanceOf(DirectoryActionConfirmation);
+  return thrown as DirectoryActionConfirmation;
+}
+
 describe('useDirectoryAdapter connectors paging', () => {
   it('ranks connectors by the measured popularity it reads once', async () => {
     const calls: string[] = [];
@@ -1411,8 +1424,16 @@ describe('useDirectoryAdapter plugins', () => {
     const detail = await result.current.loadDetail?.('plugins', 'frontend-design');
     expect(detail).toMatchObject({ kind: 'plugin', installed: true });
 
+    const asked = await confirmationOf(() =>
+      result.current.uninstall?.('plugins', 'frontend-design'),
+    );
+    expect(asked.message).toContain('Connectors it added are disconnected.');
+    expect(asked.message).toContain(
+      'What a Google connector sent to your chats is removed too and cannot be brought back.',
+    );
+    expect(calls.filter((call) => call.startsWith('DELETE'))).toEqual([]);
     await act(async () => {
-      await result.current.uninstall?.('plugins', 'frontend-design');
+      await asked.run();
     });
     expect(calls).toContain('DELETE /api/plugins/marketplace-installations/inst-1');
     await waitFor(() =>
@@ -1448,16 +1469,10 @@ describe('useDirectoryAdapter plugins', () => {
       await result.current.queryEntries?.('plugins', DEFAULT_PLUGIN_QUERY);
     });
 
-    let confirmation: unknown;
-    await act(async () => {
-      try {
-        await result.current.uninstall?.('plugins', 'frontend-design');
-      } catch (caught: unknown) {
-        confirmation = caught;
-      }
-    });
-    expect(confirmation).toBeInstanceOf(DirectoryActionConfirmation);
-    const asked = confirmation as DirectoryActionConfirmation;
+    const first = await confirmationOf(() =>
+      result.current.uninstall?.('plugins', 'frontend-design'),
+    );
+    const asked = await confirmationOf(() => first.run());
     expect(asked.message).toContain('Review Kit');
     expect(asked.message).toContain('cannot be undone');
     expect(calls.filter((call) => call.startsWith('DELETE'))).toHaveLength(1);

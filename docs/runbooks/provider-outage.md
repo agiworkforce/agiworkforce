@@ -84,8 +84,8 @@ Do not switch anything off before you know what already happened.
   `packages/ai/model-registry/catalog/routing-policies.json`), and the server reports which model answered. It stays
   where it is when that call could cost more than the turn may spend, or when an operator paused that provider for
   Free. A Free turn that names its model has no other route while the Free lane is off (`AGI_FREE_LANE_MODE`, off by
-  default; `docs/architecture/provider-routing.md`), and some apps name it when nobody picked it
-  (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`). So some Free answers fail when that provider fails, and in production today
+  default; `docs/architecture/provider-routing.md`). A phone or browser that kept the model's id from an earlier
+  version can name it when nobody picked it. So some Free answers fail when that provider fails, and in production today
   all that use its model do. If the model has a second healthy route, override the route at once
   (`docs/architecture/provider-routing.md`, "Changing the route at run time"), and say so in the notice.
 - **It remembers.** A provider that keeps failing is skipped for a while, then tried again. The thresholds and
@@ -338,8 +338,8 @@ route, then with one that has none. Do it on local data only. Record the run wit
 
 - Nobody is told that a balance runs low. The mail about an empty account or a refused key follows the first refused call,
   and it is not deployed yet.
-- Some apps name Free's everyday model when nobody picked it, and that turn has no second model
-  (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`).
+- A phone or browser that kept the id of Free's everyday model from an earlier version still sends it, and that
+  turn has no second model.
 - Files, sandboxes and web search have no standing check. The `email` check says only whether mail is set up, never
   whether it is delivered, and it never pages.
 - No test has shown any of this against a real outage, and no drill is recorded.

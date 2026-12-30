@@ -1,3 +1,4 @@
+import { GOOGLE_CONNECTOR_DATA_NOTE } from '@agiworkforce/cloud-contracts';
 import { translateUiPlural } from '@agiworkforce/ui';
 import {
   PLUGINS_API_PATH,
@@ -258,9 +259,20 @@ export function deletePluginConfirmTitle(name: string): string {
   return `Delete ${name}?`;
 }
 
+/** Said before every removal of a plugin that may have added connectors of its own. */
+export const PLUGIN_CONNECTORS_GO_COPY = `Connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE}`;
+
+export function uninstallPluginConfirmTitle(name: string): string {
+  return `Uninstall ${name}?`;
+}
+
+export const PLUGIN_UNINSTALL_CONFIRM_DESCRIPTION = `Its skills stop loading in your chats and its settings are cleared. ${PLUGIN_CONNECTORS_GO_COPY} You can install the plugin again later.`;
+export const PLUGIN_UNINSTALL_CONFIRM_LABEL = 'Uninstall';
+
 export function deletePluginConfirmDescription(listed: boolean): string {
   return [
     'The plugin and its files are deleted from your account and cannot be restored.',
+    PLUGIN_CONNECTORS_GO_COPY,
     listed
       ? 'It is withdrawn from the directory, and everyone who installed it from there loses it.'
       : '',

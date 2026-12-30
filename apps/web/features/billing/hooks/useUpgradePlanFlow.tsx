@@ -25,6 +25,7 @@ import {
   billingOwnerPlanChangeMessage,
   isPlanManagedElsewhere,
 } from '@features/billing/lib/subscription-owner-presentation';
+import { announcePlanActivation } from '@features/billing/lib/plan-activation';
 import { toUserMessage } from '@/lib/user-error-message';
 import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitlistDialog';
 import type { UpgradeWaitlistRequest } from '@features/billing/services/upgrade-waitlist';
@@ -167,7 +168,7 @@ export function useUpgradePlanFlow({
         onCancel={() => setUpgradeConfirm(null)}
         onConfirmed={() => {
           setUpgradeConfirm(null);
-          toast.success('Your plan has been upgraded.');
+          if (upgradeConfirm) void announcePlanActivation(upgradeConfirm.plan);
         }}
       />
       <UpgradeWaitlistDialog

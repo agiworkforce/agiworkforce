@@ -3,6 +3,7 @@ type OriginalProjectKnowledgeObjectStorageModule =
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { JOB_KINDS } from '../job-queues';
+type ObjectStorageModule = typeof import('@/lib/server/object-storage');
 type ScanModule0 = typeof import('@/lib/device-steps/device-registry');
 type ScanModule1 = typeof import('../job-service');
 type ScheduleNotificationModule = typeof import('@/lib/services/schedule-notification-service');
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   eraseScheduledAccount: vi.fn(),
   reEraseTombstonedAccount: vi.fn(),
   deleteProjectKnowledgeObject: vi.fn(),
+  deletePrivateObject: vi.fn(),
   recordResearchReportSettledCost: vi.fn(),
   enqueueJob: vi.fn(),
   fireEventTriggerJob: vi.fn(),
@@ -59,6 +61,10 @@ vi.mock('@/lib/services/audit-streaming-service', () => ({
 vi.mock('@/lib/server/scheduled-account-erasure', () => ({
   eraseScheduledAccount: mocks.eraseScheduledAccount,
   reEraseTombstonedAccount: mocks.reEraseTombstonedAccount,
+}));
+vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
+  ...(await importOriginal<ObjectStorageModule>()),
+  deletePrivateObject: mocks.deletePrivateObject,
 }));
 vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({
   ...(await importOriginal<OriginalProjectKnowledgeObjectStorageModule>()),
@@ -581,10 +587,38 @@ describe('file-processing and research settlement', () => {
   it('deletes the uploaded object the request could not', async () => {
     const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
 
+    const objectKey = 'knowledge-files/projects/p1/notes.txt';
+
     await expect(
-      handler(context({ objectKey: 'knowledge/u1/p1/file' }, { queue: 'file-processing' })),
+      handler(context({ objectKey, projectId: 'p1' }, { queue: 'file-processing' })),
     ).resolves.toMatchObject({ deleted: true });
-    expect(mocks.deleteProjectKnowledgeObject).toHaveBeenCalledWith('knowledge/u1/p1/file');
+    expect(mocks.deleteProjectKnowledgeObject).toHaveBeenCalledWith(objectKey);
+  });
+
+  it.each([
+    ['a stored file', 'knowledge-files/projects/p1/sealed/notes.txt'],
+    ['an upload of another project', 'knowledge-files/projects/p2/notes.txt'],
+    ['a file outside projects', 'chat-attachments/user-1/photo.png'],
+    ['a path that climbs', 'knowledge-files/projects/p1/..'],
+  ])('refuses to delete %s and does not retry', async (_name, objectKey) => {
+    const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
+
+    await expect(
+      handler(context({ objectKey, projectId: 'p1' }, { queue: 'file-processing' })),
+    ).rejects.toBeInstanceOf(PermanentJobError);
+    expect(mocks.deleteProjectKnowledgeObject).not.toHaveBeenCalled();
+  });
+
+  it('deletes a chat file from the bucket chat files are in', async () => {
+    const handler = BACKGROUND_JOB_HANDLERS['file-processing.purge-upload-object']!;
+    mocks.deleteProjectKnowledgeObject.mockClear();
+
+    await handler(
+      context({ objectKey: 'chat-attachments/u1/file.sealed' }, { queue: 'file-processing' }),
+    );
+
+    expect(mocks.deletePrivateObject).toHaveBeenCalledWith('chat-attachments/u1/file.sealed');
+    expect(mocks.deleteProjectKnowledgeObject).not.toHaveBeenCalled();
   });
 
   it('writes the settled research cost onto the report it paid for', async () => {

@@ -2646,6 +2646,10 @@ mod tests {
                 "find . -exec rm -rf / \\;",
                 "$0 -c 'rm -rf /'",
                 "rm -rf / # don't worry",
+                "find ~ -maxdepth 0 -exec rm -rf {} +",
+                "find /usr -exec rm -rf {} +",
+                "find / | xargs -0 rm -rf",
+                "cd / && echo '(x)' && rm -rf usr",
             ] {
                 let (callback, calls) = counting_callback(ApprovalDecision::AllowOnce);
                 let refused = approve_command_under_policy(
@@ -2673,8 +2677,8 @@ mod tests {
             "echo / | xargs rm -rf",
             "$0 -c \"$CMD\"",
             "eval \"$CMD\"",
-            "find ~ -maxdepth 0 -exec rm -rf {} +",
-            "find /usr -exec rm -rf {} +",
+            "find ~ -empty -exec rm -rf {} +",
+            "find \"$DIR\" -exec rm -rf {} +",
             "\"$SHELL\" -o pipefail -c \"$CMD\"",
             "$0 -O extglob -c \"$CMD\"",
             "\"$SHELL\" --rcfile x -c \"$CMD\"",

@@ -1668,7 +1668,7 @@ Described in: [pages-public.md](../../../docs/architecture/web-frontend/pages-pu
 
 An email written on the page and sent from the visitor's own mail app.
 
-File: [`ContactDraft.tsx`](../../../apps/web/features/site/company/ContactDraft.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`ContactDraft.tsx`](../../../apps/web/features/site/company/ContactDraft.tsx). Imported by 1 file of the web app. Tested in `__tests__/ContactDraft.test.tsx`.
 
 Used in: `app/contact/page.tsx`.
 

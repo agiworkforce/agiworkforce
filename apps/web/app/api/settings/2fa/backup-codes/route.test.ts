@@ -26,7 +26,8 @@ vi.mock('@/lib/server/session-account', () => ({
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/features/settings/services/user-preferences', () => ({
+vi.mock('@/features/settings/services/user-preferences', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   generateBackupCodes: vi.fn(() => ['cccc3333', 'dddd4444']),
 }));
 vi.mock('@/lib/server/step-up/second-factor', () => ({

@@ -23,6 +23,8 @@ const SKIPPED_DIRS = new Set(['node_modules', '.next', '__tests__', '__mocks__',
 const RESOLVER_CALLERS: Readonly<Record<string, string>> = {
   'app/api/llm/v1/chat/completions/lib/request-processor.ts':
     'the chat turn: builds its request with this module and reads every rule itself',
+  'app/api/llm/v1/chat/completions/lib/auto-refusal.ts':
+    "asks the chat turn's own refused request again without one rule at a time, to name the rule that refused it; makes no model call",
   'app/api/llm/v1/route/preview/route.ts':
     'previews the request this module built for the account; makes no model call',
   'lib/council/resources.ts':

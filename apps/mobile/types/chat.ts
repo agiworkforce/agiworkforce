@@ -59,6 +59,8 @@ export interface ToolCall {
   approvalGuidance?: string;
   approvalRiskLevel?: RiskLevel;
   approvalReview?: ToolApprovalReview;
+  /** Names the exact call the server asked about; an approval of an agent's step needs it. */
+  approvalActionHash?: string;
   approvalScope?: ToolApprovalDecisionValue;
   toolCallId?: string;
 }

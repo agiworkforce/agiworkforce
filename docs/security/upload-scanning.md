@@ -46,7 +46,20 @@ no new company receives a file.
 2. `scanUploadForCredentials` refuses a name that carries a path
    (`unsafe_filename`), a name that is itself a credential file
    (`sensitive_filename`), and high-confidence secrets in textual content
-   (`credential_material`). Low-confidence entropy hits are logged, not refused.
+   (`credential_material`). A low-confidence hit does not refuse a file by itself:
+   for a chat attachment, a project source and a custom agent's file the workspace's
+   setting for sensitive data decides (`upload-data-policy.ts`). A personal account
+   keeps the file, and so does a workspace that chose to be warned only. A workspace
+   that blocks refuses it. One that redacts, the default, refuses a chat attachment;
+   a project source or an agent's file it refuses only for a key in a format somebody
+   issues, because lock files, source and exports are full of digests, field names and
+   long numbers.
+   A notebook is read as a document: the detectors that name a key format read its
+   bytes, and every detector reads all it says with JSON escapes decoded: cells,
+   outputs, tracebacks, metadata and unknown fields. Only a picture is left out, by
+   the signature of its decoded bytes, so its base64 is not taken for a credential and
+   text under a picture's name still is. A file only named as a notebook is held to
+   every detector.
 3. `runExternalScanner` posts the bytes to `UPLOAD_SCAN_WEBHOOK_URL` for
    signature-based malware detection. That URL is our own ClamAV service,
    `services/upload-scanner`, so user files never go to a third party.

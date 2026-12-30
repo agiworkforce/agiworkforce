@@ -243,7 +243,7 @@ Rows expire after 30 days, so an older conversation stops being eligible.
 never the chat bubble.
 
 **Known limit.** A web-minted token picks web, desktop or Chrome from a header
-(`apps/web/lib/free-chat-surface-policy.ts:93-95`; known flaw `WEB-SEC-SCAN-2026-09-09-F88`). Our
+(`apps/web/lib/free-chat-surface-policy.ts:93-95`), which does not widen what the plan holds. Our
 extension always sends `x-agi-surface: chrome` (`apps/extension/src/surface.ts:3`), and its mirrored
 answers arrive through the sync route with no row.
 

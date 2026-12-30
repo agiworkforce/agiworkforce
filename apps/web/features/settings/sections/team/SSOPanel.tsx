@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { enterpriseSsoReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -49,6 +50,16 @@ const STATUS_COPY: Record<ConnectionStatus, { label: string; detail: string }> =
     label: 'Active',
     detail: 'Users with an email address on this domain sign in through your identity provider.',
   },
+};
+
+/** While single sign-on is coming soon, a connection serves only the domain it verifies. */
+const DOMAIN_ONLY_DETAIL: Partial<Record<ConnectionStatus, string>> = {
+  awaiting_domain_verification:
+    'Publish the DNS TXT record below, then verify. Your directory can then add people on this domain.',
+  awaiting_provider_configuration:
+    'Your directory can add people on this domain. Sign-in through your provider is coming soon.',
+  ready_to_activate:
+    'Your directory can add people on this domain. Sign-in through your provider is coming soon.',
 };
 
 const cardStyle = {
@@ -162,9 +173,11 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 export function SSOPanel({
   organizationId,
   isOwner,
+  released = enterpriseSsoReleased(),
 }: {
   organizationId: string;
   isOwner: boolean;
+  released?: boolean;
 }) {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const [connections, setConnections] = useState<Connection[] | null>(null);
@@ -335,7 +348,9 @@ export function SSOPanel({
               marginTop: 'var(--space-1)',
             }}
           >
-            Send your domain&apos;s sign-in to a SAML or OIDC provider, after proving it by DNS.
+            {released
+              ? "Send your domain's sign-in to a SAML or OIDC provider, after proving it by DNS."
+              : 'Verify your domain by DNS so that your directory can add people on it. Sign-in through your provider is coming soon.'}
           </div>
         </div>
 
@@ -369,8 +384,9 @@ export function SSOPanel({
 
           {connections.map((connection) => {
             const copy = STATUS_COPY[connection.status];
+            const canToggle = released || connection.isActive;
             const needsActivationSecret =
-              connection.providerType === 'oidc' && !connection.isActive;
+              released && connection.providerType === 'oidc' && !connection.isActive;
             const activationSecret = activationSecrets[connection.id] ?? '';
             return (
               <article
@@ -409,7 +425,7 @@ export function SSOPanel({
                     lineHeight: 1.5,
                   }}
                 >
-                  {copy.detail}
+                  {(released ? undefined : DOMAIN_ONLY_DETAIL[connection.status]) ?? copy.detail}
                 </p>
 
                 {connection.domainVerification ? (
@@ -516,7 +532,7 @@ export function SSOPanel({
                           Reissue challenge
                         </button>
                       </>
-                    ) : (
+                    ) : canToggle ? (
                       <>
                         {needsActivationSecret ? (
                           <label
@@ -571,7 +587,7 @@ export function SSOPanel({
                           {connection.isActive ? 'Deactivate' : 'Activate'}
                         </button>
                       </>
-                    )}
+                    ) : null}
                     <button
                       type="button"
                       disabled={busy}
@@ -579,8 +595,9 @@ export function SSOPanel({
                       onClick={() =>
                         confirm({
                           title: 'Remove this SSO connection?',
-                          description:
-                            'Members who sign in through this connection lose access immediately. The connection and its configuration are deleted permanently, this cannot be undone.',
+                          description: connection.isActive
+                            ? 'Members who sign in through this connection lose access immediately. The connection and its configuration are deleted permanently, this cannot be undone.'
+                            : 'Your directory can no longer add people on this domain until you verify it again. The connection and its configuration are deleted permanently, this cannot be undone.',
                           confirmLabel: 'Remove connection',
                           onConfirm: () =>
                             mutate(

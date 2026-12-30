@@ -708,6 +708,7 @@
         "settings:web/security",
         "web:/settings/security",
         "file:apps/web/features/settings/sections/Security*",
+        "file:apps/web/features/settings/components/OpenTakeover*",
         "file:apps/web/features/settings/components/Settings/TwoFactor*",
         "file:apps/web/features/settings/components/Settings/Passkeys*",
         "file:apps/web/features/settings/components/Settings/SignIn*",

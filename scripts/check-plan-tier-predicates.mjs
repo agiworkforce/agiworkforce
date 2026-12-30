@@ -70,6 +70,10 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'binds an unbound Team workspace to the Stripe subscription on its owner’s own row',
   },
   {
+    path: 'apps/web/lib/server/account-erasure.ts',
+    why: 'ends the seat periods paid from the erased payer’s own row; it grants nobody a plan',
+  },
+  {
     path: 'apps/web/lib/services/org-entitlements.ts',
     why: 'an organization is entitled by its owner’s row, read on the privileged connection',
   },

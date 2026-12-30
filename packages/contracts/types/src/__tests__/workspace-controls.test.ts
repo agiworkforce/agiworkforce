@@ -267,6 +267,15 @@ describe('rule version and blocking rules', () => {
     expect(resolveWorkspaceControls(governed, []).revision).toBe(0);
   });
 
+  it('turns a feature off for one group and leaves it on for everyone else', () => {
+    const withoutWork = override('group', 'g-1', { featureAccess: { work: false } });
+
+    expect(
+      resolveWorkspaceControls(DEFAULT_WORKSPACE_CONTROLS, [withoutWork]).featureAccess.work,
+    ).toBe(false);
+    expect(resolveWorkspaceControls(DEFAULT_WORKSPACE_CONTROLS, []).featureAccess.work).toBe(true);
+  });
+
   it('names the layer that narrowed each control', () => {
     const resolved = resolveWorkspaceControls(governed, [
       override('group', 'g-1', { maxReasoningEffort: 'low' }),

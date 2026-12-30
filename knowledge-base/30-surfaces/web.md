@@ -20,7 +20,7 @@ Every page, the navigation, the look, the components and the frontend code of th
 
 ## Where it stands
 
-- **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PR 735 and every later one are on main and not deployed; migrations 0487 to 0506 are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).
+- **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PR 735 and every later one are on main and not deployed; migrations 0487 and later are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).
 - **Not yet deployed, on main:** the rebuilt public pages (`features/site`; rules in docs/standards/public-site-design.md), the plans without Basic (D-2026-12-24-05), one chat with no choice of a task (D-2026-12-24-01), the rebuilt AGI Code session page, credits without a plan (below) and a new first step of sign-in.
 - **Free** is open to every signed-in account with no end date and no invitation (D-2026-12-01-01, migration 0462). Plan usage is shown as a share used and a reset time, never in credits (D-2026-12-01-09). [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
 - **Credits without a plan** (pay per use, D-2026-12-24-06): implemented on main, switched off and awaiting migration 0488. The switch is `platform.pay_per_use` (`PAY_PER_USE_ENABLED`) in apps/web/lib/feature-flags/platform-levers.ts; what bought credits open is `CREDIT_OPEN_CAPABILITIES` in the billing catalog. Owner: docs/architecture/credits.md.
@@ -121,7 +121,7 @@ Web Settings has one Plugins entry, not a Customize group. It lists connectors, 
 - Free: managed chat, chat tools, projects (a fixed number, E34), memory, skills (making Word, Excel, PowerPoint and PDF files included), connectors (released ones, with a small number of custom connectors and connector tools a turn) and cloud sync (D-2026-12-07-04). Not included: remote control, multi-step tasks, deep research, image and video generation, managed API, developer surfaces (CLI and VS Code Cloud), scheduled tasks and large chat files. [code] (`BILLING_PLAN_CAPABILITY_TIERS` and `BILLING_PLAN_PRODUCT_LIMITS` in billing-catalog.ts) Whether Free keeps Cloud in the CLI and VS Code is undecided: today's code refuses it, and the conflict with E35 is open question 18 (audit/decisions/open-questions.md).
 - Paid plan ids: `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`. Remote control, deep research and image generation, `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` and `artifact_connectors` from `premium` up; video generation only `ultra` and `enterprise`; connectors on every cloud plan, Free included. [code] (`BILLING_PLAN_CAPABILITY_TIERS`, billing-catalog.ts)
 - Plan ids `local-only` and `byok` exist as free-of-charge tiers with no managed Cloud capability. [code] (billing-catalog.ts)
-- Remote Control is labelled Coming soon and refused by the server (D-2026-12-01-12). [code] (packages/contracts/types/src/remote-control-release.ts) Enterprise single sign-on has the same state: `ENTERPRISE_SSO_RELEASE_STATE` (packages/contracts/types/src/sso-release.ts) is Coming soon, `/enterprise` says so, and the server refuses its setup (`apps/web/lib/server/sso/sso-route-guard.ts`). It needs a paid identity tier. [code]
+- Remote Control is labelled Coming soon and refused by the server (D-2026-12-01-12). [code] (packages/contracts/types/src/remote-control-release.ts) Enterprise single sign-on has the same state: `ENTERPRISE_SSO_RELEASE_STATE` (packages/contracts/types/src/sso-release.ts) is Coming soon, `/enterprise` says so, and the server refuses to switch a connection on (`apps/web/lib/server/sso/sso-route-guard.ts`), while an owner may verify a domain so that the directory can add people on it. It needs a paid identity tier. [code]
 - Free usage windows, model families per plan and counts (for example no images and no deep research on Free) are set by D-2026-12-01-02 to -05; the code owns the numbers. [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
 - A Free user at a limit sees a one-line notice with the reset time and an Upgrade action, no meter (D-2026-12-01-06, -09; D-2026-12-02-06). Level: seen working on a local build with a seeded Free account (record S10.28, 2026-12-05). Not seen in production.
 - The Upgrade dialog shows the paid plans in words. Level: seen working on a local build (record S10.30, 2026-12-05), with a residual P2 (small fine print under the cards, WEB-UPGRADE-PREMIUM-CARD-COPY-01). Not seen in production. The `/upgrade` page still lists counts (WEB-UPGRADE-PAGE-COUNTS-01).
@@ -178,7 +178,7 @@ Commands come from `docs/agent-context/commands.json` (surfaces.web) and `apps/w
 | Item | State | Level and source |
 | --- | --- | --- |
 | Served build | The merge of PR 732 (2026-12-21), environment `production` | Seen in production: GET /api/version, 2026-12-26 |
-| Applied migrations | Through 0486. 0487 to 0506 are on main and not applied | The committed record, `appliedThrough` in scripts/config/production-migrations-applied.json (2026-12-21) |
+| Applied migrations | Through 0486. 0487 and later are on main and not applied | The committed record, `appliedThrough` in scripts/config/production-migrations-applied.json (2026-12-21) |
 | Database | Recorded as paused until about 2027-01-01; `/api/version` answered no migration number on 2026-12-26, which fits | docs/work/mac-studio-first-run.md |
 | Code basis | `[code]` facts on this page describe main, which is ahead of production; where production differs, the row says so | git log, 2026-12-26 |
 | Published label | On main, and in the source of the served build (PR 732): 'Available now' for Web, the CLI, VS Code and Chrome; 'Coming soon' for Desktop and Mobile. The served page itself was not read again on 2026-12-26 | [code] (`SURFACE_STATUS`, apps/web/lib/surface-status.ts) |
@@ -219,16 +219,15 @@ Web is also the policy owner for entitlements, usage and moderation for all apps
 
 The Web section of `audit/registers/known-flaws.md` is the owner (`grep -c '^| *WEB' audit/registers/known-flaws.md` counts it). This page lists the rows that touch the Free launch or a trust promise.
 
-1. **Account and workspace erasure, export and session revocation** (High, runtime acceptance open): WEB-WORKSPACE-DELETION-LIFECYCLE-01, WEB-WORKSPACE-ERASURE-LOCKDOWN-01, WEB-ACCOUNT-EXPORT-ERASURE-CUSTODY-01, WEB-SESSION-REVOCATION-CLASSIFICATION-01, WEB-ACCOUNT-DELETION-INTENT-01, WEB-EXPORT-SNAPSHOT-REVOCATION-01, WEB-STORE-BILLING-ERASURE-CUSTODY-01, WEB-RECENTLY-DELETED-PURGE-DISABLED-01 (the soft-delete purge needs an opt-in production switch; the deployed setting is unverified).
-2. **Public website audit.** WEB-PUBLIC-SITE-AUDIT-2026-10-03 (High, 57 open findings).
-3. **Chat correctness.** WEB-CITATION-CHIP-SOURCE-01 (a citation can open a different source), WEB-CHAT-DENIED-TOOL-PROVIDER-400-01, WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01, WEB-STREAM-RESUME-WAIT-WINDOW-01, WEB-SCHEDULE-RUN-DEADLINE-01.
-4. **Security and policy.** WEB-ADULT-ELIGIBILITY-API-KEY-01 (Critical: the 18 and over check for API-key callers is source-fixed but not yet seen with a real key, and key creation does not read the decision), WEB-ARTIFACT-NAVIGATION-EXFIL-01, WEB-SURFACE-ALLOWLIST-UNKNOWN-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01, WEB-KEY-ROTATION-UNSWEPT-COLUMNS-01, WEB-BROWSER-ONLY-IDLE-TIMEOUT-01, WEB-ISOLATED-SANDBOX-HOST-ACCESS-01, WEB-BOT-CHALLENGE-FAIL-OPEN-01 (guest and support endpoints admit callers during a bot-check outage).
-5. **Free capacity.** NEON-FREE-TRANSFER-BUDGET-01 (measured production run rate exceeds the intended Free allowances) and WEB-IMAGE-POLL-CONSUMES-GENERATION-LIMIT-01.
-6. **Label and copy drift.** WEB-CLI-DISTRIBUTION-STATUS-COPY-01 (CLI labels against the published installer), WEB-STALE-PRICING-LOCALE-COPY-01, WEB-UPGRADE-PAGE-COUNTS-01 (the `/upgrade` page still lists counts and repeats Free, against D-2026-12-03-01).
-7. **No production proof for Free.** See Release state.
-8. **No browser Local, no own-key.** By design in a browser; Local and BYOK belong to the CLI, VS Code and the retained internal Tauri build. [code] (CapabilitiesSection.tsx)
-9. **Free pools unreviewed.** All entries in `free-pools.json` lack a terms review (inert today, see above).
-10. **Size.** The whole server API, every public page and one very large chat screen live in one app. [inferred]
+1. **Soft-delete purge** (High): WEB-RECENTLY-DELETED-PURGE-DISABLED-01 (it needs an opt-in production switch; the deployed setting is unverified). The repairs to account and workspace erasure, export and session revocation are in code (2026-12-29), not deployed, and were not run against a real identity provider or object store.
+2. **Chat correctness.** WEB-STREAM-RESUME-WAIT-WINDOW-01.
+3. **Security and policy.** WEB-ARTIFACT-NAVIGATION-EXFIL-01, WEB-SURFACE-ALLOWLIST-UNKNOWN-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01 (an exact extra host whose address turns private while a sandbox is open is not noticed, and the form accepts a wildcard that does nothing), WEB-BROWSER-ONLY-IDLE-TIMEOUT-01, WEB-ISOLATED-SANDBOX-HOST-ACCESS-01, WEB-BOT-CHALLENGE-FAIL-OPEN-01 (guest and support endpoints admit callers during a bot-check outage).
+4. **Free capacity.** NEON-FREE-TRANSFER-BUDGET-01 (measured production run rate exceeds the intended Free allowances).
+5. **Label and copy drift.** WEB-CLI-DISTRIBUTION-STATUS-COPY-01 (CLI labels against the published installer), WEB-STALE-PRICING-LOCALE-COPY-01, WEB-UPGRADE-PAGE-COUNTS-01 (the `/upgrade` page still lists counts and repeats Free, against D-2026-12-03-01).
+6. **No production proof for Free.** See Release state.
+7. **No browser Local, no own-key.** By design in a browser; Local and BYOK belong to the CLI, VS Code and the retained internal Tauri build. [code] (CapabilitiesSection.tsx)
+8. **Free pools unreviewed.** All entries in `free-pools.json` lack a terms review (inert today, see above).
+9. **Size.** The whole server API, every public page and one very large chat screen live in one app. [inferred]
 
 ## How to verify
 

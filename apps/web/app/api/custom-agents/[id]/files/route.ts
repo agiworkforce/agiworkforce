@@ -12,6 +12,7 @@ import {
   type AgentRouteContext,
 } from '@/lib/agents/agent-route';
 import { PayloadCeilingExceededError } from '@/lib/payload-ceiling';
+import { inspectUploadDataPolicy } from '@/lib/security/upload-data-policy';
 import { scanUploadBytes } from '@/lib/security/upload-scan';
 import { refuseUnsafeWholeUpload } from '@/lib/security/upload-scan-whole';
 import {
@@ -42,7 +43,7 @@ async function handleUpload(request: NextRequest, context: AgentRouteContext) {
   const agentId = await readAgentId(context);
   const opened = await openAgentWrite(request);
   if ('limited' in opened) return opened.limited;
-  const { db, userId } = opened.scope;
+  const { db, userId, organizationId } = opened.scope;
   await requireOwnedAgent(db, userId, agentId);
   let form: FormData;
   try {
@@ -56,11 +57,23 @@ async function handleUpload(request: NextRequest, context: AgentRouteContext) {
   const name = agentFileName('name' in file && typeof file.name === 'string' ? file.name : '');
   const declaredMime = file.type || OCTET_STREAM;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  await refuseUnsafeWholeUpload(
+  const scan = await refuseUnsafeWholeUpload(
     await scanUploadBytes(bytes, declaredMime, { leadsObject: true, filename: name }),
     bytes,
     { fileName: name, mimeType: declaredMime },
   );
+  const dataPolicy = await inspectUploadDataPolicy({
+    db,
+    userId,
+    organizationId,
+    resourceId: agentId,
+    fileName: name,
+    mimeType: declaredMime,
+    content: bytes,
+    findings: scan.findings,
+    refusedUnderRedact: 'named_key_formats',
+  });
+  if (dataPolicy.action === 'blocked') throw createError.validation(dataPolicy.message);
   const text = await agentFileText(bytes, name, declaredMime);
   const saved = await addAgentFile(db, userId, agentId, {
     name,

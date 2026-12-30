@@ -6,6 +6,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { openEnvelope, sealEnvelope } from '@/lib/crypto/envelope';
 import { logger } from '@/lib/logger';
 import { assertResolvedPublicHostname } from '@/lib/egress-policy';
+import { commitOrderCeiling } from '@/lib/server/commit-order';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   organizationKeyRing,
@@ -320,6 +321,16 @@ interface ContinuityRow {
 const MINUTE_MS = 60 * 1_000;
 
 /**
+ * An event written before migration 0512 has no position. All of those were committed when the
+ * migration took its lock, so (created_at, id) reaches every one of them.
+ */
+const EVENT_BEFORE_POSITIONS_IS_DUE = `(
+              d.last_delivered_at is null
+              or d.last_delivered_id is null
+              or (e.created_at, e.id) > (d.last_delivered_at, d.last_delivered_id)
+            )`;
+
+/**
  * What each destination is holding. A SIEM that stopped answering shows as a
  * growing backlog here rather than as silence, and the backlog is what proves
  * the events were buffered instead of dropped.
@@ -338,9 +349,12 @@ export async function auditStreamContinuity(
        left join public.enterprise_audit_events e
          on e.organization_id = d.organization_id
         and (
-          d.last_delivered_at is null
-          or d.last_delivered_id is null
-          or (e.created_at, e.id) > (d.last_delivered_at, d.last_delivered_id)
+          e.stream_position > coalesce(d.last_delivered_position, 0)
+          or (
+            e.stream_position is null
+            and d.last_delivered_position is null
+            and ${EVENT_BEFORE_POSITIONS_IS_DUE}
+          )
         )
       where d.enabled = true
         ${organizationId === undefined ? '' : 'and d.organization_id = $1'}
@@ -373,18 +387,67 @@ interface CursorRow {
   endpoint_url: string;
   secret_hash: string;
   secret_ciphertext: string | null;
-  last_delivered_at: string | Date | null;
-  last_delivered_id: string | null;
+  last_delivered_position: string | null;
   consecutive_failures: number;
+}
+
+const EVENT_COLUMNS = `e.id, e.organization_id, e.actor_user_id, e.surface, e.action,
+            e.resource_type, e.resource_id, e.outcome, e.severity, e.metadata, e.created_at`;
+
+/**
+ * The next events of one destination: those from before positions first, then by position up to
+ * what is certainly committed. While a write of this workspace stays open, only the first kind.
+ *
+ * The old cursor is compared inside the database and never round-trips through JS. `timestamptz`
+ * holds microseconds and a JS Date holds milliseconds, so passing it back as a parameter would
+ * select its own row again on every drain.
+ */
+async function nextStreamEvents(
+  db: DatabaseAdapter,
+  organizationId: string,
+  destination: CursorRow,
+): Promise<StreamableEvent[]> {
+  if (destination.last_delivered_position === null) {
+    const unnumbered = await db.query<StreamableEvent>(
+      `select ${EVENT_COLUMNS}
+         from public.enterprise_audit_events e
+         cross join public.organization_audit_destinations d
+        where e.organization_id = $1
+          and e.stream_position is null
+          and d.organization_id = $1
+          and d.secret_hash = $3
+          and ${EVENT_BEFORE_POSITIONS_IS_DUE}
+        order by e.created_at asc, e.id asc
+        limit $2`,
+      [organizationId, AUDIT_STREAM_BATCH, destination.secret_hash],
+    );
+    if (unnumbered.length > 0) return unnumbered;
+  }
+
+  const ceiling = await commitOrderCeiling(db, 'enterprise_audit', organizationId);
+  if (ceiling === null) return [];
+  return db.query<StreamableEvent>(
+    `select ${EVENT_COLUMNS}
+       from public.enterprise_audit_events e
+       cross join public.organization_audit_destinations d
+      where e.organization_id = $1
+        and d.organization_id = $1
+        and d.secret_hash = $3
+        and e.stream_position > coalesce(d.last_delivered_position, 0)
+        and e.stream_position <= $4::bigint
+      order by e.stream_position asc
+      limit $2`,
+    [organizationId, AUDIT_STREAM_BATCH, destination.secret_hash, ceiling],
+  );
 }
 
 /**
  * Sends one batch of new events to a workspace's destination.
  *
- * The cursor is (created_at, id) rather than a timestamp alone: created_at is
- * not unique, and a burst of events sharing a millisecond is exactly what a
- * busy workspace produces, so a timestamp-only cursor would silently skip or
- * repeat those rows.
+ * The cursor is the event's stream_position, drawn under a lock its writer holds
+ * until it commits. A creation time is taken when the write starts, so an event
+ * that commits late lands below a time the stream has already passed and would
+ * never be sent.
  *
  * The cursor advances ONLY on a 2xx. A failed delivery leaves it where it was
  * so the same events are retried; an audit stream that drops events on a
@@ -408,8 +471,8 @@ export async function drainAuditDestination(
   const now = options.now ?? new Date();
 
   const [row] = await db.query<CursorRow>(
-    `select endpoint_url, secret_hash, secret_ciphertext, last_delivered_at, last_delivered_id,
-            consecutive_failures
+    `select endpoint_url, secret_hash, secret_ciphertext,
+            last_delivered_position::text as last_delivered_position, consecutive_failures
        from public.organization_audit_destinations
       where organization_id = $1 and enabled = true
       limit 1`,
@@ -429,29 +492,7 @@ export async function drainAuditDestination(
     };
   }
 
-  // The cursor is compared inside the database and never round-trips through
-  // JS. `timestamptz` holds microseconds and a JS Date holds milliseconds, so
-  // reading it out and passing it back as a parameter truncates it, and a
-  // truncated cursor is strictly LESS than the row it came from, which selects
-  // that row again on every drain. Joining the destination row in keeps the
-  // full precision on both sides of the comparison.
-  const events = await db.query<StreamableEvent>(
-    `select e.id, e.organization_id, e.actor_user_id, e.surface, e.action, e.resource_type,
-            e.resource_id, e.outcome, e.severity, e.metadata, e.created_at
-       from public.enterprise_audit_events e
-       cross join public.organization_audit_destinations d
-      where e.organization_id = $1
-        and d.organization_id = $1
-        and d.secret_hash = $3
-        and (
-          d.last_delivered_at is null
-          or d.last_delivered_id is null
-          or (e.created_at, e.id) > (d.last_delivered_at, d.last_delivered_id)
-        )
-      order by e.created_at asc, e.id asc
-      limit $2`,
-    [organizationId, AUDIT_STREAM_BATCH, row.secret_hash],
-  );
+  const events = await nextStreamEvents(db, organizationId, row);
 
   if (events.length === 0) {
     // Stamped even though nothing was sent: `last_attempt_at` is what rotates
@@ -518,6 +559,9 @@ export async function drainAuditDestination(
                 (select created_at from public.enterprise_audit_events where id = $2),
                 last_delivered_at),
               last_delivered_id = $2,
+              last_delivered_position = greatest(
+                last_delivered_position,
+                (select stream_position from public.enterprise_audit_events where id = $2)),
               last_attempt_at = now(), last_status = $3, consecutive_failures = 0
         where organization_id = $1 and secret_hash = $4`,
       [organizationId, last.id, `HTTP ${status}`, row.secret_hash],

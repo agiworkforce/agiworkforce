@@ -54,11 +54,15 @@ export function freeBudgetReply(
   recovery: ManagedQuotaRecovery | null,
   reason: string,
 ): TurnRefusalReply {
-  const retryAfterSeconds = freeTrialRetryAfterSeconds(refusal.limitContext?.resetsAt ?? null);
+  const retryAfterSeconds = freeTrialRetryAfterSeconds(
+    refusal.retryAt ?? refusal.limitContext?.resetsAt ?? null,
+  );
   return {
     status: refusal.status,
     error: {
       ...createManagedUsageErrorBody(refusal, 'insufficient_quota', recovery).error,
+      // The ways out of a full pool: an upgrade or an own key.
+      ...(refusal.retryAt ? { recovery: FREE_LANE_RECOVERY } : {}),
       reason,
       trial: { model: FREE_TRIAL_MODEL },
     },

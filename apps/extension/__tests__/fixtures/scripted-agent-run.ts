@@ -12,7 +12,8 @@ export interface ModelTurn {
   cut?: boolean;
   status?: number;
   headers?: Record<string, string>;
-  error?: { message: string; code: string; type?: string };
+  /** With a failing `status` the refusal of the request, else a failure after the answer began. */
+  error?: { message: string; code: string; type?: string; retryable?: boolean };
   /** The request never gets an answer. */
   offline?: boolean;
   /** The stream ends without its closing event. */
@@ -20,6 +21,7 @@ export interface ModelTurn {
 }
 
 export interface ModelRequest {
+  model: string;
   max_tokens: number;
   messages: Array<{ role: string; content: unknown; tool_call_id?: string }>;
 }
@@ -258,6 +260,7 @@ export function createScriptedAgentRun() {
           },
         ],
       });
+    if (turn.error) events.push({ choices: [{ delta: { x_stream_error: turn.error } }] });
     if (!turn.disconnected)
       events.push({
         choices: [

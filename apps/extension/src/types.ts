@@ -9,6 +9,7 @@ import type {
 } from '@agiworkforce/cloud-contracts';
 import type { ManagedCloudOwner } from './features/cloud-bridge/managedCloudAuthority';
 import type {
+  ApprovalAction,
   ManagedChatSourcesDelta,
   ManagedCodeExecution,
   ManagedMemoryCommandTurn,
@@ -700,6 +701,7 @@ export interface ChatChunkMessage {
   /** The plan has no multi-step tasks, so the server answered this one in chat. */
   workWithheld?: true;
   agentEvent?: AgentEventEnvelope;
+  approvalActions?: ApprovalAction[];
   durableReplay?: true;
   /**
    * The reply the panel asked to resume is still running in the worker under this id: the panel

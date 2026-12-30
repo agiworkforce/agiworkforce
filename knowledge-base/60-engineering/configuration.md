@@ -81,7 +81,7 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | UPSTASH_REDIS_REST_URL/TOKEN (alias KV_REST_API_URL/TOKEN) | Shared rate-limit and session state; required in production [code] (apps/web/.env.example:199-203; scripts/env-doctor.mjs requiredGroups) |
 | AGI_KV_PROVIDER, AGI_KV_REDIS_URL, AGI_KV_BREAKER_FAILURE_THRESHOLD, AGI_KV_BREAKER_COOLDOWN_MS | Pick upstash, redis, memory or none; circuit breaker tuning [code] (apps/web/.env.example:205-215; packages/platform/key-value/src/factory.ts:19) |
 | AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY | `fail-open` is forbidden in production [code] (scripts/env-doctor.mjs productionForbiddenValues; apps/web/lib/validate-env.ts:370-378) |
-| NEON_DATABASE_URL (or DATABASE_URL) | Signaling service store [code] (services/signaling-server/.env.example; scripts/env-doctor.mjs signaling) |
+| NEON_DATABASE_URL (or DATABASE_URL) | Signaling service store; outside a Fly, Railway or `AGI_DEPLOY_ENV` deployment only a loopback one opens; no role or setting is checked [code] (services/signaling-server/src/database-isolation.ts; services/signaling-server/.env.example; scripts/env-doctor.mjs signaling) |
 | AGI_DATA_REGION, AGI_DATA_REGION_<REGION>_* | Data residency; a region is provisioned only when all its pieces are set [code] (apps/web/.env.example:159-172) |
 
 ### Providers (inference)
@@ -216,7 +216,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 - **Stripe mode:** Production must hold live keys and preview/development test keys; secret and publishable keys must share one mode [code] (validate-env.ts:319-370).
 - **Checkout gates must match:** STRIPE_CHECKOUT_ENABLED and NEXT_PUBLIC_CHECKOUT_ENABLED [code] (env-doctor.mjs web scope). Keep false locally unless webhooks and prices exist [code] (apps/web/.env.local.example:30).
 - **Encryption key shapes:** connector and GitHub token keys are exactly 64 hex characters; TOTP key at least 32 characters; CSRF_SECRET and CRON_SECRET at least 32 characters [code] (apps/web/.env.example:110-111; validate-env.ts descriptors). Use independent random values per purpose.
-- **Development runtimes cannot reach a non-loopback database** unless AGI_ALLOW_REMOTE_DATABASE equals the sentence the refusal prints [code] (apps/web/.env.example:78-83).
+- **Development runtimes cannot reach a non-loopback database** unless AGI_ALLOW_REMOTE_DATABASE equals the sentence the refusal prints [code] (apps/web/.env.example:78-83). A local program that reads a pulled preview or production file counts as development here: a running server also needs VERCEL_REGION, and a build needs CI [code] (packages/platform/data-layer/src/environment-isolation.ts).
 - **OAuth callback isolation:** development must redirect to loopback; deployed must use https and the same host as NEXT_PUBLIC_APP_URL [code] (validate-env.ts:1846-1905).
 - **Sandbox origins must differ from the app origin.** NEXT_PUBLIC_SANDBOX_ORIGIN equal to the app URL is rejected. Unset in production is drift in env-doctor [code] (apps/web/.env.example:524-531 region; env-doctor.mjs web required list).
 - **WORKFLOW_NODE_HTTP=1 is required** wherever durable turns run, or on Node 24 no durable step runs and a multi-step task silently falls back to the inline turn [code] (apps/web/.env.example:57 of the workflow comment; env-doctor.mjs web required lists).

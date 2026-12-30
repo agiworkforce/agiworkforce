@@ -15,13 +15,15 @@ import { readJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   STEP_UP_ACTIONS,
+  STEP_UP_EARLIER_CODE_REJECTED,
+  STEP_UP_EARLIER_CODE_REQUIRED,
   STEP_UP_VERIFICATION_REQUIRED,
   stepUpActionSpec,
   type StepUpAction,
   type StepUpLevel,
 } from '@/lib/server/step-up/actions';
 import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
-import { stepUpLevelFor } from '@/lib/server/step-up/second-factor';
+import { confirmEarlierEnrollment, stepUpRequirementFor } from '@/lib/server/step-up/second-factor';
 import { freshVerificationMinutes, readSessionFactorAge } from '@/lib/server/step-up/session-proof';
 
 const ENDPOINT = '/api/auth/step-up';
@@ -32,6 +34,7 @@ const GrantRequestSchema = z
   .object({
     action: z.enum(Object.keys(STEP_UP_ACTIONS) as [StepUpAction, ...StepUpAction[]]),
     resourceId: z.string().trim().min(1).max(255).optional(),
+    earlierCode: z.string().trim().min(1).max(32).optional(),
   })
   .strict();
 
@@ -39,6 +42,21 @@ const VERIFICATION_PROMPT: Readonly<Record<StepUpLevel, string>> = {
   second_factor: 'Confirm it is you with your authenticator app or a backup code.',
   first_factor: 'Confirm it is you with your password, a passkey or a code sent to your email.',
 };
+
+/** Clients that cannot ask for the code show the first text as it is, so it has to stand alone. */
+const EARLIER_CODE_REFUSALS = {
+  [STEP_UP_EARLIER_CODE_REQUIRED]:
+    'Your authenticator app was set up before our sign-in changed, so this needs its code or a backup code. On the web, open Settings, Account, Security, and turn that authenticator off with either code. If you have neither, contact support.',
+  [STEP_UP_EARLIER_CODE_REJECTED]:
+    'That code was not accepted. Wait for a new code in your authenticator app, or use a backup code you have not used. If you have neither, contact support.',
+} as const;
+
+function earlierCodeRefusal(code: keyof typeof EARLIER_CODE_REFUSALS): NextResponse {
+  return NextResponse.json(
+    { error: { code, message: EARLIER_CODE_REFUSALS[code] } },
+    { status: 403 },
+  );
+}
 
 /**
  * A session minted from a desktop sign-in grant began with a ticket sign-in,
@@ -80,9 +98,10 @@ async function handleGrant(request: NextRequest) {
   if (!parsed.success) {
     throw createError.validation('Invalid step-up request', parsed.error.issues);
   }
-  const { action, resourceId = null } = parsed.data;
+  const { action, resourceId = null, earlierCode } = parsed.data;
 
-  const level = await stepUpLevelFor(db, userId, sessionIdentity.subject);
+  const requirement = await stepUpRequirementFor(db, userId, sessionIdentity.subject);
+  const { level } = requirement;
   const reportedMinutesAgo = freshVerificationMinutes(
     await readSessionFactorAge(request),
     level,
@@ -105,11 +124,30 @@ async function handleGrant(request: NextRequest) {
     );
   }
 
+  if (requirement.earlierCode) {
+    if (!earlierCode) return earlierCodeRefusal(STEP_UP_EARLIER_CODE_REQUIRED);
+    const attemptsLimited = await withRateLimit(request, '2fa-verify', `user:${userId}`);
+    if (attemptsLimited) return attemptsLimited;
+    if (!(await confirmEarlierEnrollment(db, userId, earlierCode))) {
+      await recordAuditEvent({
+        userId,
+        eventType: 'step_up_failed',
+        severity: 'warning',
+        request,
+        endpoint: ENDPOINT,
+        organizationId,
+        detail: { resourceType: 'step_up', resourceId: action, source: 'second_factor' },
+      });
+      return earlierCodeRefusal(STEP_UP_EARLIER_CODE_REJECTED);
+    }
+  }
+  const method: StepUpLevel = requirement.earlierCode ? 'second_factor' : level;
+
   const grant = createStepUpGrant({
     userId,
     action,
     resourceId,
-    method: level,
+    method,
     verifiedSecondsAgo: verifiedMinutesAgo * SECONDS_PER_MINUTE,
   });
 
@@ -123,7 +161,7 @@ async function handleGrant(request: NextRequest) {
     detail: {
       resourceType: 'step_up',
       resourceId: action,
-      source: level,
+      source: method,
       ...(resourceId ? { scope: resourceId } : {}),
     },
   });
@@ -131,14 +169,15 @@ async function handleGrant(request: NextRequest) {
   return NextResponse.json({
     token: grant.token,
     expiresAt: new Date(grant.expiresAt).toISOString(),
-    method: level,
+    method,
   });
 }
 
 async function handleReadiness(request: NextRequest) {
   const { db, userId, sessionIdentity } = await getSessionAccountDb(request, TWO_FACTOR_SCOPE);
+  const { level } = await stepUpRequirementFor(db, userId, sessionIdentity.subject);
   return NextResponse.json({
-    level: await stepUpLevelFor(db, userId, sessionIdentity.subject),
+    level,
     actions: Object.fromEntries(
       (Object.keys(STEP_UP_ACTIONS) as StepUpAction[]).map((action) => [
         action,

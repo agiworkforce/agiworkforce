@@ -9,6 +9,7 @@ import {
   ARTIFACT_CSP_CONTENT,
   ARTIFACT_WEBRTC_CSP_DIRECTIVE,
   ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  withoutDeclarativeShadowRoots,
 } from '@agiworkforce/types';
 import { buildReactPreviewDocument } from '@agiworkforce/unified-chat/react-preview-document';
 import { lightColors } from '@/src/ui/theme/tokens';
@@ -206,7 +207,8 @@ export function buildSandboxedArtifactHtml(
     );
   }
   const runsScripts = kind === 'html';
-  const body = kind === 'svg' ? `<div>${content}</div>` : content;
+  const markup = withoutDeclarativeShadowRoots(content);
+  const body = kind === 'svg' ? `<div>${markup}</div>` : markup;
   const csp = runsScripts ? ARTIFACT_CSP_CONTENT : STATIC_CONTENT_SECURITY_POLICY;
   return [
     '<!DOCTYPE html>',

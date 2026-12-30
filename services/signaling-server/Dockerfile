@@ -46,6 +46,6 @@ ENV NODE_ENV=production \
     SIGNALING_WS_PATH=/ws
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:4000/ready || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:4000/ready || exit 1
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "dist/index.js"]

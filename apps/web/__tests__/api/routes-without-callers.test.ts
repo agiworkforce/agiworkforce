@@ -146,10 +146,6 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
     why: 'retired managed-execution endpoint kept so an old client gets one fixed refusal; streamFromProvider, its last caller, was removed',
   },
   {
-    url: '/api/settings/security/compromise',
-    why: 'authenticated emergency account-compromise response, not a routine settings control',
-  },
-  {
     url: '/api/voice/live/sessions/active',
     why: 'cross-device voice reconnect and session-history protocol',
   },

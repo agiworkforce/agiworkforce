@@ -204,19 +204,17 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 |---|---|---|
 | EXT-FRAME-SUPPORT-REMAINDER-01: frame support leaves out nested out-of-process frames, drag in frames and frames in the first page read | Low | [code] |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with the Store identity unverified | High | [unknown] |
-| EXT-PURCHASE-SUBMISSION-COVERAGE-01: the checkout guard tests English button labels and misses other submit paths (approvalPolicy.ts) | High | [code] |
-| EXT-TYPED-SECRET-IN-ACTIVITY-01: fixed locally; release validation pending | High | [seen working] in a Chromium smoke |
-| EXT-FIELD-VALUE-LEAKS-SECRET-01: fixed locally; released, signed-in validation pending | High | [tested] |
 | EXT-ARTIFACT-SANDBOX-PARENT-01: production artifact preview awaits exact release identity and sandbox deployment | High | [seen working] locally |
-| CLOUD-UPLOAD-RELAY-AUTH-01: Chrome fixed; Mobile and CLI equivalents await native-client validation | High | [tested] |
 | EXT-UPDATE-UNTESTED-01: the update from the published 0.0.5 to a build that requires every site has not been run, and it gates the release tag | Medium | [requirement] D-2026-12-09-13 |
-| EXT-DOWNLOAD-CLICK-APPROVAL-01, EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
+| EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
 | EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules arrive only through Chrome enterprise policy (since 2026-12-13 they block reads as well as actions) | Medium | [code] |
 | EXT-APPLICATION-TARGET-RETRY-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
 | EXT-HISTORY-FORK-MESSAGE-IDENTITY-01, EXT-HISTORY-BROWSER-SETTLEMENT-01, EXT-MEMORY-OWNER-RESULT-01: history branch identity, task-state settlement and memory lifetime fixes verified in Chrome per the register; other hosts' runtime checks pending | Medium | [seen working] in Chrome, per register |
 | CLIENT-MODEL-NOT-AVAILABLE-RECOVERY-01: Chrome drops the required plan on `model_not_available`; the owner wants a plan gate everywhere | Medium | [code] |
 | EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-HISTORY-OMITS-CARDS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
 | EXT-UI-HARDCODED-ENGLISH-01: about 160 visible strings skip the locale catalog; only `en` ships | Low | [code] |
+
+The checkout guard, typed text in the step list, keys in ordinary fields, download approval and the upload relay are repaired in code (2026-12-29) and not released. None was seen in a signed-in run: a checkout under an address the guard does not list is held only by its words, price, payment fields or the model, a key in a format the shared redactor does not know still reaches the model, and no upload from a phone was run against a real relay. [code]
 
 ## How to verify
 

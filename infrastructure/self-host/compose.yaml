@@ -61,7 +61,7 @@ services:
       redis: { condition: service_healthy }
     networks: [front, data, scanning, out]
 
-  # Remote Control: pairs a phone with a desktop and passes their encrypted messages on.
+  # Remote Control: pairs a phone with a desktop and passes their signed messages on.
   # On when host.env names AGI_RELAY_HOST.
   relay:
     <<: *common
@@ -71,6 +71,8 @@ services:
     env_file: [/etc/agi-host/relay.env]
     environment:
       NODE_ENV: production
+      # Without it the relay takes itself for a developer machine and refuses this database.
+      AGI_DEPLOY_ENV: production
       NODE_OPTIONS: --max-old-space-size=192
       # The gateway writes one address, the visitor's, so one step back is the visitor.
       TRUST_PROXY: 'true'

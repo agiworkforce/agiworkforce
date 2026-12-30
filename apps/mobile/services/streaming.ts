@@ -11,11 +11,15 @@ import {
   APPLIED_EFFORT_HEADER,
   getModelMetadataById,
   getProviderOffering,
+  isAutoModeModelId,
   isEffort,
   messageKindForAgentEvent,
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
+  readServedModelFrame,
   REQUESTED_EFFORT_HEADER,
+  RESOLVED_MODEL_HEADER,
+  SERVED_MODEL_DELTA_KEY,
   type CloudWorkMode,
   type CloudWorkModeRequest,
   type Effort,
@@ -86,6 +90,7 @@ import {
   parseToolStatusDelta,
   parseToolResultDelta,
   parseToolApprovalRequestDelta,
+  readToolApprovalRequestContext,
   ToolApprovalReviewWireSchema,
   type ToolApprovalDecisionValue,
   type ToolApprovalReviewWire,
@@ -163,6 +168,8 @@ export interface StreamToolApprovalRequest extends Partial<ToolApprovalReviewWir
   tool_call_id: string;
   name: string;
   args?: unknown;
+  /** Names this exact call; an approval of an agent's step sends it back. */
+  action_hash?: string;
 }
 
 export interface StreamToolInputRequest {
@@ -235,6 +242,8 @@ export interface StreamCallbacks {
   onProjectSources?: (citations: ProjectFileCitation[]) => void;
   onPastChatSources?: (citations: PastChatCitation[]) => void;
   onModelSubstitution?: (substitution: ModelSubstitution) => void;
+  /** The model answering now, as the server names it: once at the start, again if it changes. */
+  onServedModel?: (modelId: string) => void;
   onTurnNotices?: (notices: TurnNoticeHeaders) => void;
 }
 
@@ -293,6 +302,7 @@ function accountStreamCallbacks(
     onProjectSources: guard(callbacks.onProjectSources),
     onPastChatSources: guard(callbacks.onPastChatSources),
     onModelSubstitution: guard(callbacks.onModelSubstitution),
+    onServedModel: guard(callbacks.onServedModel),
     onTurnNotices: guard(callbacks.onTurnNotices),
   };
 }
@@ -366,6 +376,7 @@ function frameStreamCallbacks(callbacks: StreamCallbacks, signal?: AbortSignal):
     onProjectSources: inOrder(callbacks.onProjectSources),
     onPastChatSources: inOrder(callbacks.onPastChatSources),
     onModelSubstitution: inOrder(callbacks.onModelSubstitution),
+    onServedModel: inOrder(callbacks.onServedModel),
     onTurnNotices: inOrder(callbacks.onTurnNotices),
   };
 }
@@ -385,12 +396,14 @@ function sanitizeToolEventFields(delta: StreamDelta): void {
     const raw = delta.x_tool_approval_request;
     const request = parseToolApprovalRequestDelta(raw);
     const review = ToolApprovalReviewWireSchema.safeParse(raw);
+    const { actionHash } = readToolApprovalRequestContext(raw);
     delta.x_tool_approval_request = request
       ? {
           tool_call_id: request.tool_call_id,
           name: request.name,
           args: request.args,
           ...(review.success ? review.data : {}),
+          ...(actionHash ? { action_hash: actionHash } : {}),
         }
       : raw;
   }
@@ -438,6 +451,8 @@ function processSseData(data: string, callbacks: StreamCallbacks): SseOutcome {
     // The function budget ended this connection, not the run: the [DONE]
     // that follows is not the end of the answer.
     if (choice?.delta?.x_run_detached) return 'detached';
+    const served = readServedModelFrame(choice?.delta?.[SERVED_MODEL_DELTA_KEY]);
+    if (served) callbacks.onServedModel?.(served.model);
     if (choice?.delta) {
       sanitizeToolEventFields(choice.delta);
       callbacks.onDelta(choice.delta);
@@ -670,7 +685,11 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
 interface ApprovalResumeRequest extends WorkspaceBoundRequest {
   run_id: string;
   operationId: string;
-  tool_approvals: Array<{ tool_call_id: string; decision: ToolApprovalDecisionValue }>;
+  tool_approvals: Array<{
+    tool_call_id: string;
+    decision: ToolApprovalDecisionValue;
+    action_hash?: string;
+  }>;
   guidance?: string;
 }
 
@@ -845,6 +864,8 @@ async function attemptStream(
     if (projectSources.length > 0) callbacks.onProjectSources?.(projectSources);
     const pastChatSources = readPastChatCitationsHeader(response.headers);
     if (pastChatSources.length > 0) callbacks.onPastChatSources?.(pastChatSources);
+    const servedModel = response.headers.get(RESOLVED_MODEL_HEADER)?.trim();
+    if (servedModel) callbacks.onServedModel?.(servedModel);
     const substitution = readModelSubstitution(response.headers);
     if (substitution) callbacks.onModelSubstitution?.(substitution);
     const turnNotices = readTurnNoticeHeaders(response.headers);
@@ -981,6 +1002,8 @@ export async function streamFreeQuotaChat(
 }
 
 function resolveProviderFromModel(modelId: string | undefined): Provider {
+  // The server chooses for Auto, and never a provider that needs its own opt-in.
+  if (isAutoModeModelId(modelId)) return 'managed_cloud';
   const metadata = getModelMetadataById(modelId);
   if (!metadata) {
     throw new Error(`Unsupported model: ${modelId ?? 'missing model'}`);

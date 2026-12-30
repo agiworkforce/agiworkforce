@@ -6,6 +6,7 @@ import {
   type OrganizationRole,
 } from '@agiworkforce/types';
 import { managedCloudConversationPath } from './conversations';
+import { isCustomConnectorServerId } from './mcp-tool-name';
 import { TOOL_APPROVAL_RISK_TIERS } from './tool-approval-resume';
 
 export {
@@ -178,6 +179,57 @@ export const DisconnectResponseSchema = z.object({
   vendorNotice: z.string().min(1).optional(),
 });
 export type DisconnectResponse = z.infer<typeof DisconnectResponseSchema>;
+
+/** Every connector that reads a person's Google account. */
+export const GOOGLE_CONNECTOR_IDS = [
+  'gmail',
+  'google-calendar',
+  'google-drive',
+  'google-contacts',
+  'google-sheets',
+  'google-analytics',
+  'youtube',
+  'bigquery',
+  'gcp',
+  'google-compute-engine',
+] as const;
+
+const GOOGLE_API_DOMAINS = ['googleapis.com', 'google.com', 'youtube.com'];
+
+export function isGoogleApiUrl(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  return GOOGLE_API_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+/** For a question asked where the server's address is not known, such as a custom one's. */
+export const GOOGLE_CONNECTOR_DATA_NOTE =
+  'What a Google connector sent to your chats is removed too and cannot be brought back.';
+
+/**
+ * What a disconnect does with what the connector already returned, for the question every
+ * surface asks before it. Google's Workspace AI Tools Addendum, clause 2(d), does not let us
+ * keep it; a chat keeps it for every other connector until the chat is deleted. Leave `url` out
+ * when a custom server's address is not known, and pass null when it was never signed in to.
+ */
+export function connectorDisconnectDataNote(
+  name: string,
+  connector: { id: string; url?: string | null },
+): string {
+  if (connector.url === undefined && isCustomConnectorServerId(connector.id)) {
+    return GOOGLE_CONNECTOR_DATA_NOTE;
+  }
+  const google =
+    (GOOGLE_CONNECTOR_IDS as readonly string[]).includes(connector.id) ||
+    Boolean(connector.url && isGoogleApiUrl(connector.url));
+  return google
+    ? `What ${name} sent to your chats is removed too and cannot be brought back. Your messages and the answers stay, even where they quote it; to remove those, delete the chat.`
+    : 'Chats keep what it already fetched.';
+}
 
 export const DisconnectFailureResponseSchema = z.object({
   error: z.string(),

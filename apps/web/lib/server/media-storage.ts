@@ -22,6 +22,7 @@ import {
   isObjectStorageConfigured,
   isPrivateObjectStorageConfigured,
 } from './object-storage';
+import { deleteBackupCopies } from './object-backup-erasure';
 import { OBJECT_STORAGE_REQUEST_TIMEOUT_MS } from './object-storage-timeouts';
 import { FILE_PAGE_PREVIEW_MIME_TYPES } from '@agiworkforce/cloud-contracts';
 
@@ -604,6 +605,7 @@ export async function deleteStoredMedia(pathname: string): Promise<void> {
       throw new Error('Invalid private video storage path.');
     }
     await deletePrivateObject(pathname);
+    await deleteBackupCopies([pathname]);
     return;
   }
   if (pathname.startsWith(PRIVATE_IMAGE_PREFIX) || pathname.startsWith(PRIVATE_FILE_PREFIX)) {
@@ -611,21 +613,25 @@ export async function deleteStoredMedia(pathname: string): Promise<void> {
       throw new Error('Invalid private generated-media storage path.');
     }
     await deletePrivateObject(pathname);
+    await deleteBackupCopies([pathname]);
     return;
   }
   if (pathname.startsWith(PRIVATE_CHAT_ATTACHMENT_PREFIX)) {
     if (!isPrivateChatAttachmentPathname(pathname)) {
       throw new Error('Invalid private chat-attachment storage path.');
     }
-    await deletePrivateObject(pathname);
+    const keys = [pathname];
     if (pathname.endsWith(SEALED_CHAT_ATTACHMENT_SUFFIX)) {
-      await deletePrivateObject(pathname.slice(0, -SEALED_CHAT_ATTACHMENT_SUFFIX.length));
+      keys.push(pathname.slice(0, -SEALED_CHAT_ATTACHMENT_SUFFIX.length));
     }
+    for (const key of keys) await deletePrivateObject(key);
     if (isObjectStorageConfigured()) await deleteObject(pathname);
+    await deleteBackupCopies(keys);
     return;
   }
 
   await deleteObject(pathname);
+  await deleteBackupCopies([pathname]);
 }
 
 export async function deleteStoredMediaObjects(

@@ -253,16 +253,15 @@ pub fn missing_sandbox_message(os: &str) -> String {
              not found. Restore it from the base macOS install, or re-run with --no-sandbox \
              and accept unrestricted command execution."
             .to_string(),
-        "windows" => "Sandboxed exec is unsupported on Windows, so every command a tool call \
-             runs executes with your full user rights: it can read, change, and delete any \
-             file you can, and reach the network. OS sandboxing is available only on Linux \
-             (bubblewrap) and macOS (Seatbelt). Approve each command, or run the CLI inside \
-             WSL or a container."
+        "windows" => "Windows has no command sandbox, so the agent runs no command here. Use the \
+             CLI inside WSL, where bubblewrap gives it a sandbox. --no-sandbox turns commands on \
+             with your full user rights: each can read, change and delete any file you can, and \
+             reach the network, so approve each one."
             .to_string(),
         other => format!(
-            "Sandboxed exec is unsupported on {other}, so every command a tool call runs \
-             executes with your full user rights. It is available only on Linux \
-             (bubblewrap) and macOS (Seatbelt)."
+            "There is no command sandbox on {other}, so the agent runs no command here; it is \
+             available only on Linux (bubblewrap) and macOS (Seatbelt). --no-sandbox turns \
+             commands on with your full user rights, so approve each one."
         ),
     }
 }
@@ -1441,8 +1440,8 @@ pub fn full_read_program(
 
 /// What a sandboxed hook or stdio server may not read: the locations
 /// [`agiworkforce_sandbox_policy::credential_paths`] names under the home
-/// folder, and the entries in the CLI's own folder that hold a key, a token or
-/// the user's conversations. The rest of that folder stays readable, so a
+/// folder, and the entries in the CLI's own folder that hold a key, a token, the
+/// user's conversations or copies of their files. The rest of that folder stays readable, so a
 /// script or server kept there still runs.
 pub fn credential_locations() -> Vec<PathBuf> {
     let mut locations: Vec<PathBuf> = dirs::home_dir()

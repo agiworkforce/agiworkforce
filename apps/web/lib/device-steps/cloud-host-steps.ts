@@ -67,6 +67,26 @@ export function cloudHostStepRunsUnasked(
 }
 
 /**
+ * Whether a step puts characters the model chose into the page in front: typed
+ * text, one character key, or a paste. What the page receives can leave the
+ * computer with no submission, so the gate asks once per site for it
+ * (`tool-call-gate.ts`). A named key and any other shortcut carry no text.
+ */
+export function cloudHostStepEntersText(
+  name: string,
+  args: Readonly<Record<string, unknown>> | undefined,
+): boolean {
+  if (name === 'device_type') return true;
+  if (name !== 'device_key') return false;
+  const key = typeof args?.['key'] === 'string' ? args['key'].toLowerCase() : '';
+  const modifiers = Array.isArray(args?.['modifiers'])
+    ? args['modifiers'].map((modifier) => String(modifier).toLowerCase())
+    : [];
+  if (modifiers.includes('command') || modifiers.includes('control')) return key === 'v';
+  return key.length === 1 && !modifiers.includes('option');
+}
+
+/**
  * Steps whose effect depends on the page in front: the safety plane reads the
  * page before they run (`cloud-host-safety.ts`), and the gate asks for any of
  * them that reaches it unread. Every other step is decided by its tool alone.

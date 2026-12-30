@@ -148,6 +148,23 @@ interface TestSession {
 }
 
 const sessions = new Map<string, TestSession>();
+const dnsAnswers = vi.hoisted(() => new Map<string, string[]>());
+type DnsPromises = typeof import('node:dns/promises');
+vi.mock('node:dns/promises', async (importOriginal) => {
+  const actual = await importOriginal<DnsPromises>();
+  const stub = {
+    ...actual,
+    resolve4: vi.fn(async (host: string) => {
+      const answer = dnsAnswers.get(host);
+      if (!answer) throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
+      return answer;
+    }),
+    resolve6: vi.fn(async () => {
+      throw Object.assign(new Error('ENODATA'), { code: 'ENODATA' });
+    }),
+  };
+  return { ...stub, default: stub };
+});
 vi.mock('../session-store', async (importOriginal) => ({
   ...(await importOriginal<SessionStoreModule>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
@@ -346,6 +363,18 @@ describe('getE2BExecutor, unpriced compute (GOV-5)', () => {
     expect(create).not.toHaveBeenCalled();
     expect(connect).not.toHaveBeenCalled();
     expect(causes).toEqual(['over-quota']);
+  });
+
+  it('does not call a busy Free day a limit of the account', async () => {
+    const error = { status: 429, code: 'free_capacity_unavailable', freeReason: 'capacity_busy' };
+    reserveSandboxComputeInterval.mockResolvedValueOnce({ outcome: 'refused', error } as never);
+    const told: unknown[] = [];
+    const { getE2BExecutor } = await import('../runtime');
+
+    await expect(
+      getE2BExecutor(scope('conv-busy', 'user-busy'), (...reason) => told.push(reason)),
+    ).resolves.toBeNull();
+    expect(told).toEqual([['provider-error', error]]);
   });
 
   it('releases the hold when the sandbox it was taken for never starts', async () => {
@@ -1137,6 +1166,8 @@ describe('getE2BExecutor, full network interim guard', () => {
 
 describe('getE2BExecutor, egress allowlist', () => {
   beforeEach(() => {
+    dnsAnswers.clear();
+    dnsAnswers.set('api.example.com', ['93.184.216.34']);
     sessions.clear();
     vi.clearAllMocks();
     sandboxCounter = 0;
@@ -1167,6 +1198,20 @@ describe('getE2BExecutor, egress allowlist', () => {
       expect.arrayContaining(['api.example.com', 'github.com']),
     );
     expect(createOptions.network.allowOut).not.toContain('*.internal.example.com');
+  });
+
+  it('looks a saved host up again each time a session opens, and closes one that moved inside', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const session = { ...codeScope('code-moved-host', 'none'), extraHosts: ['api.example.com'] };
+    await getE2BExecutor(session);
+    dnsAnswers.set('api.example.com', ['169.254.169.254']);
+
+    await getE2BExecutor(session);
+
+    const instance = await connect.mock.results[0]!.value;
+    expect(instance.updateNetwork).toHaveBeenCalledWith(
+      expect.objectContaining({ allowOut: ['app.agiworkforce.test'] }),
+    );
   });
 
   it('allows only the extra hosts and the proxy host under none, nothing else', async () => {

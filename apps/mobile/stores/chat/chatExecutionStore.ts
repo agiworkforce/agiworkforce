@@ -559,6 +559,7 @@ const sentAs = new WeakMap<AbortController, Parameters<typeof cancelMobileCloudS
 interface PendingApprovalCall {
   toolCallId: string;
   name: string;
+  actionHash?: string;
   deviceStep?: PhoneDeviceStep;
 }
 
@@ -707,6 +708,19 @@ function pausedTurn(
   };
 }
 
+function recordToolApprovalRequest(calls: PendingApprovalCall[], delta: StreamDelta): void {
+  const request = delta.x_tool_approval_request;
+  if (!request?.tool_call_id) return;
+  const call: PendingApprovalCall = {
+    toolCallId: request.tool_call_id,
+    name: request.name,
+    ...(request.action_hash ? { actionHash: request.action_hash } : {}),
+  };
+  const known = calls.findIndex((entry) => entry.toolCallId === call.toolCallId);
+  if (known < 0) calls.push(call);
+  else if (!calls[known]?.deviceStep) calls[known] = call;
+}
+
 function trackPhoneDeviceStep(calls: PendingApprovalCall[], delta: StreamDelta): void {
   const step = readPhoneDeviceStep(delta.x_agent_event);
   if (!step || calls.some((call) => call.toolCallId === step.toolCallId)) return;
@@ -821,10 +835,16 @@ function resumePausedTurn(
       run_id: turn.runId,
       operationId,
       ...workspace,
-      tool_approvals: turn.calls.map((call) => ({
-        tool_call_id: call.toolCallId,
-        decision: turn.decisions.get(call.toolCallId) ?? 'rejected',
-      })),
+      tool_approvals: turn.calls.map((call) => {
+        const decision = turn.decisions.get(call.toolCallId) ?? 'rejected';
+        return {
+          tool_call_id: call.toolCallId,
+          decision,
+          ...(call.actionHash && isApprovingToolDecision(decision)
+            ? { action_hash: call.actionHash }
+            : {}),
+        };
+      }),
       ...(guidance ? { guidance } : {}),
     },
     callbacks,
@@ -2498,17 +2518,6 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         set(releasedPlanWait());
         return false;
       }
-      // Auto chooses for the account's plan; with the plan still unknown it
-      // would choose for a guessed one, so the message waits for a retry.
-      if (isAutoModeModelId(requestedModel) && !cloudPlanKnown()) {
-        set({
-          ...releasedPlanWait(),
-          error: PLAN_NOT_LOADED_MESSAGE,
-          paywallError: null,
-          ...streamingFlags(),
-        });
-        return false;
-      }
       set(releasedPlanWait());
 
       const routedTurn = {
@@ -2562,7 +2571,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       } else {
         const planTier = useTierStore.getState().tier;
         const planKnown = cloudPlanKnown();
-        const route = resolveMobileCloudDispatch({
+        const dispatchRequest = {
           ...routedTurn,
           subscriptionTier: planTier,
           pictureRequestAsChat:
@@ -2571,10 +2580,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             conversation?.model && !isAutoModeModelId(conversation.model)
               ? conversation.model
               : undefined,
-        });
+        };
+        const route = resolveMobileCloudDispatch(dispatchRequest);
 
         // Whether a picture request is a chat turn or an image job depends on the
-        // plan, so with the plan unknown it waits for a retry, as Auto does.
+        // plan, so with the plan unknown it waits for a retry.
         if (!planKnown && route.taskType === 'image_generation') {
           set({
             error: PLAN_NOT_LOADED_MESSAGE,
@@ -2583,7 +2593,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
           return false;
         }
-        if (route.status === 'unavailable') {
+        if (route.status === 'unavailable' && !isAutoSelection) {
           set({
             error: describeUnavailableAutoRoute(route),
             paywallError: null,
@@ -2591,7 +2601,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
           return false;
         }
-        if (route.dispatch !== 'chat') {
+        if (route.status === 'selected' && route.dispatch !== 'chat') {
           set({
             error: 'This request requires the AGI Cloud media workflow.',
             paywallError: null,
@@ -2599,8 +2609,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           });
           return false;
         }
-        executionModel = route.modelKey;
-        routingReason = route.reason;
+        // For Auto this is only what the plan and the task suggest, which sizes the
+        // turn's options; the server chooses, and can move on when a model is down. It
+        // also has routes this app has not, so finding none here never stops the turn.
+        const sizedBy =
+          route.status === 'selected'
+            ? route
+            : resolveMobileCloudDispatch({ ...dispatchRequest, asPlainChat: true });
+        if (sizedBy.status === 'selected') executionModel = sizedBy.modelKey;
+        if (!isAutoSelection && route.status === 'selected') routingReason = route.reason;
       }
       const imageRefusal = imageLimitRefusal(executionModel, attachments);
       if (imageRefusal) {
@@ -2778,7 +2795,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               ? {
                   metadata: {
                     requestedModel,
-                    resolvedModel: executionModel,
+                    ...(isAutoSelection ? {} : { resolvedModel: executionModel }),
                     ...(routingReason ? { routingReason } : {}),
                     ...(options?.skillName
                       ? {
@@ -2815,13 +2832,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       content: '',
       createdAt: new Date().toISOString(),
       isStreaming: true,
-      model: executionMode === 'cloud' ? executionModel : requestedModel,
+      model: executionMode === 'cloud' && !isAutoSelection ? executionModel : requestedModel,
       ...(assistantParentId !== undefined ? { parentId: assistantParentId } : {}),
       ...(executionMode === 'cloud'
         ? {
             metadata: {
               requestedModel,
-              resolvedModel: executionModel,
+              ...(isAutoSelection ? {} : { resolvedModel: executionModel }),
               ...(routingReason ? { routingReason } : {}),
             },
           }
@@ -3618,7 +3635,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               })),
             }
           : {
-              model: executionModel,
+              model: isAutoSelection ? requestedModel : executionModel,
               messages: historyMessages,
               stream: true,
               operationId: assistantMessageId,
@@ -3750,6 +3767,24 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                     ? {
                         ...m,
                         metadata: { ...m.metadata, [PAST_CHAT_CITATIONS_METADATA_KEY]: citations },
+                      }
+                    : m,
+                ),
+              },
+            }));
+          },
+          onServedModel: (servedModel) => {
+            const answering = isAutoSelection ? getModelMetadataById(servedModel)?.id : undefined;
+            if (!answering || !isTurnAccountCurrent()) return;
+            msgStore.setState((s) => ({
+              messages: {
+                ...s.messages,
+                [conversationId]: (s.messages[conversationId] ?? []).map((m) =>
+                  m.id === assistantMessageId
+                    ? {
+                        ...m,
+                        model: answering,
+                        metadata: { ...m.metadata, resolvedModel: answering },
                       }
                     : m,
                 ),
@@ -3920,16 +3955,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             const nextResearch = reduceResearchDelta(turnResearch, delta);
             if (nextResearch) turnResearch = nextResearch;
 
-            const approvalReq = delta.x_tool_approval_request;
-            if (
-              approvalReq?.tool_call_id &&
-              !turnPendingApprovals.some((c) => c.toolCallId === approvalReq.tool_call_id)
-            ) {
-              turnPendingApprovals.push({
-                toolCallId: approvalReq.tool_call_id,
-                name: approvalReq.name,
-              });
-            }
+            recordToolApprovalRequest(turnPendingApprovals, delta);
             trackPhoneDeviceStep(turnPendingApprovals, delta);
             recordToolInputRequest(turnPendingInputs, delta);
 
@@ -4961,16 +4987,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             inlineCitations.recordSearchResults(delta.x_search_results);
             const displayedContent = inlineCitations.apply(newContent, liveSources, false);
 
-            const approvalReq = delta.x_tool_approval_request;
-            if (
-              approvalReq?.tool_call_id &&
-              !turnPendingApprovals.some((c) => c.toolCallId === approvalReq.tool_call_id)
-            ) {
-              turnPendingApprovals.push({
-                toolCallId: approvalReq.tool_call_id,
-                name: approvalReq.name,
-              });
-            }
+            recordToolApprovalRequest(turnPendingApprovals, delta);
             trackPhoneDeviceStep(turnPendingApprovals, delta);
             recordToolInputRequest(turnPendingInputs, delta);
 
@@ -5527,9 +5544,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           ...workspaceOfChat(conversationId),
         });
       }
+      const askedFor = answer.metadata?.requestedModel;
+      const continuesAuto = typeof askedFor === 'string' && isAutoModeModelId(askedFor);
       await streamChat(
         {
-          model,
+          model: continuesAuto ? askedFor : model,
           messages,
           stream: true,
           operationId,
@@ -5549,6 +5568,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         },
         {
           onReconnecting: () => markReconnecting(set, assistantMessageId, true),
+          onServedModel: (servedModel) => {
+            const answering = continuesAuto ? getModelMetadataById(servedModel)?.id : undefined;
+            if (!answering || controller.signal.aborted || !isAccountCurrent()) return;
+            patchAnswer((m) => ({
+              ...m,
+              model: answering,
+              metadata: { ...m.metadata, resolvedModel: answering },
+            }));
+          },
           onRunReference: (reference) => {
             if (controller.signal.aborted || !isAccountCurrent()) return;
             const run = {

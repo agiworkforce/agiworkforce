@@ -9,12 +9,13 @@ const corpus = fixture('secret-redaction-corpus.json') as string[];
 const expected = {
   ...(fixture('secret-redaction-parity.json') as object),
   ...(fixture('secret-redaction-model.json') as object),
+  ...(fixture('secret-redaction-web-log.json') as object),
 } as Record<RedactionPolicy, string[]>;
 
 /**
  * Each policy reproduces, byte for byte, what its call site produced when it
  * kept its own pattern list: the fixture was captured from those lists before
- * they moved here. The model policy came later, with its own capture.
+ * they moved here. The model and webLog policies came later, each with its own capture.
  */
 describe('one secret registry, each use keeping its output', () => {
   it.each(Object.keys(REDACTION_POLICIES) as RedactionPolicy[])('%s', (policy) => {

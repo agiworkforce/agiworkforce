@@ -242,6 +242,7 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
 import WebChatPage from '../WebChatPage';
+import { getDefaultAutoRoutingProfile } from '@agiworkforce/types';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { isModelOnPlan } from '@features/chat/lib/default-model-preference';
 import {
@@ -255,6 +256,7 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 const workspaceFixture = createWebChatWorkspaceFixture();
 
 const PAID_TIER = 'ultra';
+const AUTO = getDefaultAutoRoutingProfile().id;
 const LAST_PICKED_STORAGE_KEY = 'agi-last-picked-model';
 
 function paidOnly(providerKey?: string) {
@@ -394,7 +396,7 @@ describe('the model a person picked, across a fresh page load of the chat page',
     planReadsFreeBeforeTheAccountLoads();
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(FREE_TRIAL_MODEL));
+    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(AUTO));
 
     act(() => accountPlan(PAID_TIER));
 
@@ -436,7 +438,7 @@ describe('the model a person picked, across a fresh page load of the chat page',
 
     const notice = await screen.findByTestId('unavailable-model-notice');
     expect(notice.getAttribute('data-requested-model')).toBe(CLAUDE_PICK!.id);
-    expect(notice.getAttribute('data-resolved-model')).toBe(FREE_TRIAL_MODEL);
+    expect(notice.getAttribute('data-resolved-model')).toBe(AUTO);
   });
 
   it('counts a pick made on this page as the pick', async () => {

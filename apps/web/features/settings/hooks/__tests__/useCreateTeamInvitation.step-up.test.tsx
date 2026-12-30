@@ -6,9 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   withStepUp: vi.fn(),
   fetch: vi.fn(),
+  signedIn: true,
 }));
 
-vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: vi.fn(async () => 'session-token') }));
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSessionSnapshot: () => () => ({
+    userId: 'user-1',
+    sessionId: 'session-1',
+    isCurrent: () => mocks.signedIn,
+    getToken: async () => 'session-token',
+  }),
+}));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getCsrfToken: vi.fn(async () => 'csrf-token'),
@@ -46,6 +55,7 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.signedIn = true;
   vi.stubGlobal('fetch', mocks.fetch);
   mocks.fetch.mockResolvedValue(new Response(JSON.stringify(credential), { status: 201 }));
   mocks.withStepUp.mockImplementation(
@@ -74,6 +84,23 @@ describe('useCreateTeamInvitation', () => {
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('x-step-up-token')).toBe('fresh-proof');
     expect(new Headers(init.headers).get('x-csrf-token')).toBe('csrf-token');
+  });
+
+  it('sends nothing once another account has signed in while the proof was asked for', async () => {
+    mocks.withStepUp.mockImplementation(
+      async (send: (headers: Record<string, string>) => Promise<Response>) => {
+        mocks.signedIn = false;
+        return send({ 'x-step-up-token': 'fresh-proof' });
+      },
+    );
+    const { result } = renderHook(() => useCreateTeamInvitation(), { wrapper });
+
+    await act(async () => {
+      result.current.mutate({ organizationId: 'org-1', email: 'new@acme.test', role: 'admin' });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('exposes the step-up dialog so the challenge can reach the page', () => {

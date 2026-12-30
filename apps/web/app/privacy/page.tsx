@@ -19,6 +19,7 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { ERASED_TABLE_COUNT } from '@/lib/legal/published-counts';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
+import { DOWNLOAD_RECORD_RETENTION_DAYS } from '@/lib/server/release-download-retention';
 import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
   settingDefinition,
@@ -101,7 +102,8 @@ const DEFINITIONS_LEDGER: readonly LedgerRow[] = [
   },
   {
     label: 'Local',
-    value: 'Running AGI entirely on your own device. Nothing about the conversation reaches us.',
+    value:
+      'Running AGI with a model on your own device. Nothing about the conversation reaches us unless you choose to send it, for example in a report about an answer.',
   },
   {
     label: 'BYOK',
@@ -130,6 +132,8 @@ const MODE_LEDGER: readonly LedgerRow[] = [
         <strong>Where your prompts go:</strong> from the CLI to Ollama or LM Studio on loopback.
         Nothing is transmitted to us and nothing is silently routed to BYOK or Cloud. The{' '}
         <PageLink href="/download">download page</PageLink> shows which CLI releases are published.
+        In the phone app, which is not published yet, to a model that runs on the phone; the
+        Conversations (Local) row in section 01 says what stays on the phone and what can leave it.
         <br />
         <strong>What we hold:</strong> nothing about the local model request. Desktop chat and the
         web app use Cloud; a Desktop local coding session runs the CLI and can use a model that
@@ -166,7 +170,8 @@ const MODE_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Where your prompts go:</strong> through our gateway to the provider serving the
         model you selected. On the Free plan&rsquo;s default model, AGI chooses the provider, as
-        section 01 sets out. Cloud is in public alpha.
+        section 01 sets out. Short helper steps, such as naming a chat, and the search index can go
+        to another provider, which section 01 names. Cloud is in public alpha.
         <br />
         <strong>What we hold:</strong> conversations, files, projects, memories, schedules and
         settings, so they sync across your devices. This is the only mode where we act as your
@@ -197,8 +202,11 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
     label: 'Billing',
     value: (
       <>
-        <strong>Examples:</strong> Stripe customer ID, plan, invoice metadata. Card details go to
-        Stripe directly and we never see or store them.
+        <strong>Examples:</strong> Stripe customer ID, plan, invoice metadata, and for a purchase in
+        a phone app, that store&rsquo;s transaction reference and status. A purchase on the web is
+        paid through Stripe; one made in the iOS or Android app is paid through the App Store or
+        Google Play. Card details go to Stripe, Apple or Google directly and we never see or store
+        them.
         <br />
         <strong>Why, and how it is protected:</strong> subscription management.
       </>
@@ -395,6 +403,21 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         silently routed to BYOK or Cloud.
         <br />
         <strong>Why, and how it is protected:</strong> Cloud is not in the model request path.
+        <br />
+        <strong>In the phone app, which is not published yet:</strong> Local mode is where it
+        starts, and it needs no account. The model runs on the phone: Apple&rsquo;s own, or one you
+        download from Hugging Face, which sees that download. Your Local chats, on-device memory and
+        voice stay on the phone, and the app keeps chats and memory in encrypted storage there. We
+        receive a Local answer only if you report it and tap Send. The app still looks for updates
+        from Expo when it opens, in every mode, and if you are signed in it can still ask us about
+        your account, such as your age check, a deletion or an export, without chat content.
+        <br />
+        <strong>If you switch to a cloud model:</strong> the switch itself sends no Local chat. From
+        then on, what you send in a Cloud chat goes to us and to the AI provider that answers, and
+        the app asks for your permission before it first does so. Your Local chats are copied to
+        your account only if you choose Sync Local Chats to Cloud and confirm it. That copies the
+        text of up to 50 chats, up to 100 messages from each. Attached files, on-device memory and
+        temporary chats are not copied, and the originals stay on the phone.
       </>
     ),
   },
@@ -431,10 +454,14 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
     value: (
       <>
         <strong>Examples:</strong> server logs with bearer tokens redacted, plus an append-only
-        security audit log of account-lifecycle and administrative events.
+        security audit log of account-lifecycle and administrative events. On the Free plan, also a
+        one-way hash of the network you connect from, with a count of what that network has used
+        that day.
         <br />
         <strong>Why, and how it is protected:</strong> debugging, abuse prevention, and incident
-        investigation.
+        investigation. The count keeps one network from using up the Free plan for everybody. The
+        hash and the count are deleted two days after their last use; your account id stands beside
+        them only until the cost of an answer is settled.
       </>
     ),
   },
@@ -530,9 +557,9 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         <strong>Why, and how it is protected:</strong> delivering notifications you asked for,
         connecting the devices you paired, and understanding which builds are being downloaded.{' '}
         <strong>
-          Two caveats. The hash in the download record uses a fixed salt, so it is pseudonymous
-          rather than anonymous: anyone holding both the hash and a candidate address can confirm a
-          match. And the download endpoint separately writes the raw IP to application logs for
+          Two caveats. The hash in the download record is made with a secret key we hold, so it is
+          pseudonymous rather than anonymous: with that key and a candidate address, a match can be
+          confirmed. And the download endpoint separately writes the raw IP to application logs for
           abuse detection, which the hashing does not cover.
         </strong>{' '}
         Both are improvements we owe you rather than controls we are claiming.
@@ -561,10 +588,11 @@ const NOT_COLLECTED: readonly { title: string; body: React.ReactNode }[] = [
         AGI does not train AGI-owned models on customer prompts, responses, or files. In Managed
         Cloud, we send prompts and attached content to the provider serving the model you select and
         receive its response; on the Free plan’s default model that provider is chosen by AGI, as
-        section 01 sets out. Some models are reached through OpenRouter or through an inference
-        gateway instead of directly, and <PageLink href="/subprocessors">/subprocessors</PageLink>{' '}
-        names each of those and the condition under which it carries a request. Those third parties
-        handle that content under their applicable terms and data-use policies; this statement about
+        section 01 sets out, and helper steps and the search index can use another provider that
+        section 01 names. Some models are reached through OpenRouter or through an inference gateway
+        instead of directly, and <PageLink href="/subprocessors">/subprocessors</PageLink> names
+        each of those and the condition under which it carries a request. Those third parties handle
+        that content under their applicable terms and data-use policies; this statement about
         AGI-owned models is not a promise on their behalf. In BYOK mode, provider handling is
         governed by your own provider account and terms.
       </>
@@ -613,7 +641,7 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
     value: (
       <>
         <strong>Data used:</strong> billing identifiers, plan, invoice metadata. Card numbers go to
-        Stripe and never reach us.
+        Stripe, or to Apple or Google for a purchase in a phone app, and never reach us.
         <br />
         <strong>Basis:</strong> <strong>performance of a contract</strong>, and{' '}
         <strong>legal obligation</strong> for the records tax and accounting law requires us to
@@ -666,7 +694,7 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
         country, plus the raw IP in server logs, as section 01 says.
         <br />
         <strong>Basis:</strong> <strong>legitimate interests.</strong> Narrow. The caveats about the
-        fixed salt and the raw log entry are in section 01.
+        hash and the raw log entry are in section 01.
       </>
     ),
   },
@@ -689,23 +717,28 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Data used:</strong> aggregated page views on this site, and product usage events
         from the AGI apps on web, desktop, mobile, Chrome, VS Code and the command line, recorded
-        against your account: that a response was stopped or regenerated, that a suggested edit was
-        accepted or dismissed, and similar product steps, with labels from fixed lists such as your
-        plan or the model provider. When an app sends us events, our server also adds two coarse
-        labels, worked out from what that request states about where it came from: the kind of
-        device (desktop, mobile or tablet) and the operating system family (Windows, macOS, Linux,
-        iOS, Android or ChromeOS). A label is left empty when the request does not say. No version
-        number is kept, and the raw user-agent is not stored with the event. We use the stored
-        labels only to count how the product is used, such as how many people use it on a phone, and
-        they never decide what your plan includes, what you pay, your usage limits or any security
-        check. Events never carry your messages, code, files or file names.
+        against your account. They cover signing up and your first steps, such as a first chat; that
+        a reply was written, stopped or regenerated; that a file was uploaded or processed, a
+        project created or a library item opened; that a connector was connected, or a skill or
+        plugin installed; that a research, work, code, browser, remote or voice session started, and
+        for some of them how it ended; that a tool ran or a citation was shown, and whether it
+        worked; that a suggested edit was accepted or dismissed; and that your plan changed. Each
+        can carry a few short labels, such as your plan, the model provider, the name of a tool or
+        an error code. When an app sends us events, our server also adds two coarse labels, worked
+        out from what that request states about where it came from: the kind of device (desktop,
+        mobile or tablet) and the operating system family (Windows, macOS, Linux, iOS, Android or
+        ChromeOS). A label is left empty when the request does not say. No version number is kept,
+        and the raw user-agent is not stored with the event. We use the stored labels only to count
+        how the product is used, such as how many people use it on a phone, and they never decide
+        what your plan includes, what you pay, your usage limits or any security check. Events never
+        carry your messages, code, files or file names.
         <br />
         <strong>Basis:</strong> <strong>your consent.</strong> Nothing loads or is recorded until
         you give it, and the gate fails closed: if your choice cannot be read, analytics stays off.
-        Analytics consent given before this disclosure (notice revision product-analytics-v1)
-        covered page views only, so the app events need you to allow analytics again. Change it any
-        time from Settings in any AGI app or on the data rights page; a workspace administrator can
-        also turn it off for every member.
+        Analytics consent given before this disclosure (notice revision product-analytics-v2) was
+        asked for with a shorter list of app events, so the app events need you to allow analytics
+        again. Change it any time from Settings in any AGI app or on the data rights page; a
+        workspace administrator can also turn it off for every member.
       </>
     ),
   },
@@ -784,9 +817,9 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     label: 'Billing records',
     value: (
       <>
-        <strong>Retention:</strong> erased with the account, or aged out at the end of the statutory
-        record-keeping period ({STATUTORY_RECORD_RETENTION_YEARS} years), whichever comes first for
-        that row.
+        <strong>Retention:</strong> your own billing rows are erased with the account, or sooner
+        when the statutory record-keeping period ({STATUTORY_RECORD_RETENTION_YEARS} years) ends.
+        The records named below outlive the account, each for the time given for it.
         <br />
         <strong>Enforced by:</strong> your subscription, credit ledger and usage rows are erased
         with everything else. Four things survive on purpose, and you should know about them: an
@@ -796,11 +829,11 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         twice or lose money we owe you; a refund request is kept as a financial record for{' '}
         {STATUTORY_RECORD_RETENTION_YEARS} years from when it was made, with your user id, what you
         wrote and the reviewer&rsquo;s note removed, and one still pending is first closed as
-        declined; and Stripe holds its own record of your payments and invoices under its retention,
-        not ours: card numbers go to Stripe directly and never reach us. A daily scheduled job now
-        enforces a maximum age on the rows that outlive an account. Books of account (the credit
-        ledger and the organisation usage ledger) are kept {STATUTORY_RECORD_RETENTION_YEARS} years
-        and then deleted, and the request-shaped metadata beside them is emptied after{' '}
+        declined; and Stripe, or Apple or Google for a purchase in a phone app, holds its own record
+        of your payments under its retention, not ours. A daily scheduled job now enforces a maximum
+        age on the rows that outlive an account. Books of account (the credit ledger and the
+        organisation usage ledger) are kept {STATUTORY_RECORD_RETENTION_YEARS} years and then
+        deleted, and the request-shaped metadata beside them is emptied after{' '}
         {METERING_EVIDENCE_RETENTION_YEARS} years because the amount, the type and the date are the
         record, not the routing detail. Metering events are deleted after{' '}
         {METERING_EVIDENCE_RETENTION_YEARS} years and their metadata emptied after 180 days.
@@ -886,8 +919,9 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         <strong>Retention:</strong> 30 days in the recently-deleted bin, then the bytes are removed.
         <br />
         <strong>Enforced by:</strong> a daily scheduled job hard-deletes the records and deletes the
-        underlying objects from storage. If an object deletion fails, the record survives and the
-        next run retries it.
+        underlying objects from storage. A file can have a backup copy in separate storage, and that
+        copy is deleted together with the file. If an object deletion fails, the record survives and
+        the next run retries it.
       </>
     ),
   },
@@ -895,13 +929,15 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     label: 'Sandboxes',
     value: (
       <>
-        <strong>Retention:</strong> within 24 hours of creation, or sooner once its resume mapping
-        is gone.
+        <strong>Retention:</strong> about 24 hours after a chat or a Code session last started or
+        resumed it, or sooner once its resume mapping is gone.
         <br />
         <strong>Enforced by:</strong> a scheduled job that runs every hour enforces a 24-hour age
-        cap on every sandbox (matching the resume mapping&rsquo;s own 24-hour expiry) and reclaims
-        it at that cap or as soon as the mapping no longer points to it, whichever comes first. A
-        sandbox that is merely paused gives its slot up after two hours rather than twenty-four.
+        cap on the sandboxes of chats and Code sessions, counted from the last start or resume, and
+        reclaims one at that cap or as soon as the mapping no longer points to it, whichever comes
+        first. A chat&rsquo;s sandbox that is paused gives its slot up after two hours, because it
+        can be rebuilt. A Code session&rsquo;s sandbox can hold work you have not pushed yet, so it
+        keeps the full 24 hours while it is paused.
       </>
     ),
   },
@@ -967,6 +1003,17 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         This entry previously said the routine was run by an administrator rather than on a
         schedule; that stopped being true when the cron was added, and the policy is corrected here
         rather than left understating what happens.
+      </>
+    ),
+  },
+  {
+    label: 'Download records',
+    value: (
+      <>
+        <strong>Retention:</strong> {DOWNLOAD_RECORD_RETENTION_DAYS} days.
+        <br />
+        <strong>Enforced by:</strong> the same nightly job deletes older records. They name no
+        account, so account deletion does not reach them sooner.
       </>
     ),
   },
@@ -1049,7 +1096,7 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
   {
     label: 'Rows that belong to an organisation rather than to you',
     value:
-      "An organisation's billing ledger keeps the row with your user id removed; files you added to a shared project keep the file and drop the attribution; abuse reports you filed about someone else keep the report and drop you. Deleting an organisation because its creator left would erase every other member.",
+      "An organisation's billing ledger keeps the row with your user id removed; files you added to a shared project keep the file and drop the attribution; abuse reports you filed about someone else keep the report and drop you. A project you shared with a workspace, with its files, and an agent you shared with it move to an owner of the workspace, or else an administrator, or else its longest-standing member; if nobody else is active there, they are erased. Deleting an organisation because its creator left would erase every other member.",
   },
   {
     label: 'The number of the deleted account',
@@ -1057,9 +1104,9 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
       'We keep the internal number the account had and the day it was erased, with no name, no email address and none of your content, and with no end date. It is there so that a restored copy of the database cannot bring the account back, and so that a late message about a payment cannot open it again. Beside the nightly backups we also keep a scrambled code made from that number, normally for up to 60 days, for the same reason.',
   },
   {
-    label: "Stripe's own records",
+    label: "The payment company's own records",
     value:
-      'Your payments and invoices sit with Stripe under its retention, not ours. Card numbers go to Stripe directly and never reach us.',
+      'Your payments and invoices on the web sit with Stripe, and a purchase in a phone app sits with Apple or Google, under their retention, not ours. Card numbers go to them directly and never reach us.',
   },
   {
     label: 'Anything given without an account, keyed to an address',
@@ -1192,7 +1239,7 @@ const GOOGLE_DATA_LEDGER: readonly LedgerRow[] = [
   {
     label: 'Retention',
     value:
-      "We keep no separate copy of what a connector retrieves. It persists only where it lands: in a chat reply and that chat's search index, in a routine's run history, or as a Drive file you import into a project. A deleted chat or project can be restored for 30 days and is then permanently deleted. Deleting a routine deletes its run history at once. Workspace retention settings also apply, and deleting your account erases all of it.",
+      "We keep no separate copy of what a connector retrieves. It persists only where it lands: in a chat reply and that chat's search index, in a routine's run history, or as a Drive file you import into a project. When you disconnect a Google connector, what it returned is removed from your chats and run history at once, or, for anything left, by a daily check; your messages, our answers and the Drive files you imported stay until you delete them, and a legal hold can delay the removal. If another account of the same connector stays connected, the removal waits until that one is disconnected too. A deleted chat can be restored for 30 days and is then permanently deleted. A deleted project cannot be restored, and its files are removed from storage after 30 days. Deleting a routine deletes its run history at once. Workspace retention settings also apply, and deleting your account erases all of it except projects and agents you shared with a workspace, which stay with that workspace.",
   },
 ];
 
@@ -1280,6 +1327,18 @@ export default function PrivacyPage() {
             through OpenRouter with no named host. The full current list with regions is at{' '}
             <PageLink href="/subprocessors">/subprocessors</PageLink>. BYOK routes from your client
             directly to the provider; Local contacts none of them.
+          </p>
+          <p className="s-small">
+            <strong>Helper steps and search (Cloud):</strong> some short steps around a chat do not
+            use the model you picked. A small OpenAI or Anthropic model can write the title and the
+            suggested follow-ups, summarize a long chat, pick out what to keep in memory, apply an
+            edit to a project&rsquo;s memory, clean up Quick Write text and check a request for an
+            image. If the model you picked is made by one of those two, its maker is tried first.
+            Each step receives only the text it works on, and your choices about training and about
+            US-only processing apply to it as they do to the chat. So that you can search your past
+            chats, files and notes, their text, and what you type to search them, also goes to a
+            Google model that turns it into numbers for the search index, directly or through
+            Vercel&rsquo;s gateway.
           </p>
           <Inset>
             <h3>If you never opened an account and your data is in here anyway</h3>
@@ -1483,14 +1542,15 @@ export default function PrivacyPage() {
             including the parts of that posture we have not built.
           </p>
           <p>
-            <strong>How a notice would actually reach you.</strong> AGI sends email to one account
-            at a time; the Resend entry on <PageLink href="/subprocessors">/subprocessors</PageLink>{' '}
-            lists those messages. No operator procedure for emailing a set of affected customers has
-            been built or exercised. So a notice to you would arrive as an in-product message and at
-            a dated public address rather than by email, with direct email only where we hold your
-            address and a person sends it by hand. Neither that in-product notice nor that public
-            page exists as a built feature today; they would be put up during the incident. The same
-            statement is in section 10 of the{' '}
+            <strong>How a notice would actually reach you.</strong> The product sends email to one
+            account at a time; the Resend entry on{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink> lists those messages. For an
+            incident, our staff also have a tool that emails every person on a list. It has not been
+            used in an incident or practised with real mail, so we do not promise that email reaches
+            you. You would find the notice as an in-product message and at a dated public address,
+            with direct email where we hold your address. Neither that in-product notice nor that
+            public page exists as a built feature today; they would be put up during the incident.
+            The same statement is in section 10 of the{' '}
             <PageLink href="/privacy/india">India notice</PageLink>.
           </p>
         </Clause>
@@ -1587,10 +1647,12 @@ export default function PrivacyPage() {
             only if you put it in a chat, a file or a profile field, connect an account that holds
             it, let the Chrome extension read or act on a page that shows it, such as an email you
             attach or a chat you ask it to work in, or use Quick Write on text or in a window that
-            holds it. When it does, we use it only to provide what you asked for, which includes
-            memory if you turned memory on. We do not use it for advertising or to build a profile
-            of you for any other purpose, and we do not sell or share it. Voice audio is not stored
-            and no voiceprint is made, as section 01 says.
+            holds it. When it does, we use it only to provide what you asked for, which can include
+            memory if you turned memory on. Memory is built to leave sensitive topics out unless you
+            also turn on Include sensitive topics in memory, which is off until you turn it on, or
+            ask it to remember one. We do not use it for advertising or to build a profile of you
+            for any other purpose, and we do not sell or share it. Voice audio is not stored and no
+            voiceprint is made, as section 01 says.
           </p>
           <p className="s-small">
             <strong>Health information.</strong> AGI is not a medical service. It is not offered for
@@ -1708,9 +1770,9 @@ export default function PrivacyPage() {
           <p>
             We may update this policy. The current version is always at this URL with the revision
             date at the top, and material changes are recorded on{' '}
-            <PageLink href="/release-notes">/changelog</PageLink>. No mailing path in this product
-            can reach an arbitrary list of customers, so we do not promise emailed notice of a
-            change.
+            <PageLink href="/release-notes">/changelog</PageLink>. We have no way to email every
+            customer about a policy change, and the one tool our staff have for mailing a list of
+            people is for security incidents, so we do not promise emailed notice of a change.
           </p>
         </Clause>
 

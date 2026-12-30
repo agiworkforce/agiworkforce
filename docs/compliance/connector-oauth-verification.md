@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
-On 2026-12-26 only N6 and the Limited Use status line were read again. The rest was read on
-2026-12-20.
+On 2026-12-29 N1, N3 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
+read on 2026-12-20.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions
@@ -33,53 +33,51 @@ founder decides it; an item with a date is a vendor obligation that binds from t
 not we submit. Defects are tracked by their `audit/registers/known-flaws.md` id; decisions by the
 founder-action entry named.
 
-### N1. `read_attachments` and Gmail triggers still call the Gmail REST API, not Google's MCP server (2027-02-01; partly closed)
+### N1. Mail is read and sent through Google's Gmail MCP server; five REST calls are left (2027-02-01)
 
-- **Moved to the server (2026-12-20).** Google's hosted Gmail MCP server serves
-  the read and draft tools, and three of our four own Gmail tools now call it too, with no REST
-  fallback: `send_composed_email` (`:419`), `create_draft_with_attachments` (`:516`) and
-  `send_draft` (`:592`) call the server's `get_draft`, `update_draft`, `send_message` and
-  `create_draft` `[code: apps/web/lib/connectors/gmail-actions.ts:70-73,436-472,568-571,600,688-696]`
-  through `callConnectorServerTool`, the dial path every connector tool uses
-  `[code: apps/web/lib/user-connector-tools.ts:1791-1803]`. Google's reference lists the server at
-  `https://gmailmcp.googleapis.com/mcp/v1` with 30 tools, among them those four
-  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp, read 2026-12-20]`.
-- **Seen working (2026-12-20, local web app, self-addressed mail).** A new message from a card; a
-  saved draft updated and sent by its id (draft gone, Cc kept); a draft whose old HTML body was
-  replaced by the card's text (both parts read back); a card that drops the draft's Cc, sent as a
-  new message in the draft's thread with the draft left in Drafts. Not seen live: a draft with
-  attachments (local uploads are off; unit tests cover the call), a draft missing at Send, a reply
-  draft's thread, and `send_draft` called on its own (the same server call ran in the draft checks).
-  The evidence file, `connectors-gmail-server-sends-2026-12-20.json`, is kept outside the
-  repository. The server accepted these calls through the
-  client N2 records as unmarked; why is `[unknown]` (N2).
-- **Still on REST.** `read_attachments` reads the message and then
-  `/messages/{id}/attachments/{id}` at `https://gmail.googleapis.com/gmail/v1/users/me`
-  `[code: apps/web/lib/connectors/gmail-actions.ts:38-43,614-654,705]`: the server's `get_message`
-  returns attachment metadata, not content, and none of its tools returns attachment content (code
-  comment at `:38-41`; the reference page lists no such tool, read 2026-12-20). Gmail triggers also
-  call the REST API (`watch`, `stop`, `history`, `messages`) with no user present
-  `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start an agent
-  routine, and none of the 30 server tools watches a mailbox or reads its history (reference page,
-  read 2026-12-20). User-initiated Drive import and export call the Drive REST API
-  `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
-  `[code: apps/web/lib/connectors/google-docs-export.ts:8]`; those are outside this submission and
-  whether Google treats them as agent access is `[unknown]`.
-- **Vendor.** From 2027-02-01, AI agents and similar access tools must reach Workspace data through
-  Workspace MCP servers or the Workspace CLI instead of calling the REST APIs directly
-  `[source: https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html, read 2026-12-07]`.
-  The tiers page states the consequence as external agents calling REST being held to Standard Tier
-  quotas whatever tier is chosen
-  `[source: https://developers.google.com/workspace/guides/quota-usage-tiers, read 2026-12-07]`;
-  the Workspace AI Tools Addendum, clause 1, says an access tool that is or is driven by an AI agent
-  must use a Google MCP and may not be disguised to avoid that
-  `[source: https://workspace.google.com/terms/ai-tools/, last modified 2026-11-24, read 2026-12-07]`.
-  The pages differ on enforcement; the addendum is the stricter reading.
-- **Closes it.** Move `read_attachments` to a server tool if Google adds one that returns
-  attachment content, or drop it, or find another way to read attachments that the addendum
-  permits `[unknown]`; decide what replaces push triggers. Which scope the server's send tool needs
-  was not established `[unknown]`.
-- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`, open for `read_attachments` and the triggers.
+- **Today (2026-12-29).** Every tool that sends, drafts or reads mail calls Google's hosted Gmail MCP
+  server `[code: apps/web/lib/connectors/gmail-actions.ts, callServer]`, and since 2026-12-29 so do
+  the two places that still read mail over REST: `read_attachments` lists what is attached with the
+  server's `get_message`, and a Gmail trigger reads each new message with it
+  `[code: apps/web/lib/triggers/gmail-watch.ts, readMessage]`.
+- **Left on REST, because the server has no tool for them** (its reference lists 30 tools, page
+  updated 2026-11-26, read 2026-12-29
+  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp]`):
+  - `users.messages.attachments.get`, for the bytes of one attachment. Google sends its MCP callers
+    there: "use the Gmail API users.messages.attachments.get method to get message attachments"
+    `[source: https://developers.google.com/workspace/gmail/release-notes, entry of 2026-12-01, read 2026-12-29]`.
+  - For triggers, the signal that mail arrived and never the mail: `users.getProfile` (whose mailbox
+    this is), `users.watch`, `users.stop` and `users.history.list` (the ids of new messages). No
+    Google page read says these are allowed or refused for an agent.
+- **Vendor, read 2026-12-29.**
+  - Workspace Updates, 2026-11: "AI agents or similar access tools must use Workspace MCP servers or
+    the Workspace CLI to access Workspace data, rather than calling Workspace REST APIs directly.
+    Technical enforcement begins on February 1, 2027."
+    `[source: https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html]`
+  - What enforcement is, on the usage tiers page (updated 2026-12-09): from that date agents "that call
+    Google Workspace REST APIs directly instead of MCP are limited to Standard Tier quotas, regardless
+    of the tier selected" `[source: https://developers.google.com/workspace/guides/quota-usage-tiers]`.
+    No page read says that such a call is refused.
+  - The Workspace AI Tools Addendum (last modified 2026-12-21; the tiers page says it "takes effect"
+    on 2027-02-01), clause 1: "The GWS Access Tool must use a Google MCP where the GWS Access Tool is
+    or is driven by an AI Agent, an AI Harness or an AI model, or systematically retrieves user data
+    for indexing, embedding, or querying by an AI model."
+    `[source: https://workspace.google.com/terms/ai-tools/]`. It names no exception for a method the
+    server lacks, so a strict reader could still object to the five calls above.
+- **Why triggers do not search instead.** `search_threads` counts as ten requests and `get_message` as
+  one, against 5,000 a day for the whole project
+  `[source: https://developers.google.com/workspace/gmail/api/guides/quotas, updated 2026-12-12, read 2026-12-29]`.
+  A search for each notice would let one busy mailbox use up what every other person's chats need.
+- **What was proven.** Tests with made-up server answers in the shape of the reference page. Not run
+  against a real mailbox. Seen working on 2026-12-20 with self-addressed mail: `send_composed_email`
+  (new message, saved draft, changed draft).
+- **If Google refuses the trigger calls,** the trigger shows its owner that Gmail refused to watch the
+  mailbox, and nothing else stops. Leaving `GMAIL_PUBSUB_TOPIC` unset keeps Gmail triggers off.
+- **Status.** Closed in code on 2026-12-29, not live. User-initiated Drive import and export call the Drive
+  REST API `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
+  `[code: apps/web/lib/connectors/google-docs-export.ts:8]`: a person picks the file and no model is
+  involved. Google says of apps that serve both, "create a separate OAuth client for the AI agent and
+  mark only that client as agentic" (release notes, entry of 2026-10-12).
 
 ### N2. The Google OAuth client in use is not marked as an agent client (before submission)
 
@@ -112,6 +110,14 @@ founder-action entry named.
   The two pages still disagree about existing clients; the console's enabled control agrees with
   the MCP setup page for this client. Why the unmarked client works with the MCP servers today
   (enforcement not yet on, or not applied to this client) is not stated on either page `[unknown]`.
+- **A stricter vendor page, read 2026-12-29.** Gmail release notes, entry of 2026-10-12: "Starting
+  November 11, 2026, Google Workspace MCP servers will reject requests from any app or integration
+  whose OAuth client is not marked as agentic", and clients "not marked as agentic by November 12,
+  2026 will remain non-agentic and can't call Google Workspace MCP servers. To use MCP after this
+  date, you will need to create a new OAuth client marked as agentic and update your app to use it."
+  `[source: https://developers.google.com/workspace/gmail/release-notes]`. Our unmarked client still
+  worked on 2026-12-20, so Google was not refusing it then; it may begin at any time, and then all
+  four Google connectors stop. This page says to make a new client, not to tick the old one.
 - **Not established.** Whether the direct Gmail REST calls in N1 keep working with a token from a
   marked client `[unknown]`; whether ticking the setting changes the consent screen or invalidates
   the existing grants `[unknown]`.
@@ -121,8 +127,8 @@ founder-action entry named.
   including, since 2026-12-20, `send_draft`, `send_composed_email` and
   `create_draft_with_attachments` (N1). A refused call returns an error to the person and nothing
   is sent or read (`[code: apps/web/lib/connectors/gmail-actions.ts:312-334]` for the Gmail send
-  and draft tools). `read_attachments` and the Gmail triggers call the REST API and are not reached
-  by that enforcement.
+  and draft tools). Since 2026-12-29 it also stops `read_attachments` and the Gmail triggers, which
+  read mail through the same server.
 - **Engineering order (an engineering decision of 2026-12-20, not a Google requirement).** The
   live client is not ticked yet. Waiting for N1 to close is not the condition, because the Gmail
   triggers cannot move to Google's server while its live tool list has no watch or history tool
@@ -145,49 +151,55 @@ founder-action entry named.
 - **Tracked.** Founder actions "[Connectors] Google console: the connector client is not marked for
   an AI-powered agent (N2, 2026-12-20)" and "[Connectors] Google verification for Gmail".
 
-### N3. Gmail content stays in chats, their search index and routine history after disconnect (before submission)
+### N3. What Google returned is removed at disconnect; answers that quote it stay (built 2026-12-29)
 
-- **Today.** We keep no separate copy, but what a connector returns persists in the chat reply, that
-  chat's search index and a routine's run history `[code: apps/web/app/privacy/page.tsx:1032]`,
-  `[code: apps/web/lib/connectors/google-user-data.ts:451-477]`. Disconnect revokes and erases the
-  tokens `[code: apps/web/app/privacy/page.tsx:1020]` (vendor revocation is best effort,
-  `docs/development/connectors-setup.md` "Disconnect qualification") and leaves the content where it
-  landed. A deleted chat is purged 30 days later only once `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is
-  on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). That content is unchanged by the label fix below,
-  and this item stays open for it. Since the identity scopes (N14), a live grant row also stores
-  the connected Google account's email address as its label
-  `[code: apps/web/lib/connectors/finish-authorization.ts:191]`. Since the change of 2026-12-20 both
-  disconnect statements, `revokeConnectorOAuthGrant` and `captureAndRevokeConnectorOAuthGrants`,
-  set the label to null in the same statement that marks the row revoked and erases its two token
-  columns; the row itself stays, without the address
-  `[code: apps/web/lib/connectors/oauth-store.ts:798-804,917-919]`. The store tests assert it
-  `[code: apps/web/lib/connectors/__tests__/oauth-store.test.ts:237-243,580]`; it has not been run
-  against a real disconnect (evidence file `connectors-google-sign-in-scopes-2026-12-20.json`, kept
-  outside the repository, "notExercised"). Rows revoked before that change keep
-  their label: no backfill migration was found under `apps/web/db` (search, 2026-12-20). Revoked
-  rows, and so those labels, are deleted when the account is erased
-  `[code: apps/web/lib/server/account-erasure.ts:110]`, and by an organization's own connector-data
-  retention window `[code: apps/web/lib/services/domain-retention-service.ts:452-468]`; no purge of
-  a personal account's revoked rows was found (search, 2026-12-20) `[unknown]`.
-- **Vendor.** The AI Tools Addendum clause 2(d) forbids keeping user data obtained through the
-  access tools, or Google Technical Information, after the tool is disconnected or its access is
-  revoked; clause 2(b) forbids storing Google Technical Information for more than 30 days
-  `[source: https://workspace.google.com/terms/ai-tools/, read 2026-12-07]`.
-- **Not established.** Who "you" is in the addendum: the page does not define it, says it
-  supplements the Google APIs Terms of Service and describes no acceptance step; read in context it
-  binds whoever uses or authorizes an access tool, which includes us as the client's developer
-  `[unknown, our reading]`. Whether a single user's disconnect triggers 2(d) for that user's data,
-  or only our disconnecting the tool as a whole, is also not stated. Google Technical Information
-  is defined as excluding user data; the nearest store we have is the MCP discovery cache, with a
-  24-hour lifetime `[code: apps/web/lib/connectors/mcp-runtime-cache.ts:19]`; whether expired rows
-  are physically removed within 30 days, and what our logs keep, was not checked `[unknown]`.
-- **Leader practice.** Claude keeps retrieved Google data with its chat until the chat is deleted
-  and does not say what happens on disconnect
-  `[source: https://support.claude.com/en/articles/10166901-use-google-workspace-connectors, read 2026-12-07]`.
-- **Closes it.** A founder decision (below, D2), then either removal or redaction of Gmail-derived
-  content from chats, the search index and run history on disconnect, or a recorded acceptance of
-  the risk on the narrower reading.
-- **Tracked.** `CONNECTOR-GOOGLE-DATA-KEPT-AFTER-DISCONNECT-01`.
+- **Vendor, read 2026-12-29.** The Workspace AI Tools Addendum (last modified 2026-12-21, in effect
+  from 2027-02-01) says in clause 2(d) that you may not "Retain any user data obtained via GWS Access
+  Tools or any Google Technical Information after you have disconnected the GWS Access Tool or
+  revoked its access to the GWS Access Point(s)" `[source: https://workspace.google.com/terms/ai-tools/]`.
+  The Workspace user data policy (2026-09-03) adds: "Honor user requests to delete their data" and
+  asks for help pages that explain how to do it
+  `[source: https://developers.google.com/workspace/workspace-api-user-data-developer-policy]`.
+- **Leaders, read 2026-12-29.** Both keep it. ChatGPT: "Disconnecting an app does not automatically
+  delete existing or archived conversations"
+  `[source: https://help.openai.com/en/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt]`.
+  Claude keeps it with the chat until the chat is deleted and does not mention disconnecting
+  `[source: https://support.claude.com/en/articles/10166901-use-google-workspace-connectors]`.
+- **Decision (D2).** The stricter rule, for what Google returned; the leaders' practice, for what
+  people and AGI wrote.
+- **Goes, for every Google connector and for a custom server on a Google address**
+  `[code: apps/web/lib/connectors/google-disconnect-results.ts]`: the tool results in chats and in
+  their activity log, with their sources, files and errors; the same results in run logs, run
+  operations and approval checkpoints; the views a connector drew; finished background task results;
+  the cached responses; and the mail or event a trigger carried, in its finished job. The call itself
+  stays, with "Removed when this connector was disconnected." in place of its result.
+- **Stays, and is named before the click and on the help page:** the person's messages, AGI's
+  answers and drafts, which may quote a mail, and Drive files added to a project. Deleting the chat
+  or the file removes them. Reasoning text and reports in the chat stay with it too. Uninstalling a
+  plugin disconnects the connectors it added, so that question names the loss as well. Where the
+  server's address is not known at the question, it says what happens for a Google connector.
+- **When.** At the disconnect, for up to five seconds, then again in the daily job
+  `/api/cron/renew-gmail-watches` until a pass at least an hour after the disconnect finds nothing
+  left. That second look catches a turn that was still running, and connections ended before this
+  change. It also clears the account's email address from those older rows. `results_erased_at` on
+  the grant row records it (migration 0518). The connection that ended first goes first, and one
+  account gets at most a minute of a pass. Every write checks again that the connection is still
+  over: a person who connects again meanwhile keeps everything, until the next disconnect.
+- **Not removed at once.** Trimmed copies of large results and cached reads expire within a day.
+  Encrypted backups follow their own retention. A legal hold keeps its rows until it ends, and the
+  daily job removes them after that. A hold that covers every kind of content keeps the mail a
+  trigger carried too, and one in any workspace of the person keeps their connector views, which do
+  not record a workspace. Results of background tasks go even under a hold: that table only passes
+  a result on to a chat and deletes its own rows within 37 days, hold or not. A connection ended on Google's side only is marked "Reconnect"
+  and removes nothing until the person presses Disconnect here.
+- **Not established.** The addendum does not define "you", and does not say whether one person's
+  disconnect starts 2(d) for that person `[unknown]`. We act as if it does. Whether an answer that
+  quotes a mail counts as "user data obtained via" the tool is not stated either `[unknown]`; ask
+  Google in the verification thread. Google Technical Information excludes user data; our nearest
+  store is the MCP discovery cache, with a 24-hour lifetime
+  `[code: apps/web/lib/connectors/mcp-runtime-cache.ts:19]`.
+- **Proved** with made-up results on a local database, never with a Google account
+  (`apps/web/lib/connectors/__tests__/google-disconnect-results.live.test.ts`).
 
 ### N4. Gmail reads run without a per-call confirmation under the default approval setting
 
@@ -253,25 +265,33 @@ founder-action entry named.
   what is true.
 - **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`.
 
-### N7. OneDrive and SharePoint file reads use pre-authenticated download links (2027-04-01)
+### N7. OneDrive and SharePoint file reads no longer depend on pre-authenticated links (closed in code for the web product)
 
-- **Today.** `read_file` (OneDrive, SharePoint) fetches the item's `@microsoft.graph.downloadUrl` with
-  no Authorization header `[code: apps/web/lib/connectors/microsoft-graph.ts:48,241-255]`, as
-  `docs/development/connectors-setup.md` "Files" describes on purpose. The retained Tauri app (not
-  the public Desktop) uploads chunks to an upload session's `uploadUrl` without a token
-  `[code: apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs:448-454,502-508]`. Outlook's own
-  tools do not download files.
-- **Vendor.** From 2027-04-01 SharePoint Online and OneDrive begin removing pre-authenticated URLs:
-  download URLs, `uploadUrl`, preview and thumbnail URLs must be called with a Microsoft Entra
-  access token. The post offers a token for the SharePoint host plus matching SharePoint
-  permissions, or a tenant administrator opting the app into Graph URLs through a PowerShell setting
-  not yet released; it does not say how personal OneDrive accounts are handled
-  `[source: https://devblogs.microsoft.com/microsoft365dev/?p=26170, posted 2026-10-08, read 2026-12-07]`.
-- **Closes it.** Engineering chooses: a SharePoint-audience token (which adds permissions to the
-  Microsoft list below and to the consent text), the Graph `/content` endpoint with the Graph token
-  if Microsoft documents it as supported after the change `[unknown]`, or the admin opt-in. Not
-  decided here.
-- **Tracked.** `CONNECTOR-GRAPH-PREAUTH-URLS-01`.
+- **Today.** `read_file` (OneDrive, SharePoint) asks Graph for the item's `/content` with the Graph
+  token it already holds `[code: apps/web/lib/connectors/microsoft-graph.ts, driveItemContent]`. It
+  takes the file from that answer, and while Graph still answers with a redirect it follows the
+  redirect without the token. No permission was added. Tested against made-up answers of both kinds
+  on 2026-12-29; not run against a Microsoft account.
+- **Still open, not public.** The retained Tauri app (not the public Desktop) uploads chunks to an
+  upload session's `uploadUrl` without a token
+  `[code: apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs, resumable_upload]`. Microsoft
+  offers no Graph alternative for an upload session, so that app would need a SharePoint token.
+- **Vendor.** Microsoft 365 Developer Blog, posted 2026-10-08, read 2026-12-29
+  `[source: https://devblogs.microsoft.com/microsoft365dev/?p=26170]`. From 2027-04-01: "Affected APIs
+  stop returning 302 redirects to pre-authenticated URLs, and SharePoint Online URLs returned in
+  response bodies no longer carry a tempauth token." For the redirect calls, "Download a file" among
+  them: "No 302 redirections are returned. Your app must not intercept or depend on the redirect; it
+  receives the content directly." Microsoft's cmdlet page says the same of "Drive item /content":
+  "Content is returned directly instead of through an HTTP 302 redirect to a temporary authentication
+  URL." `[source: https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spotenantpreauthsettings, read 2026-12-29]`.
+  The post prefers `contentStream`, but that call is still documented for the beta version only,
+  which Microsoft does not support in production
+  `[source: https://learn.microsoft.com/en-us/graph/api/driveitem-get-contentstream, read 2026-12-29]`.
+  Neither page speaks of personal OneDrive accounts; the same `/content` call covers them
+  `[source: https://learn.microsoft.com/en-us/graph/api/driveitem-get-content, read 2026-12-29]`.
+- **Closes the rest.** A SharePoint-audience token in the Tauri app, or removing its OneDrive upload.
+- **Status.** Closed in code for the web product on 2026-12-29, not live. The Tauri upload above has
+  no register row.
 
 ### N8. Connectors on the Free plan (closed in code)
 
@@ -558,7 +578,7 @@ consenting test account and harmless sample mail. The recording does not wait on
 one, and its remaining part cannot close on our side while Google's Gmail server has no watch or
 history tool. The demo shows the review build as it is. Shots 6 to 8 exercise the three tools that
 now call the Gmail MCP server (N1); shot 5 shows `read_attachments` as the review build has it,
-which today calls the Gmail REST API with the person's grant (N1). With that, wherever the
+which fetches the file from the Gmail REST API with the person's grant (N1). With that, wherever the
 submission's data-use answers or justifications describe how Gmail data is reached, they must say
 that attachment reads (and the Gmail triggers, if they are released by then) call the Gmail API
 directly while everything else goes through Google's Gmail MCP server; the text in this file says
@@ -648,7 +668,9 @@ today" or has been decided; the notes are for the founder, not for Google.
 > lands: in the chat reply and that chat's search index, or in a routine's run history. A deleted
 > chat is permanently deleted after 30 days, deleting a routine deletes its run history at once, and
 > deleting the account erases all of it. When the user disconnects Gmail, we ask Google to revoke
-> our access and erase our copy of the tokens, which are encrypted at rest. Users can also remove
+> our access, erase our copy of the tokens, which are encrypted at rest, and remove what Gmail
+> returned from the user's chats and run history, at once or within a day. The user's own messages
+> and the assistant's answers stay until the user deletes the chat. Users can also remove
 > AGI Workforce at https://myaccount.google.com/permissions.
 >
 > **Safety.** Mail and attachments are treated as untrusted data, never as instructions. Every
@@ -668,12 +690,9 @@ Status of each paragraph on 2026-12-07:
   of specific messages with the user's explicit, documented consent; whether the support flow
   records that consent was not checked `[unknown]`.
 - **Retention and deletion:** the 30-day purge is **not true until**
-  `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); keeping
-  content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3). A disconnect
-  now erases the connected account's email address from the grant row (the change of 2026-12-20, tested,
-  not run against a real disconnect), but rows revoked before that change still hold it, with no
-  backfill, and so still conflict until the account is erased or a retention window removes them
-  (N3). Disconnect
+  `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); the
+  removal at disconnect is true once the release with migration 0518 is live, and was tested
+  without a real disconnect (N3). Disconnect
   removes the local grant and then attempts revocation at Google
   `[code: apps/web/lib/connectors/oauth-access.ts:443-462]`; revocation is best effort and revokes
   every Google connector in the same project for that account
@@ -694,11 +713,11 @@ it describes no acceptance step. Our status against each clause, paraphrased:
 
 | Clause | What it requires                                                                                          | Our status today                                                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | An access tool that is or is driven by an AI agent uses a Google MCP; no disguising to avoid it           | Not met: N1                                                                                                                                                     |
+| 1      | An access tool that is or is driven by an AI agent uses a Google MCP; no disguising to avoid it           | Met for mail content; five REST calls are left, see N1                                                                                                          |
 | 2(a)   | Store user data only as the API policies allow; process it only for active, user-authorized tasks         | `[unknown]`, not audited; Gmail triggers process new-mail snippets for a routine the user set up                                                                |
 | 2(b)   | Keep Google Technical Information no more than 30 days                                                    | `[unknown]`: N3                                                                                                                                                 |
 | 2(c)   | Process Google Technical Information only for active, user-authorized tasks                               | `[unknown]`: no other use found, not audited                                                                                                                    |
-| 2(d)   | Keep no user data or Google Technical Information after disconnect or revocation                          | Not met on the broad reading: N3                                                                                                                                |
+| 2(d)   | Keep no user data or Google Technical Information after disconnect or revocation                          | Met for what Google returned; answers that quote it stay: N3                                                                                                    |
 | 2(e)   | No scraping or systematic probing of access points or Google MCPs                                         | `[unknown]`, not audited; no bulk or background Gmail reader was found in the files this draft read                                                             |
 | 2(f)   | No use of user data or Google Technical Information for training, fine-tuning, evaluation or distillation | Routing keeps Google data from training providers (`apps/web/lib/connectors/google-user-data.ts:266-287`); our own evaluation sets were not checked `[unknown]` |
 | 2(g)   | Do not use it to build a product similar to a Google Workspace service                                    | Our reading: an assistant that reads the user's mail is not a mail service `[unknown, our reading]`                                                             |
@@ -769,7 +788,7 @@ and `Calendars.ReadWrite`, so a work account's administrator must consent
 `[source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies, read by the 2026-12-07 research pass]`.
 Personal Outlook.com accounts consent for themselves `[inferred]`. If the same registration serves
 OneDrive, SharePoint or Teams, add their permissions from `docs/development/connectors-setup.md`;
-N7 may add SharePoint permissions.
+N7 added no SharePoint permission.
 
 ### Publisher verification checklist
 
@@ -881,8 +900,7 @@ entry in the same change.
 > - **Retention.** We keep no separate copy of what a connector retrieves. It persists only where it
 >   lands: in a chat reply and that chat's search index, or in a routine's run history. A deleted
 >   chat can be restored for 30 days and is then permanently deleted, and deleting your account
->   erases all of it. _(Rewrite to match decision D2 if Microsoft data is handled like Google data
->   on disconnect.)_
+>   erases all of it. Disconnecting does not remove what is already in a chat.
 
 ## Decisions only the founder can make
 
@@ -896,11 +914,10 @@ Each is a business preference, a new recurring cost or an external commitment (A
   shared by every user, and the Scaled Tier needs a Cloud Billing account with per-request charges
   from 2027-04-01. Free-plan volume counts toward that limit, so a per-account daily cap or the
   paid tier will be needed as Free use grows.
-- **D2. Mail content after disconnect.** (a) On disconnect, remove or redact Gmail-derived content
-  from chats, the search index and run history (closest to addendum 2(d); users lose that part of
-  their chat history); (b) keep it with the chat, as Claude's page describes, and accept the risk on
-  the narrower reading of 2(d); (c) ask Google which reading applies before submitting. Decide the
-  same for Outlook.
+- **D2. Mail content after disconnect. Built 2026-12-29 on the stricter of Google's rule and
+  the leaders' practice (AGENTS.md section 10); the founder can still choose otherwise:** what Google returned is removed at
+  disconnect, and the words of the person and of AGI stay with the chat (N3). Outlook keeps the
+  leaders' practice, because no Microsoft page read for N7 asks for a removal.
 - **D3. Accepting the AI Tools Addendum.** It binds by use. Accept it as written, including the
   2027-02-01 MCP rule and Google's right to cut access.
 - **D4. Confirming each Google read.** (a) Ask before every Gmail read whatever the approval

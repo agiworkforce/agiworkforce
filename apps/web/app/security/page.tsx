@@ -280,12 +280,12 @@ const DB_ROWS: { label: string; value: string }[] = [
   {
     label: 'Where this applies today',
     value:
-      'The user-scoped client is used by chat and conversation sync, projects, memory, settings and organization sharing, code sessions, schedules, connector permissions, media generation, research reports, artifact publishing, and OpenAI-compatible endpoints. On those routes the database enforces isolation independently of the application. We do not publish a route count because it changes as routes are added or consolidated.',
+      'The user-scoped client is used by chat and conversation sync, projects, memory, settings and organization sharing, code sessions, schedules, connector permissions, media generation, research reports, artifact publishing, and OpenAI-compatible endpoints. For the queries these routes run through that client, the database enforces isolation itself. Most of the same routes can also reach the owner connection, which bypasses row-level security: the sign-in check uses it, and so do steps such as the audit log. The counts are on /trust.',
   },
   {
     label: 'Where it does not, yet',
     value:
-      'Other hosted routes connect as the database owner, which bypasses row-level security by design. Those routes must implement authentication, ownership, and workspace filters in their application queries; using the owner connection is not itself an isolation control. Widening database-enforced coverage is an open item below, with no promised date.',
+      'Any query on the owner connection, in the routes above or in the other hosted routes that use only that connection, bypasses row-level security by design. There, authentication, ownership and workspace filters must be in the application code and its queries; using the owner connection is not itself an isolation control. Widening database-enforced coverage is an open item below, with no promised date.',
   },
 ];
 
@@ -400,7 +400,7 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Database policy coverage',
     value:
-      'Row-level security is bound on the user-scoped routes named above. Other privileged routes must enforce authenticated ownership and workspace scope in application queries; widening database-enforced coverage remains open work.',
+      'Row-level security is bound on the queries that the routes named above run through the user-scoped client. Other privileged routes must enforce authenticated ownership and workspace scope in application queries, and so must the named routes wherever they use the owner connection; widening database-enforced coverage remains open work.',
   },
   {
     label: 'Inline styles',
@@ -410,7 +410,7 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Remote image sources',
     value:
-      'The main-page Content-Security-Policy permits HTTPS image sources because generated media, connector icons and user-provided images can arrive from runtime URLs before they are stored behind a same-origin file route. Restricting those sources to a same-origin image proxy remains open work.',
+      'The main-page Content-Security-Policy permits HTTPS image sources because generated media and user-provided images can arrive from runtime URLs before they are stored behind a same-origin file route. Restricting those sources to a same-origin image proxy remains open work.',
   },
   {
     label: 'Identity SDK integrity',
@@ -632,7 +632,8 @@ export default function SecurityPage() {
           >
             <p>
               This is the section most vendors round up. We are not going to, because the number is
-              checkable and rounding it up is exactly the failure a review is meant to catch.
+              checkable, on /trust, and rounding it up is exactly the failure a review is meant to
+              catch.
             </p>
             <Facts caption="Database isolation" rows={DB_ROWS} />
           </SecurityPart>

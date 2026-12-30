@@ -56,7 +56,9 @@ const MODES: readonly LedgerRow[] = [
     value: (
       <>
         Where it goes: from the CLI to Ollama or LM Studio on loopback. Nothing is transmitted to us
-        and nothing is silently routed to BYOK or Cloud.
+        and nothing is silently routed to BYOK or Cloud. In the phone app, which is not published
+        yet, Local mode uses a model on the phone and your Local chats stay there unless you choose
+        to copy them to your account or to report an answer.
         <br />
         What we hold: nothing about the local model request. Desktop chat and the web app use Cloud;
         a Desktop local coding session runs the CLI and can use a model that Ollama or LM Studio
@@ -109,7 +111,7 @@ const PROCESSING: readonly LedgerRow[] = [
   {
     label: 'Billing identifiers, plan, invoice metadata',
     value:
-      'Purpose: taking payment and managing your subscription. Card details go to Stripe directly and never reach us. Basis: performing the paid service you signed up for.',
+      'Purpose: taking payment and managing your subscription. A purchase on the web is paid through Stripe, and one in the iOS or Android app through the App Store or Google Play. Card details go to them directly and never reach us. Basis: performing the paid service you signed up for.',
   },
   {
     label: 'Conversations, files, projects, memories (Cloud only)',
@@ -164,7 +166,7 @@ const RETENTION: readonly LedgerRow[] = [
   {
     label: 'Conversations (Cloud)',
     value:
-      'Kept until you delete them or delete your account. There is no automatic expiry on ordinary conversations today, and we will not describe one until it runs.',
+      'Kept until you delete them or delete your account. A deleted conversation can be restored for 30 days. Nothing expires a personal conversation automatically. A conversation in an organisation workspace is different: an owner of the workspace can set a retention window, and a nightly job then permanently deletes workspace conversations with no activity for longer than it. That is off unless the workspace switches it on, and it leaves out conversations under a legal hold.',
   },
   {
     label: 'Temporary chats',
@@ -356,11 +358,11 @@ export default function IndiaDpdpNoticePage() {
           <p>
             The published list, with what each one receives and where it runs, is at{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink>. In
-            summary: an identity provider holds your login, and Stripe holds your payments. What you
-            store in Cloud is in a database on a server we run ourselves. Cloudflare carries all
-            traffic to that server and stores your files and our encrypted backups. Error and
-            analytics vendors receive what section 02 describes; the reports from your browser are
-            sent only with your consent.
+            summary: an identity provider holds your login, and Stripe holds your payments, or Apple
+            or Google for a purchase in a phone app. What you store in Cloud is in a database on a
+            server we run ourselves. Cloudflare carries all traffic to that server and stores your
+            files and our encrypted backups. Error and analytics vendors receive what section 02
+            describes; the reports from your browser are sent only with your consent.
           </p>
           <p className="s-small">
             <strong>An earlier version of this notice said that list was incomplete.</strong> It
@@ -379,11 +381,15 @@ export default function IndiaDpdpNoticePage() {
             account may also pick a model from Anthropic or Qwen; a chat on that Qwen model goes
             through OpenRouter to Alibaba Cloud, which processes it in its US East region. No model
             on the free models list is served while Alibaba Cloud Model Studio&rsquo;s own route is
-            held under review. The reply shows the model that answered. Those providers handle that
-            content under their own terms and data-use policies; our no-training statement is about
-            AGI-owned models and is not a promise on their behalf. In BYOK the request goes from
-            your client straight to the provider on your key, governed by your own account with
-            them. In Local, none of them are contacted.
+            held under review. The reply shows the model that answered. Short helper steps, such as
+            a chat&rsquo;s title, follow-up suggestions, summaries and memory, can go to a small
+            OpenAI or Anthropic model, and the text of your chats, files and notes goes to a Google
+            model that prepares it for search; section 01 of the{' '}
+            <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> has the full
+            list. Those providers handle that content under their own terms and data-use policies;
+            our no-training statement is about AGI-owned models and is not a promise on their
+            behalf. In BYOK the request goes from your client straight to the provider on your key,
+            governed by your own account with them. In Local, none of them are contacted.
           </p>
         </Clause>
 
@@ -483,13 +489,13 @@ export default function IndiaDpdpNoticePage() {
             <PageLink href={CANONICAL_POLICY_ROUTES.security}>/security</PageLink>. The internal
             procedure for a breach (who declares it, what goes in the Board notification, and what
             you would receive) is written down and runs against a 72-hour clock. It has not yet been
-            rehearsed. The product sends email to one account at a time, and no procedure for
-            emailing a set of affected users has been built or exercised, so a user-facing breach
-            notice would be delivered as an in-product message and at a dated public address rather
-            than by email, with direct email only where we hold your address and a person sends it
-            by hand. Neither that in-product notice nor that public page exists as a built feature
-            today; they would be put up during the incident. We would rather tell you that now than
-            discover it during an incident.
+            rehearsed. The product sends email to one account at a time. For an incident, our staff
+            also have a tool that emails every person on a list, which has not been used in an
+            incident or practised with real mail. So we do not promise that email reaches you: you
+            would find the notice as an in-product message and at a dated public address, with
+            direct email where we hold your address. Neither that in-product notice nor that public
+            page exists as a built feature today; they would be put up during the incident. We would
+            rather tell you that now than discover it during an incident.
           </p>
         </Clause>
 

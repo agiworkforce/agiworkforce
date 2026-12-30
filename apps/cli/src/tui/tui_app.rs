@@ -5857,6 +5857,7 @@ fn apply_mode(app: &mut TuiApp, mode: InteractionMode) -> bool {
     if mode == InteractionMode::FullAuto {
         app.session.quiet = false;
     }
+    app.session.publish_team_governance();
     true
 }
 
@@ -6165,6 +6166,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 return SlashResult::SystemMessage(pinned_mode_notice(app));
             }
             app.session.permission_mode = exit_mode;
+            app.session.publish_team_governance();
             if app.mode == InteractionMode::Plan {
                 return SlashResult::SystemMessage(pinned_mode_notice(app));
             }
@@ -12418,6 +12420,27 @@ mod tests {
         // surfaces lose every warning they print into a queue nothing drains.
         crate::output::print_info("STDERR_ONLY_MARKER_141421");
         assert!(crate::tui::drain_tui_notices().is_empty());
+    }
+
+    // CLI-TEAMMATE-APPROVAL-MODE-STALE-01: nothing here asks the lead what its
+    // mode is, as nothing does while the lead is idle.
+    #[test]
+    fn lowering_the_mode_of_an_idle_lead_reaches_its_teammates_at_once() {
+        use crate::cli_options::PermissionMode;
+        let mut app = minimal_app();
+        app.session.pinned_permission_mode = None;
+        app.session.bypass_permissions_available = true;
+        app.session.enable_team_mode();
+        let team = app.session.team_manager.clone().expect("team mode");
+        let published = || team.lead_governance().expect("published");
+
+        assert!(apply_mode(&mut app, InteractionMode::BypassPermissions));
+        assert_eq!(published().mode, PermissionMode::BypassPermissions);
+        assert!(published().skips_approval);
+
+        assert!(apply_mode(&mut app, InteractionMode::Chat));
+        assert_eq!(published().mode, PermissionMode::Default);
+        assert!(!published().skips_approval);
     }
 
     #[tokio::test]

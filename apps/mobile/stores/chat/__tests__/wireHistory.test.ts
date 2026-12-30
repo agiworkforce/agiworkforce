@@ -7,6 +7,28 @@ function message(partial: Partial<ChatMessage> & Pick<ChatMessage, 'id' | 'role'
 }
 
 describe('the history mobile resends', () => {
+  it('replays a blocked request as declined, as web does, never as an empty reply', () => {
+    const history = wireHistory(
+      [
+        message({ id: 'u1', role: 'user', content: 'a request' }),
+        message({
+          id: 'a1',
+          role: 'assistant',
+          content: '',
+          metadata: { streamError: { code: 'content_blocked', message: 'Blocked.' } },
+        }),
+        message({ id: 'u2', role: 'user', content: 'something else' }),
+      ],
+      'cloud',
+    );
+
+    expect(history.map((entry) => entry.content)).toEqual([
+      'a request',
+      "I can't help with that request.",
+      'something else',
+    ]);
+  });
+
   it("carries each reply's applied effort, as web does", () => {
     const history = wireHistory(
       [

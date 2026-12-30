@@ -22,6 +22,7 @@ import {
   guardedFetch,
   readBodyCapped,
   type CredentialedRefusal,
+  type Deadline,
 } from '@/lib/url-fetch/guarded-fetch';
 
 export const GRAPH_ADAPTER_CONNECTOR_IDS = ['outlook', 'onedrive', 'sharepoint', 'teams'] as const;
@@ -48,7 +49,7 @@ const MAX_MAIL_BODY_CHARS = 100_000;
 const MAX_LOCATION_CHARS = 250;
 const DEFAULT_EVENT_TIME_ZONE = 'UTC';
 const PDF_MIME_TYPE = 'application/pdf';
-const DRIVE_ITEM_SELECT = 'select=id,name,size,file,folder,webUrl,@microsoft.graph.downloadUrl';
+const DRIVE_ITEM_SELECT = 'select=id,name,size,file,folder,webUrl';
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 const LOCAL_DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
 const HTML_TAG_OPENING_RE = /</g;
@@ -179,6 +180,17 @@ async function graphWrite(access: GraphAccess, path: string, body: unknown): Pro
   }
 }
 
+async function graphApiError(response: Response): Promise<GraphApiError> {
+  const payload = (await response.json().catch(() => null)) as {
+    error?: { message?: unknown };
+  } | null;
+  const message =
+    typeof payload?.error?.message === 'string'
+      ? payload.error.message
+      : `Microsoft Graph refused the request (${response.status}).`;
+  return new GraphApiError(response.status, message);
+}
+
 async function graphRequest(
   access: GraphAccess,
   path: string,
@@ -200,16 +212,7 @@ async function graphRequest(
     });
     if (!outcome.ok) throw new GraphRefusedError(outcome.refusal);
     const { response } = outcome;
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as {
-        error?: { message?: unknown };
-      } | null;
-      const message =
-        typeof payload?.error?.message === 'string'
-          ? payload.error.message
-          : `Microsoft Graph refused the request (${response.status}).`;
-      throw new GraphApiError(response.status, message);
-    }
+    if (!response.ok) throw await graphApiError(response);
     const text = await response.text();
     return text ? (JSON.parse(text) as unknown) : null;
   } finally {
@@ -259,13 +262,45 @@ async function fileText(bytes: Buffer, fileName: string, mimeType: string): Prom
   return null;
 }
 
+/**
+ * The file itself, asked of Graph with the token we already hold. Until 2027-04-01 Graph answers
+ * with a redirect to a link that carries its own short-lived access, so that hop is followed
+ * without our token; from that date SharePoint Online and OneDrive send the file directly
+ * (https://devblogs.microsoft.com/microsoft365dev/?p=26170, read 2026-12-29).
+ */
+async function driveItemContent(
+  access: GraphAccess,
+  itemPath: string,
+  deadline: Deadline,
+): Promise<Response | null> {
+  const outcome = await credentialedFetch(new URL(`${GRAPH_API_BASE}${itemPath}/content`), {
+    deadline,
+    redirects: 'same-origin',
+    headers: { Authorization: `${access.tokenType || 'Bearer'} ${access.accessToken}` },
+  });
+  if (outcome.ok) {
+    if (!outcome.response.ok) throw await graphApiError(outcome.response);
+    return outcome.response;
+  }
+  if (outcome.refusal !== 'cross_origin_redirect' || !outcome.url) {
+    throw new GraphRefusedError(outcome.refusal);
+  }
+  const redirected = await guardedFetch(outcome.url, {
+    deadline,
+    maxRedirects: DOWNLOAD_MAX_REDIRECTS,
+    headers: {},
+  });
+  return redirected.ok && redirected.kind === 'response' && redirected.response.ok
+    ? redirected.response
+    : null;
+}
+
 async function readDriveItem(access: GraphAccess, itemPath: string): Promise<GraphToolResult> {
   const item = await graphRequest(access, `${itemPath}?${DRIVE_ITEM_SELECT}`);
   const name = typeof field(item, 'name') === 'string' ? (field(item, 'name') as string) : 'file';
   const mimeType = field(item, 'file', 'mimeType');
   const size = field(item, 'size');
-  const downloadUrl = field(item, '@microsoft.graph.downloadUrl');
-  if (typeof mimeType !== 'string' || typeof downloadUrl !== 'string') {
+  if (typeof mimeType !== 'string') {
     return invalid(`${name} is a folder or has no downloadable content.`);
   }
   if (typeof size === 'number' && size > MAX_FILE_BYTES) {
@@ -274,15 +309,11 @@ async function readDriveItem(access: GraphAccess, itemPath: string): Promise<Gra
   const deadline = createDeadline(REQUEST_TIMEOUT_MS);
   let bytes: Uint8Array | null;
   try {
-    const outcome = await guardedFetch(new URL(downloadUrl), {
-      deadline,
-      maxRedirects: DOWNLOAD_MAX_REDIRECTS,
-      headers: {},
-    });
-    if (!outcome.ok || outcome.kind !== 'response' || !outcome.response.ok) {
+    const response = await driveItemContent(access, itemPath, deadline);
+    if (!response) {
       return invalid(`${name} could not be downloaded from Microsoft 365 right now.`);
     }
-    bytes = await readBodyCapped(outcome.response, MAX_FILE_BYTES);
+    bytes = await readBodyCapped(response, MAX_FILE_BYTES);
   } finally {
     deadline.release();
   }

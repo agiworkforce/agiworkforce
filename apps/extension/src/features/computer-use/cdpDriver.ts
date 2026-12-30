@@ -12,7 +12,11 @@ import {
   type PageWaitCondition,
 } from '../content/domPageRead';
 import { describePageTextWindow, windowPageText } from '../content/pageTextWindow';
-import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
+import {
+  ELEMENT_LABEL_MAX_CHARS,
+  createDomElementReader,
+  shortenPageText,
+} from '../content/elementReader';
 import { LEVER_DOM_CONTROL_RULES } from '../content/autofill/lever';
 import { MAX_ELEMENT_NAME_CHARS, MAX_ELEMENT_OPTIONS } from '../content/pageElements';
 import {
@@ -4229,10 +4233,10 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
       node.matches('output,[role="status"],[role="alert"]') &&
       node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
       !node.closest('[aria-hidden="true"],[inert]')).slice(0, 8)
-      .map(node => ({ name: String(reader.labelFor(node) || node.id || node.localName).slice(0, ${ELEMENT_LABEL_MAX_CHARS}), text: (node.innerText || '').trim().slice(0, 160) }))
+      .map(node => ({ name: reader.shorten(String(reader.labelFor(node) || node.id || node.localName), ${ELEMENT_LABEL_MAX_CHARS}), text: reader.shorten((node.innerText || '').trim(), 160) }))
       .filter(entry => entry.text);
-    const text = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim()).slice(0, Math.max(0, budget));
-    return JSON.stringify({ title: document.title.slice(0, 120), lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
+    const text = reader.shorten((${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim()), Math.max(0, budget));
+    return JSON.stringify({ lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
   })()`;
 }
 
@@ -4461,7 +4465,6 @@ async function readCrossOriginFrames(
     });
     const value = result?.exceptionDetails ? null : result?.result.value;
     let parsed: {
-      title?: unknown;
       lines?: unknown;
       indexMap?: Record<string, Partial<IndexedElement>>;
       found?: unknown;
@@ -4536,7 +4539,7 @@ async function readCrossOriginFrames(
   return {
     text:
       text.length > FRAME_TEXT_MAX_CHARS
-        ? `${text.slice(0, FRAME_TEXT_MAX_CHARS)}\n(Frames cut at the read limit.)`
+        ? `${shortenPageText(text, FRAME_TEXT_MAX_CHARS)}\n(Frames cut at the read limit.)`
         : text,
     entries,
     scanned: scanned.join('\n'),

@@ -24,6 +24,7 @@ import {
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
   detectFileDiff,
+  toolApprovalFieldLabel,
   toolApprovalStakes,
   type FileDiff,
   type ToolApprovalStake,
@@ -231,7 +232,7 @@ export function CloudToolApprovalControls({
                   color: colors.textMuted,
                 }}
               >
-                {row.key}
+                {toolApprovalFieldLabel(row.key)}
               </Text>
               <Text
                 selectable

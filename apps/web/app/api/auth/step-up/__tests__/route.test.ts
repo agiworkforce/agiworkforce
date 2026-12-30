@@ -363,20 +363,23 @@ describe.each(['GET', 'POST'] as const)(
       });
     });
 
-    it('asks the person to retry instead of falling back to the password', async () => {
+    it('asks for its code instead of falling back to the password alone', async () => {
       const response =
         method === 'GET'
           ? await GET(request('GET'))
           : await POST(request('POST', { action: 'email.change' }));
 
-      expect(response.status).toBe(503);
-      const body = (await response.json()) as Record<string, unknown>;
-      expect(JSON.stringify(body)).toContain('Try again in a few minutes');
-      expect(body['token']).toBeUndefined();
-      expect(body['level']).toBeUndefined();
+      const body = await response.json();
+      expect(body.token).toBeUndefined();
       expect(mocks.registerSecondFactor).toHaveBeenCalledOnce();
-      expect(mocks.readSessionFactorAge).not.toHaveBeenCalled();
       expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+      if (method === 'GET') {
+        expect(body.level).toBe('first_factor');
+        return;
+      }
+      expect(response.status).toBe(403);
+      expect(body.error.code).toBe('STEP_UP_EARLIER_CODE_REQUIRED');
+      expect(body.error.message).toContain('contact support');
     });
   },
 );

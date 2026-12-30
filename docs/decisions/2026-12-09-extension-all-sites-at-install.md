@@ -55,6 +55,14 @@ same all-websites warning (`.../reference/permissions-list`).
   identifier, and types a sign-in username or email only after one confirmation. A download the
   person's own words did not ask for asks first; one they asked for proceeds, except a file type that
   can run code, which asks anyway. Text on a page never grants any of this.
+  Amended 2026-12-29: no answer never saves the file. A page's download that Chrome would finish by
+  itself is cancelled before Chrome stops waiting for its name (about 12 of 15 seconds) and whenever
+  the question ends without an answer; the card stays open, and a later yes fetches the same address
+  again under the same block rules, or tells the person to press the button again where that cannot
+  be done (a file made in the page, a posted form). A large file still coming in stays paused.
+  The late yes covers the file the card named: one that comes back under another name, from another
+  site or as another kind of file is asked about again. A download that a page the person has open
+  outside the task started is their own: only a blocked site ends it.
 - **D-2026-12-09-13 The release that makes this change is gated on an update test.** Source at
   0.0.5 (commit `57a7e61f0b`) and at `v-ext-0.0.3` already matches every http and https site in its
   content script and holds `debugger`, so by Chrome's documented rule the warning should not change

@@ -25,6 +25,8 @@ export interface PositionalIdentifierPattern {
 export interface SequentialKeyRecord {
   readonly table: string;
   readonly why: string;
+  /** Files allowed to take content out of a stored row; its id and its place never change. */
+  readonly redactedBy?: ReadonlyArray<{ readonly file: string; readonly why: string }>;
 }
 
 export interface MintedElsewhereRecord {

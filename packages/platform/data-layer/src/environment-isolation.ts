@@ -25,6 +25,7 @@
  */
 
 import {
+  DEPLOYMENT_ENV_VARS,
   resolveDeployment,
   resolveDeploymentEnvironment,
   type DeploymentEnvironment,
@@ -53,8 +54,11 @@ const DEPLOYED_ENVIRONMENTS: ReadonlySet<RuntimeEnvironment> = new Set<RuntimeEn
   'production',
 ]);
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-const LOOPBACK_IPV4_PREFIX = '127.';
+/** Documented by Vercel as available at build time, and set by every CI runner. */
+const BUILD_MACHINE_VAR = 'CI';
+
+const LOOPBACK_HOSTS = new Set(['localhost', '::1']);
+const LOOPBACK_IPV4 = /^127(?:\.\d{1,3}){3}$/u;
 const LOOPBACK_SUFFIX = '.localhost';
 
 function readTrimmed(env: IsolationEnvironment, name: string): string | undefined {
@@ -80,31 +84,77 @@ function normalizeHostname(hostname: string): string {
   return unbracketed.toLowerCase();
 }
 
-export function isLoopbackConnectionString(connectionString: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(connectionString);
-  } catch {
-    return false;
-  }
-  const hostname = normalizeHostname(url.hostname);
+function isLoopbackHost(host: string): boolean {
+  const hostname = normalizeHostname(host);
   return (
     LOOPBACK_HOSTS.has(hostname) ||
-    hostname.startsWith(LOOPBACK_IPV4_PREFIX) ||
+    LOOPBACK_IPV4.test(hostname) ||
     hostname.endsWith(LOOPBACK_SUFFIX)
   );
 }
 
+/** Whether a web address stays on this computer. For a database use `remoteDatabaseHost`. */
+export function isLoopbackConnectionString(connectionString: string): boolean {
+  try {
+    return isLoopbackHost(new URL(connectionString).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Read as `pg` reads it: an address may leave the host out in front of the path. */
+function readDatabaseUrl(connectionString: string): URL {
+  try {
+    return new URL(connectionString, 'postgres://localhost');
+  } catch {
+    return new URL(connectionString.replace('@/', '@localhost/'), 'postgres://localhost');
+  }
+}
+
 /**
- * `next build` on Vercel runs before any runtime exists, so the region that
- * verifies a production claim is absent by the platform's design. The build
- * prerenders for the deployment it names, so a production claim made during
- * the build is honoured here, by the database guard alone: no runtime, and no
- * other guard, gains production from it.
+ * The first server this address could reach that is not this computer, or null when there is none.
+ * `pg` lets a `host` in the query replace the one in front of it, falls back to PGHOST when neither
+ * is there, and reads a path as a local socket. Another driver may take the other host, so each one
+ * named has to be local. An address nothing can read counts as remote.
  */
-function isUnverifiableProductionBuild(env: IsolationEnvironment): boolean {
-  const { buildPhase, unverifiedProductionClaim } = resolveDeployment(env);
-  return buildPhase && unverifiedProductionClaim;
+export function remoteDatabaseHost(
+  connectionString: string,
+  env: IsolationEnvironment = process.env,
+): string | null {
+  if (connectionString.startsWith('/')) return null;
+  let named: string[];
+  try {
+    const url = readDatabaseUrl(connectionString);
+    if (url.protocol === 'socket:') return null;
+    named = [decodeURIComponent(url.hostname), ...url.searchParams.getAll('host')].filter(Boolean);
+  } catch {
+    return 'an address that cannot be read';
+  }
+  if (named.length === 0) named = [env['PGHOST']?.trim() ?? ''].filter(Boolean);
+  return named.find((host) => !host.startsWith('/') && !isLoopbackHost(host)) ?? null;
+}
+
+/**
+ * Whether the declared deployment could only have come from the platform.
+ *
+ * `vercel pull` writes `VERCEL_ENV` for preview and for production into a file
+ * beside the deployed credentials, so on Vercel the name alone proves nothing.
+ * A running function proves it with the region, which Vercel documents as set
+ * at runtime only. `next build` runs before any region exists and may prerender
+ * from the database, so a build proves it with `CI`, which the platform and the
+ * deploy workflow set while they build and a pulled file does not carry. This
+ * asks more of a preview than the shared resolver does, and only here: a local
+ * server that calls itself preview keeps its preview behaviour, against a
+ * loopback database.
+ */
+function deploymentIsProven(env: IsolationEnvironment): boolean {
+  const { environment, declaredBy, buildPhase, unverifiedProductionClaim } = resolveDeployment(env);
+  if (declaredBy === 'self-hosted') return DEPLOYED_ENVIRONMENTS.has(environment);
+
+  const claimsDeployment = unverifiedProductionClaim || DEPLOYED_ENVIRONMENTS.has(environment);
+  if (!claimsDeployment) return false;
+  if (readTrimmed(env, DEPLOYMENT_ENV_VARS.vercelRuntimeOnly) !== undefined) return true;
+  return buildPhase && readTrimmed(env, BUILD_MACHINE_VAR) !== undefined;
 }
 
 function overrideIsSet(env: IsolationEnvironment): boolean {
@@ -119,38 +169,32 @@ export interface DatabaseEnvironmentIsolationOptions {
 /**
  * Refuse a remote database when the runtime is not entitled to one.
  *
- * Allowed: development against loopback, test against loopback, and any
- * deployed environment against whatever it was given. Refused: development or
- * test against a host that anything else can also reach.
+ * Allowed: anything against loopback, and a proven deployment against whatever
+ * it was given. Refused: development, test, or a deployment named only by a file
+ * on disk, against a host that anything else can also reach.
  *
- * @throws DataLayerConfigError when a development or test runtime resolves a
- * non-loopback connection string without the explicit override.
+ * @throws DataLayerConfigError when a runtime that is not a proven deployment
+ * resolves a non-loopback connection string without the explicit override.
  */
 export function assertDatabaseEnvironmentIsolation({
   connectionString,
   env = process.env,
 }: DatabaseEnvironmentIsolationOptions): void {
-  const environment = resolveRuntimeEnvironment(env);
-  if (DEPLOYED_ENVIRONMENTS.has(environment)) return;
-  if (isUnverifiableProductionBuild(env)) return;
-  if (isLoopbackConnectionString(connectionString)) return;
+  if (deploymentIsProven(env)) return;
+  const host = remoteDatabaseHost(connectionString, env);
+  if (host === null) return;
   if (overrideIsSet(env)) return;
 
-  let host: string;
-  try {
-    host = new URL(connectionString).host;
-  } catch {
-    return;
-  }
-
   throw new DataLayerConfigError(
-    `A ${environment} runtime resolved a database at "${host}", which is not a loopback ` +
-      'address. A development or test runtime must use a local database, because anything ' +
+    `A ${resolveRuntimeEnvironment(env)} runtime that no platform vouches for resolved a database ` +
+      `at "${host}", which is not a loopback ` +
+      'address. A program on a developer machine must use a local database, because anything ' +
       'else is shared with real users: its rows are theirs, and its transfer quota is spent ' +
       'on them. Point AGI_DATABASE_URL (or DATABASE_URL) at 127.0.0.1, or, if reaching this ' +
       `host is genuinely intended, set ${REMOTE_DATABASE_OVERRIDE_VAR}=` +
       `"${REMOTE_DATABASE_OVERRIDE_VALUE}". A deployed runtime is declared by VERCEL_ENV ` +
-      'beside the runtime-only VERCEL_REGION, or by AGI_DEPLOY_ENV off Vercel, never by NODE_ENV.',
+      'beside the runtime-only VERCEL_REGION (CI during a build), or by AGI_DEPLOY_ENV off ' +
+      'Vercel, never by NODE_ENV.',
   );
 }
 

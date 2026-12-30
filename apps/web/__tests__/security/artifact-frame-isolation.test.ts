@@ -405,3 +405,90 @@ describe('a React render error is relayed once, and only for a React frame', () 
     ]);
   });
 });
+
+/**
+ * Seen in Chromium on 2026-12-29: `frame-src 'none'` does not stop a `srcdoc`
+ * or a `javascript:` child, and each is a realm of its own that the outer guard
+ * cannot reach, so the child has to start with the guard itself.
+ */
+describe('a window an artifact makes inside itself (S-F50)', () => {
+  const GUARD_LINES = `<!DOCTYPE html><script>${ARTIFACT_WEBRTC_GUARD_SOURCE}</script>`;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('starts every srcdoc child with the guard, however it got there', async () => {
+    const { window } = loadArtifactDocument(
+      '<body><iframe id="parsed" srcdoc="<p>one</p>"></iframe></body>',
+    );
+    const { document } = window;
+    const made = document.createElement('iframe');
+    made.srcdoc = '<p>two</p>';
+    document.body.append(made);
+    const shadow = document.createElement('div').attachShadow({ mode: 'closed' });
+    document.body.append(shadow.host);
+    const hidden = document.createElement('iframe');
+    shadow.append(hidden);
+    await settle();
+    hidden.setAttribute('srcdoc', '<p>three</p>');
+    await settle();
+
+    const parsed = document.getElementById('parsed') as HTMLIFrameElement;
+    expect(parsed.getAttribute('srcdoc')).toBe(`${GUARD_LINES}<p>one</p>`);
+    expect(made.getAttribute('srcdoc')).toBe(`${GUARD_LINES}<p>two</p>`);
+    expect(hidden.getAttribute('srcdoc')).toBe(`${GUARD_LINES}<p>three</p>`);
+  });
+
+  it('makes no shadow root that a clone would copy, whatever the artifact asks', () => {
+    const asked: Array<ShadowRootInit & { clonable?: boolean }> = [];
+    const { window } = loadArtifactDocument('<body></body>', (own) => {
+      const elements = (own as unknown as { Element: typeof Element }).Element.prototype;
+      const native = elements.attachShadow;
+      elements.attachShadow = function (init) {
+        asked.push(init);
+        return native.call(this, init);
+      };
+    });
+    const attach = (init: unknown) =>
+      window.document.createElement('div').attachShadow(init as ShadowRootInit);
+
+    const shadow = attach({ mode: 'open', delegatesFocus: true, clonable: true });
+    let reads = 0;
+    attach({
+      mode: 'closed',
+      get clonable() {
+        reads += 1;
+        return true;
+      },
+    });
+
+    expect(shadow.mode).toBe('open');
+    expect(asked).toEqual([
+      { mode: 'open', delegatesFocus: true, clonable: false },
+      { mode: 'closed', clonable: false },
+    ]);
+    expect(reads).toBe(0);
+    expect(() => attach(undefined)).toThrow();
+  });
+
+  it('removes a child at a script address and leaves an empty one alone', async () => {
+    const { window } = loadArtifactDocument(
+      '<body><iframe id="script" src="java&#10;script:void 0"></iframe><iframe id="empty"></iframe></body>',
+    );
+    await settle();
+
+    expect(window.document.getElementById('script')).toBeNull();
+    expect(window.document.getElementById('empty')).not.toBeNull();
+  });
+
+  it('keeps closed shadow roots out of the markup, where no script could see a child', async () => {
+    const root = '<template shadowRootMode="closed"><iframe srcdoc="x"></iframe></template>';
+    expect(frameShim()(`<div>${root}</div>`).toLowerCase()).not.toContain(
+      '<template shadowrootmode',
+    );
+
+    const { window } = loadArtifactDocument('<body><iframe id="child"></iframe></body>');
+    const child = window.document.getElementById('child') as HTMLIFrameElement;
+    child.setAttribute('srcdoc', root);
+    await settle();
+    expect(child.getAttribute('srcdoc')).toBe('');
+  });
+});

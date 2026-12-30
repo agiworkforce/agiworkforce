@@ -26,7 +26,7 @@ runbooks that say "see where production runs today" then stay true.
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which home serves production?               | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                                                                | This table                                                                                                                                                    |
 | Which version is served?                    | The merge of pull request 732 (2026-12-21)                                                                                                                                           | `GET https://agiworkforce.com/api/version`                                                                                                                    |
-| How far is its database migrated?           | Through 0486. 0487 to 0506 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
+| How far is its database migrated?           | Through 0486. 0487 and later are on `main` and not applied                                                                                                                           | `scripts/config/production-migrations-applied.json`                                                                                                           |
 | Is the database answering?                  | **No.** It is recorded as paused until about 2027-01-01, because the month's allowance at Neon is used up. `/api/health` answered 503 that day and named the database as unavailable | `GET https://agiworkforce.com/api/health`; `docs/work/mac-studio-first-run.md`                                                                                |
 | What else fails?                            | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known                                                 | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
 | Can `main` be deployed there as production? | Not as it is. A production build on Vercel stops while the legal pages describe our own server as the home                                                                           | [`release-architecture.md`](release-architecture.md), section 12, "When the build stops at the legal pages"                                                   |
@@ -82,7 +82,11 @@ Three rules follow, and each is code:
 - A development or test process may open only a database on the same computer.
   `packages/platform/data-layer/src/environment-isolation.ts` refuses any other address, unless
   `AGI_ALLOW_REMOTE_DATABASE` holds a whole sentence that says so. It was written after a local server twice worked
-  on shared rows.
+  on shared rows. A file made by `vercel pull` does not lift the rule: a Vercel preview or production needs the
+  region that only a running function has, and a build needs `CI`. Both read the host the
+  driver will use, so a `host` in the address counts too. The Remote Control relay refuses a remote database on
+  a machine that is not a proven deployment (`services/signaling-server/src/database-isolation.ts`; a Fly machine,
+  a Railway deployment or `AGI_DEPLOY_ENV` proves one). It checks no database role and no database setting.
 - A deployed process checks its settings at start (`apps/web/lib/validate-env.ts`) and does not start without the
   core ones. Preview refuses live Stripe keys.
 - `apps/web/lib/server/hosting.ts` answers which commit, region and deployment this is, on any host. New code
@@ -110,7 +114,7 @@ flowchart TB
 | Scheduled jobs  | Vercel calls the routes in `vercel.json`, `crons`                                                                    | `apps/web/lib/server/cron-auth.ts`                     | A missed run is lost, and a failed run is not tried again ([`background-work-and-events.md`](background-work-and-events.md), `INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`) |
 | Database        | Neon, in the United States                                                                                           | `packages/platform/data-layer`                         | A monthly allowance; a history window for recovery (`docs/runbooks/database-backup-restore.md`)                                                                       |
 | Key-value store | Upstash: request limits, turn slots, short caches                                                                    | `packages/platform/key-value`                          | A request allowance. When it is used up, limits are counted less strictly and the health check fails (`docs/runbooks/provider-outage.md`)                             |
-| Files           | Cloudflare R2: a private bucket for uploads and generated files, a public one for profile pictures and older objects | `packages/platform/object-storage`                     | No copy exists until the backup bucket is configured (blocker 31), and then only of new files (`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`)                             |
+| Files           | Cloudflare R2: a private bucket for uploads and generated files, a public one for profile pictures and older objects | `packages/platform/object-storage`                     | No copy exists until the backup bucket is configured (blocker 31); from then on of every stored file, older ones included                                             |
 | Identity        | Clerk                                                                                                                | `packages/platform/identity`                           | Reached over the internet from every home                                                                                                                             |
 | Mail            | Resend. `/api/health` reported `email` as "not configured" on 2026-12-26: a key or a sender address is missing       | `apps/web/lib/support/handoff/resend-client.ts`        | Without the key no mail leaves, alerts included (`docs/runbooks/incident-response.md`)                                                                                |
 | Sandboxes       | E2B, for code a person or an agent runs                                                                              | `apps/web/lib/e2b`                                     | A ceiling on sandboxes at the same time, set by the vendor's plan                                                                                                     |
@@ -170,7 +174,7 @@ password.
    both would send mail and charge cards.
 7. On the next quiet day, restart the machine once with live data (step 12). Keep Vercel and Neon for two calm weeks as the way back.
 
-If the move comes before the next hosted release, 0487 to 0506 run on the Mac's copy with `live.sh migrate`, not on Neon.
+If the move comes before the next hosted release, 0487 and later run on the Mac's copy with `live.sh migrate`, not on Neon.
 
 Every `live.sh` command is typed by the founder in the AGI Server account; no agent signs in there.
 

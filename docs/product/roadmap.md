@@ -97,9 +97,9 @@ here in the same change that sets its row to Done.
 These change where the product runs and who can read its source, not what a user can do.
 
 - The full stack runs on a Mac Studio, on our own machines and free plans, by 2027-01-01
-  (D-2026-12-25-01 and -02). Decided. In progress: the containers, the setup and the way back are written
-  and were proven on Linux only, the backup and the recovery with stand-ins for Docker
-  (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). Nothing has run on a Mac, and production is still on Vercel
+  (D-2026-12-25-01 and -02). Decided. In progress: the containers, the setup and the way back are written,
+  were proven on Linux and were rehearsed on the Mac Studio on 2026-12-29 with made-up data; R2 and Neon
+  themselves are still to come (`SELFHOST-BACKUP-UNPROVEN-IN-DOCKER-01`). Production is still on Vercel
   and Neon (`docs/MAC_STUDIO_SETUP.md`, `docs/work/mac-studio-first-run.md`).
 - The source repository becomes private once its checks run on our own machines (D-2026-12-24-08, same
   date in D-2026-12-25-02). Decided. Planned: the repository is public, and the runner and download
@@ -107,8 +107,8 @@ These change where the product runs and who can read its source, not what a user
 - The newest models are tested after the deploy, not in a paid run before it (D-2026-12-23-02).
   Decided. The models are implemented on main and not deployed; the test is planned, and the
   certification check stays red until it is done.
-- Which comes first on 2027-01-01: the public Free launch, the move to the Mac Studio, or the return of
-  the paused production database. Open: the three share a date and no record orders them.
+- The paused production database returns first, then comes the move to the Mac Studio, and the public
+  Free launch follows two calm weeks later (D-2026-12-29-01). Decided. None of the three has happened.
 
 ### Before launch, not after it
 

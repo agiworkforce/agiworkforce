@@ -1,9 +1,15 @@
-import { readToolApprovalReview, type ToolApprovalReview } from '@agiworkforce/cloud-contracts';
+import {
+  readToolApprovalRequestContext,
+  readToolApprovalReview,
+  type ToolApprovalReview,
+} from '@agiworkforce/cloud-contracts';
 import type { ToolCall } from '@/types/chat';
 
 export function recordToolApprovalReview(tool: ToolCall, wire: unknown): void {
   const review = readToolApprovalReview(wire);
   if (review) tool.approvalReview = review;
+  const { actionHash } = readToolApprovalRequestContext(wire);
+  if (actionHash) tool.approvalActionHash = actionHash;
 }
 
 export function toolCallApprovalReview(tool: ToolCall): ToolApprovalReview | undefined {

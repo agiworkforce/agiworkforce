@@ -9,6 +9,7 @@ import {
   GOOGLE_PLACES_PROVIDER_ID,
   listCanonicalModels,
 } from '@agiworkforce/types';
+import { cloudAgentOperationResultForStorage } from '@/lib/places/agent-run-storage';
 import { buildPlacesCard } from '@/lib/places/places-card';
 import { calculateObservedProviderUsageCostDollars } from './managed-usage-accounting-service';
 import { LLMCostCalculator } from './llm-cost-calculator';
@@ -18,7 +19,6 @@ import {
   OPERATION_LEASE_RENEWAL_INTERVAL_SECONDS,
   attachCloudAgentWorkflow,
   claimCloudAgentExecutionOperation,
-  cloudAgentOperationResultForStorage,
   completeCloudAgentExecutionOperation,
   getCloudAgentExecutionUsage,
   reconcileCloudAgentExecutionOperation,

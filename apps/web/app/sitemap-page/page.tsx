@@ -15,7 +15,7 @@ const SITEMAP_PATH = '/sitemap-page';
 export const metadata = buildMetadata({
   title: 'Sitemap',
   description:
-    'Every public page of this site in one list: apps, features, models, integrations, plans, help, company and legal pages.',
+    'The main public pages of this site, grouped by section: apps, features, models, integrations, plans, help, company and legal pages.',
   path: SITEMAP_PATH,
 });
 

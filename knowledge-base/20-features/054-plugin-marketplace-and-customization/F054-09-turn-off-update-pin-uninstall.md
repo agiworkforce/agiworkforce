@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. To pause: flip 'Enabled' off. If other plugins need it, read the refusal or the 'turn off together' confirm and choose to proceed or cancel.
 3. To update: press 'Update to <v>' (shown when a newer published version exists), read the dialog, press 'Switch version'.
 4. To stay on a version: pick it under 'Choose a version' and press 'Switch version'; it stays until you change it.
-5. To remove: press 'Uninstall'. If other plugins need it you are asked to remove them together.
+5. To remove: press 'Uninstall' and confirm. If other plugins need it you are asked to remove them together.
 6. CLI: run the matching agi plugin command and restart agi.
 
 **What the person sees and gets**
@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 - Web version control and update offers exist only for built-in registry packs; directory and marketplace plugins have no update or version switch in the web page (useDirectoryAdapter.ts:1029-1041).
 - Pin is not a separate setting: a version choice is simply the installed version that stays until changed (packages/ui/ui/src/directory/constants.ts:217-218). An admin rollback can still move installs off a withdrawn version (plugin-lifecycle.ts:553-562).
 - Mobile turn-off never retries with withDependents; a refusal only shows its message (apps/mobile/src/features/plugins/usePluginActions.ts:86-102).
-- Web Uninstall button calls the action directly; a confirmation appears only when dependents exist (DirectoryPanel.tsx:549-551; DirectoryDetailHeader.tsx:137-147; useDirectoryAdapter.ts:1449-1465).
+- Web Uninstall asks first for a plugin from a marketplace or an upload, and says that the connectors it added are disconnected and what a Google connector sent goes too; a built-in pack, a community plugin and a workspace plugin go without a question (`removePlugin` in useDirectoryAdapter.ts).
 - CLI enable, disable and remove do not check dependents (apps/cli/src/installs.rs:330-356,464-480).
 
 **Present but disconnected or switched off**
@@ -165,7 +165,6 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- [inferred] Uninstall on web should ask first, per the irreversible-action rule, because it deletes the installation and its settings.
 - [inferred] Update and version switch should exist for directory plugins too, because mobile and web both show installed directory plugins.
 
 **Proposed improvements** (suggestions, not requirements)

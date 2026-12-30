@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { modelRegistry, providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import { getModelMetadataById } from '@agiworkforce/types';
 import {
@@ -72,9 +73,10 @@ function utilitySlotsBeside(modelId: string | null | undefined): readonly string
  * request's tier. A utility call routes on the economy tier rather than the
  * user's plan, so a saved US-only preference is applied to it directly.
  */
-const US_ONLY_EXCLUDED_PROVIDERS: ReadonlySet<string> = new Set(
-  modelRegistry.policies.auto.providerPolicies.usOnly.excludedProviders,
-);
+const US_ONLY_EXCLUDED_PROVIDERS: ReadonlySet<string> = new Set([
+  ...AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+  ...modelRegistry.policies.auto.providerPolicies.usOnly.excludedProviders,
+]);
 
 /**
  * Every per-account rule a call is admitted under, as read once for it. A turn

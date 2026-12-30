@@ -195,14 +195,14 @@ screenshot, a lost laptop.
 6. **Record it** as a row in `audit/registers/known-flaws.md` until all of it is replaced, naming the class
    and not the value. If it came through a gap in a check, close the gap.
 
-| What got out                      | Special care                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A database encryption key         | Follow security.md section 3. For the connector key, a rotation does not yet retire the old one (`WEB-KEY-ROTATION-UNSWEPT-COLUMNS-01`), so the people affected may have to reconnect |
-| A database password               | Change it at the database host and in every place that holds it, GitHub's environment included                                                                                        |
-| A signing key                     | Security.md section 4. Assume that something was signed with it. The Tauri updater key is in this state now                                                                           |
-| A person's API key or token       | They revoke it in Settings. Tell them; do not use it to test                                                                                                                          |
-| The improvement runner's token    | Switch the engine off in the console, replace the token in both places, then follow "When something is wrong" in `docs/runbooks/product-improvement.md`                               |
-| The backup key of our own machine | The table "When it is the machine itself" in the breach runbook                                                                                                                       |
+| What got out                      | Special care                                                                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A database encryption key         | Follow security.md section 3. The rotation sweep moves every stored connector secret to the new key (in code since 2026-12-29, not live). A secret that does not open is named, and that person has to connect again |
+| A database password               | Change it at the database host and in every place that holds it, GitHub's environment included                                                                                                                       |
+| A signing key                     | Security.md section 4. Assume that something was signed with it. The Tauri updater key is in this state now                                                                                                          |
+| A person's API key or token       | They revoke it in Settings. Tell them; do not use it to test                                                                                                                                                         |
+| The improvement runner's token    | Switch the engine off in the console, replace the token in both places, then follow "When something is wrong" in `docs/runbooks/product-improvement.md`                                                              |
+| The backup key of our own machine | The table "When it is the machine itself" in the breach runbook                                                                                                                                                      |
 
 **Open today:** `SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`. Some credentials that reached an agent's
 transcript on 2026-12-04 are still to be replaced, and only the founder can do it.

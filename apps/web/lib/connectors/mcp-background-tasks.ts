@@ -695,13 +695,15 @@ export async function releaseMcpBackgroundTaskDelivery(
 /**
  * Drops what a scope's tasks hold from their servers, whatever their status,
  * so a deleted chat or a disconnected connector keeps no third-party content
- * and no result of it is delivered later.
+ * and no result of it is delivered later. With `endedConnection`, only while
+ * that connection is over: the person may have connected again since.
  */
 export async function clearMcpBackgroundTaskContent(
   db: DatabaseAdapter,
   userId: string,
-  scope: { conversationId: string } | { connectorId: string },
+  scope: { conversationId: string } | { connectorId: string; endedConnection?: string },
 ): Promise<void> {
+  const endedConnection = 'connectorId' in scope ? scope.endedConnection : undefined;
   const [column, value, cast] =
     'conversationId' in scope
       ? ['conversation_id', scope.conversationId, 'uuid']
@@ -712,8 +714,11 @@ export async function clearMcpBackgroundTaskContent(
             delivered_at = coalesce(delivered_at, now()),
             delivery_confirmed_at = coalesce(delivery_confirmed_at, now()),
             updated_at = now()
-      where user_id = $1 and ${column} = $2::${cast}`,
-    [userId, value],
+      where user_id = $1 and ${column} = $2::${cast}
+        and ($3::text is null or not exists (
+          select 1 from public.connector_oauth_grants live
+           where live.user_id = $1 and live.connector_id = $3 and live.revoked_at is null))`,
+    [userId, value, endedConnection ?? null],
   );
 }
 

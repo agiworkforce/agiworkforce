@@ -118,6 +118,14 @@ function matchesMagic(bytes: Uint8Array, signature: MagicSignature): boolean {
   );
 }
 
+/** Whether the bytes begin as a raster image does, whatever anything says they are. */
+export function startsAsImage(bytes: Uint8Array): boolean {
+  return MAGIC_SIGNATURES.some(
+    (signature) =>
+      signature.mimes.some((mime) => mime.startsWith('image/')) && matchesMagic(bytes, signature),
+  );
+}
+
 function textPrefix(bytes: Uint8Array, limit = 64_000): string {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, limit));
 }
@@ -140,8 +148,16 @@ function scanSvg(bytes: Uint8Array): UploadScanFinding[] {
   return findings;
 }
 
+/** A PDF name may spell a character as `#` and two hex digits: `/J#53` is `/JS`. */
+function withPdfNameEscapesRead(text: string): string {
+  return text.replace(/#([0-9a-f]{2})/gi, (_escape, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16)),
+  );
+}
+
 function scanPdf(bytes: Uint8Array): UploadScanFinding[] {
-  const text = textPrefix(bytes, 256_000);
+  const raw = textPrefix(bytes, 256_000);
+  const text = `${raw}\n${withPdfNameEscapesRead(raw)}`;
   const findings: UploadScanFinding[] = [];
   if (/\/JavaScript\b/.test(text) || /\/JS\b/.test(text)) {
     findings.push({ code: 'active_content_pdf', detail: 'PDF embeds JavaScript' });

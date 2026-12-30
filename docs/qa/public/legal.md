@@ -45,7 +45,7 @@ First run: to confirm
 | 13 | Open `http://localhost:3000/disclaimer` | "Disclaimer.", links "privacy policy", "the status page", "terms of service", "acceptable use policy" | 15 s |
 | 14 | Open `http://localhost:3000/dpa` | "Data Processing Addendum.", "Terms of Service", "/legal/eu-representative", "/trust", "/sla", "/privacy/india", "Request a countersigned copy", "Annex III: subprocessors" | 15 s |
 | 15 | Open `http://localhost:3000/referral-terms` | "Referral program terms.", "terms of service", "refund policy", "Invite friends" | 15 s |
-| 16 | Open `http://localhost:3000/legal/eu-representative` | "EU representative.", "data processing addendum", "Send a privacy request", "DPA" | 15 s |
+| 16 | Open `http://localhost:3000/legal/eu-representative` | "EU representative.", links "section 07 of the privacy policy", "section 06" and "section 06 of the data processing addendum", "Send a privacy request", "DPA" | 15 s |
 | 17 | Open `http://localhost:3000/legal/government-requests` | "Government and law-enforcement requests.", "data rights page", "privacy policy" | 15 s |
 
 ### Edge cases

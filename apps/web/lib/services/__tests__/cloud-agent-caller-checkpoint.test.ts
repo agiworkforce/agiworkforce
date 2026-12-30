@@ -101,6 +101,43 @@ describe('caller checkpoint admission before persistence', () => {
     expect(forbiddenQuery).not.toHaveBeenCalled();
   });
 
+  it('stores a caller checkpoint without the text of a Places result', async () => {
+    const value = boundary();
+    const written: string[] = [];
+    const recording: DatabaseAdapter = {
+      ...db,
+      transaction: (callback) =>
+        callback({
+          ...db,
+          query: async (sql, params) => {
+            written.push(JSON.stringify(params));
+            return sql.includes('from public.cloud_agent_runs')
+              ? [{ id: value.runId, state: 'running', cancellation_requested_at: null } as never]
+              : [];
+          },
+        }),
+    };
+    value.messages[1] = {
+      role: 'assistant',
+      content: '',
+      tool_calls: value.messages[1]!.tool_calls!.map((asked) =>
+        asked.id === 'host-search'
+          ? { ...asked, function: { name: 'search_places', arguments: '{}' } }
+          : asked,
+      ),
+    };
+    value.messages[2] = {
+      role: 'tool',
+      tool_call_id: 'host-search',
+      content: 'Blue Bottle, 66 Mint St',
+    };
+
+    await saveCloudAgentCallerCheckpoint(recording, value).catch(() => undefined);
+
+    expect(written.join()).toContain('Place details are not saved');
+    expect(written.join()).not.toContain('Blue Bottle');
+  });
+
   it('does not discard an unanswered hosted call', async () => {
     const value = boundary();
     value.messages = value.messages.filter((message) => message.role !== 'tool');

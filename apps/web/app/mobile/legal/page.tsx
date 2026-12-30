@@ -62,10 +62,11 @@ const DATA_CATEGORIES: readonly LedgerRow[] = [
     value: (
       <>
         Only in cloud mode and only after you allow product analytics in Settings, Privacy, which is
-        off by default: event names such as a stopped or regenerated response, recorded against your
-        account. No message, file or file name is included, a workspace administrator can turn it
-        off for every member, and Local mode sends none. Collected to understand which parts of the
-        app work.
+        off by default: names of steps such as a first chat, a file added, a voice session started
+        or a reply stopped or regenerated, with a few short labels such as your plan or the model
+        provider, recorded against your account. No message, file or file name is included, a
+        workspace administrator can turn it off for every member, and Local mode sends none.
+        Collected to understand which parts of the app work.
       </>
     ),
   },
@@ -114,7 +115,10 @@ const TERMS: readonly LedgerRow[] = [
     value: (
       <>
         The App and all associated content are proprietary to {COMPANY}. You own the content you
-        create using the App. You grant {COMPANY} no license to your content.
+        create using the App. In Local mode it stays on your phone and you grant {COMPANY} no
+        license to it, unless you send it to us, for example in a report. In Cloud mode, and for
+        anything you send us, <Link href="/terms#s-05">section 05 of the terms</Link> applies: a
+        license only to run the service for you, which ends when the content is deleted.
       </>
     ),
   },
@@ -159,9 +163,26 @@ const TERMS: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Governing law',
-    value:
-      'These terms are governed by the laws of the State of Texas, USA, without regard to conflict-of-law principles. Disputes shall be resolved in the state or federal courts of Texas, except where mandatory consumer protection laws in your jurisdiction require otherwise.',
+    label: 'Governing law and disputes',
+    value: (
+      <>
+        These terms are governed by the laws of the State of Texas, USA, without regard to
+        conflict-of-law principles. Disputes follow{' '}
+        <Link href="/terms#s-17">section 17 of the terms</Link>: individual arbitration, which you
+        can opt out of within 30 days of first accepting the terms, or an individual claim in a
+        small-claims court. Where consumer protection law that you cannot waive says otherwise, that
+        law applies.
+      </>
+    ),
+  },
+  {
+    label: 'How this fits with the main terms',
+    value: (
+      <>
+        The <Link href="/terms">terms</Link> for all AGI products apply to the App too. This page
+        adds what is particular to the phone app. Where the two differ, the main terms apply.
+      </>
+    ),
   },
   {
     label: 'Changes',
@@ -283,6 +304,23 @@ export default function MobileLegalPage() {
             {MOBILE_UNRELEASED
               ? 'The planned Local mode runs on-device and does not silently route to Cloud. The planned cloud continuation is separately labeled.'
               : 'In Local mode, the AI model runs on your device and is not silently routed to Cloud. Cloud mode is visibly labeled.'}
+          </p>
+
+          <p className="s-small">
+            <strong>What stays on the phone in Local mode:</strong> your chats, on-device memory and
+            voice, with chats and memory in encrypted storage. No account is needed. A model you
+            download comes from Hugging Face, which sees that download.{' '}
+            <strong>What can still leave it:</strong> an answer you report and send to us; a check
+            for app updates with Expo when the app opens; and, if you are signed in, requests about
+            your account, such as an age check or an export, without chat content.
+          </p>
+          <p className="s-small">
+            <strong>If you switch to Cloud:</strong> the switch sends no Local chat. The app asks
+            for your permission first, and from then on what you send in a Cloud chat goes to us and
+            to the AI provider that answers. Local chats are copied to your account only if you
+            choose Sync Local Chats to Cloud and confirm it; that copies the text of up to 50 chats,
+            up to 100 messages from each, and leaves the originals, attached files, on-device memory
+            and temporary chats on the phone.
           </p>
 
           <Terms caption="Data categories" rows={DATA_CATEGORIES} />

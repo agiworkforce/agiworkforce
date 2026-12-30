@@ -60,21 +60,21 @@ The gate is `resolveToolCallGate()` in
 `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts`, a table of
 ranks that `tool-loop.ts` calls once per tool call. Precedence, highest first:
 
-| Rank | Condition                                                                                                                                                                                                                                                                                                                                                 | Verdict                                                | Machine reason                     |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
-| 1    | User saved `deny` for the tool                                                                                                                                                                                                                                                                                                                            | deny                                                   | `blocked_by_user_permission`       |
-| 2    | A device-step tool on a cloud-computer turn that the person's rule for its action refuses, or a navigation to a blocked address                                                                                                                                                                                                                           | deny                                                   | `cloud_computer_blocked`           |
-| 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                                                                                                                       | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
-| 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, that reaches the gate unread, or that navigates to a site nobody showed once outside content and a private source are both in the run | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
-| 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                                                                                                                       | allow                                                  | `cloud_computer_screen_step`       |
-| 6    | A device-step tool on a turn that carries a device host, unless it runs code while a skill a connected MCP server published is in the run                                                                                                                                                                                                                 | allow                                                  | `auto_approval_mode`               |
-| 7    | User saved `allow`, and the injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
-| 8    | User saved `allow`                                                                                                                                                                                                                                                                                                                                        | allow                                                  | `always_allow`                     |
-| 9    | User saved `ask`                                                                                                                                                                                                                                                                                                                                          | ask                                                    | `user_requires_approval`           |
-| 10   | `approvalMode` is `manual`, the injection check does not hold, and the account policy auto-approves this tool                                                                                                                                                                                                                                             | allow                                                  | `account_default_read_only`        |
-| 11   | `approvalMode` is `manual`                                                                                                                                                                                                                                                                                                                                | ask                                                    | `manual_approval_mode`             |
-| 12   | The injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                                           | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
-| 13   | otherwise                                                                                                                                                                                                                                                                                                                                                 | allow                                                  | `auto_approval_mode`               |
+| Rank | Condition                                                                                                                                                                                                                                                                                                                                                                       | Verdict                                                | Machine reason                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| 1    | User saved `deny` for the tool                                                                                                                                                                                                                                                                                                                                                  | deny                                                   | `blocked_by_user_permission`       |
+| 2    | A device-step tool on a cloud-computer turn that the person's rule for its action refuses, or a navigation to a blocked address                                                                                                                                                                                                                                                 | deny                                                   | `cloud_computer_blocked`           |
+| 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                                                                                                                                             | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
+| 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, that reaches the gate unread, or that navigates to, or enters text into, a site nobody showed once outside content and a private source are both in the run | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
+| 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                                                                                                                                             | allow                                                  | `cloud_computer_screen_step`       |
+| 6    | A device-step tool on a turn that carries a device host, unless it runs code while a skill a connected MCP server published is in the run                                                                                                                                                                                                                                       | allow                                                  | `auto_approval_mode`               |
+| 7    | User saved `allow`, and the injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                                         | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 8    | User saved `allow`                                                                                                                                                                                                                                                                                                                                                              | allow                                                  | `always_allow`                     |
+| 9    | User saved `ask`                                                                                                                                                                                                                                                                                                                                                                | ask                                                    | `user_requires_approval`           |
+| 10   | `approvalMode` is `manual`, the injection check does not hold, and the account policy auto-approves this tool                                                                                                                                                                                                                                                                   | allow                                                  | `account_default_read_only`        |
+| 11   | `approvalMode` is `manual`                                                                                                                                                                                                                                                                                                                                                      | ask                                                    | `manual_approval_mode`             |
+| 12   | The injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                                                                 | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 13   | otherwise                                                                                                                                                                                                                                                                                                                                                                       | allow                                                  | `auto_approval_mode`               |
 
 Ranks 4, 7 and 12 have the outcome `escalate`, which `resolveToolCallGate` turns
 into a verdict. An attended turn asks. An unattended run has nobody to ask, so
@@ -163,16 +163,19 @@ or a saved allow says. A click, drag, keystroke, typed text or navigation is
 first read against the page in front by the cloud computer's safety plane
 (section 1.1e), and its reading decides between ranks 2 to 5; one that reaches
 the gate unread asks. Screenshots, waits, scrolling and file reads run. The
-trifecta check covers one cloud-computer step, `device_browser_navigate`: once
-outside content or an event and a private source are both in the run, opening a
-site nobody showed asks, because the address is model-built and its query string
-can carry what the screen holds. A site the person named or approved stays
-unasked; a search result opens only at its exact address; `www.` is ignored. The
-other screen steps skip the trifecta: a screenshot is both untrusted and
-private, so it would escalate every click after the first capture. For them the
-page reading asks before submissions, sends, payments and account changes
-instead; it does not stop text typed into a page from carrying data out. Whether
-it should is the founder's open decision (section 1.1e).
+trifecta check covers the two ways a cloud-computer step can carry data out by
+itself. Once outside content or an event and a private source are both in the
+run, `device_browser_navigate` asks before it opens a site nobody showed,
+because the address is model-built and its query string can carry what the
+screen holds; and typed text, a character key or a paste asks before it goes
+into a page on such a site, because a page can send each character as it
+arrives. The question comes once per site: approving a typing step clears that
+site for the rest of the run, and the executor checks the page again before it
+types. A site the person named or approved stays unasked; a search result opens
+only at its exact address; `www.` is ignored. Clicks, drags, scrolls and named
+keys skip the trifecta: a screenshot is both untrusted and private, so it would
+escalate every click after the first capture. For them only the page reading
+asks, before submissions, sends, payments and account changes.
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -246,7 +249,7 @@ Every declared platform tool, and what each policy does with it. The rows are
 | `draft_plugin`                 | asks                   | runs                           | runs               | read, reversible                                                                        |
 | `agi_work`                     | asks                   | asks                           | runs               | write, reversible                                                                       |
 | `device_read_file`             | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
-| `device_list_folder`           | asks                   | asks                           | asks               | read, reversible                                                                        |
+| `device_list_folder`           | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_find_files`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_search_text`           | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_write_file`            | asks                   | asks                           | asks               | write, not reversible                                                                   |
@@ -257,14 +260,14 @@ Every declared platform tool, and what each policy does with it. The rows are
 | `device_command_stop`          | asks                   | asks                           | asks               | write, reversible                                                                       |
 | `device_screenshot`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_zoom`                  | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
-| `device_move`                  | asks                   | asks                           | asks               | write, reversible                                                                       |
-| `device_scroll`                | asks                   | asks                           | asks               | write, reversible                                                                       |
+| `device_move`                  | asks                   | asks                           | asks               | write, reversible, acceptsUntrustedContent                                              |
+| `device_scroll`                | asks                   | asks                           | asks               | write, reversible, acceptsUntrustedContent                                              |
 | `device_wait`                  | asks                   | asks                           | asks               | write, reversible                                                                       |
-| `device_open_app`              | asks                   | asks                           | asks               | write, reversible                                                                       |
-| `device_click`                 | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                        |
-| `device_drag`                  | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                        |
-| `device_type`                  | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                        |
-| `device_key`                   | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                        |
+| `device_open_app`              | asks                   | asks                           | asks               | write, reversible, acceptsUntrustedContent                                              |
+| `device_click`                 | asks                   | asks                           | asks               | external_send, not reversible, acceptsUntrustedContent, createsEgressPath               |
+| `device_drag`                  | asks                   | asks                           | asks               | external_send, not reversible, acceptsUntrustedContent, createsEgressPath               |
+| `device_type`                  | asks                   | asks                           | asks               | external_send, not reversible, acceptsUntrustedContent, createsEgressPath               |
+| `device_key`                   | asks                   | asks                           | asks               | external_send, not reversible, acceptsUntrustedContent, createsEgressPath               |
 | `device_browser_read_page`     | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_browser_screenshot`    | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
 | `device_browser_console`       | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                               |
@@ -356,7 +359,12 @@ code execution keep following the account policy alone.
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 6 and the desktop asks
 before any step it reviews; once untrusted content is in the turn the server
-words that review itself for navigate, click, drag, type and key steps. No
+words that review itself for navigate, click, drag, type and key steps. What a
+step returned was written by a file, a page, a command or the title of the
+window in front, so it counts as untrusted content on the live turn, on resume
+and in a replayed conversation. A failed step's output counts too, as a failed
+connector call's does. The model reads what a read or run step returned
+inside a fence whose tag carries a per-call id (`device-result-fence.ts`). No
 account policy auto-approves a device step. A device step that reads files, the
 screen or a signed-in page is declared `readsPrivateData`, so offering it counts
 as a reachable sensitive source for the trifecta check.
@@ -470,9 +478,10 @@ claimed checkpoint. A decision whose hash does not match is refused with 409
 for another call or an earlier pause approves nothing. On an agent-bound run an
 approving decision without a hash is refused with 400
 `tool_approval_action_required`; a Deny needs none.
-Other runs still accept a decision without a hash, because the mobile chat, Chrome
+Other runs still accept a decision without a hash, because the Chrome
 and native desktop clients do not send one yet; the web app sends it
-with every decision and keeps it in the persisted approval projection.
+with every decision, the mobile chat with every approval, and both keep it
+in the persisted approval projection.
 VS Code, the CLI and the Tasks screen on mobile send it too
 (`WEB-AGENT-APPROVAL-LEVEL-WIRING-01`).
 A Slack approval carries a generation built from the action hash of every
@@ -563,13 +572,10 @@ sign-in name field on the origin the person was shown. The value travels in the 
 to a root-only file in the home, is typed by root and deleted, and is never put in a command
 line, a log, the database or the conversation.
 
-**Limits.** Text the agent types into a page's field leaves the computer with no ask, so a
-page that persuades the agent can still carry data out through it; whether screen steps such
-as typing escalate under the trifecta is the founder's open decision (S-F62 in
-`audit/decisions/open-questions.md`) and stays open. The address the agent opens asks once
-outside content and a private source are both in the run and the site is one nobody showed
-(section 1.1); that is a hurdle, not a closure, because a site the person named or approved
-stays unasked; a search result opens only at its exact address. The
+**Limits.** Opening an address and entering text ask only when outside content and a private
+source are both in the run and the site is one nobody showed, once per site (section 1.1). That is a
+hurdle, not a closure: a site the person named or approved stays unasked, and a click or a drag
+is judged by what the page says it does. The
 page writes the DOM the probe reads, so the classes hold for honest pages and are a hurdle for
 hostile ones: a form submission asks whatever its label says, password, card and CAPTCHA
 fields are recognised by type and attributes, and labels are matched in English. The probe
@@ -724,13 +730,15 @@ the account rows and tokens they had stored.
   internet (`full`), once its owner has accepted the warning
   (`fullNetworkAcknowledged` in `cloud-code-session-service.ts`).
 - Cloud Code sessions may add up to 10 extra egress hosts
-  (`apps/web/lib/e2b/egress-hosts.ts`). At session creation each host (and the
-  base domain of a leading wildcard) is resolved with `node:dns/promises` and
-  rejected if any A/AAAA answer is loopback, link-local, RFC1918/unique-local,
-  the cloud metadata address, or unresolvable
-  (`apps/web/lib/e2b/egress-host-resolution.ts`). This is a point-in-time
-  check: a host that later rebinds its DNS to a private or metadata address
-  after the session starts is not re-resolved server-side.
+  (`apps/web/lib/e2b/egress-hosts.ts`), exact names only: a wildcard is refused.
+  At session creation each host is resolved with `node:dns/promises` and
+  rejected if any A/AAAA answer is loopback, link-local, RFC1918/unique-local
+  or the cloud metadata address, if it has no address, or if either lookup
+  fails (`apps/web/lib/e2b/egress-host-resolution.ts`). The saved hosts are
+  looked up again each time a new sandbox is opened for the session, and one
+  that no longer passes is left out of its network. This is a point-in-time
+  check: a host that rebinds its DNS to a private or metadata address while a
+  sandbox runs is not re-resolved server-side.
 - **A raw managed provider key never enters a sandbox**, whatever the network
   preset. A coding harness is "proxy-covered" only when it has exactly one
   provider credential and a verified way to redirect its traffic through
@@ -762,14 +770,20 @@ the account rows and tokens they had stored.
   and a cap change clears it on the instance that made the change. A refused
   decision is never cached.
 - **A Code turn on the server's own loop answers to a revocation at its next
-  turn.** A session with no coding harness, including the coding tasks a
+  model call or command.** A session with no coding harness, including the coding tasks a
   GitHub mention starts, calls the model from the server rather than through
   the proxy. Between steps that loop re-reads the operator switches and
   reserves the plan's usage, and it asks `evaluateManagedComputeAccess` again
-  at the next turn or, for a GitHub task, before it commits or pushes. So
-  turning Code or managed compute off, a billing hold or a spend limit can let
-  such a turn keep calling the model for up to `CLOUD_CODE_AGENT_TURN_BUDGET_MS`
-  (`apps/web/lib/services/cloud-code-turn-budget.ts`, 740 s).
+  before a model call and before each call that reaches the workspace, one the
+  user approved included, once its last allowed answer is 30 s old
+  (`managedAccessGuard` in `apps/web/lib/services/cloud-code-agent-service.ts`);
+  a GitHub task also asks before it commits or pushes. Turning Code or managed
+  compute off, a billing hold or a spend limit therefore ends such a turn
+  before its next step after that interval, with its finished work kept. A read
+  that fails is made once more after half a second, and a second failure ends
+  the turn. A harness turn is asked the same as each of its tools starts.
+  A call already running ends first, and a spend limit can take the same extra
+  60 s as above.
 - **Code work a GitHub event starts answers to the same gate.** A coding task
   from an `@agi-workforce` mention and an automatic or requested pull request
   review both pass `authorizeGitHubCodeWork`
@@ -805,9 +819,11 @@ gets an opaque origin and cannot reach the renderer, its storage or another arti
 persists. Requests to the AI runtime travel as messages that the renderer accepts from the
 frame's own window alone. The renderer's policy adds `webrtc 'block'`, and the artifact
 document adds `frame-src 'none'` and a guard script that removes the WebRTC constructors
-before any artifact script runs (`packages/contracts/types/src/artifact-csp.ts`). A browser
-that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates
-and sends to a `javascript:` address can outrun.
+before any artifact script runs (`packages/contracts/types/src/artifact-csp.ts`). A window the
+artifact makes inside itself starts with the same guard, or is removed when it cannot. A browser
+that ignores `webrtc 'block'` is covered by that guard only, which was seen to hold in Chromium
+on 2026-12-29 and has not been run in another engine. Link hints that artifact script creates
+itself are not covered (WEB-ARTIFACT-WEBRTC-DNS-EGRESS-01).
 
 #### 1.6b Local command sandbox
 
@@ -1301,12 +1317,12 @@ revoking every connector grant and re-enrolling every 2FA user.
 | `user_custom_connectors.auth_header_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | `auth_header_key_version`  |
 | `github_installations.access_token_enc`             | `GITHUB_TOKEN_ENCRYPTION_KEY`           | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | `access_token_key_version` |
 | `user_two_factor.totp_secret_enc`                   | `TOTP_ENCRYPTION_KEY`                   | ≥32 raw chars                          | base64(IV ‖ ciphertext ‖ tag) | `totp_secret_key_version`  |
-| `user_custom_connectors.oauth_client_secret_enc`    | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `mcp_oauth_clients.client_secret_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `bank_account_items.access_token_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `slack_installations.bot_token_enc`                 | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, not swept            |
-| `developer_webhook_endpoints.secret_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per user                          | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, not swept            |
-| `organization_audit_destinations.secret_ciphertext` | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per workspace without its own key | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, not swept            |
+| `user_custom_connectors.oauth_client_secret_enc`    | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `mcp_oauth_clients.client_secret_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `bank_account_items.access_token_enc`               | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `slack_installations.bot_token_enc`                 | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, every row opened     |
+| `developer_webhook_endpoints.secret_enc`            | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per user                          | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, every row opened     |
+| `organization_audit_destinations.secret_ciphertext` | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | HKDF per workspace without its own key | `v1.<keyId>.<iv>.<ct>.<tag>`  | none, every row opened     |
 | `connector_oauth_authorizations.code_verifier_enc`  | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, expires in minutes   |
 | `github_install_authorizations.code_verifier_enc`   | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 64 hex chars                           | `iv:ciphertext:tag` (hex)     | none, expires in minutes   |
 
@@ -1314,17 +1330,16 @@ The two `code_verifier_enc` rows hold a minutes-lived value. Rotating its key st
 flows only: a user retries the connect and it works. It gets no bookkeeping
 column and the rotation sweep does not touch it.
 
-The rows marked "not swept" have no target in `scripts/reencrypt.mjs`, which
-finds the rows still to move by their `*_key_version` column. The four
-connector tables have no such column. The two HKDF rows are sealed under a ring
-derived from the connector key per user or per workspace, and re-sealing one
-needs that derived ring and the row's associated data, which the sweep does not
-build; `runOrganizationKeyRewrap` covers a workspace only once it has brought
-its own key. `scripts/reencrypt.test.mjs` names each unswept connector column
-and fails when a connector secret column has neither a target nor an entry
-there. Until a column has a target, a retired
-`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` version has to stay on the ring (step 6
-of `Rotating a key`).
+The six rows marked "every row opened" have no `*_key_version` column. Their
+targets in `scripts/reencrypt.mjs` read the whole table, open each value, and
+rewrite the ones that did not open under the active key. The two HKDF rows are
+sealed under a ring derived from the connector key per user or per workspace;
+the sweep derives the same ring and binds the same associated data. A workspace
+that has brought its own key is left out of `audit-destinations`, because
+`runOrganizationKeyRewrap` moves its rows. `scripts/reencrypt.test.mjs` fails
+when a connector secret column has neither a target nor a recorded reason, and
+when a derived target no longer spells the ring or the context the way the
+module that seals the row does.
 
 `DEVICE_TOKEN_ENCRYPTION_KEY` seals nothing: no module reads it and
 `apps/web/lib/validate-env.ts` does not require it. `device_authorization_codes`
@@ -1361,7 +1376,7 @@ column's CHECK constraint enforces, and no id may appear twice in one ring.
 | `user_custom_connectors.auth_header_enc`            | `lib/custom-connector-crypto.ts`            | yes        |
 | `github_installations.access_token_enc`             | `lib/github-app.ts`                         | yes        |
 | `user_two_factor.totp_secret_enc`                   | `lib/crypto/totp-envelope.ts`               | yes        |
-| the four connector rows marked "not swept" above    | `lib/custom-connector-crypto.ts`            | yes        |
+| the other four connector rows above                 | `lib/custom-connector-crypto.ts`            | yes        |
 | `developer_webhook_endpoints.secret_enc`            | `lib/services/developer-webhook-service.ts` | yes        |
 | `organization_audit_destinations.secret_ciphertext` | `lib/services/audit-streaming-service.ts`   | yes        |
 
@@ -1387,11 +1402,11 @@ below runs the `Rotating a key` procedure end to end, with `scripts/reencrypt.mj
 sweep. Nothing here rotates itself; the date is a calendar obligation on the
 Owner named in the header.
 
-| Key env                                 | Interval  | Next due                        | Sweep target                                                                                      | Downtime                |
-| --------------------------------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
-| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
-| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                                                            | none, ring-aware reader |
-| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                                                      | none, ring-aware reader |
+| Key env                                 | Interval  | Next due                        | Sweep target                                                | Downtime                |
+| --------------------------------------- | --------- | ------------------------------- | ----------------------------------------------------------- | ----------------------- |
+| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | every target except `github-installations` and `two-factor` | none, ring-aware reader |
+| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                      | none, ring-aware reader |
+| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                | none, ring-aware reader |
 
 Rotate ahead of the date, not on it, whenever a key could have been read by
 someone who should not have it: a leaked deployment env, a departing operator
@@ -1541,9 +1556,22 @@ the baseline and the guard refuses their return.
    ```
 
    Targets: `connector-grants`, `custom-connectors`, `github-installations`,
-   `two-factor`, or `all`. Interrupting the script is safe, it resumes from
-   the `*_key_version` column, so a re-run picks up exactly the rows it had not
-   reached. A completed target selects nothing on a second run.
+   `two-factor`, `custom-connector-oauth-clients`, `mcp-oauth-clients`,
+   `bank-accounts`, `slack-installations`, `developer-webhooks`,
+   `audit-destinations`, or `all`. Interrupting the script is safe: a re-run
+   picks up the rows it had not reached, from the `*_key_version` column where
+   there is one and by opening every row where there is none.
+
+   `changedMeanwhile=N` counts rows whose secret the product replaced between
+   the read and the write. The sweep leaves the newer value in place. Run it
+   again until the count is 0.
+
+   `unreadable=N` counts rows with a secret that opens under none of the
+   configured keys. Each one is named by table, column and id, never by its
+   content, and stays as it is; the sweep goes on with the other rows and
+   targets, and the command ends with exit code 1. The audit row of each target
+   carries the count. Find the missing key, or have the owner connect the
+   account again, before a key is retired.
 
    `plaintext=N` in the summary counts rows deliberately left alone:
    pre-encryption TOTP secrets still stored as plain Base32, which
@@ -1554,17 +1582,13 @@ the baseline and the guard refuses their return.
    its purpose as associated data is re-sealed with it, and a legacy unbound
    one stays unbound for `scripts/reseal-connector-secrets.mjs` to bind.
 
-6. **Drop `_RETIRED`** from the deployed env once the sweep reports `scanned=0`
-   for every target, and redeploy. Keep the old key in a sealed record until the
-   next rotation, it is the only way back if a restore predates the sweep.
-
-   Except for `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`: leave its `_RETIRED` in
-   place. The rows marked "not swept" in the first table are still sealed under
-   the old version, and dropping it leaves every one of them unreadable, so
-   users would have to reconnect Slack, bank accounts, MCP clients and OAuth
-   connectors and re-create webhook and audit destination secrets. A rotation of
-   this key on suspected exposure therefore does not yet take the exposed key
-   out of service.
+6. **Drop `_RETIRED`** from the deployed env once a last dry run of `all`
+   reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy. Wait
+   for the last instance that still seals with the old key to be gone before
+   that run, and ten minutes more for the two `code_verifier_enc` columns. Keep
+   the old key in a sealed record until the next rotation, it is the only way
+   back if a restore predates the sweep. On suspected exposure this is the step
+   that takes the exposed key out of service.
 
 7. **Verify** a live read of each rotated surface (connect a connector, load a
    GitHub PR review, complete a 2FA challenge) before ending the window.

@@ -222,6 +222,29 @@ describe('a provider stream that shows it is alive before it says anything', () 
     );
   });
 
+  it('drops a stream that was never created also when less time is left than a first word may take', async () => {
+    const timeLeft = bounds().firstTokenMs - 1_000;
+    const cut = { ...bounds(), streamMs: timeLeft };
+    const never = withProviderDeadlines(async (signal) => {
+      await new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    }, cut).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    const working = withProviderDeadlines(async (signal, _markFirstToken, markAlive) => {
+      markAlive();
+      await new Promise((resolve) => setTimeout(resolve, timeLeft - 1));
+      return signal.aborted ? 'stopped' : 'answered';
+    }, cut);
+
+    await vi.advanceTimersByTimeAsync(PROVIDER_FIRST_TOKEN_DEADLINE_MS + 1);
+    expect(await never).toBeInstanceOf(ProviderFirstTokenDeadlineError);
+    await vi.advanceTimersByTimeAsync(timeLeft);
+    expect(await working).toBe('answered');
+  });
+
   it('still times out a created stream that goes silent past the long deadline', async () => {
     const wanted = bounds().firstTokenMs;
     const outcome = withProviderDeadlines(async (signal, _markFirstToken, markAlive) => {

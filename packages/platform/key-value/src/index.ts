@@ -1,5 +1,6 @@
 export type {
   KeyValueBatch,
+  KeyValueBatchOptions,
   KeyValueHashFields,
   KeyValueProvider,
   KeyValueScanOptions,

@@ -8,6 +8,7 @@ import { GeneralSection } from './GeneralSection';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { listAutoModelKeys } from '@agiworkforce/routing';
 import {
   EFFORT_LABEL,
@@ -474,6 +475,7 @@ describe('GeneralSection reasoning effort', () => {
         selection: 'auto',
         subscriptionTier: tier,
         runtimeProfileId: 'web/cloud-chat',
+        excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
       }).filter((id) => getEffortLadder(id, tier).levels.length > 0);
     const sentTo = (tier: string, picked: Effort) =>
       new Set(levelsOf(tier).map((id) => clampEffortToEntitlement(id, picked, tier)));
@@ -530,6 +532,30 @@ describe('GeneralSection reasoning effort', () => {
         unmount();
       }
     });
+
+    it.each(['premium', 'max', 'team'])(
+      'on %s says that some models have no levels only when Auto can choose one that has none',
+      (tier) => {
+        const query = {
+          selection: 'auto',
+          subscriptionTier: tier,
+          runtimeProfileId: 'web/cloud-chat',
+        } as const;
+        const hasNoLevels = (id: string) => getEffortLadder(id, tier).levels.length === 0;
+        const chosen = listAutoModelKeys({
+          ...query,
+          excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+        });
+        // A model Auto never chooses is the one without levels, or this proves nothing.
+        expect(listAutoModelKeys(query).some(hasNoLevels)).toBe(true);
+        expect(chosen.some(hasNoLevels)).toBe(false);
+
+        mocks.subscription = { tier };
+        mocks.thinking = { enabled: true, effort: 'low' };
+        render(<GeneralSection />);
+        expect(screen.queryByText(/some models have no effort levels/)).toBeNull();
+      },
+    );
 
     it('keeps a picked none as the level that is sent', async () => {
       mocks.subscription = { tier: 'free' };

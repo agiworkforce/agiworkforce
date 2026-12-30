@@ -23,13 +23,12 @@ import {
 } from './cdpDriver';
 import {
   callCloud,
-  CloudAgentGatewayError,
   getAuthToken,
   resolveGatewayBase,
   type AgentMessage,
   type ToolCall,
 } from './cloudAgentClient';
-import { requestModelWithRetry } from './modelRequestRetry';
+import { failedAtProvider, requestModelWithRetry } from './modelRequestRetry';
 import { DOM_SUMMARY_HEADING, pruneObservationHistory } from './historyBudget';
 import {
   KeyOutcomeLedger,
@@ -46,12 +45,17 @@ import {
   type PageRead,
 } from './readingMemory';
 import { SCREENSHOT_MIME_TYPE } from './screenshotEncoding';
+import { pressesTypedCharacter } from './browserTurnActivity';
 import {
   formatConsoleEntries,
   readConsoleEntries,
   type ConsoleLevel,
 } from '../browser-tools/consoleCapture';
-import { formatNetworkEntries, readNetworkEntries } from '../browser-tools/networkCapture';
+import {
+  formatNetworkEntries,
+  lastRequestMethod,
+  readNetworkEntries,
+} from '../browser-tools/networkCapture';
 import {
   getPageWatch,
   startPageWatch,
@@ -94,14 +98,15 @@ import {
 } from './pageDialogs';
 import { PAGE_DIALOG_TOOL } from './approvalWording';
 import { authorizeUpload } from '../browser-tools/tabAuthority';
-import { BLOCKED_FRAME_MESSAGE } from './blockedFrames';
+import { BLOCKED_FRAME_MESSAGE, everyFrameAddress } from './blockedFrames';
+import { hasAllSitesPermission } from './browserControlConsent';
 import {
-  describeDownloadOutcomes,
+  reportDownloads,
   watchClickDownloads,
-  type DownloadAnswer,
   type DownloadQuestion,
+  type DownloadReply,
+  type OpenPages,
 } from './clickDownloadWatch';
-import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import {
   startAutomationAttempt,
   settleAutomationAttempt,
@@ -110,6 +115,7 @@ import {
   type AutomationVerification,
   getModelMetadataById,
 } from '@agiworkforce/types';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 import { recordAutomationAction } from '../observability/automationAudit';
 import {
   pageChangedResult,
@@ -176,9 +182,11 @@ export interface AgentLoopOptions {
   downloadsAskedFor?: () => boolean;
   /**
    * Puts one question to the person about a download a page started that nobody asked for, or that is a
-   * program or a script: the file and the site on one card. Without it such a download stays paused.
+   * program or a script: the file and the site on one card. Without it nothing is saved.
    */
-  askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
+  askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadReply>;
+  /** Keeps the worker running until the returned function is called; the task may be over by then. */
+  stayAwake?: () => () => void;
   /** Whether the user approved this page's sensitive-class site, which answers only that rule. */
   sensitivePageApproved?: (pageUrl: string) => Promise<boolean>;
   /** Whether the person allowed the site of this address, for this task or for good. */
@@ -201,7 +209,8 @@ export interface AgentLoopOptions {
    */
   onDebuggerDetachedByUser?: (tabId: number) => void;
   model?: string;
-  fallbackAfterProviderRejection?: (model: string) => string | undefined;
+  /** The next model when the provider of this one fails. Only Auto gives one. */
+  fallbackAfterProviderFailure?: (model: string) => string | undefined;
   pageContext?: string;
   /**
    * Hands the tab to the user and resolves when they hand it back. A run with
@@ -447,7 +456,12 @@ async function readGuardedPageContent(
     cdp.getPageContent(tabId, options.signal, request),
   );
   assertNoInjection(tabId, content);
-  return content;
+  return withoutSecrets(content);
+}
+
+/** Page text on its way to the model, without a key or token the page shows or a field holds. */
+function withoutSecrets(text: string): string {
+  return redactWithPolicy(text, 'model');
 }
 
 function assertNoInjection(tabId: number, content: string): void {
@@ -511,6 +525,8 @@ function readOnFrom(args: Record<string, unknown>): { start?: number; element?: 
  */
 interface ToolExecution {
   readonly result: string;
+  /** What the step list says instead of `result` when `result` holds typed text. */
+  readonly shownResult?: string;
   readonly verification: AutomationVerification;
   readonly target: string | null;
   readonly screenshotBase64?: string;
@@ -518,6 +534,29 @@ interface ToolExecution {
   readonly choice?: boolean;
   /** A key outcome of this step for the task's durable record (AGI's words, no page text). */
   readonly keyOutcome?: string;
+}
+
+/** A step's result as it leaves the loop, once every line has been added to it. */
+function cleanedExecution(execution: ToolExecution): ToolExecution {
+  // An image in text form can hold the letters of a key by chance and must stay whole.
+  if (execution.screenshotBase64) return execution;
+  return {
+    ...execution,
+    result: withoutSecrets(execution.result),
+    ...(execution.shownResult === undefined
+      ? {}
+      : { shownResult: withoutSecrets(execution.shownResult) }),
+  };
+}
+
+function withResultLine(execution: ToolExecution, line: string): ToolExecution {
+  return {
+    ...execution,
+    result: `${execution.result}\n${line}`,
+    ...(execution.shownResult === undefined
+      ? {}
+      : { shownResult: `${execution.shownResult}\n${line}` }),
+  };
 }
 
 // Each run's durable record of key outcomes, carried with every later step (see keyOutcomes.ts).
@@ -694,6 +733,65 @@ function takeDownloadAskedFor(options: AgentLoopOptions): boolean {
   return true;
 }
 
+async function allTabs(): Promise<chrome.tabs.Tab[]> {
+  try {
+    return await chrome.tabs.query({});
+  } catch {
+    return [];
+  }
+}
+
+/** The addresses in the task's tabs, frames included; null when a tab did not answer for its frames. */
+async function taskAddresses(tabs: readonly chrome.tabs.Tab[]): Promise<string[] | null> {
+  // Chrome leaves out the frames AGI may not enter without a word, so they are read only with access to all.
+  if (!(await hasAllSitesPermission())) return null;
+  const all = await Promise.all(
+    tabs.map(async ({ id, url }) => {
+      const frames = await everyFrameAddress(id ?? -1);
+      // The page itself always answers; a tab that gives no address at all was not read.
+      const read = frames.complete && frames.addresses.length > 0;
+      return read ? [...(url ? [url] : []), ...frames.addresses] : null;
+    }),
+  );
+  return all.includes(null) ? null : all.flatMap((addresses) => addresses ?? []);
+}
+
+/** The tabs as a step finds them, and the addresses in the task's own. */
+async function pagesBefore(
+  ofTask: ReadonlySet<number>,
+): Promise<{ tabs: chrome.tabs.Tab[]; addresses: string[] | null }> {
+  const tabs = await allTabs();
+  return { tabs, addresses: await taskAddresses(tabs.filter(({ id }) => ofTask.has(id ?? -1))) };
+}
+
+const tabsOfTask = (tabId: number, options: AgentLoopOptions): Set<number> =>
+  new Set([tabId, ...(options.taskTabs?.tabIds() ?? [])]);
+
+/**
+ * The pages open now. A tab that came up during the step, or from one of the task's tabs, counts as the
+ * task's: its page may have opened it. When the task's frames cannot be read no page counts as outside.
+ */
+async function openPages(
+  tabId: number,
+  options: AgentLoopOptions,
+  before: ReturnType<typeof pagesBefore>,
+): Promise<OpenPages> {
+  const ofTask = tabsOfTask(tabId, options);
+  const earlier = await before;
+  const known = new Set(earlier.tabs.map(({ id }) => id));
+  const tabs = await allTabs();
+  const inTask = (tab: chrome.tabs.Tab): boolean =>
+    ofTask.has(tab.id ?? -1) ||
+    !known.has(tab.id) ||
+    (tab.openerTabId !== undefined && ofTask.has(tab.openerTabId));
+  const now = await taskAddresses(tabs.filter(inTask));
+  if (!earlier.addresses || !now) return { task: [], others: [] };
+  return {
+    task: [...earlier.addresses, ...now],
+    others: tabs.flatMap((tab) => (tab.url && !inTask(tab) ? [tab.url] : [])),
+  };
+}
+
 /** Holds a download this action starts to the download rule, whatever the click was named. */
 function armClickDownloadWatch(
   tabId: number,
@@ -701,20 +799,21 @@ function armClickDownloadWatch(
   approved: ActionTargetSignatures | undefined,
 ): void {
   clickDownloadWatches.get(options)?.();
-  // A click the person approved as a download of a program or a script (the activation named it) is not
-  // held again; a file that turns out to be one without that is.
-  const approvedCode =
-    approved?.activation?.kind === 'download' && isDangerousDownloadUrl(approved.activation.url);
+  const before = pagesBefore(tabsOfTask(tabId, options));
   clickDownloadWatches.set(
     options,
     watchClickDownloads({
       ownerPageUrls: async () => [approved?.documentUrl, await getTabUrl(tabId).catch(() => null)],
-      approvedCode,
-      announced: approved?.activation?.kind === 'download',
+      openPages: () => openPages(tabId, options, before),
+      ...(approved?.activation?.kind === 'download' && approved.activation.url
+        ? { approvedAddress: approved.activation.url }
+        : {}),
       // The person's words cover one file, not every file a page pushes during the task.
       takeAskedFor: () => takeDownloadAskedFor(options),
       ...(options.askAboutDownload ? { ask: options.askAboutDownload } : {}),
+      ...(options.stayAwake ? { stayAwake: options.stayAwake } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
+      requestMethod: (url) => lastRequestMethod(tabId, url),
       onSeen: (id) => {
         const pending = unreportedDownloads.get(options) ?? [];
         if (!pending.includes(id)) pending.push(id);
@@ -724,20 +823,24 @@ function armClickDownloadWatch(
   );
 }
 
-/** The outcome of every download started since the last report, for the step's result. */
+// Downloads already reported whose end is still open, with what the last report rested on.
+const openDownloads = new WeakMap<AgentLoopOptions, Map<number, string>>();
+
+/** What is new about the run's downloads since the last report, for the step's result. */
 async function takeDownloadReport(options: AgentLoopOptions): Promise<string> {
   const ids = unreportedDownloads.get(options) ?? [];
   unreportedDownloads.delete(options);
-  if (ids.length === 0) return '';
-  const lines = await describeDownloadOutcomes(
-    ids,
-    options.signal ? { signal: options.signal } : {},
-  );
-  // A download Chrome saved is a key outcome: its file name (not its folder) and size.
-  for (const id of ids) {
-    const [item] = await Promise.resolve(chrome.downloads?.search?.({ id }))
-      .then((found) => found ?? [])
-      .catch(() => [] as chrome.downloads.DownloadItem[]);
+  const open = openDownloads.get(options) ?? new Map<number, string>();
+  openDownloads.set(options, open);
+  const signal = options.signal ? { signal: options.signal } : {};
+  const reports = [
+    ...(await reportDownloads(ids, signal)),
+    ...(await reportDownloads([...open.keys()], { ...signal, timeoutMs: 0 })),
+  ].filter((report) => open.get(report.id) !== report.standing);
+  for (const { id, item, standing, open: undecided } of reports) {
+    if (undecided) open.set(id, standing);
+    else open.delete(id);
+    // A download Chrome saved is a key outcome: its file name (not its folder) and size.
     if (item?.state === 'complete')
       keyOutcomesFor(options).add(
         downloadOutcome({
@@ -746,7 +849,7 @@ async function takeDownloadReport(options: AgentLoopOptions): Promise<string> {
         }),
       );
   }
-  return lines.join('\n');
+  return reports.map((report) => report.line).join('\n');
 }
 
 async function executeTool(
@@ -773,6 +876,7 @@ async function executeTool(
     case 'call_site_tool': {
       if (!options.browserSiteTools || !approvedTargets?.siteToolPlan)
         throw new Error('There is no approved site-tool plan for this task.');
+      armClickDownloadWatch(tabId, options, approvedTargets);
       const result = await runOwnedOperation(options, () =>
         options.browserSiteTools!.execute(approvedTargets.siteToolPlan!),
       );
@@ -1115,7 +1219,15 @@ async function executeTool(
           approvedTargets?.activation,
         ),
       );
-      return interactionReceipt(tabId, before, `Pressed ${[...modifiers, key].join('+')}`, options);
+      const receipt = await interactionReceipt(
+        tabId,
+        before,
+        `Pressed ${[...modifiers, key].join('+')}`,
+        options,
+      );
+      return pressesTypedCharacter(args)
+        ? { ...receipt, shownResult: 'Typed one character with a key press.' }
+        : receipt;
     }
 
     case 'drag': {
@@ -1141,6 +1253,7 @@ async function executeTool(
           options,
         );
       }
+      armClickDownloadWatch(tabId, options, approvedTargets);
       await runOwnedOperation(options, () =>
         cdp.drag(tabId, start, end, options.signal, approvedTargets),
       );
@@ -1183,6 +1296,7 @@ async function executeTool(
           options,
         );
       }
+      armClickDownloadWatch(tabId, options, approvedTargets);
       await runOwnedOperation(options, () => cdp.swipe(tabId, start, end, options.signal));
       return interactionReceipt(
         tabId,
@@ -1226,6 +1340,7 @@ async function executeTool(
       if (typedAt) options.onActionPoint?.(typedAt);
 
       let verifyMsg = 'Sent typing input to the browser.';
+      let heldText = '';
       let accepted = false;
       if (targetIndex !== undefined) {
         const selector = cdp.getElementIndexMap(tabId).get(targetIndex);
@@ -1256,7 +1371,7 @@ async function executeTool(
               ).catch(() => null)
             : null;
           if (holds)
-            verifyMsg +=
+            heldText =
               holds.state !== undefined
                 ? `\nField [${targetIndex}] now reads: ${holds.state}.`
                 : `\nField [${targetIndex}] now holds ${JSON.stringify(holds.value ?? '')}.`;
@@ -1274,7 +1389,8 @@ async function executeTool(
                 : '\nNo suggestions were observed before the wait ended. The query is not a verified selection.';
       }
       return {
-        result: verifyMsg,
+        result: `${verifyMsg}${heldText}`,
+        shownResult: verifyMsg,
         verification: {
           check: replace
             ? 'the indexed field retained the replacement, formatting aside'
@@ -1835,6 +1951,7 @@ export async function runAgentLoop(
     await cdp.keepPageFocused(tabId, options.signal).catch(() => undefined);
     const gatewayBase = await runOwnedOperation(options, resolveGatewayBase);
     let model = options.model;
+    let leftForMoney = false;
 
     await runOwnedOperation(options, () => waitForStable(tabId, { signal: options.signal }));
     const initialDom = await readGuardedPageContent(tabId, options);
@@ -1956,15 +2073,11 @@ export async function runAgentLoop(
         } catch (error) {
           throwIfCancelled(options.signal);
           if (waited) noteWait('failed');
-          if (
-            !(error instanceof CloudAgentGatewayError) ||
-            error.status !== 401 ||
-            error.code !== 'provider_credentials_rejected' ||
-            !model
-          )
-            throw error;
-          const fallback = options.fallbackAfterProviderRejection?.(model);
+          const failure = failedAtProvider(error, leftForMoney);
+          if (!failure || !model) throw error;
+          const fallback = options.fallbackAfterProviderFailure?.(model);
           if (!fallback || fallback === model) throw error;
+          if (failure === 'money') leftForMoney = true;
           model = fallback;
         }
       }
@@ -3260,10 +3373,10 @@ function dialogReport(
               type: outcome.dialog.type,
               accepted: outcome.accepted,
               byAgent: outcome.answeredBy === 'agent',
-              message: outcome.dialog.message,
+              message: withoutSecrets(outcome.dialog.message),
             })),
           },
-    text: all.map(describePageDialogOutcome).join('\n'),
+    text: withoutSecrets(all.map(describePageDialogOutcome).join('\n')),
     // Only a question the step itself raised (by its input, or the leave-page question of its move)
     // makes the step refused; a page timer's question cancelled meanwhile is only reported.
     refused: raised.some(
@@ -3697,7 +3810,7 @@ async function dispatchToolCall(
     }
     if (OPENS_TABS.has(toolName)) {
       const opened = await openedTabsReport(tabId, startedAt, options);
-      if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
+      if (opened) execution = withResultLine(execution, opened);
     }
     const activates = pressesControl(toolName, args);
     const { activation, documentUrl } = approvedTargets;
@@ -3739,11 +3852,13 @@ async function dispatchToolCall(
       });
       throw err;
     }
-    const failure = `${
-      toolName === 'type'
-        ? 'Tool error: The browser could not type into the field.'
-        : `Tool error: ${err instanceof Error ? err.message : String(err)}`
-    }${dialogsDuringFailure.text ? `\n${dialogsDuringFailure.text}` : ''}`;
+    const failure = withoutSecrets(
+      `${
+        toolName === 'type'
+          ? 'Tool error: The browser could not type into the field.'
+          : `Tool error: ${err instanceof Error ? err.message : String(err)}`
+      }${dialogsDuringFailure.text ? `\n${dialogsDuringFailure.text}` : ''}`,
+    );
     const actionOutcome = await settle({ claim: 'failed', reason: failure }, null);
     options.onProgress?.({
       kind: 'error',
@@ -3773,7 +3888,10 @@ async function dispatchToolCall(
   if (dialogs.refused) {
     // The page asked and got Cancel: the step the question guarded did not happen, whatever the input did.
     for (const key of stepKeys) refusedDialogSteps.add(key);
-    const reason = `${dialogs.text}\n${execution.result}`;
+    const reason = cleanedExecution({
+      ...execution,
+      result: `${dialogs.text}\n${execution.result}`,
+    }).result;
     const refusedOutcome = await settle(
       { claim: 'refused', reason: dialogs.text },
       execution.target,
@@ -3790,11 +3908,11 @@ async function dispatchToolCall(
     await assertRunOwnership(options);
     return { role: 'tool', content: reason, tool_call_id: toolCall.id, name: toolName };
   }
-  if (dialogs.text) execution = { ...execution, result: `${execution.result}\n${dialogs.text}` };
+  if (dialogs.text) execution = withResultLine(execution, dialogs.text);
   // A click, a key or a typed Enter can start a download: what Chrome did with it is part of the result.
   const downloadReport = await takeDownloadReport(options);
-  if (downloadReport)
-    execution = { ...execution, result: `${execution.result}\n${downloadReport}` };
+  if (downloadReport) execution = withResultLine(execution, withoutSecrets(downloadReport));
+  execution = cleanedExecution(execution);
   if (execution.keyOutcome) keyOutcomesFor(options).add(execution.keyOutcome);
   if (pressesControl(toolName, args) && approvedTargets.activation?.submitsForm)
     keyOutcomesFor(options).add(formSubmitOutcome(pageForOutcomes));
@@ -3809,7 +3927,9 @@ async function dispatchToolCall(
     kind: 'tool_result',
     stepNumber,
     toolName,
-    toolResult: execution.screenshotBase64 ? 'Captured the page.' : execution.result,
+    toolResult: execution.screenshotBase64
+      ? 'Captured the page.'
+      : (execution.shownResult ?? execution.result),
     actionOutcome,
     ...dialogs.step,
   });

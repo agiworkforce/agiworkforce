@@ -842,7 +842,7 @@
       "produces": [],
       "consumes": [],
       "inFlightWork": {
-        "holds": "A replication cursor in the key-value store; an interrupted run resumes from it.",
+        "holds": "The rows of object_backup_queue; a file leaves it only when its copy exists, so an interrupted run goes on from what is left.",
         "recovery": "next-tick"
       },
       "changelog": [

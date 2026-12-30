@@ -134,17 +134,17 @@
   "labels": [
    {
     "file": "apps/cli/src/lib.rs",
-    "text": "Export your account data: request an export, or download the one that is ready."
+    "text": "Request an export of your account data, or see whether it is ready to download in your browser."
    },
    {
-    "file": "apps/cli/src/lib.rs",
-    "text": "Your export is ready. Run `agi export-data` again to download it."
+    "file": "apps/cli/src/cloud/data_export.rs",
+    "text": "Your account export is ready. Download it in your browser:"
    }
   ],
   "needs": "a signed-in AGI account; the export can take a while to prepare",
-  "note": "The CLI code downloads the archive but does not show its contents, so whether it includes all four kinds of data is unverified.",
+  "note": "The CLI requests the archive and reports its state; the download is on the web, so whether it includes all four kinds of data is checked there.",
   "reachable": "yes",
-  "where": "Terminal: \"agi export-data\" (optionally \"agi export-data --out <folder>\")."
+  "where": "Terminal: \"agi export-data\", then the Settings > Privacy link it prints."
  },
  "S85.22": {
   "labels": [

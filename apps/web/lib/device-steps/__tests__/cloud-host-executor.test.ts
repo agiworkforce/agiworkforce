@@ -45,7 +45,10 @@ const HOST: CloudHostDeclaration = {
   rules: {},
 };
 
-const SAFETY = { toolApprovalPolicy: 'auto_approve_read_only' as const };
+const SAFETY = {
+  toolApprovalPolicy: 'auto_approve_read_only' as const,
+  textMayReachSite: () => true,
+};
 
 function executeCloudHostStep(
   host: CloudHostDeclaration,
@@ -133,6 +136,41 @@ function deps(
 
 const AGENT: AgentHomeControl = { holder: 'agent', epoch: 3, sinceMs: 1 };
 const PERSON: AgentHomeControl = { holder: 'person', epoch: 4, sinceMs: 2 };
+
+describe('text entered after the page in front moved to another site (S-F62)', () => {
+  const safety = {
+    ...SAFETY,
+    textMayReachSite: (origin: string | null) => origin === 'https://forms.example',
+  };
+  const typed = (run: ReturnType<typeof fakeSandbox>['run']) =>
+    run.mock.calls.some(([command]) => String(command).includes('xdotool'));
+
+  it.each([
+    ['device_type', { text: 'the inbox says' }],
+    ['device_key', { key: 'v', modifiers: ['control'] }],
+  ])('does not run %s on a site the run was not cleared for', async (qualifiedName, args) => {
+    const { sandbox, run } = fakeSandbox();
+
+    const result = await executeStep(HOST, { qualifiedName, args }, deps([AGENT], sandbox), safety);
+
+    expect(result).toMatchObject({ isError: true });
+    expect(typed(run)).toBe(false);
+  });
+
+  it('still clicks there', async () => {
+    const { sandbox, run } = fakeSandbox();
+
+    const result = await executeStep(
+      HOST,
+      { qualifiedName: 'device_click', args: { x: 10, y: 120 } },
+      deps([AGENT], sandbox),
+      safety,
+    );
+
+    expect(result.isError).not.toBe(true);
+    expect(typed(run)).toBe(true);
+  });
+});
 
 describe('a step on the cloud computer', () => {
   it('takes no step at all while the person holds control', async () => {

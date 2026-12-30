@@ -76,6 +76,50 @@ describe('request telemetry does not leak credentials', () => {
     expect(masked).toContain(REDACTED);
   });
 
+  // WEB-LOG-REDACTION-PRIVATE-COPY-01, WEB-SANDBOX-KEY-REDACTION-01
+  it.each([
+    ['a password after its name', 'login failed with password=hunter2', 'hunter2'],
+    ['a prefixed password', 'SMTP_PASSWORD=tr0ub4dor refused', 'tr0ub4dor'],
+    ['a password in a query', 'GET /x?user=a&password=s3cret!&page=2', 's3cret!'],
+    ['a quoted password with spaces', 'password: "correct horse battery"', 'horse battery'],
+    ['a password in JSON', '{"newPassword":"hunter2","page":2}', 'hunter2'],
+    ['a password a sentence tells', 'the password is hunter2', 'hunter2'],
+    ['a password a sentence tells in quotes', "Password is 'open sesame', try it", 'sesame'],
+    ['a password under a short name', 'connect host=db pass=hunter2', 'hunter2'],
+    ['a prefixed short name', 'DB_PASS=hunter2 refused', 'hunter2'],
+    ['a short name in JSON', '{"user":"a","pass":"hunter2"}', 'hunter2'],
+    ['a password in an encoded query', 'next=%2Fx%3Fpassword%3Dhunter2%26page%3D2', 'hunter2'],
+    ['a password encoded twice', 'next=password%253Dhunter2', 'hunter2'],
+    ['a password in a hash literal', "password => 'hunter2'", 'hunter2'],
+    ['a password in JSON with a quote', '{"password":"ab\\"hunter2","page":2}', 'hunter2'],
+    [
+      'a password with a quote in JSON inside a string',
+      '{\\"password\\":\\"ab\\\\\\"hunter2\\"}',
+      'hunter2',
+    ],
+    ['a password in JSON inside a string', '{\\"passphrase\\":\\"open sesame\\"}', 'sesame'],
+    ['a sandbox key', `401 for e2b_${'0a1b2c3d'.repeat(5)}`, '0a1b2c3d0a1b'],
+    ['an npm token', `npm_${'aB3'.repeat(12)}`, 'aB3aB3'],
+    ['a gitlab token', `glpat-${'aB3'.repeat(7)}`, 'aB3aB3'],
+    ['a url password with symbols', 'GET https://bot:pa$$word1@host.example/x', 'pa$$'],
+    ['a cache url without a user', 'rediss://:pa$$word1@cache.example:6379', 'pa$$'],
+  ])('masks %s in free text', (_label, text, secret) => {
+    expect(maskSecretText(text)).not.toContain(secret);
+  });
+
+  it('keeps a line that only mentions a password', () => {
+    for (const line of [
+      'Password reset requested',
+      'The password is too short',
+      'Password is required',
+      'the new password is the same as the old one',
+      'bypass=true for 3 of 5 tests that pass',
+      'e2b_sandbox_create_failed after 3 tries',
+    ]) {
+      expect(maskSecretText(line)).toBe(line);
+    }
+  });
+
   it('masks a secret inside an error message and stack', () => {
     const error = new Error(`auth failed for sk_live_51H8xQpAbCdEfGhIjKlMnOp`);
     const redacted = redactDeepValue(error) as Record<string, string>;

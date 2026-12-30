@@ -10,6 +10,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { commitOrderCeiling, settledCursor } from '@/lib/server/commit-order';
 import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import {
   releaseDeletedProjectContents,
@@ -44,6 +45,7 @@ async function handlePull(request: NextRequest, url: URL) {
   const since = parsedSince.data;
 
   try {
+    const ceiling = await commitOrderCeiling(db, 'cloud_sync', userId);
     const projects = await db.query<ProjectDelta>(
       `
         select id,
@@ -64,11 +66,11 @@ async function handlePull(request: NextRequest, url: URL) {
     );
 
     const saturated = projects.length >= MAX_PROJECTS_PULL;
-    const cursor = computeProjectsPullCursor(since, projects);
+    const cursor = settledCursor(since, computeProjectsPullCursor(since, projects), ceiling);
     return NextResponse.json({
       projects,
       cursor,
-      hasMore: saturated,
+      hasMore: saturated && cursor !== since,
       workspaceScope: organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     });
   } catch (error) {

@@ -147,13 +147,12 @@ open has a row in `audit/registers/known-flaws.md`, which owns its cause and its
    message box and the descriptions of models. The rows of the plus menu are English too (`ComposerPlusMenu.tsx`), and so are most names of the buttons in and under an answer for a screen reader. The names of the settings, the command menu
    and the labels of the message box and of the task form follow the language.
 2. **The card for a stock asks another company for a logo** (`WEB-STOCK-CARD-LOGO-THIRD-PARTY-01`), so that company learns the address of the person. The card is off unless the stock service is configured.
-3. **`/security` names a reason that no longer holds** (`LEGAL-SECURITY-PAGE-CONNECTOR-ICONS-01`): the icons of connectors come from our own address now. The words wait for the next dated version of the page.
-4. **Tokens and components that nothing uses** (`WEB-UNUSED-TOKENS-AND-COMPONENTS-01`): the lists at the end of [tokens.md](../../generated/web-frontend/tokens.md) and in
+3. **Tokens and components that nothing uses** (`WEB-UNUSED-TOKENS-AND-COMPONENTS-01`): the lists at the end of [tokens.md](../../generated/web-frontend/tokens.md) and in
    [components.md](../../generated/web-frontend/components.md#components-that-no-other-file-imports).
-5. **`CloudCodePage`, `WebChatPage`, `ChatComposerNew` and `useChatStream` each hold thousands of lines** (`WEB-FOUR-LARGE-FILES-01`).
-6. **The search of Settings names settings this account does not have** (`WEB-SETTINGS-SEARCH-CONDITIONAL-ROWS-01`), and then opens the page at its top.
-7. **The box "Offline" lies over the first message on a phone** and stands in the middle of the window on a wide one (`WEB-OFFLINE-BOX-COVERS-MESSAGE-01`).
-8. **The line that a file could not be saved pushes the file down** (`WEB-ARTIFACT-SAVE-LINE-MOVES-CODE-01`).
-9. **Signed-in pages load the typeface of the public site and do not use it** (`WEB-APP-LOADS-SITE-FONT-01`).
+4. **`CloudCodePage`, `WebChatPage`, `ChatComposerNew` and `useChatStream` each hold thousands of lines** (`WEB-FOUR-LARGE-FILES-01`).
+5. **The search of Settings names settings this account does not have** (`WEB-SETTINGS-SEARCH-CONDITIONAL-ROWS-01`), and then opens the page at its top.
+6. **The box "Offline" lies over the first message on a phone** and stands in the middle of the window on a wide one (`WEB-OFFLINE-BOX-COVERS-MESSAGE-01`).
+7. **The line that a file could not be saved pushes the file down** (`WEB-ARTIFACT-SAVE-LINE-MOVES-CODE-01`).
+8. **Signed-in pages load the typeface of the public site and do not use it** (`WEB-APP-LOADS-SITE-FONT-01`).
 
-Numbers 6 to 9 were found while the repairs were checked in a build of their own, and are Seen.
+Numbers 5 to 8 were found while the repairs were checked in a build of their own, and are Seen.

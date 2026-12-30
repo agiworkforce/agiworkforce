@@ -437,25 +437,38 @@ impl<'a> WorktreeManager<'a> {
     /// Checkouts locked by a live process. A lock this crate wrote names the
     /// host's pid; once that process is gone the lock is stale and the
     /// checkout is free. Any other lock, such as one the user made, holds.
-    async fn locked_checkouts(&self) -> HashSet<PathBuf> {
-        list_worktree_entries(&self.repo, &self.repository)
-            .await
-            .map(|entries| {
-                entries
-                    .into_iter()
-                    .filter(|entry| {
-                        entry
-                            .locked
-                            .as_deref()
-                            .is_some_and(|reason| match lock_holder(reason) {
-                                Some(pid) => process_alive(pid),
-                                None => true,
-                            })
+    async fn read_locked_checkouts(&self) -> Result<HashSet<PathBuf>> {
+        Ok(list_worktree_entries(&self.repo, &self.repository)
+            .await?
+            .into_iter()
+            .filter(|entry| {
+                entry
+                    .locked
+                    .as_deref()
+                    .is_some_and(|reason| match lock_holder(reason) {
+                        Some(pid) => process_alive(pid),
+                        None => true,
                     })
-                    .map(|entry| canonical(&entry.path))
-                    .collect()
             })
-            .unwrap_or_default()
+            .map(|entry| canonical(&entry.path))
+            .collect())
+    }
+
+    /// [`Self::read_locked_checkouts`] for a listing. Removal reads the locks
+    /// itself, because there an unread lock must count as held.
+    async fn locked_checkouts(&self) -> HashSet<PathBuf> {
+        self.read_locked_checkouts().await.unwrap_or_default()
+    }
+
+    async fn require_unused(&self, id: &str, checkout: &Path) -> Result<()> {
+        let locked = self.read_locked_checkouts().await.context(
+            "Whether a session is using this worktree could not be read. The checkout was kept",
+        )?;
+        anyhow::ensure!(
+            !locked.contains(&canonical(checkout)),
+            "worktree {id} is in use by a running session; stop that session before removing it"
+        );
+        Ok(())
     }
 
     async fn describe(&self, marker: WorktreeMarker, locked: &HashSet<PathBuf>) -> ManagedWorktree {
@@ -540,11 +553,7 @@ impl<'a> WorktreeManager<'a> {
     /// removal recoverable, so a failure to take it stops the removal.
     pub async fn archive(&self, id: &str) -> Result<ArchiveOutcome> {
         let worktree = self.get(id).await?;
-        if worktree.active {
-            anyhow::bail!(
-                "worktree {id} is in use by a running session; stop that session before removing it"
-            );
-        }
+        self.require_unused(id, &worktree.checkout).await?;
         let reserved = self.reserved_dir(id)?;
         let owner = worktree
             .marker
@@ -553,14 +562,15 @@ impl<'a> WorktreeManager<'a> {
             .filter(|thread| crate::checkpoint::is_ref_safe_thread_id(thread))
             .unwrap_or(UNOWNED_ARCHIVE);
         let snapshot_ref = format!("{ARCHIVE_REF_PREFIX}{owner}/{id}");
-        let snapshot_commit = if worktree.missing {
-            worktree.marker.base_commit.clone()
+        let archive_index = reserved.join("archive.index");
+        let (snapshot_commit, archived_tree) = if worktree.missing {
+            (worktree.marker.base_commit.clone(), None)
         } else {
             self.require_archivable_checkout(&worktree.checkout).await?;
             let tree = snapshot_tree(
                 &self.checkout_runner(&worktree.checkout)?,
                 &worktree.checkout,
-                &reserved.join("archive.index"),
+                &archive_index,
             )
             .await?;
             let parent = worktree
@@ -571,7 +581,9 @@ impl<'a> WorktreeManager<'a> {
                 "Archive of AGI worktree {id}\n\nEverything the worktree held when it was removed, \
                  committed or not.\n"
             );
-            commit_tree(&self.repo, &self.repository, &tree, Some(&parent), &message).await?
+            let commit =
+                commit_tree(&self.repo, &self.repository, &tree, Some(&parent), &message).await?;
+            (commit, Some(tree))
         };
         let replaced = resolve_ref(&self.repo, &self.repository, &snapshot_ref).await?;
         update_ref(
@@ -582,8 +594,21 @@ impl<'a> WorktreeManager<'a> {
             replaced.as_deref(),
         )
         .await?;
-        if !worktree.missing {
+        if let Some(archived_tree) = archived_tree {
             self.require_archivable_checkout(&worktree.checkout).await?;
+            // A session or an editor may have started or written since the
+            // snapshot, and the removal below takes everything with it.
+            let current = snapshot_tree(
+                &self.checkout_runner(&worktree.checkout)?,
+                &worktree.checkout,
+                &archive_index,
+            )
+            .await?;
+            anyhow::ensure!(
+                current == archived_tree,
+                "This worktree changed while it was being archived. The checkout was kept. Archive it again once nothing is writing to it."
+            );
+            self.require_unused(id, &worktree.checkout).await?;
         }
         self.discard(&worktree.checkout, &reserved).await?;
         Ok(ArchiveOutcome {
@@ -1436,6 +1461,93 @@ mod tests {
             .unwrap()
             .join(MARKER_FILE)
             .exists());
+    }
+
+    // NATIVE-WORKTREE-ARCHIVE-LIFECYCLE-01
+    #[tokio::test]
+    async fn archiving_keeps_a_checkout_used_or_changed_after_its_snapshot() {
+        #[derive(Clone, Copy, PartialEq, Debug)]
+        enum Meanwhile {
+            Write,
+            Lock,
+            LocksUnreadable,
+        }
+        struct Interfering {
+            meanwhile: Meanwhile,
+            checkout: std::sync::Mutex<Option<PathBuf>>,
+        }
+        #[async_trait::async_trait]
+        impl CommandRunner for Interfering {
+            async fn output(
+                &self,
+                command: Command,
+                stdin: Option<Vec<u8>>,
+                timeout: Option<std::time::Duration>,
+            ) -> std::io::Result<std::process::Output> {
+                let args = command
+                    .as_std()
+                    .get_args()
+                    .map(OsStr::to_os_string)
+                    .collect::<Vec<_>>();
+                let checkout = self.checkout.lock().unwrap().clone();
+                if checkout.is_some()
+                    && self.meanwhile == Meanwhile::LocksUnreadable
+                    && args.windows(2).any(|pair| pair == ["worktree", "list"])
+                {
+                    return Err(std::io::Error::other("injected listing failure"));
+                }
+                let output = TokioCommandRunner.output(command, stdin, timeout).await;
+                if let Some(checkout) =
+                    checkout.filter(|_| args.iter().any(|arg| arg == "update-ref"))
+                {
+                    match self.meanwhile {
+                        Meanwhile::Write => {
+                            std::fs::write(checkout.join("late.txt"), "written late\n").unwrap();
+                        }
+                        Meanwhile::Lock => lock_checkout(&TokioCommandRunner, &checkout).await,
+                        Meanwhile::LocksUnreadable => {}
+                    }
+                }
+                output
+            }
+        }
+        for meanwhile in [
+            Meanwhile::Write,
+            Meanwhile::Lock,
+            Meanwhile::LocksUnreadable,
+        ] {
+            let repo = tempfile::tempdir().unwrap();
+            init_repo(repo.path());
+            let root = tempfile::tempdir().unwrap();
+            let workspace = Workspace::discover(&TokioCommandRunner, repo.path())
+                .await
+                .unwrap()
+                .unwrap();
+            let runner = Interfering {
+                meanwhile,
+                checkout: std::sync::Mutex::new(None),
+            };
+            let manager = WorktreeManager::open(&runner, root.path(), &workspace);
+            let created = manager
+                .create(
+                    StartPoint::Ref {
+                        name: "HEAD".into(),
+                    },
+                    None,
+                )
+                .await
+                .unwrap();
+            let checkout = created.worktree.checkout.clone();
+            *runner.checkout.lock().unwrap() = Some(checkout.clone());
+
+            let error = manager.archive(&created.worktree.marker.id).await;
+
+            assert!(error.is_err(), "{meanwhile:?} was archived");
+            assert!(checkout.is_dir(), "{meanwhile:?} removed the checkout");
+            if meanwhile == Meanwhile::Write {
+                assert!(checkout.join("late.txt").is_file());
+            }
+        }
     }
 
     #[tokio::test]

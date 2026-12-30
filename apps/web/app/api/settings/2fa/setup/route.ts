@@ -35,7 +35,9 @@ async function handleSetup2FA(request: NextRequest) {
   if (!identityUser || identityUser.id !== sessionIdentity.subject)
     throw createError.unauthorized();
 
-  if ((await readSecondFactorStatus(db, userId, sessionIdentity.subject)).authenticator) {
+  // Setting up again would switch an earlier authenticator off before the new one is confirmed.
+  const factors = await readSecondFactorStatus(db, userId, sessionIdentity.subject);
+  if (factors.authenticator || factors.earlierEnrollmentPending) {
     logger.warn({ userId }, '2FA setup refused: account already enrolled');
     throw createError.conflict(
       'Two-factor authentication is already on. Turn it off before setting up a new authenticator.',

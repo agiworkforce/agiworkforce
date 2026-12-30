@@ -92,7 +92,12 @@ import {
   type ModelEnvironment,
 } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { getBestAutoModeForTier, getModelReasoning, isAutoModeModelId } from '@shared/config/llm';
+import {
+  getAutoAnswerModelForTier,
+  getBestAutoModeForTier,
+  getModelReasoning,
+  isAutoModeModelId,
+} from '@shared/config/llm';
 import {
   environmentAvailability,
   modelLock,
@@ -1349,7 +1354,7 @@ export function ComposerFooter({
   );
 
   const lockedDisplayModel =
-    AVAILABLE_MODELS.find((model) => model.id === getBestAutoModeForTier(tier)) ?? selectedModel;
+    AVAILABLE_MODELS.find((model) => model.id === getAutoAnswerModelForTier(tier)) ?? selectedModel;
 
   const freeLaneUiEnabled = useFreeLaneUiEnabled();
   const lockedSlotText = freeLaneUiEnabled ? FREE_LANE_SLOT_TEXT : lockedDisplayModel.name;

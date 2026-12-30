@@ -42,6 +42,8 @@ After that, a chat stays on the route that holds its prompt cache if that route 
 
 A helper call on a chat, such as its title, follow-up questions, memory or a summary, first tries a small model of the provider that the chat's model belongs to. When that provider has none, it takes the usual order (`utilitySlotsBeside` in `apps/web/lib/server/managed-cloud-routing/admission.ts`). On Auto, a summary or a memory update made during a turn follows the model that answers the turn, and a title or a follow-up question takes the usual order.
 
+On Managed Cloud, Auto never chooses a model of a provider with headquarters in China, not as a first choice, not as a fallback and not for a helper call. Such a provider is off until a person turns it on by name, and Auto names nobody. A model the person picks is served as before. A workspace's default model and the model of an agent somebody else shared are not the person's pick: from such a provider they are skipped and the turn stays on Auto. The list is `AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS` in `packages/contracts/compliance/src/provider-jurisdiction.ts`; every managed request carries it (`buildManagedCloudRoutingRequest`), and the phone, Chrome and the shared chat hook pass it when they resolve a route themselves.
+
 Fallbacks are limited to four, and an Auto plan keeps at most two of them on the same model before it offers another model (`MAX_FALLBACK_ROUTES` and `MAX_SAME_MODEL_FALLBACKS_BEFORE_SUBSTITUTION`).
 
 ## Provider capability matrix
@@ -347,7 +349,7 @@ A turn never moves after text has reached the person, or after a provider has st
 
 A breaker goes from closed to degraded, then to open, then to half open, when one real request tests the route. The numbers for an API key, a signed-in session and a local server are in `DEFAULT_BREAKER_PROFILES`, and the environment names that change them are listed in `packages/ai/routing/README.md`. Two answers are not tested by half open, because only a person can change them: an account with no money, and a route the provider excludes under our own data settings. If every candidate is held open, the first one is still tried, so a breaker never leaves a person with no attempt. State lives in the shared key-value store and ages out on its own; nobody can force a breaker closed from the console.
 
-**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto has one second family to go to (`tierFallbackSlots` in `routing-policies.json`), which a client that sends the Free model by its id does not get (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`), and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
+**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto has one second family to go to (`tierFallbackSlots` in `routing-policies.json`), which a client that sends the Free model by its id does not get, and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
 
 ## Regional rules
 

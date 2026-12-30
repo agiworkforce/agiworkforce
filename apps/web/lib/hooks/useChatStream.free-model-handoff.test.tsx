@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_QUOTA_COMPLETIONS_PATH } from '@agiworkforce/cloud-contracts';
 import { CHINESE_HQ_PROVIDER_NOT_OPTED_IN_CODE } from '@agiworkforce/compliance';
-import { getProviderOfferings, getRoutingSlotModel } from '@agiworkforce/types';
+import { getDefaultAutoRoutingProfile, getProviderOfferings } from '@agiworkforce/types';
 import { NAMED_PROVIDER_CONSENT_REQUIRED_EVENT } from '@/features/models/lib/named-provider-consent-client';
 import { freeModelHandoffReplay } from '@/features/chat/lib/free-model-handoff';
 import { useChatStore, type Attachment } from '@shared/stores/web-chat-store';
@@ -51,7 +51,7 @@ const [FREE_VISION_MODEL] = offerings.find(
     offering.identityStatus === 'exact' &&
     offering.quotaChatImageInput === true,
 )!;
-const FREE_DEFAULT = getRoutingSlotModel('free_workhorse');
+const AUTO = getDefaultAutoRoutingProfile().id;
 const CONVERSATION = {
   id: 'conv-free-model',
   title: 'Saved chat',
@@ -194,7 +194,7 @@ describe('a message sent with a free model selected', () => {
     expect(server.turns).toHaveLength(1);
     const { body, path } = server.turns[0]!;
     expect(path).toBe(NORMAL_COMPLETIONS_PATH);
-    expect(body['model']).toBe(FREE_DEFAULT);
+    expect(body['model']).toBe(AUTO);
     expect(body['search_requested']).toBe(true);
     expect(body['web_search']).toBe(true);
     expect(body['web_fetch']).toBe(true);
@@ -208,7 +208,7 @@ describe('a message sent with a free model selected', () => {
 
     const reply = lastAssistant();
     expect(reply?.content).toBe('An answer.');
-    expect(reply?.model).toBe(FREE_DEFAULT);
+    expect(reply?.model).toBe(AUTO);
     expect(reply?.requestedModel).toBe(FREE_MODEL);
     expect(reply?.fallbackReason).toBe('free_model_web_search');
     await vi.waitFor(() => expect(server.assistantSaves()).not.toHaveLength(0));
@@ -267,7 +267,7 @@ describe('a message sent with a free model selected', () => {
     expect(server.turns).toHaveLength(2);
     const { body, path } = server.turns[1]!;
     expect(path).toBe(NORMAL_COMPLETIONS_PATH);
-    expect(body['model']).toBe(FREE_DEFAULT);
+    expect(body['model']).toBe(AUTO);
     expect(body['search_requested']).toBe(true);
     expect(body['web_search']).toBe(true);
     expect(lastAssistant()?.fallbackReason).toBe('free_model_web_search');
@@ -324,7 +324,7 @@ describe('a message sent with a free model selected', () => {
     await send('Thanks. What is an example domain for?');
 
     expect(server.turns.map((turn) => [turn.path, turn.body['model']])).toEqual([
-      [NORMAL_COMPLETIONS_PATH, FREE_DEFAULT],
+      [NORMAL_COMPLETIONS_PATH, AUTO],
       [FREE_QUOTA_COMPLETIONS_PATH, FREE_MODEL],
     ]);
     expect(useModelStore.getState().selectedModelId).toBe(FREE_MODEL);
@@ -355,7 +355,7 @@ describe('a message sent with a free model selected', () => {
 
     expect(server.turns).toHaveLength(1);
     expect(server.turns[0]!.path).toBe(NORMAL_COMPLETIONS_PATH);
-    expect(server.turns[0]!.body['model']).toBe(FREE_DEFAULT);
+    expect(server.turns[0]!.body['model']).toBe(AUTO);
     expect(lastAssistant()?.requestedModel).toBe(FREE_MODEL);
     expect(lastAssistant()?.fallbackReason).toBe(reason);
   });

@@ -21,6 +21,7 @@ import {
   SECURITY_AUDIT_LOG_RETENTION_DAYS,
   SECURITY_LOG_RETENTION_CRON_PATH,
 } from '@/lib/server/security-log-retention';
+import { DEFAULT_ROLLOUT_EVALUATION_CONFIG } from '@/lib/services/model-rollout/rollout-evaluation-service';
 
 import {
   AD_USER_DATA_RETENTION_DAYS,
@@ -150,6 +151,17 @@ describe('retention windows are read from the schedules that own them', () => {
       maximumAgeDays: SECURITY_AUDIT_LOG_RETENTION_DAYS,
     });
     expect(entry('security_audit_logs').deletionPath).toContain(SECURITY_LOG_RETENTION_CRON_PATH);
+  });
+
+  it('takes the routing-trace window from the rollout service that purges it', () => {
+    expect(entry('routing_decision_traces')).toMatchObject({
+      maximumAgeDays: DEFAULT_ROLLOUT_EVALUATION_CONFIG.traceRetentionDays,
+      erasedWithSubject: true,
+    });
+    const path = entry('routing_decision_traces').deletionPath;
+    expect(path).toContain('api/cron/evaluate-model-rollout');
+    expect(path).toContain('AGI_ROUTING_TRACE_RETENTION_DAYS');
+    expect(path).not.toContain('financial-record-retention');
   });
 
   it('holds no maximum age for a live entitlement, which is erased instead of aged out', () => {

@@ -4,6 +4,8 @@ import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import { getCsrfToken } from '@/lib/client/csrf';
 import {
+  STEP_UP_EARLIER_CODE_REJECTED,
+  STEP_UP_EARLIER_CODE_REQUIRED,
   STEP_UP_LEVELS,
   STEP_UP_VERIFICATION_REQUIRED,
   type StepUpAction,
@@ -102,6 +104,7 @@ export async function fetchWithStepUp(
 export type StepUpGrantOutcome =
   | { kind: 'granted'; token: string }
   | { kind: 'verify'; level: StepUpLevel; message: string }
+  | { kind: 'earlier_code'; rejected: string | null }
   | { kind: 'failed'; message: string };
 
 interface StepUpGrantBody {
@@ -118,6 +121,7 @@ export async function requestStepUpGrant(
   resourceId: string | null,
   sessionToken: string | null | undefined = undefined,
   authority?: RequestAuthority,
+  earlierCode?: string,
 ): Promise<StepUpGrantOutcome> {
   authority?.assertCurrent();
   const authToken = authority
@@ -140,7 +144,11 @@ export async function requestStepUpGrant(
       Authorization: `Bearer ${authToken}`,
       'x-csrf-token': csrfToken,
     },
-    body: JSON.stringify({ action, ...(resourceId ? { resourceId } : {}) }),
+    body: JSON.stringify({
+      action,
+      ...(resourceId ? { resourceId } : {}),
+      ...(earlierCode ? { earlierCode } : {}),
+    }),
   });
 
   authority?.assertCurrent();
@@ -154,6 +162,12 @@ export async function requestStepUpGrant(
   const level = body?.error?.details?.level;
   if (body?.error?.code === STEP_UP_VERIFICATION_REQUIRED && isStepUpLevel(level)) {
     return { kind: 'verify', level, message: message ?? 'Confirm it is you to continue.' };
+  }
+  if (body?.error?.code === STEP_UP_EARLIER_CODE_REQUIRED) {
+    return { kind: 'earlier_code', rejected: null };
+  }
+  if (body?.error?.code === STEP_UP_EARLIER_CODE_REJECTED) {
+    return { kind: 'earlier_code', rejected: message ?? 'That code was not accepted.' };
   }
   return {
     kind: 'failed',

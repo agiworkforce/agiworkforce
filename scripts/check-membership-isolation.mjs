@@ -131,9 +131,9 @@ export const CROSS_WORKSPACE_STATEMENTS = [
   {
     file: 'apps/web/lib/server/data-export-archive.ts',
     match:
-      /^select organization_id\s+from organization_members\s+where user_id = \$1\s+order by joined_at asc, organization_id asc$/,
+      /^select organization_id\s+from organization_members\s+where user_id = \$1\s+and status = 'active'\s+order by joined_at asc, organization_id asc$/,
     reason:
-      'an account export carries one section per workspace the person belongs to, so it lists every membership of that one account',
+      'an account export carries one section per workspace the person belongs to, so it lists every active membership of that one account',
   },
   {
     file: 'apps/web/lib/services/governing-organizations.ts',

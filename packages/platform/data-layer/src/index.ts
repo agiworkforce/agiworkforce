@@ -21,6 +21,7 @@ export {
   deployedValueViolations,
   DEPLOYED_VALUE_RULES,
   isLoopbackConnectionString,
+  remoteDatabaseHost,
   resolveRuntimeEnvironment,
   REMOTE_DATABASE_OVERRIDE_VALUE,
   REMOTE_DATABASE_OVERRIDE_VAR,

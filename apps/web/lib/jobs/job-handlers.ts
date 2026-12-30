@@ -10,7 +10,11 @@ import {
   expireDataExportArchive,
   sendDataExportReadyEmailJob,
 } from '@/lib/server/data-export-archive';
-import { deleteProjectKnowledgeObject } from '@/lib/server/project-knowledge-object-storage';
+import { deletePrivateObject } from '@/lib/server/object-storage';
+import {
+  deleteProjectKnowledgeObject,
+  isProjectKnowledgeUploadKey,
+} from '@/lib/server/project-knowledge-object-storage';
 import { runProjectKnowledgeCleanup } from '@/lib/server/project-knowledge-cleanup';
 import {
   eraseScheduledAccount,
@@ -313,8 +317,25 @@ async function eraseAccountOnSchedule(
   return { mode, ...result };
 }
 
+const CHAT_ATTACHMENTS_PREFIX = 'chat-attachments/';
+
 async function purgeUploadObject(context: JobHandlerContext): Promise<Record<string, unknown>> {
   const objectKey = readString(context.job.payload, 'objectKey');
+  const isChatUpload =
+    context.job.payload['projectId'] === undefined && objectKey.startsWith(CHAT_ATTACHMENTS_PREFIX);
+  if (isChatUpload) {
+    await deletePrivateObject(objectKey);
+    return { objectKey, deleted: true };
+  }
+  const projectId = readString(context.job.payload, 'projectId');
+  // A sealed key holds bytes that stored rows reference, and another project's
+  // upload is not this job's to remove.
+  if (
+    !isProjectKnowledgeUploadKey(objectKey) ||
+    !objectKey.startsWith(`knowledge-files/projects/${projectId}/`)
+  ) {
+    throw new PermanentJobError('The object is not an upload of the project this job names');
+  }
   await deleteProjectKnowledgeObject(objectKey);
   return { objectKey, deleted: true };
 }

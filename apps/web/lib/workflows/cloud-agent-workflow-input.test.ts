@@ -526,6 +526,7 @@ describe('cloud agent workflow input', () => {
     const fullResume: Required<ResumeApproval> = {
       approvals: [{ toolCallId: 'call-1', decision: 'approved' }],
       cloudComputerActions: { 'call-1': 'send' },
+      cloudComputerSites: { 'call-1': 'https://forms.example.com' },
       inputResponses: [
         {
           toolCallId: 'call-2',
@@ -566,6 +567,7 @@ describe('cloud agent workflow input', () => {
       fundingClass: 'early_access',
       disabledFeatures: ['search'],
       conversationId: 'conversation-1',
+      surface: 'mobile',
       heldAtCap: true,
     };
     const processed = makeProcessed();

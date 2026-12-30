@@ -113,6 +113,7 @@ function harness({
     secret_ciphertext: SIGNING_CIPHERTEXT,
     last_delivered_at: null as string | null,
     last_delivered_id: null as string | null,
+    last_delivered_position: null,
     consecutive_failures: 0,
   } as Record<string, unknown> | null,
   events = [event(1)],
@@ -210,6 +211,7 @@ describe('upsertAuditDestination', () => {
         enabled: true,
         last_delivered_at: null,
         last_delivered_id: null,
+        last_delivered_position: null,
         last_attempt_at: null,
         last_status: null,
         consecutive_failures: 0,
@@ -245,6 +247,7 @@ describe('upsertAuditDestination', () => {
             enabled: true,
             last_delivered_at: null,
             last_delivered_id: null,
+            last_delivered_position: null,
             last_attempt_at: null,
             last_status: null,
             consecutive_failures: 0,
@@ -291,6 +294,7 @@ describe('audit stream active-org redis marker', () => {
     enabled: true,
     last_delivered_at: null,
     last_delivered_id: null,
+    last_delivered_position: null,
     last_attempt_at: null,
     last_status: null,
     consecutive_failures: 0,
@@ -455,6 +459,7 @@ describe('drainAuditDestination', () => {
         secret_ciphertext: SIGNING_CIPHERTEXT,
         last_delivered_at: null,
         last_delivered_id: null,
+        last_delivered_position: null,
         consecutive_failures: AUDIT_STREAM_FAILURE_CEILING,
       },
     });
@@ -479,6 +484,7 @@ describe('drainAuditDestination', () => {
         secret_ciphertext: null,
         last_delivered_at: null,
         last_delivered_id: null,
+        last_delivered_position: null,
         consecutive_failures: 0,
       },
     });
@@ -603,6 +609,7 @@ describe('drainAuditDestination', () => {
         secret_ciphertext: SIGNING_CIPHERTEXT,
         last_delivered_at: '2026-08-23T09:00:00.000Z',
         last_delivered_id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',
+        last_delivered_position: null,
         consecutive_failures: 0,
       },
     });
@@ -630,6 +637,7 @@ describe('drainAuditDestination', () => {
         secret_ciphertext: SIGNING_CIPHERTEXT,
         last_delivered_at: new Date('2026-08-23T09:00:00.000Z'),
         last_delivered_id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',
+        last_delivered_position: null,
         consecutive_failures: 0,
       },
     });

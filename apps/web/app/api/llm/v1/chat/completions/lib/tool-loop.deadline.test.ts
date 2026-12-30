@@ -28,7 +28,12 @@ import {
 } from './tool-loop';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { isFailoverEligibleError } from './managed-failover';
-import { CHAT_TOOL_LOOP_BUDGET_MS, TOOL_CALL_DEADLINE_MS } from '@/lib/deadline-policy';
+import {
+  CHAT_TOOL_LOOP_BUDGET_MS,
+  PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+  TOOL_CALL_DEADLINE_MS,
+} from '@/lib/deadline-policy';
+import { UNREAD_RUN_FIRST_TOKEN_DEADLINES } from './provider-deadlines';
 import { TURN_TIME_BUDGET_CODE, TURN_TIME_BUDGET_MESSAGE } from './upstream-error-copy';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
@@ -230,6 +235,82 @@ describe('runToolLoop, the provider stream is clamped to the loop budget too', (
 
     expect(output).toContain('The model took too long to respond');
     expect(output).toContain('"code":"provider_timeout"');
+  });
+});
+
+// WEB-SCHEDULE-RUN-DEADLINE-01
+describe('runToolLoop, a step that is silent for longer than a reader would wait', () => {
+  const SILENCE_MS = PROVIDER_FIRST_TOKEN_DEADLINE_MS * 3;
+
+  beforeEach(() => {
+    mockBuildToolLoopStream.mockReset();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function answerAfterSilence(): ReadableStream {
+    const encoder = new TextEncoder();
+    return new ReadableStream({
+      start(controller) {
+        setTimeout(() => {
+          controller.enqueue(encoder.encode(chunk({ content: 'The report is ready.' })));
+          controller.enqueue(encoder.encode(chunk({}, 'stop')));
+          controller.close();
+        }, SILENCE_MS);
+      },
+    });
+  }
+
+  it('answers when the run was given the wait of a run nobody reads', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(answerAfterSilence());
+
+    const output = await drainWithFakeTimers(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        unattended: true,
+        firstTokenDeadlines: UNREAD_RUN_FIRST_TOKEN_DEADLINES,
+      }),
+    );
+
+    expect(output).toContain('The report is ready.');
+    expect(output).not.toContain('took too long');
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
+  });
+
+  it('still ends a turn somebody waits for', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(answerAfterSilence());
+
+    const output = await drainWithFakeTimers(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto' }),
+    );
+
+    expect(output).toContain('The model took too long to respond');
+    expect(output).not.toContain('The report is ready.');
+  });
+
+  it('still ends an unread run whose request the provider never answered', async () => {
+    const startedAt = Date.now();
+    let givenUpAt: number | undefined;
+    mockBuildToolLoopStream.mockImplementation((...args: unknown[]) => {
+      (args[5] as AbortSignal).addEventListener('abort', () => {
+        givenUpAt = Date.now();
+      });
+      return new Promise(() => {});
+    });
+
+    const output = await drainWithFakeTimers(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        unattended: true,
+        firstTokenDeadlines: UNREAD_RUN_FIRST_TOKEN_DEADLINES,
+      }),
+    );
+
+    expect(output).toContain('The model took too long to respond');
+    expect(givenUpAt).toBe(startedAt + PROVIDER_FIRST_TOKEN_DEADLINE_MS);
   });
 });
 

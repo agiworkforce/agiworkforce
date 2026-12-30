@@ -19,7 +19,8 @@ const mocks = vi.hoisted(() => ({
   requireCsrfToken: vi.fn(),
   withRateLimit: vi.fn(),
   recordAuditEvent: vi.fn(),
-  announceChange: vi.fn(),
+  assessChange: vi.fn(),
+  recordChange: vi.fn(),
   heldUntil: vi.fn(),
   moveBillingEmail: vi.fn(),
 }));
@@ -86,8 +87,10 @@ vi.mock('@/lib/security-audit', () => ({
 vi.mock('@/lib/services/billing-account-email', () => ({
   moveBillingEmail: mocks.moveBillingEmail,
 }));
-vi.mock('@/lib/server/two-factor-security-events', () => ({
-  announceTwoFactorChange: mocks.announceChange,
+vi.mock('@/lib/server/two-factor-security-events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  assessTwoFactorChange: mocks.assessChange,
+  recordTwoFactorChange: mocks.recordChange,
   emailChangeHeldUntil: mocks.heldUntil,
 }));
 
@@ -167,7 +170,8 @@ function assertNoMutations() {
   expect(mocks.setPrimaryEmailAddress).not.toHaveBeenCalled();
   expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
   expect(mocks.query).not.toHaveBeenCalled();
-  expect(mocks.announceChange).not.toHaveBeenCalled();
+  expect(mocks.assessChange).not.toHaveBeenCalled();
+  expect(mocks.recordChange).not.toHaveBeenCalled();
   expect(mocks.moveBillingEmail).not.toHaveBeenCalled();
 }
 
@@ -191,10 +195,8 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.recordAuditEvent.mockResolvedValue(undefined);
-  mocks.announceChange.mockResolvedValue({
-    assessment: { level: 'none', signals: [] },
-    response: null,
-  });
+  mocks.assessChange.mockResolvedValue({ response: null });
+  mocks.recordChange.mockResolvedValue(undefined);
   mocks.heldUntil.mockResolvedValue(null);
 });
 
@@ -386,11 +388,8 @@ describe('an email change on an account with a possible takeover', () => {
     mocks.getUser.mockResolvedValue(providerUser([NEXT]));
   });
 
-  it('changes nothing when announcing the change ran the takeover response', async () => {
-    mocks.announceChange.mockResolvedValue({
-      assessment: { level: 'compromise', signals: ['impossible_travel'] },
-      response: { responseId: 'response-1' },
-    });
+  it('changes nothing, and announces no change, when it looks like a takeover', async () => {
+    mocks.assessChange.mockResolvedValue({ response: { responseId: 'response-1' } });
 
     const response = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
 
@@ -399,9 +398,10 @@ describe('an email change on an account with a possible takeover', () => {
     expect(mocks.setPrimaryEmailAddress).not.toHaveBeenCalled();
     expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
     expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.recordChange).not.toHaveBeenCalled();
   });
 
-  it('refuses a repeated attempt while the account is held, before announcing it', async () => {
+  it('refuses a repeated attempt while the account is held, before weighing it', async () => {
     mocks.heldUntil.mockResolvedValue(new Date('2026-12-27T09:00:00.000Z'));
 
     const response = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
@@ -471,7 +471,7 @@ describe('PATCH /api/settings/email', () => {
         previousEmail: OLD.emailAddress,
         nextEmail: NEXT.emailAddress,
       });
-      expect(mocks.announceChange).toHaveBeenCalledExactlyOnceWith({
+      const change = {
         userId: ACCOUNT,
         identitySubject: SUBJECT,
         event: 'email_changed',
@@ -479,7 +479,9 @@ describe('PATCH /api/settings/email', () => {
         request: incoming,
         organizationId: ORGANIZATION,
         detail: { source: 'second_factor', status: 'replaced' },
-      });
+      };
+      expect(mocks.assessChange).toHaveBeenCalledExactlyOnceWith(change);
+      expect(mocks.recordChange).toHaveBeenCalledExactlyOnceWith(change);
       expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: ACCOUNT,
@@ -495,7 +497,36 @@ describe('PATCH /api/settings/email', () => {
     },
   );
 
-  it('refuses an already-primary verified address without proof, profile, provider, or event mutations', async () => {
+  it('tells the owner after the change, while the profile still names the old mailbox', async () => {
+    const order: string[] = [];
+    mocks.assessChange.mockImplementation(async () => {
+      order.push('weigh');
+      return { response: null };
+    });
+    mocks.setPrimaryEmailAddress.mockImplementation(async () => void order.push('provider'));
+    mocks.recordChange.mockImplementation(async () => void order.push('notice'));
+    mocks.query.mockImplementation(async () => {
+      order.push('profile');
+      return [{ id: ACCOUNT }];
+    });
+
+    await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+
+    expect(order).toEqual(['weigh', 'provider', 'notice', 'profile']);
+  });
+
+  it('announces no change that the provider refused', async () => {
+    mocks.setPrimaryEmailAddress.mockRejectedValue(
+      new IdentityRequestRejectedError('Not allowed', 'not_allowed'),
+    );
+
+    expect((await PATCH(request('PATCH', { emailAddressId: NEXT.id }))).status).toBe(400);
+
+    expect(mocks.recordChange).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it('asks for proof before it finishes a change that is already primary', async () => {
     mocks.getUser.mockResolvedValue({
       ...providerUser([NEXT]),
       primaryEmail: NEXT.emailAddress,
@@ -504,14 +535,7 @@ describe('PATCH /api/settings/email', () => {
 
     const response = await PATCH(request('PATCH', { emailAddressId: NEXT.id }, { proof: null }));
 
-    expect(response.status).toBe(409);
-    const body = await response.json();
-    expect(body.error.message).toBe(
-      'That address is already primary, but profile synchronization and previous-address cleanup cannot be confirmed. Check your account email and sign-in methods before starting another change.',
-    );
-    expect(body.previousAddressRemoved).toBeUndefined();
-    expect(body.emailAddress).toBeUndefined();
-    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    expect(response.status).toBe(403);
     assertNoMutations();
   });
 
@@ -534,7 +558,7 @@ describe('PATCH /api/settings/email', () => {
       expect(response.status).toBe(409);
       const body = await response.json();
       expect(body.error.message).toBe(
-        'The address was made primary, but profile synchronization could not be confirmed and previous-address cleanup was not attempted. Check your account email and sign-in methods before starting another change.',
+        'You now sign in with the new address, but your account details still show the old one. Change to the same address again to finish.',
       );
       expect(body.previousAddressRemoved).toBeUndefined();
       expect(body.emailAddress).toBeUndefined();
@@ -544,75 +568,113 @@ describe('PATCH /api/settings/email', () => {
         [ACCOUNT, NEXT.emailAddress],
       );
       expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
-      expect(mocks.announceChange).toHaveBeenCalledTimes(1);
+      expect(mocks.recordChange).toHaveBeenCalledTimes(1);
     },
   );
 
-  it.each([
-    'profile exception',
-    'unconfirmed profile',
-    'unknown removal failure',
-    'known removal rejection',
-    'completed response lost',
-  ] as const)(
-    'does not upgrade a repeat request to confirmed completion after %s',
-    async (outcome) => {
-      const promoted = {
-        ...providerUser([NEXT]),
-        primaryEmail: NEXT.emailAddress,
-        primaryEmailAddressId: NEXT.id,
-      };
+  describe('asked again after it stopped halfway', () => {
+    let stored: string;
+    let held: IdentityEmailAddress[];
+    let primary: IdentityEmailAddress;
+
+    beforeEach(() => {
+      stored = OLD.emailAddress;
+      held = [OLD, NEXT];
+      primary = OLD;
+      mocks.getUser.mockImplementation(async () => ({
+        id: SUBJECT,
+        primaryEmail: primary.emailAddress,
+        primaryEmailAddressId: primary.id,
+        emailAddresses: held,
+      }));
       mocks.setPrimaryEmailAddress.mockImplementation(async () => {
-        mocks.getUser.mockResolvedValue(promoted);
+        primary = NEXT;
       });
-      if (outcome === 'profile exception')
-        mocks.query.mockRejectedValue(new Error('Database unavailable'));
-      if (outcome === 'unconfirmed profile') mocks.query.mockResolvedValue([]);
-      if (outcome === 'unknown removal failure')
-        mocks.removeEmailAddress.mockRejectedValue(new Error('Provider unavailable'));
-      if (outcome === 'known removal rejection') {
-        mocks.removeEmailAddress.mockRejectedValue(
-          new IdentityRequestRejectedError('Address retained', 'removal_rejected'),
-        );
-      }
+      mocks.query.mockImplementation(async (sql: string, params: string[]) => {
+        if (sql.startsWith('select')) return [{ email: stored }];
+        stored = params[1]!;
+        return [{ id: ACCOUNT }];
+      });
+      mocks.removeEmailAddress.mockImplementation(async (id: string) => {
+        held = held.filter((address) => address.id !== id);
+      });
+    });
 
-      const first = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+    const change = () => PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+    const DONE = { emailAddress: NEXT.emailAddress, previousAddressRemoved: true };
 
-      expect(first.status).toBe(
-        outcome === 'unconfirmed profile'
-          ? 409
-          : outcome === 'known removal rejection' || outcome === 'completed response lost'
-            ? 200
-            : 500,
-      );
-      const firstBody = await first.json();
-      expect(firstBody.previousAddressRemoved).toBe(
-        outcome === 'known removal rejection'
-          ? false
-          : outcome === 'completed response lost'
-            ? true
-            : undefined,
-      );
-      expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith(SUBJECT, NEXT.id);
-      expect(mocks.query).toHaveBeenCalledTimes(1);
-      expect(mocks.removeEmailAddress).toHaveBeenCalledTimes(
-        outcome === 'profile exception' || outcome === 'unconfirmed profile' ? 0 : 1,
-      );
+    it('finishes the profile, the billing address and the old address', async () => {
+      const works = mocks.query.getMockImplementation()!;
+      mocks.query.mockRejectedValueOnce(new Error('Database unavailable'));
+
+      expect((await change()).status).toBe(500);
+      expect(stored).toBe(OLD.emailAddress);
+      mocks.query.mockImplementation(works);
+
+      const offered = await POST(request('POST', { emailAddress: NEXT.emailAddress }));
+      expect(await offered.json()).toEqual({ emailAddressId: NEXT.id, verified: true });
+
+      const repeated = await change();
+      expect(repeated.status).toBe(200);
+      expect(await repeated.json()).toEqual(DONE);
+      expect(stored).toBe(NEXT.emailAddress);
+      expect(held).toEqual([NEXT]);
+      expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledTimes(1);
+      expect(mocks.assessChange).toHaveBeenCalledTimes(2);
+      expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        userId: ACCOUNT,
+        previousEmail: OLD.emailAddress,
+        nextEmail: NEXT.emailAddress,
+      });
+    });
+
+    it('leaves the profile alone when finishing the change looks like a takeover', async () => {
+      primary = NEXT;
+      mocks.assessChange.mockResolvedValue({ response: { responseId: 'response-1' } });
+
+      expect((await change()).status).toBe(403);
+      expect(stored).toBe(OLD.emailAddress);
+      expect(held).toEqual([OLD, NEXT]);
+      expect(mocks.moveBillingEmail).not.toHaveBeenCalled();
+    });
+
+    it('answers the same when only its answer was lost, and changes nothing more', async () => {
+      expect(await (await change()).json()).toEqual(DONE);
       vi.clearAllMocks();
 
-      const repeated = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+      const repeated = await change();
 
-      expect(repeated.status).toBe(409);
-      const repeatedBody = await repeated.json();
-      expect(repeatedBody.error.message).toContain(
-        'profile synchronization and previous-address cleanup cannot be confirmed',
-      );
-      expect(repeatedBody.previousAddressRemoved).toBeUndefined();
-      expect(repeatedBody.emailAddress).toBeUndefined();
-      expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
-      assertNoMutations();
-    },
-  );
+      expect(repeated.status).toBe(200);
+      expect(await repeated.json()).toEqual(DONE);
+      expect(mocks.query).toHaveBeenCalledTimes(1);
+      expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
+      expect(mocks.recordChange).not.toHaveBeenCalled();
+      const again = await POST(request('POST', { emailAddress: NEXT.emailAddress }));
+      expect(again.status).toBe(400);
+    });
+
+    it.each([
+      ['refuses', new IdentityRequestRejectedError('Address retained', 'removal_rejected')],
+      ['does not answer', new Error('Provider unavailable')],
+    ])('says that the old address stayed when the provider %s', async (_label, error) => {
+      mocks.removeEmailAddress.mockRejectedValue(error);
+      const kept = { emailAddress: NEXT.emailAddress, previousAddressRemoved: false };
+
+      const first = await change();
+      expect(first.status).toBe(200);
+      expect(await first.json()).toEqual(kept);
+      expect(await (await change()).json()).toEqual(kept);
+    });
+
+    it('does not call an address kept that another request removed first', async () => {
+      mocks.removeEmailAddress.mockImplementation(async (id: string) => {
+        held = held.filter((address) => address.id !== id);
+        throw new IdentityRequestRejectedError('Not found', 'resource_not_found', true);
+      });
+
+      expect(await (await change()).json()).toEqual(DONE);
+    });
+  });
 
   it('does not accept an address belonging to another identity even with a grant for its id', async () => {
     const response = await PATCH(

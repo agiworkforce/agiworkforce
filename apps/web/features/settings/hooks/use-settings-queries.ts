@@ -55,7 +55,12 @@ import {
   useWorkspaceQuery,
   type WorkspaceQueryScope,
 } from '@/features/workspaces/hooks/use-workspace-query';
-import type { RequestAuthority, SessionAuthority } from '@/lib/identity/request-authority';
+import {
+  withRequestAuthority,
+  type RequestAuthority,
+  type SessionAuthority,
+} from '@/lib/identity/request-authority';
+import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import {
   createAccountDeletionRequest,
   type OwnedAccountDeletionSnapshot,
@@ -1141,6 +1146,7 @@ export type CreateTeamInvitationMutation = UseMutationResult<
 
 export function useCreateTeamInvitation(): CreateTeamInvitationMutation {
   const queryClient = useQueryClient();
+  const captureSession = useSessionSnapshot();
   const { withStepUp, dialog } = useStepUp();
 
   const mutation = useMutation<
@@ -1149,25 +1155,34 @@ export function useCreateTeamInvitation(): CreateTeamInvitationMutation {
     { organizationId: string; email: string; role: TeamInvitation['role'] }
   >({
     mutationFn: async (input) => {
-      const token = await getAuthToken();
-      if (!token) throw new Error('User not authenticated');
-      // Inviting someone as an administrator asks for a fresh proof naming the address,
-      // which the server reads from the invitation body.
-      const response = await withStepUp(async (headers) => {
-        const csrfToken = await getCsrfToken();
-        return fetch('/api/settings/team/invitations', {
-          method: 'POST',
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'x-csrf-token': csrfToken,
-          },
-          body: JSON.stringify(input),
-        });
-      }, stepUpEmailResource(input.email));
-      if (!response.ok) throw new Error(await readApiError(response));
-      return TeamInvitationCredentialResultSchema.parse(await response.json());
+      const session = captureSession();
+      if (!session) throw new Error('User not authenticated');
+      return withRequestAuthority(
+        session,
+        () => true,
+        async (authority) => {
+          // Inviting someone as an administrator asks for a fresh proof naming the address,
+          // which the server reads from the invitation body.
+          const response = await withStepUp(
+            async (headers) => {
+              const csrfToken = await getCsrfToken();
+              return authority.fetch('/api/settings/team/invitations', {
+                method: 'POST',
+                headers: {
+                  ...headers,
+                  'Content-Type': 'application/json',
+                  'x-csrf-token': csrfToken,
+                },
+                body: JSON.stringify(input),
+              });
+            },
+            stepUpEmailResource(input.email),
+            { authority },
+          );
+          if (!response.ok) throw new Error(await readApiError(response));
+          return TeamInvitationCredentialResultSchema.parse(await response.json());
+        },
+      );
     },
     onSuccess: (_, { organizationId }) => {
       queryClient.invalidateQueries({
@@ -1355,6 +1370,7 @@ export type UpdateTeamMemberRoleMutation = UseMutationResult<
 
 export function useUpdateTeamMemberRole(): UpdateTeamMemberRoleMutation {
   const queryClient: QueryClient = useQueryClient();
+  const captureSession = useSessionSnapshot();
   const { withStepUp, dialog } = useStepUp();
 
   const mutation = useMutation<
@@ -1370,29 +1386,35 @@ export function useUpdateTeamMemberRole(): UpdateTeamMemberRoleMutation {
       organizationId: string;
       role: TeamMember['role'];
     }): Promise<void> => {
-      const token = await getAuthToken();
-      if (!token) throw new Error('User not authenticated');
+      const session = captureSession();
+      if (!session) throw new Error('User not authenticated');
 
       // Granting or removing an administrative role asks for a fresh proof naming
       // the member, which the server reads from the "<organizationId>:<userId>" id.
       const targetUserId = memberId.slice(memberId.indexOf(':') + 1);
-      const res = await withStepUp(async (headers) => {
-        const csrfToken = await getCsrfToken();
-        return fetch(`/api/settings/team/${encodeURIComponent(memberId)}`, {
-          method: 'PATCH',
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'x-csrf-token': csrfToken,
-          },
-          body: JSON.stringify({ role }),
-        });
-      }, targetUserId);
-
-      if (!res.ok) {
-        throw new Error(await readApiError(res));
-      }
+      await withRequestAuthority(
+        session,
+        () => true,
+        async (authority) => {
+          const res = await withStepUp(
+            async (headers) => {
+              const csrfToken = await getCsrfToken();
+              return authority.fetch(`/api/settings/team/${encodeURIComponent(memberId)}`, {
+                method: 'PATCH',
+                headers: {
+                  ...headers,
+                  'Content-Type': 'application/json',
+                  'x-csrf-token': csrfToken,
+                },
+                body: JSON.stringify({ role }),
+              });
+            },
+            targetUserId,
+            { authority },
+          );
+          if (!res.ok) throw new Error(await readApiError(res));
+        },
+      );
     },
     onSuccess: (_, { organizationId }) => {
       queryClient.invalidateQueries({

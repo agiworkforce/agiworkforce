@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FREE_FUNDING_CLASSES } from '@/lib/billing/funding-class';
+import { CLOUD_COMPUTER_SITE_MAX_LENGTH } from '@/lib/device-steps/cloud-computer-approval';
 import { FREE_USAGE_FEATURES } from '@/lib/early-access/free-usage-constants';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -23,6 +24,7 @@ import type {
 import {
   isEffort,
   isResearchStep,
+  PRODUCT_ANALYTICS_SURFACES,
   type Effort,
   type PromptCachePrivacyClass,
   type PromptCacheScope,
@@ -287,6 +289,8 @@ const FreeTrialBillingSchema = z
     disabledFeatures: z.array(z.enum(FREE_USAGE_FEATURES)).readonly().optional(),
     // The chat the turn served, so a durable turn's cost row still joins to it.
     conversationId: z.string().min(1).optional(),
+    // The app the turn came from, for its cost row and product event.
+    surface: z.enum(PRODUCT_ANALYTICS_SURFACES).optional(),
     // A hold cut to 0463's per-hold cap stays marked, so a durable turn that
     // runs out of it is not told the account's reset time.
     heldAtCap: z.literal(true).optional(),
@@ -421,6 +425,9 @@ const ResumeApprovalSchema = z
     approvals: z.array(ToolApprovalDecisionSchema).min(1).max(32).optional(),
     cloudComputerActions: z
       .record(z.string().min(1).max(256), z.enum(CLOUD_COMPUTER_ACTION_CLASSES))
+      .optional(),
+    cloudComputerSites: z
+      .record(z.string().min(1).max(256), z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH))
       .optional(),
     inputResponses: z.array(ResumeInputResponseSchema).min(1).max(32).optional(),
     deviceResults: z.array(ResumeDeviceResultSchema).min(1).max(8).optional(),

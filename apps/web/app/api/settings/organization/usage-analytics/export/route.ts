@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { toCsv } from '@/lib/csv';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { withErrorHandler } from '@/lib/error-handler';
@@ -29,17 +30,6 @@ type Dimension = (typeof DIMENSIONS)[number];
 
 function resolveDimension(value: string | null): Dimension {
   return DIMENSIONS.includes(value as Dimension) ? (value as Dimension) : 'daily';
-}
-
-/**
- * A leading =, +, - or @ makes a spreadsheet treat the cell as a formula, and
- * these cells carry member ids and project ids a member chose. Prefixing with a
- * quote keeps the value readable and inert.
- */
-function cell(value: string | number): string {
-  const text = String(value);
-  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /["\n,]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded;
 }
 
 function rowsFor(usage: OrganizationUsage, dimension: Dimension): string[][] {
@@ -121,7 +111,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     resourceType: 'organization_usage_export',
   });
 
-  const lines = [
+  const csv = toCsv([
     ['# organization_id', usage.organizationId],
     ['# window_from', usage.from],
     ['# window_to', usage.to],
@@ -131,13 +121,11 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     ...omittedLinesFor(usage, dimension),
     headerFor(dimension),
     ...rowsFor(usage, dimension),
-  ]
-    .map((row) => row.map(cell).join(','))
-    .join('\n');
+  ]);
 
   const filename = `usage-${dimension}-${usage.from.slice(0, 10)}-to-${usage.to.slice(0, 10)}.csv`;
 
-  return new NextResponse(`${lines}\n`, {
+  return new NextResponse(csv, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

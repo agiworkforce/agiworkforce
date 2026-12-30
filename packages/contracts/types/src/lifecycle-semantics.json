@@ -240,6 +240,18 @@
       "why": "The Recently deleted listing (deleted=only) selects restorable withdrawn conversations through restorableScopeSql so the owner can restore or purge them."
     },
     {
+      "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "table": "web_conversations",
+      "class": "erasure",
+      "why": "A deleted chat can be restored for 30 days, so what a disconnected Google connector returned is removed from it like from any other; nothing of the row is shown to anyone."
+    },
+    {
+      "file": "apps/web/lib/connectors/google-disconnect-results.ts",
+      "table": "web_messages",
+      "class": "erasure",
+      "why": "A deleted chat can be restored for 30 days, so what a disconnected Google connector returned is removed from it like from any other; nothing of the row is shown to anyone."
+    },
+    {
       "file": "apps/web/lib/connectors/google-user-data-runs.ts",
       "table": "web_conversations",
       "class": "ownership-check",
@@ -330,10 +342,16 @@
       "why": "Asks whether an ended temporary chat still has a file to delete, so the chat keeps the link its files are found by. A file already in Recently deleted still has to go, so leaving it out would drop the chat and strand the file. The probe returns nothing of the file."
     },
     {
-      "file": "apps/web/app/api/cron/replicate-object-backups/route.ts",
+      "file": "apps/web/lib/server/object-backup-queue.ts",
+      "table": "media_assets",
+      "class": "data-export",
+      "why": "A file in the trash keeps its object and can be restored, so its backup copy is made like any other."
+    },
+    {
+      "file": "apps/web/lib/server/object-backup-queue.ts",
       "table": "project_knowledge_files",
       "class": "data-export",
-      "why": "The replica covers the objects still in storage, and a withdrawn row keeps its object until a purge collects it."
+      "why": "The page counts every row to know where it stopped, and takes the object of a withdrawn one as null."
     },
     {
       "file": "apps/web/app/api/llm/v1/route/preview/route.ts",

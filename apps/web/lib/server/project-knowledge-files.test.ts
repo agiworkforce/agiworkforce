@@ -114,6 +114,7 @@ describe('registerProjectKnowledgeFile writes', () => {
       objectKey: 'knowledge-files/projects/p/spec.pdf',
       etag: '"e"',
       bytes: Buffer.from('x'),
+      findings: [],
       contentType: 'application/pdf',
     });
     mockSeal.mockResolvedValue({ key: 'sealed/spec.pdf', targets: { private: 'loc' } });
@@ -258,6 +259,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
       objectKey: 'knowledge-files/projects/p/spec.pdf',
       etag: '"e"',
       bytes: Buffer.from('x'),
+      findings: [],
       contentType: 'application/pdf',
     });
     mockSeal.mockResolvedValue({ key: 'sealed/spec.pdf', targets: { private: 'loc' } });
@@ -305,6 +307,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
       objectKey: uploadKey,
       etag: '"e"',
       bytes: Buffer.from('x'),
+      findings: [],
       contentType: 'application/pdf',
     });
 
@@ -351,6 +354,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
       objectKey: uploadKey,
       etag: '"e"',
       bytes: Buffer.from('x'),
+      findings: [],
       contentType: 'application/pdf',
     });
 
@@ -412,6 +416,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
       objectKey: uploadKey,
       etag: '"e"',
       bytes: Buffer.from('x'),
+      findings: [],
       contentType: 'application/pdf',
     });
 

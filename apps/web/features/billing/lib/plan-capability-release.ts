@@ -3,7 +3,7 @@ import {
   billingPlanCapabilityPartOfLine,
   billingPlanCapabilityPlanLabels,
   CONNECTOR_RELEASE_STATE,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
   lowestSelfServePlanWith,
   REMOTE_CONTROL_RELEASE_STATE,
@@ -115,7 +115,7 @@ export function planFeatureLabel(
 export function connectorFeatureNote(
   release: ProductReleaseState = CURRENT_RELEASE_STATE,
 ): string | undefined {
-  return connectorsReleased(release.connectors) ? undefined : CONNECTORS_COMING_SOON_MESSAGE;
+  return connectorsAvailabilityNote(release.connectors) || undefined;
 }
 
 export function planCapabilityEntitlementHint(capability: BillingPlanCapability): string {

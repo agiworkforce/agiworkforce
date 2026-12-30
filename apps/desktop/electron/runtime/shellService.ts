@@ -60,6 +60,8 @@ import {
   seatbeltGitCaseDenials,
   seatbeltGitReadPaths,
   seatbeltToolchainRoots,
+  homeToolchainFolders,
+  toolchainMetadataPaths,
   hostUserGitConfigPaths,
   type SandboxNetwork,
   type ShellSandbox,
@@ -837,6 +839,13 @@ async function prepareShellCommand(
         sandbox.backend === 'seatbelt'
           ? await seatbeltGitReadPaths(writableRoots, gitConfig, unreadablePaths)
           : [];
+      const toolchains =
+        sandbox.backend === 'seatbelt'
+          ? [
+              ...(await seatbeltToolchainRoots(env['PATH'], executable)),
+              ...(await homeToolchainFolders(env)),
+            ]
+          : [];
       if (sandbox.backend === 'seatbelt') {
         Object.assign(env, await seatbeltEnvironment(scratchDirectory, env));
       }
@@ -854,11 +863,11 @@ async function prepareShellCommand(
         pinnedFolders:
           sandbox.backend === 'seatbelt' ? await nestedCheckoutPins(writableRoots) : [],
         unreadablePaths,
-        readableRoots:
-          sandbox.backend === 'seatbelt'
-            ? [...(await seatbeltToolchainRoots(env['PATH'], executable)), ...gitReads]
-            : [],
-        metadataPaths: ancestorDirectories([...writableRoots, ...gitReads]),
+        readableRoots: [...toolchains, ...gitReads],
+        metadataPaths: [
+          ...ancestorDirectories([...writableRoots, ...gitReads]),
+          ...toolchainMetadataPaths(toolchains, env['PATH'], executable),
+        ],
         gitCaseDenials:
           sandbox.backend === 'seatbelt' ? await seatbeltGitCaseDenials(writableRoots) : [],
         network,

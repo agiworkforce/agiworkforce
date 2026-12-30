@@ -95,6 +95,9 @@ describe('Free usage program configuration', () => {
     expect(freeUsageRefusalMessage('public_budget_exhausted', '2026-12-03T00:00:00.000Z')).toBe(
       "Free cloud usage has reached today's shared limit and is paused until Dec 3, 2026, 00:00 UTC. Upgrade to keep going.",
     );
+    expect(freeUsageRefusalMessage('network_limit', '2027-01-11T00:00:00.000Z')).toBe(
+      "Free cloud usage from your network has reached today's limit and is paused until Jan 11, 2027, 00:00 UTC. Everyone on the same internet connection shares it. Upgrade to keep going.",
+    );
     expect(freeUsageRefusalMessage('cohort_ended', '2027-01-01T00:00:00.000Z')).toBe(
       'Early access ended on Jan 1, 2027. Upgrade to keep using cloud models.',
     );
@@ -105,7 +108,7 @@ describe('Free usage program configuration', () => {
 
   it('sends the reason and its reset beside the Free limit code clients already read', () => {
     const at = '2026-12-03T00:00:00.000Z';
-    for (const reason of FREE_USAGE_REFUSAL_REASONS) {
+    for (const reason of FREE_USAGE_REFUSAL_REASONS.filter((each) => each !== 'capacity_busy')) {
       const error = freeUsageRefusalError(reason, at, 'voice');
       expect(error.status).toBe(429);
       expect(createManagedUsageErrorBody(error, 'insufficient_quota').error).toMatchObject({
@@ -124,6 +127,26 @@ describe('Free usage program configuration', () => {
       'insufficient_quota',
     );
     expect(ended.error).not.toHaveProperty('resets_at');
+  });
+
+  it('answers a busy line as a wait of seconds: the free-capacity code, a retry time and no reset', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-20T10:00:00.000Z') });
+    try {
+      const body = createManagedUsageErrorBody(
+        freeUsageRefusalError('capacity_busy', null),
+        'insufficient_quota',
+      ).error;
+      expect(body).toMatchObject({
+        code: 'free_capacity_unavailable',
+        type: 'rate_limit_error',
+        free_reason: 'capacity_busy',
+        retry_at: '2026-12-20T10:00:10.000Z',
+      });
+      expect(body.message).toMatch(/^No free capacity right now\. Try again shortly/);
+      expect(body).not.toHaveProperty('resets_at');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('offers a reset countdown only for refusals that end by themselves', () => {
@@ -147,9 +170,10 @@ describe('previewFreeUsageStop', () => {
     reset_at: resetAt,
   });
   const admit = { decision: 'admit', reason: null, reset_at: null };
-  const dbAnswering = (rows: unknown[] | Error) => {
-    const query = vi.fn(async () => {
+  const dbAnswering = (rows: unknown[] | Error, roomAfterHolds = 0) => {
+    const query = vi.fn(async (sql: string) => {
       if (rows instanceof Error) throw rows;
+      if (sql.includes('free_usage_room_after_holds')) return [{ room: String(roomAfterHolds) }];
       return rows;
     });
     return { db: { query } as never, query };
@@ -165,11 +189,19 @@ describe('previewFreeUsageStop', () => {
       reason: 'public_budget_exhausted',
       resetAt: '2026-12-14T00:00:00.000Z',
     });
-    expect(query).toHaveBeenCalledTimes(1);
     const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
     expect(sql).toContain('public.free_usage_admission_preview($1, asked.provider, $3, $4)');
     expect(sql).toContain('order by asked.position');
     expect(params).toEqual(['user-free', ['openai', 'anthropic'], 'chat', 'provisional_free']);
+  });
+
+  it('answers nothing while turns in flight fill the line: it lifts in seconds', async () => {
+    const { db } = dbAnswering(
+      [refusal('public_budget_exhausted'), refusal('public_budget_exhausted')],
+      105_000,
+    );
+
+    await expect(previewFreeUsageStop(db, input)).resolves.toBeNull();
   });
 
   it('names no reset for a stop that does not lift by itself', async () => {

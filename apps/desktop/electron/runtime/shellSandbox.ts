@@ -104,13 +104,15 @@ export const SEATBELT_XCODE_READ_RULE =
 export const SEATBELT_APPLICATIONS_METADATA_RULE =
   '(allow file-read-metadata (literal "/Applications"))';
 
+const VAR_LINK = '/var';
+
 /**
  * The metadata of the `/var` link. A tool shim with no `DEVELOPER_DIR` reads
  * its selection through it, as the crate's profile allows; and with the
  * network open, the resolver reaches its configuration through it, without
  * which a host name is not found while a literal address connects.
  */
-export const SEATBELT_VAR_LINK_RULE = '(allow file-read-metadata (literal "/var"))';
+export const SEATBELT_VAR_LINK_RULE = `(allow file-read-metadata (literal "${VAR_LINK}"))`;
 
 export { PROJECT_CONFIG_PATHS };
 
@@ -444,6 +446,12 @@ export function seatbeltReadDenials(
   return rules;
 }
 
+/**
+ * The settings of npm and pip that sit inside an installed toolchain, where a
+ * registry login can be written into them. The rest of the folder is read.
+ */
+const SEATBELT_TOOLCHAIN_SETTINGS_RULE = '(deny file-read* (regex #"/(etc/npmrc|pip\\.conf)$"))';
+
 const SEATBELT_TERMINAL_RULES = [
   '(allow file-ioctl (regex #"^/dev/ttys[0-9]+$"))',
   '(allow file-write* (literal "/dev/tty"))',
@@ -457,10 +465,11 @@ const SEATBELT_TERMINAL_RULES = [
  * which `sandboxProtectedPaths` lists in the CLI's order. Seatbelt takes the
  * last rule that matches, so nothing after the entry rules allows a write.
  *
- * Where this differs from the CLI, on purpose: the toolchain folders on the
- * PATH are readable, since the commands a person runs here are their own
- * tools; because some of those folders sit in the home folder, the
- * credential locations the CLI hides from a program that reads everywhere are
+ * Where this differs from the CLI, on purpose: a command here reads the
+ * toolchain folders on the PATH and the ones `homeToolchainFolders` names,
+ * where a CLI command reads everything but the credential locations, so the
+ * person's documents and other apps' data stay closed to it; because some of
+ * those folders sit in the home folder, the same credential locations are
  * hidden here too; and a run in a terminal may use its own terminal device.
  */
 export function seatbeltProfile(input: {
@@ -489,7 +498,10 @@ export function seatbeltProfile(input: {
     `(allow mach-lookup ${machServices.map((name) => `(global-name "${name}")`).join(' ')})`,
     ...(input.network === 'allow' ? SEATBELT_NETWORK_RULES : []),
     `(allow file-read* ${subpaths(SEATBELT_SYSTEM_READ_PATHS)} (literal "/"))`,
-    `(allow file-read* ${subpaths([...input.writableRoots, ...input.readableRoots])})`,
+    ...(input.readableRoots.length > 0
+      ? [`(allow file-read* ${subpaths(input.readableRoots)})`, SEATBELT_TOOLCHAIN_SETTINGS_RULE]
+      : []),
+    `(allow file-read* ${subpaths(input.writableRoots)})`,
     SEATBELT_XCODE_READ_RULE,
     SEATBELT_APPLICATIONS_METADATA_RULE,
     ...(input.network === 'allow' || !input.developerDirNamed ? [SEATBELT_VAR_LINK_RULE] : []),
@@ -1428,6 +1440,109 @@ export function toolchainRoots(entry: string, homes: readonly string[]): string[
           : entry,
       ];
   return roots.filter((root) => root !== '/' && !opensHomeWide(root, homes));
+}
+
+/**
+ * What toolchain managers keep in the home folder away from the folder they
+ * put on the PATH. `~/.cargo/bin/cargo` starts the compiler under
+ * `~/.rustup`, a pyenv shim starts one under `~/.pyenv/versions`, and
+ * `~/.local/bin/python3` can be a link into uv's folder; without these the
+ * program is found and then cannot start.
+ *
+ * Only parts that hold programs, packages and version names are listed, never
+ * a manager's whole folder, because some keep a sign-in or settings with keys
+ * beside them: `~/.cargo/credentials.toml` and `config.toml`,
+ * `~/.local/share/uv/credentials`, `~/.config/mise`. rustup keeps none, but it
+ * and cargo can be told to share one folder. A manager whose PATH folder holds all it needs, such as nvm or fnm, has no entry.
+ */
+const HOME_TOOLCHAINS: ReadonlyArray<{
+  variable?: string;
+  folder: string;
+  parts: readonly string[];
+}> = [
+  {
+    variable: 'RUSTUP_HOME',
+    folder: '.rustup',
+    parts: ['toolchains', 'settings.toml', 'update-hashes'],
+  },
+  { variable: 'CARGO_HOME', folder: '.cargo', parts: ['bin', 'git', 'registry'] },
+  { variable: 'GOPATH', folder: 'go', parts: ['bin', 'pkg'] },
+  { variable: 'VOLTA_HOME', folder: '.volta', parts: ['bin', 'tools'] },
+  { variable: 'BUN_INSTALL', folder: '.bun', parts: ['bin', 'install'] },
+  {
+    variable: 'PYENV_ROOT',
+    folder: '.pyenv',
+    parts: ['bin', 'libexec', 'plugins', 'shims', 'version', 'versions'],
+  },
+  { folder: '.rbenv', parts: ['bin', 'libexec', 'plugins', 'shims', 'version', 'versions'] },
+  { folder: '.nodenv', parts: ['bin', 'libexec', 'plugins', 'shims', 'version', 'versions'] },
+  { folder: '.goenv', parts: ['bin', 'libexec', 'plugins', 'shims', 'version', 'versions'] },
+  { folder: '.rvm', parts: ['bin', 'environments', 'gems', 'rubies', 'scripts', 'wrappers'] },
+  { folder: '.asdf', parts: ['bin', 'installs', 'lib', 'libexec', 'plugins', 'shims'] },
+  { folder: '.sdkman', parts: ['candidates'] },
+  { folder: '.local/share/mise', parts: ['installs', 'plugins', 'shims'] },
+  { folder: '.local/share/uv', parts: ['python', 'tools'] },
+  { folder: '.local/share/pipx', parts: ['py', 'shared', 'venvs'] },
+  { folder: '.cache/node', parts: ['corepack'] },
+  { folder: '.gem', parts: ['ruby'] },
+  { folder: 'Library/Python', parts: [''] },
+  { folder: '', parts: ['.tool-versions'] },
+];
+
+/**
+ * The parts of `HOME_TOOLCHAINS` this computer has, resolved. A part that is
+ * a link out of its manager's folder is left out, as a `lib` beside a `bin`
+ * is, and so is anything that would open the home folder or a wide folder in
+ * it, wherever a variable says the manager lives.
+ */
+export async function homeToolchainFolders(
+  env: NodeJS.ProcessEnv,
+  home: string = os.homedir(),
+): Promise<string[]> {
+  const homes = [...new Set([home, await realpathOr(home)])];
+  const found = new Set<string>();
+  for (const { variable, folder, parts } of HOME_TOOLCHAINS) {
+    const named = variable === undefined ? undefined : env[variable];
+    const managers = (named ?? '').split(path.delimiter).filter((value) => path.isAbsolute(value));
+    for (const manager of managers.length > 0 ? managers : [path.join(home, folder)]) {
+      const kept = await realpathOr(manager);
+      for (const part of parts) {
+        const landed = await fs.realpath(path.join(kept, part)).catch(() => null);
+        if (
+          landed !== null &&
+          isWithin(landed, kept) &&
+          isSeatbeltSafePath(landed) &&
+          !opensHomeWide(landed, homes)
+        ) {
+          found.add(landed);
+        }
+      }
+    }
+  }
+  return [...found];
+}
+
+/**
+ * The paths whose metadata a program under `toolchains` needs to find itself:
+ * every folder above it, since Node resolves its own script one folder at a
+ * time and stops at the first it may not look at, and the PATH folder it was
+ * found through as spelled, which is a link for a manager that switches
+ * versions by moving one. Metadata alone lists nothing and reads no file. The
+ * `/var` link stays with `SEATBELT_VAR_LINK_RULE`: seen through a PATH entry
+ * below it, it would send `mktemp` and Apple's tool shims to a temporary
+ * folder the run may not write.
+ */
+export function toolchainMetadataPaths(
+  toolchains: readonly string[],
+  pathValue: string | undefined,
+  program: string,
+): string[] {
+  const entries = [...(pathValue ?? '').split(path.delimiter), path.dirname(program)].filter(
+    isSeatbeltSafePath,
+  );
+  const seen = new Set([...entries, ...ancestorDirectories([...toolchains, ...entries])]);
+  seen.delete(VAR_LINK);
+  return [...seen];
 }
 
 /** Where the Command Line Tools sit when no Xcode is selected. */

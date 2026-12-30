@@ -5,7 +5,13 @@ import {
   type AgentConfig,
   type AgentEnvironment,
 } from '@agiworkforce/cloud-contracts';
-import { isAutoModeModelId, microusdFromCredits, type Effort } from '@agiworkforce/types';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
+import {
+  getModelMetadataById,
+  isAutoModeModelId,
+  microusdFromCredits,
+  type Effort,
+} from '@agiworkforce/types';
 
 import { canAccessModel } from '@/lib/model-tiers';
 
@@ -67,6 +73,17 @@ function boundedFiles(
   return kept;
 }
 
+/**
+ * A shared agent's model, unless its provider is one each person turns on by name: the builder
+ * chose it, not the person whose message it would receive, so their turn stays on Auto.
+ */
+function withoutModelOnlyNamed(config: AgentConfig): AgentConfig {
+  const provider = config.model ? getModelMetadataById(config.model)?.provider : undefined;
+  return provider !== undefined && AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(provider)
+    ? { ...config, model: null }
+    : config;
+}
+
 export async function loadAgentTurnConfig(
   db: DatabaseAdapter,
   userId: string,
@@ -119,7 +136,7 @@ export async function loadAgentTurnConfig(
     ok: true,
     turn: {
       agentId,
-      config,
+      config: row.user_id === userId ? config : withoutModelOnlyNamed(config),
       files: boundedFiles(files),
       approvalPolicy: config.approvalPolicy ?? null,
       environment: row.environment,

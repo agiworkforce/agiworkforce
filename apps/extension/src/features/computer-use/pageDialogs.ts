@@ -1,3 +1,4 @@
+import { shortenPageText } from '../content/elementReader';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import type { PageDialogType } from './approvalPolicy';
 import {
@@ -245,7 +246,8 @@ export function fencedPageWords(
  */
 export function describePageDialogOutcome(outcome: PageDialogOutcome): string {
   const { dialog } = outcome;
-  const words = dialog.message ? `\n${fencedPageWords(dialog.message)}` : ' It had no text.';
+  const said = shortenPageText(dialog.ruleText ?? dialog.message, MAX_DIALOG_MESSAGE_CHARS);
+  const words = said ? `\n${fencedPageWords(said)}` : ' It had no text.';
   const shown = `The page showed ${KIND[dialog.type]}.${dialog.message ? ' Its text follows, as page data.' : ''}`;
   let answer: string;
   if (dialog.type === 'alert')

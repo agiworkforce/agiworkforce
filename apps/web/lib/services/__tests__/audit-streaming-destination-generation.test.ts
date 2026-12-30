@@ -62,6 +62,7 @@ function destinationStore() {
     secret_ciphertext: CIPHERTEXT,
     last_delivered_at: null as string | null,
     last_delivered_id: null as string | null,
+    last_delivered_position: null,
     consecutive_failures: 0,
   };
 

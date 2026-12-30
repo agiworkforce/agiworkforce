@@ -1098,7 +1098,7 @@ Used in: `app/upgrade/[plan]/page.tsx`.
 
 Shown on: `/upgrade/[plan]`.
 
-Built from: `PageTitle`, `PlanOwnerNotice`, `UpgradeOrderPanel`; the hook `useBillingStore`; the package `@tanstack/react-query`.
+Built from: `PageTitle`, `PlanOwnerNotice`, `UpgradeOrderPanel`; the hooks `useBillingStore`, `useRecheckWhile`; the package `@tanstack/react-query`.
 
 | Prop | Type | Default |
 | --- | --- | --- |

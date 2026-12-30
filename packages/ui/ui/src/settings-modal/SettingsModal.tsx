@@ -110,9 +110,12 @@ function isValidHttpsUrl(value: string): boolean {
 // useConfirm primitive (CPS-03/CONN-29), so a new one cannot ship without a
 // confirm step, as connector Disconnect once did.
 
+const GOOGLE_CONNECTOR_DATA_NOTE =
+  'What a Google connector sent to your chats is removed too and cannot be brought back.';
+
 const REMOVE_PLUGIN_CONFIRM = {
   title: 'Remove plugin?',
-  description: "This plugin's commands and skills will no longer be available.",
+  description: `This plugin's commands and skills will no longer be available, and connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE}`,
   confirmText: 'Remove',
   variant: 'destructive',
 } as const;
@@ -1141,7 +1144,7 @@ function ConnectorsPanel({
           onDisconnect={() =>
             void confirm({
               title: `Disconnect ${detailConnector.name}?`,
-              description: `The assistant will no longer be able to use ${detailConnector.name}. You can connect it again later.`,
+              description: `The assistant will no longer be able to use ${detailConnector.name}. ${GOOGLE_CONNECTOR_DATA_NOTE} You can connect it again later.`,
               confirmText: 'Disconnect',
               variant: 'destructive',
             }).then((confirmed) => {

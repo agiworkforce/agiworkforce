@@ -81,6 +81,7 @@ function siem(events: QueuedEvent[]) {
     secret_ciphertext: SIGNING_CIPHERTEXT,
     last_delivered_at: null as string | null,
     last_delivered_id: null as string | null,
+    last_delivered_position: null,
     consecutive_failures: 0,
   };
 

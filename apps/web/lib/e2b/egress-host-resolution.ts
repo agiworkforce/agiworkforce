@@ -1,8 +1,9 @@
 import 'server-only';
 
 import dns from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
 import { InvalidExtraEgressHostsError } from '@/lib/e2b/egress-hosts';
+import { isInternalHostname } from '@/lib/egress-policy';
+import { logger } from '@/lib/logger';
 
 export const EGRESS_HOST_RESOLUTION_TIMEOUT_MS = 2_000;
 
@@ -15,32 +16,6 @@ const defaultResolver: EgressHostResolver = {
   resolve4: (hostname) => dns.resolve4(hostname),
   resolve6: (hostname) => dns.resolve6(hostname),
 };
-
-const DISALLOWED_EGRESS_RANGES = new BlockList();
-for (const [address, prefix] of [
-  ['0.0.0.0', 8],
-  ['127.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['172.16.0.0', 12],
-  ['192.168.0.0', 16],
-  ['169.254.0.0', 16],
-] as const) {
-  DISALLOWED_EGRESS_RANGES.addSubnet(address, prefix, 'ipv4');
-}
-for (const [address, prefix] of [
-  ['::1', 128],
-  ['fe80::', 10],
-  ['fc00::', 7],
-] as const) {
-  DISALLOWED_EGRESS_RANGES.addSubnet(address, prefix, 'ipv6');
-}
-
-function isDisallowedEgressAddress(address: string): boolean {
-  const family = isIP(address);
-  if (family === 4) return DISALLOWED_EGRESS_RANGES.check(address, 'ipv4');
-  if (family === 6) return DISALLOWED_EGRESS_RANGES.check(address, 'ipv6');
-  return true;
-}
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -58,22 +33,33 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** The answers that say a name has no address of that family, which most hosts lack for IPv6. */
+const NO_SUCH_ADDRESS: ReadonlySet<unknown> = new Set([dns.NODATA, dns.NOTFOUND]);
+
+/** One family's addresses, none when the name has none. A lookup that failed says nothing and throws. */
+async function addressesOf(lookup: Promise<string[]>, timeoutMs: number): Promise<string[]> {
+  try {
+    return await withTimeout(lookup, timeoutMs);
+  } catch (error) {
+    if (NO_SUCH_ADDRESS.has((error as NodeJS.ErrnoException).code)) return [];
+    throw error;
+  }
+}
+
+/**
+ * Both families have to answer: the sandbox reaches a host over either, so a
+ * public address in one does not vouch for the other.
+ */
 async function resolveHostAddresses(
   hostname: string,
   resolver: EgressHostResolver,
   timeoutMs: number,
 ): Promise<string[]> {
-  const [ipv4, ipv6] = await Promise.allSettled([
-    withTimeout(resolver.resolve4(hostname), timeoutMs),
-    withTimeout(resolver.resolve6(hostname), timeoutMs),
+  const [ipv4, ipv6] = await Promise.all([
+    addressesOf(resolver.resolve4(hostname), timeoutMs),
+    addressesOf(resolver.resolve6(hostname), timeoutMs),
   ]);
-  if (ipv4.status === 'rejected' && ipv6.status === 'rejected') {
-    throw ipv4.reason instanceof Error ? ipv4.reason : new Error(String(ipv4.reason));
-  }
-  const addresses: string[] = [];
-  if (ipv4.status === 'fulfilled') addresses.push(...ipv4.value);
-  if (ipv6.status === 'fulfilled') addresses.push(...ipv6.value);
-  return addresses;
+  return [...ipv4, ...ipv6];
 }
 
 export async function assertExtraEgressHostsResolveSafely(
@@ -105,11 +91,36 @@ export async function assertExtraEgressHostsResolveSafely(
       if (addresses.length === 0) {
         throw new InvalidExtraEgressHostsError(`"${host}" could not be resolved`);
       }
-      if (addresses.some((address) => isDisallowedEgressAddress(address))) {
+      if (addresses.some((address) => isInternalHostname(address))) {
         throw new InvalidExtraEgressHostsError(
           `"${host}" resolves to a private, loopback, or link-local address and cannot be used as an extra egress host`,
         );
       }
     }),
   );
+}
+
+/**
+ * The saved hosts a sandbox may be opened with now. A host was checked when its
+ * session was made, and its owner can point it somewhere else since, so each
+ * opening looks again and leaves out a host that is private or has no address.
+ * The saved list keeps it: the next opening asks again.
+ */
+export async function extraEgressHostsOpenNow(
+  hosts: readonly string[],
+  options: { resolver?: EgressHostResolver; timeoutMs?: number } = {},
+): Promise<string[]> {
+  const checked = await Promise.all(
+    hosts.map(async (host) => {
+      try {
+        await assertExtraEgressHostsResolveSafely([host], options);
+        return host;
+      } catch (err) {
+        if (!(err instanceof InvalidExtraEgressHostsError)) throw err;
+        logger.warn({ host }, '[e2b] saved extra host left out of the sandbox network');
+        return null;
+      }
+    }),
+  );
+  return checked.filter((host): host is string => host !== null);
 }

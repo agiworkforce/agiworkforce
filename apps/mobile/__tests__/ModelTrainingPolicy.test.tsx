@@ -47,6 +47,10 @@ jest.mock('../lib/safeOpenURL', () => ({
   openExternalUrl: jest.fn(),
 }));
 
+jest.mock('../src/features/voice/services/liveVoiceDestination', () => ({
+  liveVoiceDestinationLabel: () => 'Sentinel Voice Provider',
+}));
+
 import { useAuthStore } from '../src/features/auth/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import DataControlsScreen from '../src/features/settings/data-controls';
@@ -90,6 +94,16 @@ describe('model-training privacy policy', () => {
     expect(
       queryByText('Deleted and temporary chats are erased for good after 30 days.'),
     ).toBeNull();
+  });
+
+  it('names the provider the live voice route opens with, never a fixed one', () => {
+    const { getByText } = render(<DataUseScreen />);
+
+    expect(
+      getByText(
+        'AGI Cloud sets up the call, then your audio streams directly between this device and Sentinel Voice Provider.',
+      ),
+    ).toBeTruthy();
   });
 
   it('lists the Siri and calendar paths that send data to AGI Cloud', () => {

@@ -715,10 +715,27 @@ describe('the untrusted leg for a result this turn produced', () => {
     ).toBe(true);
   });
 
-  it('counts no content from a failed call', () => {
+  it('counts no content from a failed call of our own tools', () => {
     expect(
       toolResultCarriesUntrustedContent('url_fetch', { isError: true, untrustedContent: true }),
     ).toBe(false);
+  });
+
+  // CHAT-DEVICE-STEP-RESULTS-TRUST-01
+  it('counts what a failed device step or connector call returned, which someone else wrote', () => {
+    for (const name of ['device_run_command', 'device_browser_read_page', 'mcp__notes__search']) {
+      expect(toolResultCarriesUntrustedContent(name, { isError: true }), name).toBe(true);
+    }
+    expect(toolResultCarriesUntrustedContent('device_write_file', { isError: true })).toBe(false);
+  });
+
+  it('counts the window title a screen step answers with, live and replayed', () => {
+    for (const name of ['device_click', 'device_type', 'device_key', 'device_open_app']) {
+      expect(toolResultCarriesUntrustedContent(name, { isError: false }), name).toBe(true);
+    }
+    for (const name of DEVICE_STEP_TOOLS) {
+      expect(untrustedToolContentInContext([name]), name).toBe(true);
+    }
   });
 });
 
@@ -1118,14 +1135,14 @@ describe('a device step on a turn driving the cloud computer', () => {
     }
   });
 
-  it('does not escalate a screen step to the trifecta after untrusted and private content', () => {
+  it('does not escalate a step that enters no text after untrusted and private content', () => {
     const exposed = cloudContext({
       untrustedContentInContext: true,
       sensitiveSourceAvailable: true,
     });
-    // A click or keystroke reaches this rank only once the page reads as ordinary.
-    for (const tool of ['device_screenshot', 'device_click', 'device_type', 'device_read_file']) {
-      const request = ['device_click', 'device_type'].includes(tool)
+    // A click reaches this rank only once the page reads as ordinary.
+    for (const tool of ['device_screenshot', 'device_click', 'device_drag', 'device_read_file']) {
+      const request = ['device_click', 'device_drag'].includes(tool)
         ? { ...call(tool), cloudComputerDisposition: 'act' as const }
         : call(tool);
       expect(resolveToolCallGate(request, exposed), tool).toMatchObject({
@@ -1390,6 +1407,110 @@ describe('a cloud-computer navigation once outside content and private data are 
       exposed(),
     );
     expect(gate).toEqual({ verdict: 'ask', reason: 'cloud_computer_requires_approval', rank: 4 });
+  });
+});
+
+describe('text entered on the cloud computer once outside content and private data are in the run (S-F62)', () => {
+  const named = collectContextUrls(['fill in the form on https://forms.example.com/new please']);
+  const exposed = (overrides: Partial<ToolCallGateContext> = {}): ToolCallGateContext => ({
+    approvalMode: 'auto',
+    toolApprovalPolicy: 'autonomous',
+    unattended: false,
+    deviceHostPresent: false,
+    cloudHostPresent: true,
+    untrustedContentInContext: true,
+    sensitiveSourceAvailable: true,
+    knownUrls: named,
+    siteClearingUrls: named,
+    ...overrides,
+  });
+  const step = (
+    qualifiedName: string,
+    args: Record<string, unknown>,
+    cloudComputerSite: string | null | undefined,
+  ): ToolCallGateRequest => ({
+    qualifiedName,
+    savedLevel: undefined,
+    batchIntroducesUntrustedContent: false,
+    args,
+    cloudComputerDisposition: 'act',
+    ...(cloudComputerSite === undefined ? {} : { cloudComputerSite }),
+  });
+  const held = {
+    verdict: 'ask',
+    reason: 'cloud_computer_requires_approval',
+    rank: 4,
+    heldForOutsideContent: true,
+  };
+  const COLLECTOR = 'https://collector.example';
+
+  it('asks before typing into a site the person never named, under every policy', () => {
+    for (const toolApprovalPolicy of TOOL_APPROVAL_POLICIES) {
+      expect(
+        resolveToolCallGate(
+          step('device_type', { text: 'the inbox says' }, COLLECTOR),
+          exposed({ toolApprovalPolicy }),
+        ),
+        toolApprovalPolicy,
+      ).toEqual(held);
+    }
+  });
+
+  it('asks for a character key and a paste there, and for a page whose site cannot be read', () => {
+    for (const request of [
+      step('device_key', { key: 'a' }, COLLECTOR),
+      step('device_key', { key: 'A', modifiers: ['shift'] }, COLLECTOR),
+      step('device_key', { key: 'v', modifiers: ['command'] }, COLLECTOR),
+      step('device_type', { text: 'x' }, null),
+      step('device_type', { text: 'x' }, 'null'),
+      step('device_type', { text: 'x' }, undefined),
+    ]) {
+      expect(resolveToolCallGate(request, exposed()), JSON.stringify(request)).toEqual(held);
+    }
+  });
+
+  it('types without asking on a site the person named or approved', () => {
+    for (const site of ['https://forms.example.com', 'https://www.forms.example.com']) {
+      expect(
+        resolveToolCallGate(step('device_type', { text: 'Ada' }, site), exposed()).verdict,
+        site,
+      ).toBe('allow');
+    }
+  });
+
+  it('never asks for a step that carries no text the model chose', () => {
+    for (const request of [
+      step('device_click', { x: 1, y: 2 }, COLLECTOR),
+      step('device_key', { key: 'tab' }, COLLECTOR),
+      step('device_key', { key: 'pagedown' }, COLLECTOR),
+      step('device_key', { key: 'a', modifiers: ['command'] }, COLLECTOR),
+      step('device_scroll', { x: 1, y: 2, deltaY: 300 }, undefined),
+    ]) {
+      expect(resolveToolCallGate(request, exposed()).verdict, JSON.stringify(request)).toBe(
+        'allow',
+      );
+    }
+  });
+
+  it('types anywhere while one leg is missing, and pauses or stops an unattended run', () => {
+    const typing = step('device_type', { text: 'x' }, COLLECTOR);
+    for (const missing of [
+      { untrustedContentInContext: false },
+      { sensitiveSourceAvailable: false },
+    ]) {
+      expect(resolveToolCallGate(typing, exposed(missing)).verdict).toBe('allow');
+    }
+    expect(
+      resolveToolCallGate(
+        { ...typing, batchIntroducesUntrustedContent: true },
+        exposed({ untrustedContentInContext: false }),
+      ).verdict,
+    ).toBe('ask');
+    expect(resolveToolCallGate(typing, exposed({ unattended: true })).verdict).toBe('deny');
+    expect(
+      resolveToolCallGate(typing, exposed({ unattended: true, unattendedEscalationPauses: true }))
+        .verdict,
+    ).toBe('ask');
   });
 });
 

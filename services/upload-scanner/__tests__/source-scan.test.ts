@@ -227,6 +227,27 @@ describe('PDF stream bodies', () => {
     expect(detects(split.slice(0, edge), split.slice(edge))).toBe(true);
   });
 
+  it('finds a token whose letters are written as # escapes, at every chunk size', () => {
+    for (const name of ['/JavaScr#69pt', '/J#53', '/#4aS', '/#4c#61#75#6E#63#68']) {
+      const files = [
+        `%PDF-1.7\n1 0 obj\n<< /S ${name} >>\nendobj\n`,
+        `%PDF-1.7\n<< /A (x ${name} y) >>\n`,
+        unfiltered(`<< /S ${name} >>`),
+        unfiltered(name),
+      ];
+      for (const file of files) {
+        expect({ file, found: everyChunkSize(file) }).toEqual({
+          file,
+          found: Array.from({ length: 16 }, () => true),
+        });
+      }
+    }
+    expect(detects('%PDF-1.7 /J#53')).toBe(true);
+    expect(everyChunkSize('%PDF-1.7 << /J#54 /JavaScr#6apt >> ')).toEqual(
+      Array.from({ length: 16 }, () => false),
+    );
+  });
+
   it('reads prose in an unfiltered body as prose until a dictionary opens', () => {
     const prose = [
       'See https://example.com/JS/app.js and https://example.com/Launch< for details.',

@@ -285,7 +285,19 @@ async function sweepOtherSessions(
     if (pending.length === 0) {
       const incomplete =
         page.truncated || page.sessions.some((session) => session.id !== currentSessionId);
-      return { ended, alreadyGone, failed, currentSession, incomplete, targetCount };
+      if (page.truncated) {
+        return { ended, alreadyGone, failed, currentSession, incomplete, targetCount };
+      }
+      // A refusal does not say whether the session still runs; the whole list read after it does.
+      const active = new Set(page.sessions.map((session) => session.id));
+      return {
+        ended,
+        alreadyGone: [...alreadyGone, ...failed.filter((id) => !active.has(id))],
+        failed: failed.filter((id) => active.has(id)),
+        currentSession,
+        incomplete,
+        targetCount,
+      };
     }
 
     for (const session of pending) attempted.add(session.id);

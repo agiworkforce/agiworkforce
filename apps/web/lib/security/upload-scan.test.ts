@@ -199,6 +199,7 @@ describe('inspectUploadBytes, SVG active content', () => {
 describe('inspectUploadBytes, PDF active content', () => {
   it.each([
     ['JavaScript', '%PDF-1.7\n/OpenAction << /S /JavaScript /JS (app.alert(1)) >>'],
+    ['JavaScript under an escaped name', '%PDF-1.7\n<< /S /JavaScr#69pt /J#53 (app.alert(1)) >>'],
     ['launch action', '%PDF-1.7\n<< /S /Launch /F (cmd.exe) >>'],
     ['embedded file', '%PDF-1.7\n/EmbeddedFile 12 0 R'],
   ])('rejects a PDF containing %s', (_label, content) => {

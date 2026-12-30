@@ -11,8 +11,9 @@ afterwards (updates, restore, going back) is in `docs/runbooks/self-host.md`. De
 **Where production runs today:** on Vercel and Neon, until step 11 is done (`docs/architecture/infrastructure.md`, "Where
 production runs today", which is the first thing to change after the switch).
 
-**Nothing here has run on a Mac yet.** It was proven on Linux as far as Linux can prove it; the last section
-lists what the first run must confirm. Commands go into Terminal, one block at a time, in the folder
+**Rehearsed on this Mac on 2026-12-29, with made-up data:** steps 5 to 8, 10 and 12 in a folder of their own, with a stand-in for
+Neon and for R2 (`docs/runbooks/self-host.md`, "What was proven"). Nothing has touched Cloudflare, the live database or the real account
+yet; the last section lists what the first run must still confirm. Commands go into Terminal, one block at a time, in the folder
 `~/agiworkforce` unless a step says otherwise. If a step shows something else than described, stop there and
 ask Claude Code with the exact text you see.
 
@@ -22,14 +23,14 @@ daily account: it prepares the commands and reads the output you paste.
 
 ## Timeline to January 1
 
-| When                               | Steps                                           | Why then                                                                        |
-| ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| Now                                | 1 to 5, and "Making the repository private"     | they touch nothing that is live                                                 |
-| Now                                | 6 and 7, up to "the database is empty"          | proves the first Arm build, which has never run                                 |
-| Now                                | read the pages that name our providers (step 9) | they are written, and must go live with the switch, not before                  |
-| When Neon answers, about January 1 | 8, 10 with one real power cut, and 11           | Neon's monthly allowance is used up; until it starts again it gives nothing out |
-| The day after                      | 12, one planned restart with live data          | better found on a quiet day                                                     |
-| Two calm weeks later               | end Vercel Pro                                  | until then the way back is minutes long                                         |
+| When                               | Steps                                             | Why then                                                                        |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Now                                | 1 to 5, and "Making the repository private"       | they touch nothing that is live                                                 |
+| Now                                | 6 and 7, up to "the database is empty"            | proves the first Arm build, which has never run                                 |
+| Now                                | read the pages that name our providers (step 9)   | they are written, and must go live with the switch, not before                  |
+| When Neon answers, about January 1 | 8, 10 with one real power cut, and 11             | Neon's monthly allowance is used up; until it starts again it gives nothing out |
+| The day after                      | 12, one planned restart with live data            | better found on a quiet day                                                     |
+| Two calm weeks later               | the public Free launch, and the end of Vercel Pro | until then the way back is minutes long                                         |
 
 **If the first day goes wrong:** before step 11 nothing has changed for anybody, so stop. After it, follow
 "Going back to Vercel" in `docs/runbooks/self-host.md`.
@@ -528,7 +529,7 @@ values behind. Fill in the others in this order, account by account:
 | Stripe, live mode               | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                              | **the app does not start**                                                                                                                 |
 | Cloudflare R2, the files bucket | `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_PRIVATE_BUCKET_NAME`                               | no uploads, no generated media                                                                                                             |
 | The model providers you use     | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` and the rest of that section                                                      | no Cloud answers from that provider                                                                                                        |
-| E2B                             | `E2B_API_KEY`, `AGI_E2B_EXECUTION`, `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND`                                                                                       | no code execution                                                                                                                          |
+| E2B                             | `E2B_API_KEY`, `AGI_E2B_EXECUTION`, `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND`                                                                                       | no code execution. Without `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND` **the app does not start**                                                |
 | Resend                          | `RESEND_API_KEY`, `AGI_NOTIFICATIONS_FROM_EMAIL`; optional `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`, which both default to the support address | no mail, and no alert mail                                                                                                                 |
 | GitHub App                      | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`                | no GitHub connector                                                                                                                        |
 | Better Stack                    | `AGI_UPTIME_HEARTBEAT_URL`                                                                                                                                      | nobody hears that the product is down                                                                                                      |
@@ -616,21 +617,17 @@ with the live product, which sees neither.
 
 - the tools of step 2 install together, and `rustup` and the Android tools work as written
 - Lima starts the live machine from a system service, before a login, after `authrestart` and after a power cut
-- the images build for Arm: the app, the relay, the scanner
-- Docker starts all programs together, and an update that fails goes back by itself
+- the image of the scanner builds for Arm; the app and the relay do
 - the tunnel, Cloudflare's location headers, R2, a real copy from Neon, and the second copy with its migrations in step 11
-- `backup`, `test-backup` and `recover` with real Docker: until now only stand-ins ran them. The first `move-data` must say
-  nothing of a missing network
+- `fetch-settings` and `copy-to-neon`, which have only run with stand-ins
 - that Neon lets a copy take longer than five minutes, if the database is that large
-- `prepare` and `start` on a running product leave it running
 - `ssh` with the daily account unlocks the disk after a power cut
-- each program finds the others: the relay, the gateway and the app no longer share one network, and the app still finds names on the
-  internet. `live.sh check` says `well`, and a chat answers
-- the tunnel stays on with its new limits, and inside the machine `ip -6 route` shows no way to the home network
+- a chat answers, and a phone reaches the relay from outside
+- the tunnel stays on with its new limits
 - after an update of `cloudflared` the running tunnel is the new one: `systemctl show agi-tunnel -p ExecMainStartTimestamp`
-- `live.sh enlarge` before the disk is needed, and what `tmutil isexcluded ~/.agi-live` says
+- what `tmutil isexcluded ~/.agi-live` says
 - the first pull request of Dependabot for `infrastructure/self-host` changes the checksum too
-- how much memory the app takes under real use, and how long an update and a restart last
+- how much memory the app takes under real use
 - sign-in, a payment, a task and AGI Code on the new home
 
 ## Sources, read 2026-12-25

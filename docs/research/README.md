@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 The register of dated outside research: what each file holds, when its sources were read, and what to
 read in its place today. The last part lists the official pages our operating documents rely on.
@@ -86,13 +86,16 @@ of that day or of a decision; **Plan**, an idea and not a finding.
 These describe what was on a screen on one day. `.agents/skills/agiworkforce-design` and
 `docs/standards/ui-colour-and-interaction.md` own how ours look.
 
-| File                                                                                                                                           | Read                          | Main sources                                                                 | State                                                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [mobile-layout-2026-11-12/](mobile-layout-2026-11-12/README.md)                                                                                | 2026-11-12, update 2026-12-04 | The founder's screenshots of four phone apps, and ours measured the same way | Record: 13 documents and two data files; start at its README |
-| [leader-settings-and-directory-reference-2026-09-07](leader-settings-and-directory-reference-2026-09-07.md)                                    | 2026-09-07                    | claude.ai and chatgpt.com, signed in                                         | Record                                                       |
-| [leader-ui-measurements-2026-09-04](leader-ui-measurements-2026-09-04.md), [leader-ui-reference-2026-09-04](leader-ui-reference-2026-09-04.md) | 2026-09-04                    | The same                                                                     | Record                                                       |
-| [claude-ai-ui-reference-2026-09-03](claude-ai-ui-reference-2026-09-03.md)                                                                      | 2026-09-03                    | claude.ai, signed in                                                         | Record                                                       |
-| [leader-observation-2026-09-13](leader-observation-2026-09-13.md)                                                                              | 2026-09-13                    | The same                                                                     | Record                                                       |
+| File                                                                                                                                           | Read                          | Main sources                                                                                                       | State                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| [chatgpt-subscriber-look-2026-12-29](chatgpt-subscriber-look-2026-12-29.md)                                                                    | 2026-12-29                    | OpenAI's help pages, posts and pictures                                                                            | Current for ChatGPT for subscribers, all surfaces            |
+| [mobile-leaders-direct-look-2026-12-29](mobile-leaders-direct-look-2026-12-29.md)                                                              | 2026-12-29                    | Five phone apps tapped through on the founder's iPhone: ChatGPT Free, Claude, Merlin, Gemini Free, Perplexity Free | Current for its subject, with the light in Gemini            |
+| [mobile-leaders-2026-12-27](mobile-leaders-2026-12-27.md)                                                                                      | 2026-12-27                    | Store pictures, help pages, release notes and press                                                                | Current for Android and for the frame of the phone apps      |
+| [mobile-layout-2026-11-12/](mobile-layout-2026-11-12/README.md)                                                                                | 2026-11-12, update 2026-12-04 | The founder's screenshots of four phone apps, and ours measured the same way                                       | Record: 13 documents and two data files; start at its README |
+| [leader-settings-and-directory-reference-2026-09-07](leader-settings-and-directory-reference-2026-09-07.md)                                    | 2026-09-07                    | claude.ai and chatgpt.com, signed in                                                                               | Record                                                       |
+| [leader-ui-measurements-2026-09-04](leader-ui-measurements-2026-09-04.md), [leader-ui-reference-2026-09-04](leader-ui-reference-2026-09-04.md) | 2026-09-04                    | The same                                                                                                           | Record                                                       |
+| [claude-ai-ui-reference-2026-09-03](claude-ai-ui-reference-2026-09-03.md)                                                                      | 2026-09-03                    | claude.ai, signed in                                                                                               | Record                                                       |
+| [leader-observation-2026-09-13](leader-observation-2026-09-13.md)                                                                              | 2026-09-13                    | The same                                                                                                           | Record                                                       |
 
 ## Models, providers and prompts
 

@@ -765,39 +765,45 @@
       "ledger": "POSTURE",
       "label": "Database row-level isolation",
       "owner": "Security",
-      "reviewedOn": "2026-12-19",
+      "reviewedOn": "2026-12-29",
       "asOf": null,
-      "digest": "889220bd6489f05a",
+      "digest": "1141d53ac726a215",
       "implementation": [
         "apps/web/app/api",
         "apps/web/lib/legal/route-isolation-counts.ts#measureRouteIsolation",
-        "apps/web/lib/agents/agent-route.ts#serviceDb"
+        "apps/web/lib/server/rls-db.ts#getUserScopedDb",
+        "apps/web/lib/server/claimed-user-scope-db.ts#createClaimedUserScopedDb"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
-          "name": "measures at build time exactly what this test measures from the tree"
+          "file": "apps/web/lib/legal/route-isolation-counts.test.ts",
+          "name": "follows helpers, re-exports and lazy imports to the connection a route can reach"
         },
         {
           "kind": "test",
           "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
-          "name": "renders the RLS-bound routes from that measurement"
+          "name": "publishes exactly what the build measures from the tree"
         },
         {
           "kind": "test",
           "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
-          "name": "renders the routes still on the owner connection from that measurement"
+          "name": "renders the caller-bound routes from that measurement"
         },
         {
           "kind": "test",
           "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
-          "name": "renders the routes excluded for naming none of the counted helpers from that measurement"
+          "name": "says how many of those can also reach the owner connection"
         },
         {
           "kind": "test",
           "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
-          "name": "says the count misses a route that reaches the database through a shared helper, while it does"
+          "name": "renders the routes that reach only the owner connection from that measurement"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/trust/rls-coverage-claim.test.ts",
+          "name": "says that the count is what a route can reach, not what a request used"
         }
       ]
     },

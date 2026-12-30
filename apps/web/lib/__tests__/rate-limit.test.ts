@@ -38,6 +38,8 @@ const upstash = vi.hoisted(() => {
     pexpireat: vi.fn(unexpectedCommand),
     hset: vi.fn(unexpectedCommand),
     hgetall: vi.fn(unexpectedCommand),
+    del: vi.fn(unexpectedCommand),
+    zrem: vi.fn(unexpectedCommand),
     zremrangebyscore: vi.fn(),
     zadd: vi.fn(),
     expire: vi.fn(),
@@ -67,6 +69,7 @@ const upstash = vi.hoisted(() => {
     eval: vi.fn(async () => [1, 0]),
     scriptLoad: vi.fn(async () => 'sha'),
     pipeline: vi.fn(() => pipeline),
+    multi: vi.fn(() => pipeline),
   };
   return { pipeline, client: client satisfies UpstashRedisLike };
 });

@@ -844,6 +844,7 @@ export async function revokeConnectorOAuthGrant(
             refresh_token_enc = null,
             account_label = null,
             is_default = false,
+            results_erased_at = null,
             updated_at = now()
       where user_id = $1 and connector_id = $2 and revoked_at is null${
         scoped ? ' and account_key = $3' : ''
@@ -959,7 +960,8 @@ export async function captureAndRevokeConnectorOAuthGrants(
     const revoked = await tx.query<{ id: string }>(
       `update public.connector_oauth_grants
           set revoked_at = now(), access_token_enc = null, refresh_token_enc = null,
-              account_label = null, is_default = false, updated_at = now()
+              account_label = null, is_default = false, results_erased_at = null,
+              updated_at = now()
         where user_id = $1 and connector_id = $2 and revoked_at is null
           and id = any($3::uuid[])
         returning id`,

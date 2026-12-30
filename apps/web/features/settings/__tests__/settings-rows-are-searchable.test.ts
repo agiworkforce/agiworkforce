@@ -71,6 +71,7 @@ const NOT_A_SETTING = new Set([
   'Style and tone',
   'This month',
   'Tool approvals',
+  'We signed out your devices to protect your account',
   'What you spent time on',
   'Work in progress',
   'Workspace administration',

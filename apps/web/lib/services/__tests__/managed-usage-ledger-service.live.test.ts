@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 
 type UsageLimitPromotionServiceModule =
   typeof import('@/lib/services/usage-limit-promotion-service');
@@ -161,7 +162,9 @@ describe.skipIf(!fullChainUrl)('the managed usage service on the full chain', ()
         reason: 'provider_failed_after_output',
         user_id: USER,
       });
-      expect(Number(event?.['provider_estimated_cost_microusd'])).toBe(31_250);
+      expect(Number(event?.['provider_estimated_cost_microusd'])).toBe(
+        31_250 + Math.round(31_250 * getProviderPurchaseRates('openai').salesTax),
+      );
       expect(Number(event?.['customer_canonical_microusd'])).toBe(0);
       const [summary] = await tx.query<{ absorbed: string }>(
         `select absorbed_provider_cost_cents as absorbed
@@ -171,7 +174,7 @@ describe.skipIf(!fullChainUrl)('the managed usage service on the full chain', ()
     });
   });
 
-  it('records the hold as the charge and the rest as uncollected when the period refuses the rest', async () => {
+  it('charges what the period has left and records the rest as uncollected', async () => {
     await inAccount(db, async (tx) => {
       await tx.execute(
         `update public.token_credits
@@ -193,13 +196,13 @@ describe.skipIf(!fullChainUrl)('the managed usage service on the full chain', ()
            from public.provider_cost_events where source_ref = $1`,
         [`managed_usage:${USER}:agi.chat.web.send.turn-shortfall:${HASH}`],
       );
-      expect(Number(event?.['charged'])).toBe(91_404);
-      expect(Number(event?.['uncollected'])).toBe(150_000 - 91_404);
+      expect(Number(event?.['charged'])).toBe(100_000);
+      expect(Number(event?.['uncollected'])).toBe(50_000);
       const [account] = await tx.query<{ used: string }>(
         `select credits_used_microusd as used from public.token_credits where user_id = $1`,
         [USER],
       );
-      expect(Number(account?.used)).toBe(91_404);
+      expect(Number(account?.used)).toBe(100_000);
     });
   });
 });

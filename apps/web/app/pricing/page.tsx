@@ -134,6 +134,7 @@ import {
   type IndividualPlanCard,
 } from '@features/billing/lib/plan-card-copy';
 import { formatBillingDate } from '@features/billing/lib/billing-format';
+import { announcePlanActivation } from '@features/billing/lib/plan-activation';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import {
@@ -1021,12 +1022,8 @@ export default function PricingPage() {
           (plan) => connectorsCell(plan, t, comingSoon),
           connectorFeatureNote(),
         ),
-        comparisonRow(
-          'customMcp',
-          t('compareRowCustomMcp'),
-          (plan) =>
-            connectorLimitCell(getBillingPlanProductLimits(plan)?.customMcpServers, t, comingSoon),
-          connectorFeatureNote(),
+        comparisonRow('customMcp', t('compareRowCustomMcp'), (plan) =>
+          connectorLimitCell(getBillingPlanProductLimits(plan)?.customMcpServers, t, comingSoon),
         ),
         comparisonRow('scheduledTasks', t('compareRowScheduledTasks'), (plan) =>
           countCell(getBillingPlanProductLimits(plan)?.maxScheduledTasks, t),
@@ -1510,7 +1507,13 @@ export default function PricingPage() {
         onCancel={() => setUpgradeConfirm(null)}
         onConfirmed={() => {
           setUpgradeConfirm(null);
-          toast.success('Your plan has been upgraded.');
+          if (upgradeConfirm?.seatChange) {
+            toast.success(
+              'Your seat change went through. The new count can take a moment to show.',
+            );
+          } else if (upgradeConfirm) {
+            void announcePlanActivation(upgradeConfirm.plan);
+          }
           void settleUpgradedPlan();
         }}
       />

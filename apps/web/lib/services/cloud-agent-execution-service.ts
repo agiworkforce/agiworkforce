@@ -1,15 +1,10 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  PLACES_RESULT_NOT_SAVED_TEXT,
-  cardForStorage,
-  isPlacesContentTool,
-  parseInteractiveCardDelta,
-} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { lifecycleStatusFromParts, type LifecycleStatus } from '@agiworkforce/types';
 import { z } from 'zod';
+import { cloudAgentOperationResultForStorage } from '@/lib/places/agent-run-storage';
 import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import type { SameKeys } from '@/lib/schema-key-guard';
 import { parseProviderAttemptOperationKey } from '@/app/api/llm/v1/chat/completions/lib/provider-attempt-key';
@@ -398,57 +393,6 @@ export async function renewCloudAgentExecutionOperationLease(
     [input.operationId, input.userId, input.leaseToken, leaseSeconds],
   );
   return rows.length > 0;
-}
-
-const PLACES_CARD_KINDS = new Set(['places.v1', 'itinerary.v1']);
-
-/**
- * What of an operation's result this store may keep. A tool result that carries
- * a Places or itinerary card holds Google Places content twice, in the card
- * and in the text the model read, and Maps Platform terms let an app keep the
- * place ID and nothing else Places returns (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01;
- * the rule and its sources are in `places-storage.ts`). The stored result keeps
- * the reduced card and the card's reduced text in place of the model text, so a
- * replay hands the model what a chat read back from storage would show. A card
- * that holds no Google place, and every other result, is stored as it came.
- *
- * A Places tool can also return its text with no card (`buildPlacesCard` returns null for a payload
- * it cannot shape), so the reduction cannot hang on the card alone. When the caller names the tool
- * and it is a Places tool, a successful result with no card keeps the note in place of the text; an
- * error result holds no Places content and is kept.
- */
-export function cloudAgentOperationResultForStorage(
-  result: Record<string, unknown>,
-  toolName?: string,
-): Record<string, unknown> {
-  const raw = result['interactiveCard'];
-  if (!raw || typeof raw !== 'object') {
-    return toolName !== undefined &&
-      isPlacesContentTool(toolName) &&
-      result['isError'] !== true &&
-      typeof result['content'] === 'string'
-      ? { ...result, content: PLACES_RESULT_NOT_SAVED_TEXT }
-      : result;
-  }
-  const kind = (raw as { kind?: unknown }).kind;
-  if (typeof kind !== 'string' || !PLACES_CARD_KINDS.has(kind)) return result;
-  const card = parseInteractiveCardDelta({ card: raw });
-  // A card this version cannot read, or reads as an unrecognised kind, is not the one
-  // `cardForStorage` can reduce: it comes back as the same card, so keeping `result` would keep the
-  // raw body whole.
-  if (!card || !card.recognized) {
-    const { interactiveCard: _unreadable, ...rest } = result;
-    return typeof rest['content'] === 'string'
-      ? { ...rest, content: PLACES_RESULT_NOT_SAVED_TEXT }
-      : rest;
-  }
-  const stored = cardForStorage(card);
-  if (stored === card) return result;
-  return {
-    ...result,
-    interactiveCard: stored,
-    ...(typeof result['content'] === 'string' ? { content: stored.fallback.text } : {}),
-  };
 }
 
 export async function completeCloudAgentExecutionOperation(

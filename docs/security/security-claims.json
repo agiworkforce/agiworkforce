@@ -728,10 +728,24 @@
       ]
     },
     {
+      "id": "egress-host-wildcard-refused",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "Cloud Code sessions may add up to 10 extra egress hosts (`apps/web/lib/e2b/egress-hosts.ts`), exact names only: a wildcard is refused.",
+      "implementation": ["apps/web/lib/e2b/egress-host-resolution.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/egress-host-resolution.test.ts",
+          "name": "leaves out of a reopened sandbox the hosts that moved, vanished or were wildcards"
+        }
+      ]
+    },
+    {
       "id": "egress-host-check-is-point-in-time",
       "section": "1.6 Sandbox limits",
       "kind": "prose",
-      "sentence": "This is a point-in-time check: a host that later rebinds its DNS to a private or metadata address after the session starts is not re-resolved server-side.",
+      "sentence": "This is a point-in-time check: a host that rebinds its DNS to a private or metadata address while a sandbox runs is not re-resolved server-side.",
       "implementation": ["apps/web/lib/e2b/egress-host-resolution.ts"],
       "proof": [
         {
@@ -1560,6 +1574,20 @@
       ]
     },
     {
+      "id": "unreadable-secrets-are-named-not-shown",
+      "section": "Rotating a key",
+      "kind": "prose",
+      "sentence": "Each one is named by table, column and id, never by its content, and stays as it is; the sweep goes on with the other rows and targets, and the command ends with exit code 1.",
+      "implementation": ["scripts/reencrypt.mjs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a secret that does not open is named and left, and the rest and the later targets go on"
+        }
+      ]
+    },
+    {
       "id": "plaintext-totp-rows-are-reported-not-stamped",
       "section": "Rotating a key",
       "kind": "prose",
@@ -2286,59 +2314,40 @@
       ]
     },
     {
-      "id": "derived-connector-stores-are-not-swept",
+      "id": "columns-without-a-key-version-are-swept",
       "section": "What is encrypted, and with which key",
       "kind": "prose",
-      "sentence": "The two HKDF rows are sealed under a ring derived from the connector key per user or per workspace, and re-sealing one needs that derived ring and the row's associated data, which the sweep does not build; `runOrganizationKeyRewrap` covers a workspace only once it has brought its own key.",
-      "implementation": [
-        "apps/web/lib/server/organization-encryption-keys.ts",
-        "apps/web/lib/services/developer-webhook-service.ts",
-        "apps/web/lib/services/audit-streaming-service.ts",
-        "scripts/reencrypt.mjs"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/cmek.test.ts",
-          "name": "which ring an organization gets"
-        }
-      ]
-    },
-    {
-      "id": "unswept-connector-rows-need-the-retired-key",
-      "section": "Rotating a key",
-      "kind": "prose",
-      "sentence": "The rows marked \"not swept\" in the first table are still sealed under the old version, and dropping it leaves every one of them unreadable, so users would have to reconnect Slack, bank accounts, MCP clients and OAuth connectors and re-create webhook and audit destination secrets.",
-      "implementation": ["scripts/reencrypt.mjs", "apps/web/lib/crypto/envelope.ts"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "scripts/reencrypt.test.mjs",
-          "name": "every connector secret column has a rotation sweep target or a recorded reason it has none"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/crypto/envelope.test.ts",
-          "name": "key ring"
-        }
-      ]
-    },
-    {
-      "id": "connector-key-rotation-keeps-the-exposed-key",
-      "section": "Rotating a key",
-      "kind": "prose",
-      "sentence": "A rotation of this key on suspected exposure therefore does not yet take the exposed key out of service.",
+      "sentence": "The six rows marked \"every row opened\" have no `*_key_version` column.",
       "implementation": ["scripts/reencrypt.mjs"],
       "proof": [
         {
           "kind": "test",
           "file": "scripts/reencrypt.test.mjs",
-          "name": "every connector secret column has a rotation sweep target or a recorded reason it has none"
+          "name": "a table with no key-version column is swept by opening its rows"
+        },
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a secret under a derived tenant key moves to the active key and keeps its context"
+        }
+      ]
+    },
+    {
+      "id": "a-rotation-sweep-can-be-run-again",
+      "section": "Rotating a key",
+      "kind": "prose",
+      "sentence": "Interrupting the script is safe: a re-run picks up the rows it had not reached, from the `*_key_version` column where there is one and by opening every row where there is none.",
+      "implementation": ["scripts/reencrypt.mjs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a table with no key-version column is swept by opening its rows"
+        },
+        {
+          "kind": "test",
+          "file": "scripts/reencrypt.test.mjs",
+          "name": "a token the product replaced while the sweep ran is left alone"
         }
       ]
     },
@@ -2927,8 +2936,11 @@
       "id": "web-client-returns-the-action-hash",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "Other runs still accept a decision without a hash, because the mobile chat, Chrome and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
-      "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
+      "sentence": "Other runs still accept a decision without a hash, because the Chrome and native desktop clients do not send one yet; the web app sends it with every decision, the mobile chat with every approval, and both keep it in the persisted approval projection.",
+      "implementation": [
+        "apps/web/lib/hooks/useChatStream.ts#action_hash",
+        "apps/mobile/stores/chat/chatExecutionStore.ts#action_hash"
+      ],
       "proof": [
         {
           "kind": "test",
@@ -2939,6 +2951,11 @@
           "kind": "test",
           "file": "apps/web/lib/hooks/useChatStream.approval.test.tsx",
           "name": "returns the action hash it was shown and keeps the agent, reason and expiry"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/DeclinedApprovalResume.test.ts",
+          "name": "is the one the person was shown when they allow it"
         }
       ]
     },
@@ -3242,7 +3259,7 @@
       "id": "cloud-computer-steps-skip-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The other screen steps skip the trifecta: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
+      "sentence": "Clicks, drags, scrolls and named keys skip the trifecta: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
       "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"],
       "proof": [
         {
@@ -3253,7 +3270,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
-          "name": "does not escalate a screen step to the trifecta after untrusted and private content"
+          "name": "does not escalate a step that enters no text after untrusted and private content"
         },
         {
           "kind": "test",
@@ -3538,7 +3555,7 @@
       "id": "cloud-computer-page-reading-replaces-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "For them the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page from carrying data out.",
+      "sentence": "For them only the page reading asks, before submissions, sends, payments and account changes.",
       "implementation": ["apps/web/lib/device-steps/cloud-host-safety.ts"],
       "proof": [
         {
@@ -3968,6 +3985,28 @@
           "kind": "test",
           "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
           "name": "mounts an HTML artifact in a frame sandboxed without allow-same-origin"
+        }
+      ]
+    },
+    {
+      "id": "artifact-child-windows-start-guarded",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "A window the artifact makes inside itself starts with the same guard, or is removed when it cannot.",
+      "implementation": [
+        "packages/contracts/types/src/artifact-csp.ts#ARTIFACT_WEBRTC_GUARD_SOURCE",
+        "infrastructure/sandbox/index.html#ARTIFACT_WEBRTC_GUARD_SOURCE"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "starts every srcdoc child with the guard, however it got there"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "removes a child at a script address and leaves an empty one alone"
         }
       ]
     },
@@ -5039,9 +5078,10 @@
       "id": "cloud-computer-navigation-hurdle",
       "section": "1.1e Cloud computer safety plane",
       "kind": "prose",
-      "sentence": "The address the agent opens asks once outside content and a private source are both in the run and the site is one nobody showed (section 1.1); that is a hurdle, not a closure, because a site the person named or approved stays unasked; a search result opens only at its exact address.",
+      "sentence": "**Limits.** Opening an address and entering text ask only when outside content and a private source are both in the run and the site is one nobody showed, once per site (section 1.1).",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites"
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#textLeavesClearedSites"
       ],
       "proof": [
         {
@@ -5053,6 +5093,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before typing into a site the person never named, under every policy"
         }
       ]
     },
@@ -5174,6 +5219,14 @@
         "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#priorToolCallNames"
       ],
       "reason": "a published limit: provider-run server tools leave no tool_calls in the transcript, so no test can show a record that does not exist"
+    },
+    {
+      "id": "artifact-link-hints-not-covered",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "Link hints that artifact script creates itself are not covered (WEB-ARTIFACT-WEBRTC-DNS-EGRESS-01).",
+      "implementation": ["infrastructure/sandbox/index.html"],
+      "reason": "a published limit: the artifact policy has no directive for link hints, so there is no refusal a test could show"
     }
   ],
   "narrative": [
@@ -5333,7 +5386,7 @@
       "id": "retired-key-is-dropped-after-the-sweep",
       "section": "Rotating a key",
       "kind": "prose",
-      "sentence": "**Drop `_RETIRED`** from the deployed env once the sweep reports `scanned=0` for every target, and redeploy.",
+      "sentence": "**Drop `_RETIRED`** from the deployed env once a last dry run of `all` reports `rewritten=0`, `stamped=0` and `unreadable=0` for every target, and redeploy.",
       "implementation": ["scripts/reencrypt.mjs"],
       "why": "operator-procedure"
     },
@@ -5608,7 +5661,7 @@
       "id": "artifact-isolation-not-seen-in-a-browser",
       "section": "1.6a Artifact preview frame",
       "kind": "prose",
-      "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates and sends to a `javascript:` address can outrun.",
+      "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which was seen to hold in Chromium on 2026-12-29 and has not been run in another engine.",
       "implementation": ["infrastructure/sandbox/index.html"],
       "why": "external-fact"
     }

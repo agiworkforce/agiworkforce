@@ -19,8 +19,9 @@ identifiers.
 - **What the floor matches.** Destructive commands are matched by meaning, not by literal argv:
   `rm` with a recursive flag in any spelling against `/`, `/*`, a top-level directory, the home
   directory in any spelling (`~`, `$HOME`, `/Users/<name>`, `/home/<name>`, `/root`); `dd`
-  writing to a device; `mkfs` on a device. Shells, wrappers, `eval`, `xargs` and `find -exec` are
-  looked through.
+  writing to a device; `mkfs` on a device; `find` that removes everything under one of those
+  targets, itself or through `rm`; a fork bomb. Shells, wrappers, `eval`, `xargs` and `find -exec`
+  are looked through, and a relative target is read in the folder an earlier `cd` on the line names.
 - **Commands the parser cannot read.** A line the shell grammar cannot read with certainty is
   rated Dangerous, so a saved allow rule never waives it, and it is forced to an approval prompt
   only when it will run without the sandbox. Inside the sandbox it runs contained.

@@ -69,8 +69,8 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S85.20 Data export.
 
 - **Expected:** The user can download a copy of their account data (chats, memory, files, settings) from the surface.
-- **Code:** done. Evidence present: apps/cli/src/cloud/data_export.rs:52; apps/cli/src/cloud/client.rs:990
-- **Where to find it:** Terminal: "agi export-data" (optionally "agi export-data --out <folder>"). (labels found in the code)
+- **Code:** done. Evidence present: apps/cli/src/cloud/data_export.rs
+- **Where to find it:** Terminal: "agi export-data" requests the export, reports its state and links to Settings > Privacy on the web, where it is downloaded. (labels found in the code)
 - **Needs:** a signed-in AGI account; the export can take a while to prepare
 
 ## S85.22 Import Memory.

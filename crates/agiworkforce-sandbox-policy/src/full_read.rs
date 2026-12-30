@@ -63,7 +63,7 @@ pub struct FullReadSpec<'a> {
 /// Linux, through which a container mounting `/` runs as the user outside
 /// the sandbox, and `~/.Xauthority`, the cookie an X server asks of a
 /// client before it may read the screen or type into another window.
-const CREDENTIAL_PATHS: [&str; 118] = [
+const CREDENTIAL_PATHS: [&str; 119] = [
     ".ssh",
     ".aws",
     ".gnupg",
@@ -149,6 +149,7 @@ const CREDENTIAL_PATHS: [&str; 118] = [
     ".pip/pip.conf",
     ".config/pypoetry/auth.toml",
     "Library/Application Support/pypoetry/auth.toml",
+    ".local/share/uv/credentials",
     ".gem/credentials",
     ".m2/settings.xml",
     ".gradle/gradle.properties",
@@ -197,10 +198,13 @@ pub fn credential_paths(home: &Path) -> Vec<PathBuf> {
 
 pub const CLOUD_ATTACHMENT_RECOVERY_DIRECTORY: &str = "chat-attachment-recovery";
 
-/// The entries of the AGI Workforce CLI folder that hold a key, a token or the
-/// user's conversations. The rest of that folder stays readable, so a hook
+/// Copies of the user's files from saves that were cut short.
+pub const INTERRUPTED_SAVES_DIRECTORY: &str = "interrupted-saves";
+
+/// The entries of the AGI Workforce CLI folder that hold a key, a token, the
+/// user's conversations or copies of their files. The rest of that folder stays readable, so a hook
 /// script or a server kept there still runs.
-const AGIWORKFORCE_HOME_SECRET_ENTRIES: [&str; 14] = [
+const AGIWORKFORCE_HOME_SECRET_ENTRIES: [&str; 15] = [
     "auth.json",
     "auth.toml",
     "secrets",
@@ -215,6 +219,7 @@ const AGIWORKFORCE_HOME_SECRET_ENTRIES: [&str; 14] = [
     "managed_sessions",
     "managed_session_metadata",
     CLOUD_ATTACHMENT_RECOVERY_DIRECTORY,
+    INTERRUPTED_SAVES_DIRECTORY,
 ];
 
 /// The secret entries of `folder`, the AGI Workforce CLI folder as the host
@@ -815,6 +820,7 @@ mod tests {
             "/Users/someone/.codex/history.jsonl",
             "/Users/someone/.local/share/opencode/auth.json",
             "/Users/someone/.local/state/gh",
+            "/Users/someone/.local/share/uv/credentials",
             "/Users/someone/.config/glab-cli",
             "/Users/someone/Library/Application Support/com.vercel.cli/auth.json",
             "/Users/someone/.fly/config.yml",
@@ -854,6 +860,7 @@ mod tests {
             "/Users/someone/.fly",
             "/Users/someone/.expo",
             "/Users/someone/.local",
+            "/Users/someone/.local/share/uv",
             "/Users/someone/.config",
             "/Users/someone/.cache",
         ] {

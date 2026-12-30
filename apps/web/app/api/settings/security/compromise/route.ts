@@ -1,6 +1,10 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  ACCOUNT_COMPROMISE_PATH,
+  resolveAccountCompromiseBodySchema,
+} from '@agiworkforce/cloud-contracts/account-security';
 
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -17,7 +21,6 @@ import {
 } from '@/lib/services/identity-events';
 
 const SCOPE = { resolveOrganization: true } as const;
-const COMPROMISE_ENDPOINT = '/api/settings/security/compromise';
 
 const RESOLUTION_STATUS_CODES = {
   resolved: 200,
@@ -56,10 +59,9 @@ async function handleReport(request: NextRequest): Promise<NextResponse> {
 }
 
 async function readResponseId(request: NextRequest): Promise<string> {
-  const body = (await request.json().catch(() => null)) as { responseId?: unknown } | null;
-  const responseId = typeof body?.responseId === 'string' ? body.responseId.trim() : '';
-  if (!responseId) throw createError.badRequest('Name the response to close.');
-  return responseId;
+  const body = resolveAccountCompromiseBodySchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) throw createError.badRequest('Name the response to close.');
+  return body.data.responseId;
 }
 
 async function handleResolve(request: NextRequest): Promise<NextResponse> {
@@ -74,8 +76,10 @@ async function handleResolve(request: NextRequest): Promise<NextResponse> {
   const responseId = await readResponseId(request);
 
   // An account with no second factor cannot mint a grant, and demanding one
-  // would make the hold permanent for exactly those accounts.
-  const enrolled = (await readSecondFactorStatus(db, userId)).anySecondFactor;
+  // would make the hold permanent for exactly those accounts. An authenticator
+  // the provider does not hold yet still counts: its owner can answer for it.
+  const factors = await readSecondFactorStatus(db, userId);
+  const enrolled = factors.anySecondFactor || factors.earlierEnrollmentPending;
   if (enrolled) {
     await requireStepUp({
       userId,
@@ -83,7 +87,7 @@ async function handleResolve(request: NextRequest): Promise<NextResponse> {
       resourceId: responseId,
       organizationId,
       request,
-      endpoint: COMPROMISE_ENDPOINT,
+      endpoint: ACCOUNT_COMPROMISE_PATH,
     });
   }
 

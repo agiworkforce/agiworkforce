@@ -654,7 +654,7 @@ The assistant searches the live web and answers with inline citations and a sour
 
 **AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
 
-Missing: Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01).
+Missing: Search by image, location-aware search and index-served search are not built; a citation defect remains in Deep Research reports (WEB-RESEARCH-CITATION-RENDER-CAP-01).
 
 Entry point: Any web chat with web search on Size of the work: medium.
 
@@ -709,7 +709,7 @@ Missing: A citation chip can still open a wrong source and a grouped chip opens 
 
 Entry point: Sources chips and panel under any cited answer or report Size of the work: medium.
 
-- web: Chips, sources panel and a same-origin favicon route (rate limited, probes the site) exist; open rows WEB-CITATION-CHIP-SOURCE-01 and WEB-GROUPED-CITATION-LINKS-01; panel title defects not re-checked
+- web: Chips, sources panel and a same-origin favicon route (rate limited, probes the site) exist; open row WEB-GROUPED-CITATION-LINKS-01; panel title defects not re-checked
 - mobile: CitationChip and Sources sheet; open row MOBILE-SOURCE-ICON-LOCAL-THREAD-01
 - desktop: shows hosted web
 - cli: not checked

@@ -16,6 +16,7 @@ import {
 type MediaStorageModule = typeof import('@/lib/server/media-storage');
 
 const mocks = vi.hoisted(() => ({
+  reconcileVoiceSessions: vi.fn(async () => undefined),
   query: vi.fn(),
   execute: vi.fn(),
   chatFileSchemaPresent: false,
@@ -49,6 +50,13 @@ vi.mock('@/lib/server/neon-db', async () => {
     }),
   };
 });
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  reconcileVoiceSessions: mocks.reconcileVoiceSessions,
+}));
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-backend', () => ({
+  voiceSessionSettlementBackend: vi.fn(async () => 'voice-backend-model'),
+}));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
   ...(await importOriginal<AgentHomeModule>()),
   destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
@@ -202,6 +210,9 @@ function primeDb(fixture: ErasureFixture = {}): void {
       ? answerChatFileStatement(fixture.chatFiles, sql, params)
       : undefined;
     if (chatFileAnswer !== undefined) return chatFileAnswer;
+    if (sql.includes('insert into public.background_jobs')) {
+      return [{ id: 'job-1', status: 'queued' }];
+    }
     if (sql.includes('public.feature_flag_definitions')) {
       if (fixture.lockdownDefinition === 'read-error') throw new Error('flag read unavailable');
       if (fixture.lockdownDefinition === 'insert-error' && sql.includes('insert into')) {
@@ -482,6 +493,28 @@ describe('eraseOrganizationData', () => {
       ),
     ).toBe(false);
     expect(executedStatements().some((sql) => sql.startsWith('delete from'))).toBe(false);
+  });
+
+  it('keeps what an unfinished voice call is settled with, and the workspace', async () => {
+    primeDb();
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('from public.voice_sessions') && sql.includes('provider_ended_at is null')
+        ? [{ id: 'voice-1', user_id: 'member-1' }]
+        : base(sql, params),
+    );
+
+    const report = await eraseOrganizationData('org-1');
+
+    expect(mocks.reconcileVoiceSessions).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'member-1', voiceSessionId: 'voice-1' }),
+    );
+    for (const table of ['voice_sessions', 'managed_usage_requests', 'usage_events']) {
+      expect(report.tables[table]).toEqual({ deleted: false, retainedForRetry: true });
+    }
+    expect(report.tables['web_conversations']).toEqual({ deleted: true });
+    expect(report.complete).toBe(false);
+    expect(report.organizationRetained).toBe(true);
   });
 
   it('does not start object or row disposal when the media inventory read fails', async () => {

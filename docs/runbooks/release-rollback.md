@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -103,7 +103,7 @@ onward, and confirm it with `pnpm db:migrate -- verify` before step 3.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
-environment that has not applied it. Migrations 0487 to 0506 are on `main` and not applied. The database is
+environment that has not applied it. Migrations 0487 and later are on `main` and not applied. The database is
 recorded as paused until about 2027-01-01, so they cannot be applied before it answers again, and no code that
 needs them may be promoted until then.
 
@@ -139,6 +139,30 @@ Migration 0507 (`council`) may come before or after the code that ships with it.
 every app says that Council is not available yet, and nothing else reads them. Turning the feature flag
 `council.release` or the entitlement `can_use_council` off closes Council without a deploy; a council
 that runs is held before its next call and can be resumed once it is open again. Its down migration deletes every council with its report; answers in the chats stay.
+
+Migration 0511 (`chat_activity_for_retention`) comes before its code: the release that ships with it writes a
+column that 0511 adds whenever a chat is archived, starred, moved or given another model. 0508 and 0509 add
+indexes for the support desk; each holds new rows of its table (`feedback`, `support_handoff_sessions`) while
+it builds. 0510 closes a read of the support access records to suspended owners and admins and may come at any time.
+
+Migrations 0512 to 0518 come before their code; 0519 to 0521 (row rules on the cost ledger, the guard of the audit trail, the
+service tables closed to the customer role) may come before or after it. 0515 is the hard one: without it every Free answer that is
+metered is refused. Without 0512 the sync of chats, the audit stream and the backup copy of files ask for what does
+not exist. Without 0514 the payer of a Team and an administrator who revoked an access cannot be erased, as today.
+Without 0518 disconnecting a Google account fails and the account stays connected. 0513 builds its index while the
+table takes writes. 0516 and 0517 replace functions only and may come at any time. After 0512 the first run of the
+audit stream sends the newest events of a workspace a second time; receivers tell them apart by their id.
+
+These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.2 GB of made-up data and six writers going on:
+0487 to 0521 took 4.2 seconds together and no request waited longer than 0.1 seconds. They also pass for an owner
+without superuser rights, as the hosted database has. For such an owner all of them were then taken back one by one on
+an empty copy, and the structure was the one of 0486 again, except that two rules no longer check old rows
+(`organization_admin_delegations_revoked_pair`, `token_credits_subscription_id_fkey`). Taking a step back drops what was
+written into its columns and tables since. The release that production serves then ran its database
+tests on the copy at 0511. Only the rules of 0488 show in it: a finished call is charged what the period has left
+instead of only its hold, and a payment dispute opened in between takes back the plan's credits and not the bought
+ones. Neither touches Free. The time between the migration and the promotion is therefore safe, and still best kept
+short.
 
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs

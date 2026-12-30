@@ -192,10 +192,9 @@ is not recorded it is listed under "Open founder questions", not inferred.
   enterprise deck are prepared by agents and released only by the founder
   (`docs/marketing/README.md`, Founder approval list). Search and AI-search visibility:
   `docs/marketing/seo.md`.
-- 2027-01-01 is the internal, unannounced target for the public Free launch
-  (`docs/runbooks/public-launch.md`, Dates and what they mean; `docs/compliance/compliance-matrix.md`,
-  Priority). No decision record sets it. The same date is the earliest day subscriptions may be
-  sold (R-07), which is recorded. `LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`
+- The public Free launch follows the move to the Mac Studio by two calm weeks (D-2026-12-29-01;
+  `docs/runbooks/public-launch.md`, Dates and what they mean). It has no date yet; the earlier internal
+  target was 2027-01-01, which stays the earliest day subscriptions may be sold (R-07). `LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`
   reads "Release date to be announced", and public copy names no date until it changes.
 
 ### Enterprise path
@@ -210,7 +209,8 @@ is not recorded it is listed under "Open founder questions", not inferred.
   location and storage location are separate restrictions an organization can set, and none is
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
 - Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
-  and refused by the server: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
+  and its activation refused by the server, while a workspace may already verify its domain for the
+  directory: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
   `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` page; CX-012).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
@@ -239,7 +239,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
 Business choices no record settles. Until answered, nothing here or in public copy assumes an
 answer. Questions that already have an owner are pointed to, not restated.
 
-1. **Public launch date.** Recording 2027-01-01, or another date, as public is open question 21 in
+1. **Public launch date.** Which date becomes public, once the move is done, is open question 21 in
    `audit/decisions/open-questions.md`, also listed in
    `docs/marketing/README.md` (Founder approval list, item 5) and
    `docs/runbooks/public-launch.md` ("Open decisions", item 4).

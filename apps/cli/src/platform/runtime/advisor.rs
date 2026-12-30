@@ -62,22 +62,20 @@ fn keyed_provider_preference() -> &'static [&'static str] {
     ]
 }
 
-fn provider_has_key(provider_name: &str) -> bool {
-    match provider_name {
-        "anthropic" => std::env::var("ANTHROPIC_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "openai" => std::env::var("OPENAI_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "google" => {
-            std::env::var("GOOGLE_API_KEY").is_ok_and(|k| !k.is_empty())
-                || std::env::var("GEMINI_API_KEY").is_ok_and(|k| !k.is_empty())
-        }
-        "xai" => std::env::var("XAI_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "deepseek" => std::env::var("DEEPSEEK_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "qwen" => std::env::var("DASHSCOPE_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "minimax" => std::env::var("MINIMAX_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "openrouter" => std::env::var("OPENROUTER_API_KEY").is_ok_and(|k| !k.is_empty()),
-        "nvidia" => std::env::var("NVIDIA_API_KEY").is_ok_and(|k| !k.is_empty()),
-        _ => false,
+/// The variables a turn with `provider_name` reads its key from.
+fn key_variables(provider_name: &str) -> Vec<&'static str> {
+    match models::provider_dispatch::built_in_provider_from_name(provider_name) {
+        Some(Provider::Anthropic) => vec!["ANTHROPIC_API_KEY"],
+        Some(Provider::Google) => vec!["GOOGLE_API_KEY", "GEMINI_API_KEY"],
+        Some(Provider::OpenAICompatible { api_key_env, .. }) => api_key_env.into_iter().collect(),
+        _ => Vec::new(),
     }
+}
+
+fn provider_has_key(provider_name: &str) -> bool {
+    key_variables(provider_name)
+        .into_iter()
+        .any(|name| std::env::var(name).is_ok_and(|key| !key.is_empty()))
 }
 
 fn advisor_rank(model: &crate::model_catalog::Model) -> (u8, usize, usize) {
@@ -267,6 +265,15 @@ mod tests {
                     "unexplained advisor failure: {message}"
                 );
             }
+        }
+    }
+
+    /// The advisor once looked for a Qwen key under a name no Qwen turn reads.
+    #[test]
+    fn a_provider_counts_as_keyed_by_the_variable_its_turns_read() {
+        assert_eq!(key_variables("qwen"), ["QWEN_API_KEY"]);
+        for name in keyed_provider_preference() {
+            assert!(!key_variables(name).is_empty(), "{name}");
         }
     }
 

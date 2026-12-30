@@ -23,6 +23,8 @@ import {
   connectorAccessSentence,
   connectorCategoryToolName,
   connectorCredentialsPath,
+  connectorDisconnectDataNote,
+  GOOGLE_CONNECTOR_DATA_NOTE,
   connectorRiskClass,
   isConnectorCategoryToolName,
   type ConnectorToolCategory,
@@ -669,7 +671,12 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
     if (!account || !isActionCurrent(account)) return;
     Alert.alert(
       `Disconnect ${connectorName}?`,
-      'This removes the connection and its saved tool permissions from your AGI Cloud account.',
+      [
+        'This removes the connection and its saved tool permissions from your AGI Cloud account.',
+        connection.source === 'custom'
+          ? GOOGLE_CONNECTOR_DATA_NOTE
+          : connectorDisconnectDataNote(connectorName, { id: connection.connectorId }),
+      ].join(' '),
       [
         { text: 'Cancel', style: 'cancel' },
         {

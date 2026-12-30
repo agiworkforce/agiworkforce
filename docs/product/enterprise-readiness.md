@@ -56,20 +56,20 @@ a running app, whatever its code status.
 contradicts a decision; **missing** means no code was found. No row is seen working in a running
 app (Runtime, above).
 
-| Area                      | Status      | What shows it                                                                                                                                                                                                                                                                                                                                                       | Detail     |
-| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| SSO                       | partial     | Built and gated to Enterprise (`apps/web/lib/server/sso/sso-access.ts:20-22`, `billing-catalog.ts:355`), labelled Coming soon and refused by the server as D-2026-12-01-12 requires (`apps/web/app/enterprise/page.tsx`, `apps/web/lib/server/sso/sso-route-guard.ts`; CX-012); mandatory SSO missing (CAP-098)                                                     | 1.1        |
-| SCIM                      | partial     | A new workspace cannot create users this way while single sign-on is coming soon, because it cannot verify a domain (1.1). Built: SCIM 2.0 Users and Groups with deprovisioning (`apps/web/app/api/scim/v2/Users/route.ts:23,44`, `Users/[userId]/route.ts:59`; `docs/compliance/directory-sync.md`)                                                                | 1.1        |
-| Admin controls            | partial     | Roles, permission grid, policy overrides, IP allow-list, scoped admin keys in code (`packages/contracts/types/src/enterprise/permissions.ts:9-43`, `apps/web/lib/ip-allow-list-gate.ts:14-66`, `admin-api-keys/route.ts:113-126`); route policy misses CLI and desktop BYOK (POLICY-CLIENT-ROUTE-POLICY-01); per-group and per-user spend limits missing (CAP-099)  | 1.2, 1.3   |
-| Audit logs                | implemented | Audit read, JSONL export and signed streaming (`apps/web/app/api/settings/organization/audit/destination/route.ts`; `docs/compliance/siem-event-schema.md`); no compliance API or named SIEM integrations                                                                                                                                                           | 1.4        |
-| Data residency            | partial     | US only on a region-neutral design (`docs/decisions/2026-09-04-region-neutral-data-residency.md`); region move route (`apps/web/app/api/settings/organization/data-region/route.ts`); no second region (CAP-012)                                                                                                                                                    | 1.7        |
-| Retention and legal hold  | partial     | Retention windows and legal hold in code (`apps/web/app/api/settings/organization/retention/route.ts:43`; `docs/compliance/legal-hold-and-ediscovery.md`); the 30 day purge of D-2026-12-02-16 runs only behind a switch whose production state is unknown                                                                                                          | 1.8        |
-| DPA                       | partial     | Published DPA, effective without signature on Terms acceptance, countersigned copy on request (`apps/web/app/dpa/page.tsx`), EU SCCs Module Two and UK Addendum; SSO and directory sync outside its scope (same page, "Authentication and session handling"); CM-14 requires external review before any contract and leaves the controller and processor split open | 1.10       |
-| Security review readiness | partial     | `/trust` states no SOC 2, ISO 27001, HIPAA or third-party penetration test (`apps/web/app/trust/page.tsx:84-111`); no questionnaire answer set; SOC 2 readiness rated not ready (`audit/flows/soc2-readiness-2026-10-18.md`)                                                                                                                                        | 1.6, 1.10  |
-| SLAs                      | partial     | No uptime figure, no service credits, no recovery objectives (`NOT_YET` in `apps/web/app/sla/page.tsx`)                                                                                                                                                                                                                                                             | 1.11       |
-| Support                   | partial     | Response commitments per plan as current policy (`RESPONSE` in `apps/web/app/sla/page.tsx`); one case queue answered by hand, first response measured inside but not published, no round-the-clock coverage; no support-access approval screen (S87.35)                                                                                                             | 1.11       |
-| Billing                   | partial     | Enterprise contract priced (`billing-catalog.ts:218-220`); operator-created Enterprise subscription path run once in Stripe test mode on 2026-09-04, never live (`docs/runbooks/enterprise-billing.md` section 10) (`apps/web/lib/services/enterprise-billing-service.ts:89-97`); no self-serve seats (CAP-061)                                                     | 1.13, 1.14 |
-| Procurement               | partial     | Order Form, MSA draft, commercial terms and procurement standard in `docs/compliance/`; the MSA header still says it awaits counsel, against D-2026-12-02-24; no route calls `recordSignedOrder` (only `apps/web/lib/services/enterprise-contracts/` and its tests)                                                                                                 | 1.12       |
+| Area                      | Status      | What shows it                                                                                                                                                                                                                                                                                                                                                                       | Detail     |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| SSO                       | partial     | Built and gated to Enterprise (`apps/web/lib/server/sso/sso-access.ts:20-22`, `billing-catalog.ts:355`), labelled Coming soon, and switching a connection on is refused by the server, as D-2026-12-01-12 requires (`apps/web/app/enterprise/page.tsx`, `apps/web/lib/server/sso/sso-route-guard.ts`; CX-012); mandatory SSO missing (CAP-098)                                      | 1.1        |
+| SCIM                      | partial     | A new workspace verifies its domain and its directory then adds people, tested on a local database (`apps/web/app/api/admin/sso/__tests__/domain-for-directory.live.test.ts`), not with a real directory. Built: SCIM 2.0 Users and Groups with deprovisioning (`apps/web/app/api/scim/v2/Users/route.ts:23,44`, `Users/[userId]/route.ts:59`; `docs/compliance/directory-sync.md`) | 1.1        |
+| Admin controls            | partial     | Roles, permission grid, policy overrides, IP allow-list, scoped admin keys in code (`packages/contracts/types/src/enterprise/permissions.ts:9-43`, `apps/web/lib/ip-allow-list-gate.ts:14-66`, `admin-api-keys/route.ts:113-126`); route policy misses CLI and desktop BYOK (POLICY-CLIENT-ROUTE-POLICY-01); per-group and per-user spend limits missing (CAP-099)                  | 1.2, 1.3   |
+| Audit logs                | implemented | Audit read, JSONL export and signed streaming (`apps/web/app/api/settings/organization/audit/destination/route.ts`; `docs/compliance/siem-event-schema.md`); no compliance API or named SIEM integrations                                                                                                                                                                           | 1.4        |
+| Data residency            | partial     | US only on a region-neutral design (`docs/decisions/2026-09-04-region-neutral-data-residency.md`); region move route (`apps/web/app/api/settings/organization/data-region/route.ts`); no second region (CAP-012)                                                                                                                                                                    | 1.7        |
+| Retention and legal hold  | partial     | Retention windows and legal hold in code (`apps/web/app/api/settings/organization/retention/route.ts:43`; `docs/compliance/legal-hold-and-ediscovery.md`); the 30 day purge of D-2026-12-02-16 runs only behind a switch whose production state is unknown                                                                                                                          | 1.8        |
+| DPA                       | partial     | Published DPA, effective without signature on Terms acceptance, countersigned copy on request (`apps/web/app/dpa/page.tsx`), EU SCCs Module Two and UK Addendum; SSO and directory sync outside its scope (same page, "Authentication and session handling"); CM-14 requires external review before any contract and leaves the controller and processor split open                 | 1.10       |
+| Security review readiness | partial     | `/trust` states no SOC 2, ISO 27001, HIPAA or third-party penetration test (`apps/web/app/trust/page.tsx:84-111`); no questionnaire answer set; SOC 2 readiness rated not ready (`audit/flows/soc2-readiness-2026-10-18.md`)                                                                                                                                                        | 1.6, 1.10  |
+| SLAs                      | partial     | No uptime figure, no service credits, no recovery objectives (`NOT_YET` in `apps/web/app/sla/page.tsx`)                                                                                                                                                                                                                                                                             | 1.11       |
+| Support                   | partial     | Response commitments per plan as current policy (`RESPONSE` in `apps/web/app/sla/page.tsx`); one case queue answered by hand, first response measured inside but not published, no round-the-clock coverage; no support-access approval screen (S87.35)                                                                                                                             | 1.11       |
+| Billing                   | partial     | Enterprise contract priced (`billing-catalog.ts:218-220`); operator-created Enterprise subscription path run once in Stripe test mode on 2026-09-04, never live (`docs/runbooks/enterprise-billing.md` section 10) (`apps/web/lib/services/enterprise-billing-service.ts:89-97`); no self-serve seats (CAP-061)                                                                     | 1.13, 1.14 |
+| Procurement               | partial     | Order Form, MSA draft, commercial terms and procurement standard in `docs/compliance/`; the MSA header still says it awaits counsel, against D-2026-12-02-24; no route calls `recordSignedOrder` (only `apps/web/lib/services/enterprise-contracts/` and its tests)                                                                                                                 | 1.12       |
 
 ## 1. Capability assessment
 
@@ -87,14 +87,15 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   would lock out the admin making it (Code
   `apps/web/app/api/settings/organization/policy/route.ts:145-165`).
 - **Intended.** S87.09, S87.10, S87.11. D-2026-12-01-12: Enterprise SSO on a paid identity tier
-  is labelled Coming soon on every surface and refused by the server.
+  is labelled Coming soon on every surface and refused by the server; a domain may be verified
+  meanwhile.
 - **Gap.** (a) SSO now has a release state (`ENTERPRISE_SSO_RELEASE_STATE`, `coming_soon`; Code
   `packages/contracts/types/src/sso-release.ts`), the Coming soon label on `/enterprise`
   (Code `apps/web/app/enterprise/page.tsx`; `/business` redirects to `/teams`) and a
-  403 `sso_coming_soon` refusal on the admin SSO routes before the provider is called (Code
+  403 `sso_coming_soon` refusal to switch a connection on, before the provider is called (Code
   `apps/web/lib/server/sso/sso-route-guard.ts`); recorded as CX-012 in
-  `audit/registers/contradictions.md`. Whether the workspace console shows the label was not
-  checked. Once the state is turned on, the refusal that remains is the identity provider's own: a 402
+  `audit/registers/contradictions.md`. The console's panel offers
+  domain verification and says that sign-in through the provider is coming soon. Once the state is turned on, the refusal that remains is the identity provider's own: a 402
   or 403 from the provider becomes `not_entitled` with a message that enterprise connections need
   the provider's paid tier (Code `apps/web/lib/server/sso/clerk-enterprise-connections.ts:138-143`,
   reached from `provisionConnection` at `:195-206`), returned as 503 by the connection routes (Code
@@ -103,11 +104,10 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   today are Unknown. The decision stands. (b) Requiring SSO
   for every member is absent: the organization route refuses settings patches (Code
   `apps/web/app/api/settings/organization/route.ts:77-82,375-383`; CAP-098). (c) Domain capture
-  of unmanaged accounts is absent (CAP-054). (d) The directory may only create people on a verified
-  domain (Code `apps/web/lib/server/scim/scim-provisioning-service.ts`, `assertProvisionableEmail`),
-  and the only route that verifies one is refused with the other SSO routes (Code
-  `apps/web/app/api/admin/sso/verify-domain/route.ts`). So a new workspace cannot provision people
-  through SCIM until SSO is released or domain verification is separated from it.
+  of unmanaged accounts is absent (CAP-054). (d) The directory creates people only on a
+  verified domain (Code `apps/web/lib/server/scim/scim-provisioning-service.ts`,
+  `assertProvisionableEmail`), and verifying one asks for a SAML or OIDC connection that stays off,
+  so the owner needs the metadata address or client id of an identity provider for it.
 - **Architecture.** Supports all three; Remote Control's release state
   (`packages/contracts/types/src/remote-control-release.ts`) is the pattern for (a). **Effort.**
   (a) S, (b) M, (c) M.
@@ -358,9 +358,9 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
 **Before the first pilot (all S or M):**
 
 1. SSO matches D-2026-12-01-12 in the console too: the release state, the label on `/enterprise`
-   and the server refusal before the provider is called exist; confirm the
-   label in the console, and lift the state when the identity tier is bought (1.1). Pilots run
-   invite-only until then, and the directory cannot add people to a new workspace.
+   and the server refusal before the provider is called exist; lift the
+   state when the identity tier is bought (1.1). Until then people join by invitation or through
+   the directory, on a domain the owner has verified.
 2. The Enterprise plan on the pilot workspace through the operator-created Enterprise
    subscription, run once with the whole onboarding on a seeded workspace and recorded; an agreement grant only if
    the pilot is unpaid (1.14).

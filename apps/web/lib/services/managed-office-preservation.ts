@@ -36,15 +36,15 @@ export function formulaErrorRefusal(cells: readonly string[]): string {
 
 /**
  * The execution environment could not run the Office engine (no capability, workspace, staging,
- * command, output or cleanup). Not a verdict on the workbook: a generated workbook is still
- * delivered with formulas the spreadsheet program calculates on open.
+ * command, output or cleanup). Not a verdict on the workbook: it is still delivered with
+ * formulas the spreadsheet program calculates on open.
  */
 export class ManagedWorkbookRecalculationUnavailableError extends ManagedOfficeProcessingError {}
 
 /**
  * The Office engine calculated a formula to an error value (t="e"). A generated workbook treats
  * this like an unavailable engine, so a formula gets one outcome whether or not the sandbox runs;
- * an edited workbook, which is only written after recalculation, still refuses it.
+ * an edited workbook refuses it, since the engine has shown the edit breaks a formula.
  */
 export class ManagedWorkbookFormulaErrorVerdict extends ManagedOfficeProcessingError {}
 
@@ -815,20 +815,83 @@ export async function assertManagedWorkbookFormulas(data: Buffer): Promise<Map<s
   return parts;
 }
 
-/** Formula cells with no cached value, by worksheet part name, in document order. */
+/**
+ * Cells a formula fills that hold no value, by worksheet part name, in document order: the formula
+ * cells and the other cells an array formula writes to.
+ */
 export async function uncachedWorkbookFormulas(data: Buffer): Promise<Map<string, string[]>> {
   const parts = await officeParts(data, 'xl/workbook.xml');
   const uncached = new Map<string, string[]>();
   for (const [name, bytes] of parts) {
     if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
     const cells: string[] = [];
-    for (const cell of cellElements(bytes.toString('utf8'))) {
-      if (hasFormula(cell) && !firstMarkupElement(cell, 'v')?.body)
+    const xml = bytes.toString('utf8');
+    const calculated = calculatedCell(xml);
+    for (const cell of cellElements(xml)) {
+      if (calculated(cell) && !firstMarkupElement(cell, 'v')?.body)
         cells.push(cellAddress(cell) ?? '?');
     }
     if (cells.length > 0) uncached.set(name, cells);
   }
   return uncached;
+}
+
+/** Worksheet names by package part name. */
+export async function worksheetNamesByPart(data: Buffer): Promise<Map<string, string>> {
+  const parts = await officeParts(data, 'xl/workbook.xml');
+  return new Map([...worksheetParts(parts)].map(([name, part]) => [part, name]));
+}
+
+/** What the schema puts before calcPr; a spreadsheet program refuses it anywhere else. */
+const BEFORE_CALCULATION_PROPERTIES = [
+  'definedNames',
+  'externalReferences',
+  'functionGroups',
+  'sheets',
+] as const;
+
+function workbookCalculatedOnOpen(xml: string): string {
+  if (firstMarkupElement(xml, 'calcPr')) {
+    return replaceMarkupElements(xml, 'calcPr', ({ attributes }) => {
+      const kept = xmlAttributes(attributes)
+        .filter(({ name }) => name !== 'fullCalcOnLoad')
+        .map(({ start, end }) => ` ${attributes.slice(start, end)}`)
+        .join('');
+      return `<calcPr${kept} fullCalcOnLoad="1"/>`;
+    });
+  }
+  for (const name of BEFORE_CALCULATION_PROPERTIES) {
+    const before = firstMarkupElement(xml, name);
+    if (before)
+      return `${xml.slice(0, before.end)}<calcPr fullCalcOnLoad="1"/>${xml.slice(before.end)}`;
+  }
+  throw uncheckablePart();
+}
+
+/**
+ * The workbook with no formula result in it, set to be calculated when it is
+ * opened: an edit can make any stored result wrong, so without the Office
+ * engine none is kept.
+ */
+export async function withFormulasCalculatedOnOpen(data: Buffer): Promise<Buffer> {
+  const parts = await assertManagedWorkbookFormulas(data);
+  const archive = new JSZip();
+  for (const [name, bytes] of parts) {
+    const xml = bytes.toString('utf8');
+    if (name === 'xl/workbook.xml') archive.file(name, workbookCalculatedOnOpen(xml));
+    else if (/^xl\/worksheets\/[^/]+\.xml$/.test(name)) {
+      const calculated = calculatedCell(xml);
+      archive.file(
+        name,
+        replaceCells(xml, (cell) => {
+          if (!calculated(cell)) return cell;
+          const open = firstOpenTag(cell, 'c')!;
+          return removeCachedValues(withoutTypeAttribute(open) + cell.slice(open.length));
+        }),
+      );
+    } else archive.file(name, bytes);
+  }
+  return archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
 const RECALCULATION_STDERR_LOG_CHARS = 200;
@@ -1602,6 +1665,7 @@ export async function editManagedWorkbook(
 export async function workbookPreservationReceipt(
   original: Buffer,
   data: Buffer,
+  options: { formulasCalculateOnOpen?: boolean } = {},
 ): Promise<Pick<ManagedOfficeVerification, 'inputSha256' | 'preservation'>> {
   const before = await officeParts(original, 'xl/workbook.xml');
   const after = await officeParts(data, 'xl/workbook.xml');
@@ -1610,7 +1674,11 @@ export async function workbookPreservationReceipt(
     .map(([name]) => name);
   if (
     before.size !== after.size ||
-    changedParts.some((name) => !/^xl\/worksheets\/[^/]+\.xml$/.test(name))
+    changedParts.some(
+      (name) =>
+        !/^xl\/worksheets\/[^/]+\.xml$/.test(name) &&
+        !(options.formulasCalculateOnOpen === true && name === 'xl/workbook.xml'),
+    )
   )
     throw new ManagedOfficeProcessingError('An unrelated workbook package part changed.');
   return {

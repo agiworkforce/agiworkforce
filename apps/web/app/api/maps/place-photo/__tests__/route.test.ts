@@ -143,7 +143,7 @@ describe('/api/maps/place-photo', () => {
       userId: 'user-1',
       provider: 'google_places',
       microusd: FEATURE_RATE_CARD.places_photo.providerCogsMicrousd,
-      networkId: 'ip:203.0.113.7',
+      networkId: '203.0.113.7',
     });
     expect(mocks.holdPlacePhoto.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.photo.mock.invocationCallOrder[0]!,

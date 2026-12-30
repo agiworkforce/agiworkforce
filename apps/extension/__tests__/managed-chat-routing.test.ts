@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getRoutingSlotModel, listChatModels } from '@agiworkforce/types';
+import {
+  AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+  isChineseHqProvider,
+} from '@agiworkforce/compliance';
+import { getModelMetadataById, getRoutingSlotModel, listChatModels } from '@agiworkforce/types';
 import {
   NO_ROUTE_MESSAGE,
   resolveChromeManagedChatRoute,
@@ -27,6 +31,21 @@ describe('Chrome Managed Cloud routing', () => {
     if (decision.status === 'selected') {
       expect(decision.modelKey).toBeTruthy();
       expect(decision.harnessId).not.toBe('ollama/chat');
+    }
+  });
+
+  it('answers a reasoning question in Auto without a provider that needs its own opt-in', () => {
+    const decision = resolveChromeManagedChatRoute({
+      selection: 'auto',
+      text: 'Prove step by step that the square root of two is irrational.',
+      subscriptionTier: 'premium',
+      history: [],
+    });
+
+    expect(decision).toMatchObject({ status: 'selected', taskType: 'reasoning' });
+    if (decision.status !== 'selected') return;
+    for (const modelKey of [decision.modelKey, ...decision.fallbacks.map((f) => f.modelKey)]) {
+      expect(isChineseHqProvider(getModelMetadataById(modelKey)?.provider ?? '')).toBe(false);
     }
   });
 
@@ -145,6 +164,7 @@ describe('Chrome Managed Cloud routing', () => {
             subscriptionTier: 'ultra',
             trustMode: 'managed_cloud',
             admittedModelKeys: new Set([id]),
+            excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
           }).status === 'selected',
       );
 

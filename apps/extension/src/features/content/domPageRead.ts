@@ -49,12 +49,12 @@ export function describeDomControl(
   const quote = (value: unknown): string => JSON.stringify(value);
   const role = attribute('role');
   const type = attribute('type');
-  const label = reader.labelFor(element).trim().slice(0, limits.maxLabelCharacters);
+  const label = reader.shorten(reader.labelFor(element).trim(), limits.maxLabelCharacters);
   let line = element.localName + (role ? `/${role}` : '') + (type ? `:${type}` : '');
   if (label) line += ` label=${quote(label)}`;
   if (attribute('name')) line += ` name=${quote(attribute('name'))}`;
   if (attribute('id')) line += ` id=${quote(attribute('id'))}`;
-  if (attribute('href')) line += ` href=${quote(attribute('href').slice(0, 120))}`;
+  if (attribute('href')) line += ` href=${quote(reader.shorten(attribute('href'), 120))}`;
   if (attribute('placeholder')) line += ` placeholder=${quote(attribute('placeholder'))}`;
   if (reader.isAutocomplete(element)) line += ' selectionRequired=true';
   for (const [key, value] of Object.entries(reader.controlState(element)))
@@ -171,8 +171,8 @@ export function readDomPage(
   const listed: Array<{ position: number; line: string }> = [];
   for (const position of chosen) {
     const element = controls[position]!;
-    const line = `  [${position + 1}] ${describe(element, reader, limits)}`.slice(
-      0,
+    const line = reader.shorten(
+      `  [${position + 1}] ${describe(element, reader, limits)}`,
       limits.maxLineCharacters,
     );
     if (line.length + 1 > budget) break;
@@ -282,7 +282,7 @@ export function readDomPage(
           !candidate.closest('[aria-hidden="true"],[inert]'),
       )
       .slice(0, 8)) {
-      const value = ((node as HTMLElement).innerText || '').trim().slice(0, 160);
+      const value = reader.shorten(((node as HTMLElement).innerText || '').trim(), 160);
       if (value)
         statuses.push(
           `Visible status ${JSON.stringify(reader.labelFor(node) || node.id || node.localName)}: ${JSON.stringify(value)}`,
@@ -302,8 +302,18 @@ export function readDomPage(
         start = 0;
       }
     }
-    start = Math.min(start, bodyText.length);
-    const end = Math.min(bodyText.length, start + room);
+    // Half of a key is not known as one when keys are taken out, so a part ends before it.
+    const cuts = reader.textCuts(bodyText);
+    const wanted = Math.min(start, bodyText.length);
+    start = cuts.before(wanted);
+    let end = cuts.before(Math.min(bodyText.length, start + room));
+    let shown = bodyText.slice(start, end);
+    // A part ends after the place it was asked for: ending there again would be read for ever.
+    if (end <= wanted && wanted < bodyText.length && room > 0) {
+      start = wanted;
+      end = cuts.after(start + 1);
+      shown = `[${end - start} characters left out: a private key, or text without a space that is too long to show]`;
+    }
     if (request.start !== undefined && start >= bodyText.length && bodyText.length > 0)
       lines.push(
         `The page has ${bodyText.length} characters of text, so nothing starts at character ${request.start}.`,
@@ -315,7 +325,7 @@ export function readDomPage(
             ? `Read on with read_dom start ${end}, or look for words with find.`
             : 'This is the end of the page.'),
       );
-    statuses.push(bodyText.slice(start, end));
+    statuses.push(shown);
   }
   lines.push(...statuses, words.fenceEnd);
   return { summary: lines.join('\n'), indexMap, total: controls.length };

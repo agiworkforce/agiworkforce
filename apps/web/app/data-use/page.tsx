@@ -33,8 +33,16 @@ const QUESTIONS = [
         pick a model from Anthropic or Qwen; a chat on that Qwen model goes through OpenRouter to
         Alibaba Cloud, which processes it in its US East region. No model on the free models list is
         served while Alibaba Cloud Model Studio&rsquo;s own route is held under review. The reply
-        shows the model that answered. We make no promise on their behalf, as section 02 of the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> states.
+        shows the model that answered. Short helper steps, such as writing a chat&rsquo;s title, and
+        the search index can use another provider, which{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-01`}>
+          section 01 of the privacy policy
+        </PageLink>{' '}
+        names. We make no promise on any of these providers&rsquo; behalf, as{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-02`}>
+          section 02 of the privacy policy
+        </PageLink>{' '}
+        states.
       </>
     ),
   },
@@ -45,11 +53,13 @@ const QUESTIONS = [
         In Cloud your conversations are stored by us, so people at AGI can access them, but access
         is limited to people who need it to operate or support the service, and two layers of access
         control scope every request to the account that owns it. What those layers are, and where
-        they stop, is section 01 of the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> and the measures
-        table in the <PageLink href={CANONICAL_POLICY_ROUTES.dpa}>DPA</PageLink>, which states the
-        limit of each control next to the control. The founder runs the server that holds the
-        database, and could open it directly.
+        they stop, is{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-01`}>
+          section 01 of the privacy policy
+        </PageLink>{' '}
+        and the measures table in the <PageLink href={CANONICAL_POLICY_ROUTES.dpa}>DPA</PageLink>,
+        which states the limit of each control next to the control. The founder runs the server that
+        holds the database, and could open it directly.
       </>
     ),
   },
@@ -61,10 +71,13 @@ const QUESTIONS = [
         <strong>Local</strong>, the conversation runs on your machine and we receive nothing. In{' '}
         <strong>BYOK</strong>, the request goes from your client straight to the provider on your
         own key and we are not in the path. In <strong>Cloud</strong>, it goes through us and we
-        store it. Note that Local is part of the CLI, while BYOK is part of the CLI and is coming
-        soon to VS Code. <strong>Web and Desktop chat use Cloud</strong>; a Desktop local coding
-        session runs the CLI and can also use Local or BYOK. The full comparison is section 00 of
-        the <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink>.
+        store it. Local and BYOK are part of the CLI, including the sessions you start in VS Code.{' '}
+        <strong>Web and Desktop chat use Cloud</strong>; a Desktop local coding session runs the CLI
+        and can also use Local or BYOK. The full comparison is{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-00`}>
+          section 00 of the privacy policy
+        </PageLink>
+        .
       </>
     ),
   },
@@ -79,9 +92,10 @@ const QUESTIONS = [
         text of a window only if you allow it.{' '}
         <strong>Our server does not keep that content</strong>, only a record of usage. A list of
         what you dictated and asked for stays on your Mac, encrypted. It is not in your account
-        export, and deleting your AGI account does not remove it: you delete it in the app. Sections
-        01 and 05 of the <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink>{' '}
-        have the details.
+        export, and deleting your AGI account does not remove it: you delete it in the app.{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-01`}>Section 01</PageLink> and{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-05`}>section 05</PageLink> of the
+        privacy policy have the details.
       </>
     ),
   },
@@ -101,10 +115,13 @@ const QUESTIONS = [
     title: 'How long do you keep things?',
     body: (
       <>
-        It differs by the kind of data. Section 05 of the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> gives a row per
-        category with the job that enforces it. Where no automatic expiry exists, it says so instead
-        of quoting a number, and it has a table of what is kept after you delete your account.
+        It differs by the kind of data.{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-05`}>
+          Section 05 of the privacy policy
+        </PageLink>{' '}
+        gives a row per category with the job that enforces it. Where no automatic expiry exists, it
+        says so instead of quoting a number, and it has a table of what is kept after you delete
+        your account.
       </>
     ),
   },
@@ -151,9 +168,11 @@ const QUESTIONS = [
         United States and by the providers on that list. If you require data residency, we do not
         currently meet that requirement. A chat is also processed where the model provider that
         answers it runs that model: on the Free plan, Alibaba Cloud&rsquo;s US East region for the
-        Qwen model you may pick, as described above. The transfer mechanisms are section 08 of the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> and section 06 of
-        the <PageLink href={CANONICAL_POLICY_ROUTES.dpa}>DPA</PageLink>.
+        Qwen model you may pick, as described above. The transfer mechanisms are{' '}
+        <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-08`}>
+          section 08 of the privacy policy
+        </PageLink>{' '}
+        and <PageLink href={`${CANONICAL_POLICY_ROUTES.dpa}#s-06`}>section 06 of the DPA</PageLink>.
       </>
     ),
   },

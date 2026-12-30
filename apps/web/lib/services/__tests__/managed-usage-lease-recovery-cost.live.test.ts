@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 type UsageLimitPromotionServiceModule =
@@ -236,9 +237,10 @@ describe.skipIf(!connectionString)('lease recovery records the cost of a lost pr
         (total, row) => total + Number(row.provider_estimated_cost_microusd),
         0,
       );
-      expect(counted).toBe(40_000);
+      const paid = 40_000 + Math.round(40_000 * getProviderPurchaseRates('openai').salesTax);
+      expect(counted).toBe(paid);
       const canonical = rows.find((row) => row.source_ref === CANONICAL);
-      expect(canonical?.provider_estimated_cost_microusd).toBe('40000');
+      expect(canonical?.provider_estimated_cost_microusd).toBe(String(paid));
       expect(canonical?.estimate).toBeNull();
       for (const row of rows.filter((candidate) => candidate.source_ref !== CANONICAL)) {
         expect(row.source_ref.endsWith(':superseded')).toBe(true);

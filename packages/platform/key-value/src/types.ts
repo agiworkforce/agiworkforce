@@ -35,12 +35,22 @@ export interface KeyValueBatch {
   expire(key: string, ttlSeconds: number): KeyValueBatch;
   expireIn(key: string, ttlMilliseconds: number): KeyValueBatch;
   expireAt(key: string, epochMilliseconds: number): KeyValueBatch;
+  delete(...keys: string[]): KeyValueBatch;
   hashSet(key: string, fields: KeyValueHashFields): KeyValueBatch;
   hashGetAll(key: string): KeyValueBatch;
   sortedAdd(key: string, entry: KeyValueSortedEntry): KeyValueBatch;
+  sortedRemove(key: string, member: string): KeyValueBatch;
   sortedRemoveByScore(key: string, minScore: number, maxScore: number): KeyValueBatch;
   sortedRangeByScore(key: string, minScore: number, maxScore: number): KeyValueBatch;
   exec(): Promise<unknown[]>;
+}
+
+export interface KeyValueBatchOptions {
+  /**
+   * Run the batch as one transaction (`MULTI`): no other client's command runs
+   * between its commands, and a connection lost while queueing runs none.
+   */
+  atomic?: boolean;
 }
 
 export interface KeyValueStore {
@@ -60,7 +70,7 @@ export interface KeyValueStore {
   sortedRemoveByScore(key: string, minScore: number, maxScore: number): Promise<void>;
   sortedSize(key: string): Promise<number>;
   scan(cursor: string, options: KeyValueScanOptions): Promise<KeyValueScanPage>;
-  batch(): KeyValueBatch;
+  batch(options?: KeyValueBatchOptions): KeyValueBatch;
 }
 
 export interface RateLimitWindow {

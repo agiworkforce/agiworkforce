@@ -342,6 +342,15 @@ test('a download that is not the expected file is deleted', (t) => {
   assert.equal(readFileSync(target, 'utf8'), 'content');
 });
 
+test('a download that stalls is given up and tried again', () => {
+  const asked = inShell(
+    `curl() { printf '%s ' "$@" >&2; return 1; }; fetch_checked https://example.com/f 0 /nowhere/file`,
+  ).stderr;
+  for (const limit of ['connect-timeout', 'speed-limit', 'speed-time', 'retry'])
+    assert.match(asked, new RegExp(`--${limit} [1-9]`));
+  assert.match(asked, /--retry-all-errors/);
+});
+
 test('the start hook refuses every job that is not from the private repository', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'mac-runner-hook-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

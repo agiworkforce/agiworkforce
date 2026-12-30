@@ -11,6 +11,7 @@ import {
 } from '@/lib/server/media-storage';
 import { PAGE_PREVIEW_METADATA_KEY } from '@/lib/server/page-preview-limits';
 import type { BuiltPagePreviews, PagePreviewRecord } from '@/lib/server/page-previews';
+import { spreadsheetSafeDelimitedBytes } from '@/lib/server/spreadsheet-safe-bytes';
 import { recordGeneratedArtifactBytes } from '@/lib/services/infrastructure-cost';
 import { insertMediaAsset, type MediaKind } from '@/lib/server/media-assets';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -254,14 +255,19 @@ export async function persistGeneratedFileBytes(
   },
   callerDb?: MediaAssetDb,
 ): Promise<PersistGeneratedFileOutcome> {
-  const { userId, organizationId, data, mimeType, filename, provider, origin, model, prompt } =
-    params;
+  const { userId, organizationId, mimeType, filename, provider, origin, model, prompt } = params;
   // Tool output is persisted from the loop and from the sandbox file sweep,
   // neither of which always carries the request connection, so an absent one is
   // rebuilt as the owner's own scope rather than left unbound.
   const db = callerDb ?? createClaimedUserScopedDb(getNeonDb(), { userId, organizationId });
 
   if (!isGeneratedMediaStorageConfigured()) return { ok: false, reason: 'not_configured' };
+  // Text a page or a document supplied can reach a table the model writes, and a
+  // spreadsheet runs a cell that starts a formula, so the stored copy is guarded.
+  const data =
+    params.data.byteLength > MAX_GENERATED_FILE_BYTES
+      ? params.data
+      : spreadsheetSafeDelimitedBytes(params.data, filename, mimeType);
   if (data.byteLength > MAX_GENERATED_FILE_BYTES) {
     logger.warn(
       { filename, size: data.byteLength, cap: MAX_GENERATED_FILE_BYTES, provider },

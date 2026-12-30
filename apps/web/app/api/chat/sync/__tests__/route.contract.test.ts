@@ -9,6 +9,11 @@ const { mockChatSyncGate } = vi.hoisted(() => ({
   mockChatSyncGate: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
 }));
 
+type CommitOrderModule = typeof import('@/lib/server/commit-order');
+vi.mock('@/lib/server/commit-order', async (importOriginal) => ({
+  ...(await importOriginal<CommitOrderModule>()),
+  commitOrderCeiling: vi.fn(async () => '9223372036854775807'),
+}));
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   ...(await importOriginal<WorkspaceGateModule>()),
   buildChatSyncGateResponse: mockChatSyncGate,

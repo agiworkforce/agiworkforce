@@ -18,7 +18,8 @@ import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import { QUICK_WRITE_CAPABILITY } from '@/lib/feature-flags/kill-switches';
 import { logger } from '@/lib/logger';
 import { moderateManagedPrompt } from '@/lib/moderation';
-import { clientIpRateLimitIdentifier, withRateLimit } from '@/lib/rate-limit';
+import { withRateLimit } from '@/lib/rate-limit';
+import { clientNetworkIdentifier } from '@/lib/rate-limit-network';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import {
   fixedModelRefusalMessage,
@@ -246,7 +247,7 @@ async function handlePost(request: NextRequest): Promise<Response> {
       request: screened.request,
       route,
       signal: request.signal,
-      networkId: clientIpRateLimitIdentifier(request),
+      networkId: clientNetworkIdentifier(request),
     });
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (error) {

@@ -87,7 +87,7 @@ Each row links to the capability, where the three sets of evidence, what is miss
 
 | ID | Capability | AGI | Size | Missing |
 |---|---|---|---|---|
-| [CAP-research-16](research.md#cap-research-16) | Web search with citations | partly built | medium | Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01). |
+| [CAP-research-16](research.md#cap-research-16) | Web search with citations | partly built | medium | Search by image, location-aware search and index-served search are not built; a citation defect remains in Deep Research reports (WEB-RESEARCH-CITATION-RENDER-CAP-01). |
 | [CAP-research-17](research.md#cap-research-17) | Citation display and sources panel | partly built | medium | A citation chip can still open a wrong source and a grouped chip opens only the first source; panel titles like 'Iana' and 'References' were not re-checked. |
 
 ## [Editing, regeneration and branching](editing-regeneration-and-branching.md)

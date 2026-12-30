@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import { useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce/ui';
 import {
   WORKSPACE_FEATURE_LABELS,
@@ -122,6 +123,12 @@ const primaryButton =
 const secondaryButton =
   'min-h-8 rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
+/** A model whose provider each member turns on by name, so a workspace cannot choose it for them. */
+function answersOnlyByName(modelId: string): boolean {
+  const provider = getModelMetadataById(modelId)?.provider;
+  return provider !== undefined && AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(provider);
+}
+
 function parseCountries(input: string): string[] {
   return [
     ...new Set(
@@ -201,13 +208,15 @@ function WorkspaceDefaults({
     description:
       'Your changes to the workspace features and defaults have not been saved. If you leave now, they will be lost.',
   });
-  const liveModels = (models.data?.catalog.models ?? []).filter((model) => model.live);
+  const defaultModels = (models.data?.catalog.models ?? []).filter(
+    (model) => model.live && !answersOnlyByName(model.id),
+  );
   const chosenModelId = draft.defaultModelId;
   const chosenModel = chosenModelId ? getModelMetadataById(chosenModelId) : null;
   const unlistedModelId =
     chosenModelId &&
     !isAutoModeModelId(chosenModelId) &&
-    !liveModels.some((model) => model.id === chosenModelId)
+    !defaultModels.some((model) => model.id === chosenModelId)
       ? chosenModelId
       : null;
   const unlistedNote = !chosenModel
@@ -215,6 +224,8 @@ function WorkspaceDefaults({
     : isModelLive(chosenModel)
       ? ''
       : ' (not available)';
+  const ignoredDefaultModelId =
+    chosenModelId && answersOnlyByName(chosenModelId) ? chosenModelId : null;
 
   return (
     <section style={cardStyle} aria-labelledby="workspace-feature-controls-heading">
@@ -268,6 +279,7 @@ function WorkspaceDefaults({
           Default model, used when a member leaves the model on Auto
           <select
             value={draft.defaultModelId ?? ''}
+            aria-describedby={ignoredDefaultModelId ? 'workspace-default-model-ignored' : undefined}
             disabled={!canEdit || update.isPending}
             onChange={(event) =>
               setDraft((current) => ({ ...current, defaultModelId: event.target.value || null }))
@@ -280,7 +292,7 @@ function WorkspaceDefaults({
                 {`${modelDisplayNameById(unlistedModelId)}${unlistedNote}`}
               </option>
             ) : null}
-            {liveModels.map((model) => (
+            {defaultModels.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name}
               </option>
@@ -327,6 +339,11 @@ function WorkspaceDefaults({
             style={controlStyle}
           />
         </label>
+        {ignoredDefaultModelId ? (
+          <p id="workspace-default-model-ignored" className="text-xs sm:col-span-2">
+            {`${modelDisplayNameById(ignoredDefaultModelId)} is not used as the default. Each member must choose it by name, so a message left on Auto is answered by Auto. Choose Auto or another model here.`}
+          </p>
+        ) : null}
         {invalidCountries ? (
           <p id="workspace-country-error" role="alert" className="text-xs sm:col-span-2">
             Use two-letter country codes separated by spaces or commas.

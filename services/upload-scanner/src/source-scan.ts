@@ -78,14 +78,23 @@ const ENCRYPTED_SIGNATURE_PREFIX = 'Heuristics.Encrypted.';
 const LIMITS_SIGNATURE_PREFIX = 'Heuristics.Limits.Exceeded';
 const PDF_MIME_TYPE = 'application/pdf';
 const PDF_ACTIVE_TOKENS = ['/JavaScript', '/JS', '/Launch', '/EmbeddedFile'];
-const PDF_TOKEN_ALTERNATION = PDF_ACTIVE_TOKENS.map((token) => token.replace('/', '\\/')).join('|');
+// A PDF name may spell any character as `#` and two hex digits, and a reader
+// takes `/J#53` for `/JS`, so each letter of a token matches either way.
+const PDF_ESCAPE_LENGTH = '#53'.length;
+const PDF_TOKEN_ALTERNATION = PDF_ACTIVE_TOKENS.map(
+  (token) => `\\/${Array.from(token.slice(1), pdfNameCharacter).join('')}`,
+).join('|');
+const PDF_ACTIVE_NAME = new RegExp(`^(?:${PDF_TOKEN_ALTERNATION})$`);
+const PDF_TOKEN_MAX = Math.max(
+  ...PDF_ACTIVE_TOKENS.map((token) => 1 + (token.length - 1) * PDF_ESCAPE_LENGTH),
+);
 const PDF_STREAM_KEYWORD = 'stream';
 const PDF_STREAM_END = 'endstream';
 const PDF_STREAM_GAP_MAX = 32;
 const PDF_TOKEN = `(?:${PDF_TOKEN_ALTERNATION})(?=[^A-Za-z0-9_])`;
 const PDF_STREAM_OPENER = `>>[\\0\\t\\n\\f\\r ]{0,${PDF_STREAM_GAP_MAX}}${PDF_STREAM_KEYWORD}[\\r\\n]`;
 const PDF_OUTSIDE_TAIL = Math.max(
-  ...PDF_ACTIVE_TOKENS.map((token) => token.length),
+  PDF_TOKEN_MAX,
   '>>'.length + PDF_STREAM_GAP_MAX + PDF_STREAM_KEYWORD.length,
 );
 const PDF_TOKEN_AT_END = new RegExp(`(?:${PDF_TOKEN_ALTERNATION})$`);
@@ -121,11 +130,7 @@ const PDF_BODY_BARE_TOKEN = new RegExp(
 // One byte more than the longest mark, so a token kept across a chunk edge
 // keeps the byte before it.
 const PDF_INSIDE_TAIL =
-  Math.max(
-    PDF_STREAM_END.length - 1,
-    PDF_OBJECT_END.length - 1,
-    ...PDF_ACTIVE_TOKENS.map((token) => token.length),
-  ) + 1;
+  Math.max(PDF_STREAM_END.length - 1, PDF_OBJECT_END.length - 1, PDF_TOKEN_MAX) + 1;
 
 type PdfLexState = 'normal' | 'comment' | 'string' | 'hex';
 type PdfScanState = PdfLexState | 'stream';
@@ -138,6 +143,12 @@ const PDF_LEXER_EVENTS: Readonly<Record<PdfLexState, string>> = {
 };
 
 class SizeMismatch extends Error {}
+
+function pdfNameCharacter(character: string): string {
+  const hex = character.charCodeAt(0).toString(16);
+  const digits = Array.from(hex, (digit) => `[${digit}${digit.toUpperCase()}]`).join('');
+  return `(?:${character}|#${digits})`;
+}
 
 export function scanDeadlineMs(
   byteCount: number,
@@ -313,7 +324,7 @@ export function createPdfActiveContentDetector(): {
           desynced = true;
         }
         // Every lexer state tries the tokens first, so a name equal to one is one.
-        if (PDF_ACTIVE_TOKENS.includes(event)) {
+        if (PDF_ACTIVE_NAME.test(event)) {
           found = true;
           return;
         }

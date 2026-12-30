@@ -24,6 +24,7 @@ The "Security" part under "Account" in the settings window: sign-in methods, pas
 - `panel:web/account-security-handoff`
 - `panel:web/account-security-verify`
 - `panel:web/workspace-mfa-notice`
+- `panel:web/open-takeover-notice`
 
 ## Flow SET-SEC-01: Password, idle sign-out and signing out everywhere
 
@@ -201,7 +202,7 @@ Take a screenshot with the setup key and the codes covered, and write the step n
 
 ## Flow SET-SEC-03: Passkeys, Advanced Account Security and the fixed notes
 
-Covers: `panel:web/passkeys-panel`, `panel:web/advanced-account-security-panel`, `panel:web/account-security-undo`, `panel:web/security-section`, `sheet:web/recovery-keys`, `panel:web/account-security-handoff`, `panel:web/account-security-verify`, `panel:web/workspace-mfa-notice`
+Covers: `panel:web/passkeys-panel`, `panel:web/advanced-account-security-panel`, `panel:web/account-security-undo`, `panel:web/security-section`, `sheet:web/recovery-keys`, `panel:web/account-security-handoff`, `panel:web/account-security-verify`, `panel:web/workspace-mfa-notice`, `panel:web/open-takeover-notice`
 
 First run: to confirm
 
@@ -228,7 +229,7 @@ First run: to confirm
 | 11 | Open `http://localhost:3000/login/not-me` | "This link is incomplete. Open it again from the email." | 10 s |
 | 12 | Open `http://localhost:3000/login/verify` | The new chat page: an account without Advanced Account Security has nothing to verify and is sent on | 15 s |
 | 13 | Look | BLOCKED: the recovery keys list ("Copy keys", "Download keys") and the page's "Continue with passkey or security key" and "Open the AGI app" need two passkeys and an account that has Advanced Account Security on | 2 s |
-| 14 | Look | BLOCKED: "Your workspace requires two-factor authentication." with "Turn on two-factor" needs a workspace whose policy requires it | 2 s |
+| 14 | Look | BLOCKED: "Your workspace requires two-factor authentication." with "Turn on two-factor" needs a workspace whose policy requires it. BLOCKED too: "We signed out your devices to protect your account" with "This is me" ("Confirming..." while it works) and "Contact support" needs an account with an open security alert | 2 s |
 
 ### Edge cases
 

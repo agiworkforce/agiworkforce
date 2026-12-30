@@ -183,6 +183,8 @@ export interface RunCloudCodeAgentTurnInput {
   isCancelled?: () => boolean;
   /** Called before each provider step after the first, with what the turn has used so far. */
   onStepCommitted?: (stepIndex: number, usage: CloudCodeTurnUsage) => Promise<void> | void;
+  /** Called before each tool call that reaches the workspace, the approved one too. A throw ends the turn there. */
+  onBeforeWorkspaceCall?: () => Promise<void>;
   providerExecutor?: (request: CloudCodeProviderStepRequest) => Promise<DrainedTurn>;
   toolExecutor?: (request: CloudCodeToolStepRequest) => Promise<CloudCodeToolOutcome>;
   onEvent?: (event: CloudCodeAgentEvent) => Promise<void> | void;
@@ -410,14 +412,15 @@ export async function runCloudCodeAgentTurn(
   // Only the branches that actually reach the workspace go through the
   // executor. A refusal and an unknown tool produce their answer here and
   // touch nothing, so recording them as durable steps would be ceremony.
-  const runToolStep = (
+  const runToolStep = async (
     step: number,
     toolUseId: string,
     toolName: string,
     args: Record<string, unknown>,
     execute: () => Promise<CloudCodeToolOutcome>,
-  ): Promise<CloudCodeToolOutcome> =>
-    input.toolExecutor
+  ): Promise<CloudCodeToolOutcome> => {
+    await input.onBeforeWorkspaceCall?.();
+    return input.toolExecutor
       ? input.toolExecutor({
           operationKey: `${TOOL_OPERATION_PREFIX}${step}:${toolUseId}`,
           step,
@@ -427,6 +430,7 @@ export async function runCloudCodeAgentTurn(
           execute,
         })
       : execute();
+  };
 
   if (input.preApproved) {
     const { toolUseId, toolName, args, approved } = input.preApproved;

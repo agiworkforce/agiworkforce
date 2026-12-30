@@ -167,6 +167,15 @@ export interface NetworkQuery {
   readonly limit?: number;
 }
 
+/** How the tab last asked for this address, or undefined when that was not seen. */
+export function lastRequestMethod(tabId: number, url: string): string | undefined {
+  const wanted = summarizeRequestUrl(url);
+  return buffers
+    .get(tabId)
+    ?.filter((entry) => entry.url === wanted)
+    .pop()?.method;
+}
+
 export class NetworkPatternError extends Error {}
 
 export function readNetworkEntries(tabId: number, query: NetworkQuery = {}): NetworkEntry[] {

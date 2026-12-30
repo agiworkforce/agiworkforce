@@ -343,7 +343,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
            (id, kind, enabled, starts_at, ends_at, plans, cost_ceiling_microusd,
             uplift_percent, uplift_windows, uplift_workloads)
          values ('qa-uplift', 'limit_uplift', true, now() - interval '1 day',
-                 now() + interval '6 days', '{pro}', 5000000, 50, '{weekly}', '{code}')`,
+                 now() + interval '6 days', '{premium}', 5000000, 50, '{weekly}', '{code}')`,
       );
       await spend(account, 10_000_000, 30);
       const request = {
@@ -390,7 +390,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
            (id, kind, enabled, starts_at, ends_at, plans, cost_ceiling_microusd,
             uplift_percent, uplift_windows, uplift_workloads)
          values ('qa-edit', 'limit_uplift', true, now() - interval '1 day',
-                 now() + interval '6 days', '{pro}', 30000000, 50, '{weekly}', '{code}')`,
+                 now() + interval '6 days', '{premium}', 30000000, 50, '{weekly}', '{code}')`,
       );
       await spend(account, 10_000_000, 30);
       const request = {

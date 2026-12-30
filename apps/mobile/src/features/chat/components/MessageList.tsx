@@ -35,6 +35,7 @@ import { motion, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { hasMessageStreamError } from '@/src/features/chat/utils/messageStreamError';
+import { presentSafetyDeclinedTurn } from '@/src/features/chat/utils/safetyDeclinedTurn';
 import { isContextWindowFullMessage } from '@/src/features/chat/contextWindowFull';
 import {
   activityEndedByDecline,
@@ -240,7 +241,10 @@ export function MessageList({
   // A turn the plan's context cap refused has no answer to show; the card
   // above the composer says why and offers the way on.
   const messages = useMemo(
-    () => (isContextWindowFullMessage(thread.at(-1)) ? thread.slice(0, -1) : thread),
+    () =>
+      (isContextWindowFullMessage(thread.at(-1)) ? thread.slice(0, -1) : thread).map(
+        presentSafetyDeclinedTurn,
+      ),
     [thread],
   );
   const colors = useThemeColors();

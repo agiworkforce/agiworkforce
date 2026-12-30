@@ -7,7 +7,7 @@ Mac that did not build it, passes the Free journey below on that installed build
 the tagged commit (`apps/desktop/electron/bundleBinaries.mjs`), so the tag must carry the CLI
 fixes that blocker [14](14-desktop-and-vscode-need-unpublished-cli.md) waits on.
 
-Re-checked 2026-12-12 at `241fadb64b`: nothing in this file has changed. No `v-cloud-desktop-*` tag or release exists (`git ls-remote`, `gh release list`), `SURFACE_STATUS.desktop` is still "Coming soon" (`apps/web/lib/surface-status.ts:8`), `productName` is `AGI Desktop` (`apps/desktop/electron-builder.yml:12`), `DESKTOP-VERIFY-DEEP-LINK-RECEIVER-01` and `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01` are still rows in `audit/registers/known-flaws.md`, and `audit/registers/release-classification.csv` holds only 3 `DESKTOP-*` rows. The only desktop change since is the CLI fix merged for blocker 14, which the tag must still carry as part of a released CLI floor.
+Re-checked 2026-12-12 at `241fadb64b`: nothing in this file has changed. No `v-cloud-desktop-*` tag or release exists (`git ls-remote`, `gh release list`), `SURFACE_STATUS.desktop` is still "Coming soon" (`apps/web/lib/surface-status.ts:8`), `productName` is `AGI Desktop` (`apps/desktop/electron-builder.yml:12`), `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01` is still a row in `audit/registers/known-flaws.md`, and `audit/registers/release-classification.csv` holds only 3 `DESKTOP-*` rows. The only desktop change since is the CLI fix merged for blocker 14, which the tag must still carry as part of a released CLI floor.
 
 ## What is proven (2026-12-04, local builds only)
 
@@ -34,8 +34,7 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
    check. The data folder stays `AGI Cloud`. Not yet run: the signed build through
    `verify-desktop-mac-release.sh` (step 3).
 2. **Close the release-blocking desktop rows** in `audit/registers/known-flaws.md`:
-   `DESKTOP-VERIFY-DEEP-LINK-RECEIVER-01` (source fix from wave 7; drive the `/login/verify`
-   browser handoff in a built app), and classify the Critical and High `DESKTOP-*` rows whose
+   the browser handoff of `/login/verify` was seen twice in a packaged app on 2026-12-29. Left: classify the Critical and High `DESKTOP-*` rows whose
    cited code is the retained Tauri renderer, which the Electron window never shows, in
    `audit/registers/release-classification.csv`.
 3. **Build the candidate without publishing it.** `release-desktop-cloud.yml` builds, verifies

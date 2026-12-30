@@ -44,94 +44,91 @@ export function ContactDraft({ titleId }: { titleId: string }) {
           <h3 className="s-h2">Email draft opened.</h3>
           <p>
             The message sends from your mail app, not from this page. If no draft appeared, email{' '}
-            {CONTACT_EMAIL} directly.
+            {CONTACT_EMAIL} directly. Your message is still on this page.
           </p>
           <button
             type="button"
             className="s-btn"
             data-kind="line"
-            onClick={() => {
-              setSubject('');
-              setDraftOpened(false);
-            }}
+            onClick={() => setDraftOpened(false)}
           >
-            Write another
+            Back to your message
           </button>
         </div>
-      ) : (
-        <form onSubmit={onSubmit}>
-          <p className={styles['line']}>
-            <span>To</span>
-            <strong>{CONTACT_EMAIL}</strong>
-          </p>
-          <div className={styles['from']}>
-            <div className={styles['line']}>
-              <label htmlFor="contact-name">Name</label>
-              <input required id="contact-name" name="name" type="text" autoComplete="name" />
-            </div>
-            <div className={styles['line']}>
-              <label htmlFor="contact-email">Email</label>
-              <input required id="contact-email" name="email" type="email" autoComplete="email" />
-            </div>
+      ) : null}
+      {/* Kept while the draft is open: with no mail app set up, this is the only copy of the text. */}
+      <form onSubmit={onSubmit} hidden={draftOpened}>
+        <p className={styles['line']}>
+          <span>To</span>
+          <strong>{CONTACT_EMAIL}</strong>
+        </p>
+        <div className={styles['from']}>
+          <div className={styles['line']}>
+            <label htmlFor="contact-name">Name</label>
+            <input required id="contact-name" name="name" type="text" autoComplete="name" />
           </div>
           <div className={styles['line']}>
-            <label htmlFor="contact-subject">Subject</label>
-            <input
-              required
-              id="contact-subject"
-              name="subject"
-              type="text"
-              autoComplete="off"
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-            />
+            <label htmlFor="contact-email">Email</label>
+            <input required id="contact-email" name="email" type="email" autoComplete="email" />
           </div>
-          <div className={styles['routes']} role="group" aria-labelledby="contact-routes">
-            <p id="contact-routes">Subjects that route faster</p>
-            <div className="s-chips">
-              {Object.values(CONTACT_SUBJECTS).map((route) => (
-                <button
-                  key={route}
-                  type="button"
-                  className="s-chip"
-                  aria-pressed={route === subject}
-                  onClick={() => {
-                    setSubject(route);
-                    message.current?.focus();
-                  }}
-                >
-                  {route}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="sr-only" htmlFor="contact-message">
-            Message
-          </label>
-          <textarea
-            ref={message}
+        </div>
+        <div className={styles['line']}>
+          <label htmlFor="contact-subject">Subject</label>
+          <input
             required
-            id="contact-message"
-            name="message"
+            id="contact-subject"
+            name="subject"
+            type="text"
             autoComplete="off"
-            rows={6}
-            placeholder="Your message"
+            value={subject}
+            onChange={(event) => setSubject(event.target.value)}
           />
-          {error ? (
-            <p role="alert" className="s-error">
-              {error}
-            </p>
-          ) : null}
-          <div className={styles['send']}>
-            <button type="submit" className="s-btn">
-              Open email draft
-            </button>
-            <a href={contactMailto()} className="s-btn" data-kind="text">
-              Or email us
-            </a>
+        </div>
+        <div className={styles['routes']} role="group" aria-labelledby="contact-routes">
+          <p id="contact-routes">Subjects that route faster</p>
+          <div className="s-chips">
+            {Object.values(CONTACT_SUBJECTS).map((route) => (
+              <button
+                key={route}
+                type="button"
+                className="s-chip"
+                aria-pressed={route === subject}
+                onClick={() => {
+                  setSubject(route);
+                  message.current?.focus();
+                }}
+              >
+                {route}
+              </button>
+            ))}
           </div>
-        </form>
-      )}
+        </div>
+        <label className="sr-only" htmlFor="contact-message">
+          Message
+        </label>
+        <textarea
+          ref={message}
+          required
+          id="contact-message"
+          name="message"
+          autoComplete="off"
+          rows={6}
+          placeholder="Your message"
+        />
+        {error ? (
+          <p role="alert" className="s-error">
+            {error}
+          </p>
+        ) : null}
+        <div className={styles['send']}>
+          <button type="submit" className="s-btn">
+            Open email draft
+          </button>
+          <a href={contactMailto()} className="s-btn" data-kind="text">
+            Or email us
+          </a>
+        </div>
+      </form>
     </div>
   );
 }

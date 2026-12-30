@@ -252,7 +252,7 @@ export function createProductAnalyticsEmitter(
 
 export const PRODUCT_ANALYTICS_CONSENT_PATH = '/api/consent';
 
-export const PRODUCT_ANALYTICS_NOTICE_VERSION = 'product-analytics-v1';
+export const PRODUCT_ANALYTICS_NOTICE_VERSION = 'product-analytics-v2';
 
 export const PRODUCT_ANALYTICS_CHOICES_PATH = '/settings/privacy';
 

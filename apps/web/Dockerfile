@@ -17,6 +17,8 @@ RUN corepack enable
 
 WORKDIR /repo
 COPY . .
+# The phone app's two model libraries fetch hundreds of megabytes from GitHub when they are installed.
+ENV RNLLAMA_SKIP_POSTINSTALL=1 RNET_SKIP_DOWNLOAD=1
 RUN pnpm install --frozen-lockfile
 
 ARG AGI_RELEASE_SHA

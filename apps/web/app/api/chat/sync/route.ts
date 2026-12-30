@@ -33,6 +33,7 @@ import {
 } from '@/lib/server/stored-assistant-text';
 import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { commitOrderCeiling, settledCursor } from '@/lib/server/commit-order';
 import {
   conversationContinuationSchemaReady,
   resolveContinuedFrom,
@@ -152,6 +153,9 @@ async function handlePull(request: NextRequest) {
   const artifactsOnly = scope === CHAT_SYNC_ARTIFACTS_SCOPE;
 
   try {
+    // Before the pulls, which read at three moments: a row that commits between them, or after
+    // them with a lower version, stays above the cursor this answer allows.
+    const ceiling = await commitOrderCeiling(db, 'cloud_sync', userId);
     // Asked beside the pulls, not after them; cached, so most pulls pay nothing.
     const continuationReady = artifactsOnly
       ? Promise.resolve(false)
@@ -261,16 +265,21 @@ async function handlePull(request: NextRequest) {
     const convSaturated = conversations.length >= MAX_CONVERSATIONS_PULL;
     const msgSaturated = messages.length >= MAX_MESSAGES_PULL;
     const artSaturated = artifacts.length >= MAX_ARTIFACTS_PULL;
-    const hasMore = convSaturated || msgSaturated || artSaturated;
-    const cursor = computePullCursor(
+    const cursor = settledCursor(
       since,
-      conversations,
-      messages,
-      convSaturated,
-      msgSaturated,
-      artifacts,
-      artSaturated,
+      computePullCursor(
+        since,
+        conversations,
+        messages,
+        convSaturated,
+        msgSaturated,
+        artifacts,
+        artSaturated,
+      ),
+      ceiling,
     );
+    // Asking again at once is worth it only when the next page starts further on.
+    const hasMore = (convSaturated || msgSaturated || artSaturated) && cursor !== since;
 
     // Resolved live per pull, never stored on the delta: a deleted original
     // reads as null here. A database without 0464 sends the delta as before.

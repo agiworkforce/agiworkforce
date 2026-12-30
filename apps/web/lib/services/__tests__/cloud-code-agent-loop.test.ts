@@ -887,3 +887,50 @@ describe('a provider failure never reaches the transcript verbatim', () => {
     expect(result.errorMessage).not.toBe('socket hang up');
   });
 });
+
+describe('onBeforeWorkspaceCall', () => {
+  const twoCommands = [
+    ...toolTurn('t1', 'run_command', { command: 'ls' }),
+    ...toolTurn('t2', 'run_command', { command: 'ls src' }),
+  ];
+
+  it('asks before every command of one model reply and runs none after a refusal', async () => {
+    const runner = runnerStub();
+    const ask = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('access withdrawn'));
+
+    await expect(
+      runCloudCodeAgentTurn({
+        ...baseInput,
+        adapter: adapterFor([twoCommands, textTurn('done')]),
+        runner,
+        onBeforeWorkspaceCall: ask,
+      }),
+    ).rejects.toThrow('access withdrawn');
+
+    expect(runner.runCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before a command the user approved', async () => {
+    const runner = runnerStub();
+
+    await expect(
+      runCloudCodeAgentTurn({
+        ...baseInput,
+        adapter: adapterFor([textTurn('done')]),
+        runner,
+        preApproved: {
+          toolUseId: 't1',
+          toolName: 'run_command',
+          args: { command: 'npm install' },
+          approved: true,
+        },
+        onBeforeWorkspaceCall: vi.fn().mockRejectedValue(new Error('access withdrawn')),
+      }),
+    ).rejects.toThrow('access withdrawn');
+
+    expect(runner.runCommand).not.toHaveBeenCalled();
+  });
+});

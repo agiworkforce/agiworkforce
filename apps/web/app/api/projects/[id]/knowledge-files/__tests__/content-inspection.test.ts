@@ -1,4 +1,5 @@
 type OriginalObjectStorageModule = typeof import('@/lib/server/object-storage');
+type OriginalPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { NextRequest } from 'next/server';
@@ -11,6 +12,7 @@ const {
   mockDeleteObject,
   mockCopyPrivateObjectIfUnchanged,
   mockPutPrivateObject,
+  mockSecretHandling,
 } = vi.hoisted(() => ({
   mockGetClerkAuthUser: vi.fn(),
   mockNeonQuery: vi.fn(),
@@ -19,6 +21,7 @@ const {
   mockDeleteObject: vi.fn(),
   mockCopyPrivateObjectIfUnchanged: vi.fn(),
   mockPutPrivateObject: vi.fn(async () => ({ key: 'sealed' })),
+  mockSecretHandling: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
@@ -41,6 +44,10 @@ vi.mock('@/lib/server/rls-db', () => ({
     userId: (await mockGetClerkAuthUser()).userId,
     organizationId: null,
   })),
+}));
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalPolicyGateModule>()),
+  resolveSecretHandlingPolicy: mockSecretHandling,
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
@@ -227,6 +234,108 @@ describe('POST /api/projects/[id]/knowledge-files, content inspection', () => {
     expect(res.status).toBe(400);
     expect(insertWasAttempted()).toBe(false);
     expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_URI);
+  });
+
+  it.each([
+    ['block', 400],
+    ['redact', 201],
+    ['warn', 201],
+  ] as const)(
+    'holds a source with a possible secret to the workspace policy: %s',
+    async (mode, status) => {
+      mockSecretHandling.mockResolvedValue({ mode, organizationId: 'org-1' });
+
+      const res = await post(
+        Buffer.from('value = "Xk7pQ2vLm9RtZa4YbW3CnH8sJfE6dU1gOiPy5N0qBx"\n', 'utf8'),
+        'text/plain',
+        'notes.txt',
+      );
+
+      expect(res.status).toBe(status);
+      expect(mockSecretHandling).toHaveBeenCalledWith(expect.anything(), 'user-abc');
+      expect(insertWasAttempted()).toBe(status === 201);
+      expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_URI);
+      if (status === 400) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        expect(json.error?.message).toMatch(/appears to contain sensitive data/);
+        expect(mockPutPrivateObject).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  // Each of these holds something a detector reports and nobody would call a key.
+  const digest = (name: string) => createHash('sha512').update(name).digest('base64');
+  const picture =
+    Buffer.from('89504e470d0a1a0a0000000d', 'hex').toString('base64') + digest('picture');
+  const ORDINARY_FILES: Array<[string, string, string]> = [
+    [
+      'pnpm-lock.yaml',
+      'text/yaml',
+      `packages:\n  a@1.0.0:\n    resolution: {integrity: sha512-${digest('a')}}\n`,
+    ],
+    [
+      'Cargo.lock',
+      'text/plain',
+      `[[package]]\nname = "a"\nsource = "git+https://example.com/a?rev=${digest('b')
+        .replace(/[^a-zA-Z0-9]/gu, '')
+        .slice(0, 41)}"\nchecksum = "${createHash('sha256').update('b').digest('hex')}"\n`,
+    ],
+    [
+      'CHANGELOG.md',
+      'text/markdown',
+      '- See [the notes](https://example.com/risk-management-and-internal-control-for-every-team)\n',
+    ],
+    [
+      'login.ts',
+      'text/plain',
+      "const body = { password:form.password.value };\nconst header = 'Bearer replace_me_with_your_token';\n",
+    ],
+    ['guide.md', 'text/markdown', `# Guide\n![chart](data:image/png;base64,${picture})\n`],
+    [
+      'orders.csv',
+      'text/csv',
+      'order,customer,total\n4111111111111111,123-45-6789,12.50\n4012888888881881,987-65-4321,8.00\n',
+    ],
+  ];
+
+  it.each(ORDINARY_FILES)(
+    'keeps %s in a workspace that redacts, and not in one that blocks',
+    async (fileName, mimeType, text) => {
+      const statuses: number[] = [];
+      for (const mode of ['redact', 'block'] as const) {
+        mockSecretHandling.mockResolvedValue({ mode, organizationId: 'org-1' });
+        statuses.push((await post(Buffer.from(text, 'utf8'), mimeType, fileName)).status);
+      }
+
+      expect(statuses).toEqual([201, 400]);
+    },
+  );
+
+  const dense = 'Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9St0Uv';
+  it.each([
+    ['a provider key', `key = sk-${dense}${dense}`],
+    ['a provider key after an escaped line end', `print("\\nsk-${dense}${dense}")`],
+    ['a test key', `sk_test_${dense}`],
+    ['a chat token', `token: ${'xoxb'}-${dense}`],
+    ['a package registry token', `${'npm'}_${dense}`],
+    ['a code host token', `${'glpat'}-${dense}`],
+    ['a signed token', `eyJ${dense}.${dense}.${dense}`],
+    ['a private key', `-----BEGIN ${'PRIVATE'} KEY-----\nMIIE\n-----END ${'PRIVATE'} KEY-----`],
+  ])('refuses %s in a workspace that redacts', async (_what, text) => {
+    mockSecretHandling.mockResolvedValue({ mode: 'redact', organizationId: 'org-1' });
+
+    const res = await post(Buffer.from(`${text}\n`, 'utf8'), 'text/plain', 'notes.txt');
+
+    expect(res.status).toBe(400);
+    expect(insertWasAttempted()).toBe(false);
+  });
+
+  it('refuses a source with a possible secret when the policy cannot be read', async () => {
+    mockSecretHandling.mockRejectedValue(new Error('no answer'));
+
+    const res = await post(Buffer.from(`v = "${dense}${dense}"\n`), 'text/plain', 'notes.txt');
+
+    expect(res.status).toBe(400);
   });
 
   it('never leaks which detector fired', async () => {

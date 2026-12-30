@@ -290,7 +290,9 @@ function OwnedTwoFactorEnrollment({
     if (action === 'verify' ? stage.name !== 'enrolling' : stage.name !== 'idle') return;
     if (!status || lane.status !== status || statusError) return;
     if (action === 'setup' && (status.enabled || !status.enrollmentAvailable)) return;
-    if ((action === 'regenerate' || action === 'disable') && !status.enabled) return;
+    if (action === 'setup' && status.earlierEnrollment) return;
+    if (action === 'disable' && !status.enabled && !status.earlierEnrollment) return;
+    if (action === 'regenerate' && !status.enabled) return;
     if (action === 'regenerate' && !status.enrollmentAvailable) return;
     const draft = toAsciiDigits(code.trim());
     if (action === 'verify' && !/^\d{6}$/.test(draft)) {
@@ -381,7 +383,9 @@ function OwnedTwoFactorEnrollment({
           action === 'verify'
             ? 'Sign-in will require your authenticator or a backup code. Save the backup codes shown next; they cannot be recovered if lost. This security change may also sign out sessions and revoke linked-device credentials.'
             : action === 'disable'
-              ? 'Your authenticator and backup codes will stop protecting sign-in. You will need a new setup to enable them again. This security change may also sign out sessions and revoke linked-device credentials.'
+              ? earlier
+                ? 'Protected changes will no longer ask for this authenticator or its backup codes. They will ask for your password, a passkey or an email code instead. This security change may also sign out sessions and revoke linked-device credentials.'
+                : 'Your authenticator and backup codes will stop protecting sign-in. You will need a new setup to enable them again. This security change may also sign out sessions and revoke linked-device credentials.'
               : 'Every previous backup code will stop working. The new codes are shown only once and cannot be recovered if lost. This security change may also sign out sessions and revoke linked-device credentials.',
         confirmLabel:
           action === 'verify'
@@ -467,6 +471,7 @@ function OwnedTwoFactorEnrollment({
 
   const enabled = status?.enabled === true;
   const enrollmentAvailable = status?.enrollmentAvailable === true;
+  const earlier = !enabled && status?.earlierEnrollment === true;
   if (!owner.isCurrent()) return null;
   if (blocked)
     return (
@@ -499,9 +504,11 @@ function OwnedTwoFactorEnrollment({
             ? 'Your current authenticator status has not been confirmed.'
             : enabled
               ? 'On. Sign-in, turning it off and new backup codes need an authenticator code.'
-              : enrollmentAvailable
-                ? 'Add codes from an authenticator app. Every sign-in then asks for one.'
-                : 'Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you.'}
+              : earlier
+                ? 'Set up before our sign-in changed. Sign-in does not ask for its code, but protected changes do. Turn it off with that code or a backup code to use your password, a passkey or an email code instead.'
+                : enrollmentAvailable
+                  ? 'Add codes from an authenticator app. Every sign-in then asks for one.'
+                  : 'Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you.'}
         </CardDescription>
       </CardHeader>
 
@@ -734,6 +741,15 @@ function OwnedTwoFactorEnrollment({
                     Turn off two-factor
                   </Button>
                 </>
+              ) : earlier ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void handleDisable()}
+                >
+                  Turn off two-factor
+                </Button>
               ) : (
                 <Button
                   type="button"
@@ -744,7 +760,7 @@ function OwnedTwoFactorEnrollment({
                   Set up authenticator app
                 </Button>
               )}
-              {status === null || enrollmentAvailable ? null : (
+              {status === null || enrollmentAvailable || earlier ? null : (
                 <span className="self-center text-sm text-muted-foreground">
                   Temporarily unavailable
                 </span>

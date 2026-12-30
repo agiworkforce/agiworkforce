@@ -8,9 +8,12 @@ import {
   readPendingCheckout,
   type PendingCheckout,
 } from '../lib/pending-checkout';
+import {
+  accountHoldsPlan,
+  PLAN_ACTIVATION_POLL_MS,
+  PLAN_ACTIVATION_WINDOW_MS,
+} from '../lib/plan-activation';
 
-const POLL_INTERVAL_MS = 2_000;
-const POLL_WINDOW_MS = 30_000;
 const CONFIRMATION_PATH = '/billing';
 
 export function PendingCheckoutConfirmation() {
@@ -43,19 +46,16 @@ export function PendingCheckoutConfirmation() {
     const startedAt = Date.now();
     void refreshUser();
     const timer = window.setInterval(() => {
-      if (Date.now() - startedAt > POLL_WINDOW_MS) {
+      if (Date.now() - startedAt > PLAN_ACTIVATION_WINDOW_MS) {
         window.clearInterval(timer);
         return;
       }
       void refreshUser();
-    }, POLL_INTERVAL_MS);
+    }, PLAN_ACTIVATION_POLL_MS);
     return () => window.clearInterval(timer);
   }, [pending, refreshUser]);
 
-  const activated =
-    pending !== null &&
-    subscription?.tier === pending.plan &&
-    (subscription.status === 'active' || subscription.status === 'trialing');
+  const activated = pending !== null && accountHoldsPlan(subscription, pending.plan);
 
   useEffect(() => {
     if (!pending || !activated) return;

@@ -663,6 +663,29 @@ describe('Ask from Siri ordinary-operation ownership', () => {
     expect(mockStorage.get('ask-from-siri-token-id-v1')).toBeUndefined();
   });
 
+  it('issues the next account no token after a session that ended without the sign-out', async () => {
+    const { siri, account, secureStore } = loadContext();
+    mockPost.mockResolvedValue(TOKEN_A);
+    await siri.enableAskFromSiri();
+
+    account.activateCloudAccount('account-b');
+    await siri.settleAskIntentOnLaunch();
+
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(siri.isAskFromSiriEnabled()).toBe(false);
+    expect(mockStorage.get('ask-from-siri-token-id-v1')).toBeUndefined();
+    expect(secureStore.deleteItemAsync).toHaveBeenCalledWith(
+      siri.ASK_INTENT_KEYCHAIN_KEY,
+      expect.anything(),
+    );
+
+    mockPost.mockResolvedValue(TOKEN_B);
+    await siri.enableAskFromSiri();
+    await siri.settleAskIntentOnLaunch();
+    expect(siri.isAskFromSiriEnabled()).toBe(true);
+    expect(mockStorage.get('ask-from-siri-token-id-v1')).toBe(TOKEN_B.tokenId);
+  });
+
   it('revokes and removes the ending account token even after another session took over', async () => {
     const { siri, account, secureStore, secureFetch } = loadContext();
     mockPost.mockResolvedValueOnce(TOKEN_A);

@@ -3,6 +3,7 @@ import { Redis } from '@upstash/redis';
 
 import type {
   KeyValueBatch,
+  KeyValueBatchOptions,
   KeyValueHashFields,
   KeyValueScanOptions,
   KeyValueScanPage,
@@ -52,6 +53,8 @@ interface UpstashPipelineLike {
   pexpireat(key: string, epochMilliseconds: number): unknown;
   hset(key: string, fields: KeyValueHashFields): unknown;
   hgetall(key: string): unknown;
+  del(...keys: string[]): unknown;
+  zrem(key: string, member: string): unknown;
   zadd(key: string, entry: KeyValueSortedEntry): unknown;
   zremrangebyscore(key: string, minScore: UpstashScoreBound, maxScore: UpstashScoreBound): unknown;
   zrange(
@@ -88,6 +91,7 @@ export interface UpstashRedisLike {
   zcard(key: string): Promise<number>;
   scan(cursor: string, options: KeyValueScanOptions): Promise<[string | number, string[]]>;
   pipeline(): UpstashPipelineLike;
+  multi(): UpstashPipelineLike;
 }
 
 export interface UpstashCredentials {
@@ -198,8 +202,8 @@ class UpstashKeyValueStore implements KeyValueStore {
     return { cursor: String(next), keys };
   }
 
-  batch(): KeyValueBatch {
-    const pipeline = this.client.pipeline();
+  batch(batchOptions: KeyValueBatchOptions = {}): KeyValueBatch {
+    const pipeline = batchOptions.atomic ? this.client.multi() : this.client.pipeline();
     const batch: KeyValueBatch = {
       get: (key) => {
         pipeline.get(key);
@@ -227,6 +231,10 @@ class UpstashKeyValueStore implements KeyValueStore {
         pipeline.pexpireat(key, epochMilliseconds);
         return batch;
       },
+      delete: (...keys) => {
+        pipeline.del(...keys);
+        return batch;
+      },
       hashSet: (key, fields) => {
         pipeline.hset(key, fields);
         return batch;
@@ -237,6 +245,10 @@ class UpstashKeyValueStore implements KeyValueStore {
       },
       sortedAdd: (key, entry) => {
         pipeline.zadd(key, entry);
+        return batch;
+      },
+      sortedRemove: (key, member) => {
+        pipeline.zrem(key, member);
         return batch;
       },
       sortedRemoveByScore: (key, minScore, maxScore) => {

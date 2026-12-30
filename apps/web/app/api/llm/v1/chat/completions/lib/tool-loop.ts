@@ -312,7 +312,9 @@ import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
 } from '@agiworkforce/client-runtime';
+import { CLOUD_COMPUTER_SITE_MAX_LENGTH } from '@/lib/device-steps/cloud-computer-approval';
 import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
+import { cloudHostStepEntersText } from '@/lib/device-steps/cloud-host-steps';
 import {
   deviceClearanceProgressId,
   deviceStepWithdrawnMessage,
@@ -467,9 +469,12 @@ import {
   usageRefusalReply,
 } from './turn-refusal-reply';
 import {
+  addToolResult,
   continuesToolRound,
   currentTurnMessages,
   earlierTurnMessages,
+  numberedSourceRecord,
+  toolCallNames,
   readTurnToolHistory,
 } from './turn-tool-history';
 import {
@@ -525,8 +530,10 @@ import {
   resolveToolMetadata,
   isDestructiveToolMetadata,
 } from './tool-metadata';
+import { fenceDeviceStepResult } from './device-result-fence';
 import {
   batchIntroducesUntrustedContent,
+  cloudTextMayReachSite,
   gateHeldForInjection,
   privateToolContentInContext,
   resolveToolCallGate,
@@ -715,6 +722,7 @@ import {
   ProviderStreamDeadlineError as SharedProviderStreamDeadlineError,
   firstTokenDeadlinesFor,
   withProviderDeadlines,
+  type FirstTokenDeadlines,
 } from './provider-deadlines';
 import { waitForSameRoute } from './same-route-retry';
 
@@ -812,6 +820,8 @@ export interface ResumeApproval {
    * class, so an approval binds what the step acts on, not just its coordinates.
    */
   cloudComputerActions?: Record<string, CloudComputerActionClass>;
+  /** The site each approved typing step was shown for, from the same checkpoint; it clears that site for the run. */
+  cloudComputerSites?: Record<string, string>;
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -1091,6 +1101,8 @@ export interface ToolLoopOptions {
   maxDurationMs?: number;
   /** How long after the invocation started a provider stream or tool call already under way may still run; `maxDurationMs` otherwise. */
   inFlightWindowMs?: number;
+  /** How long a step may stay silent before its first word; by its model and effort otherwise. */
+  firstTokenDeadlines?: FirstTokenDeadlines;
   now?: () => number;
   approvalMode?: ApprovalMode;
   /** No human can answer an approval prompt on this run (e.g. a scheduled cron). */
@@ -1436,6 +1448,7 @@ function egressApprovalSummary(
   toolName: string,
   args: Record<string, unknown>,
   serverLabel?: string,
+  typingSite?: string | null,
 ): string {
   if (toolName === SAVE_MEMORY_TOOL_NAME) {
     return 'Could save text from outside content to your memory, which later chats would follow';
@@ -1446,6 +1459,10 @@ function egressApprovalSummary(
   if (isUrlFetchTool(toolName) || toolName === CLOUD_NAVIGATE_STEP) {
     const host = urlHostOf(args);
     return `Could send private data from this chat to ${host ?? 'a website'}`;
+  }
+  if (cloudHostStepEntersText(toolName, args)) {
+    const host = typingSite ? urlHostOf({ url: typingSite }) : null;
+    return `Could type private data from this chat into ${host ?? 'a website'}. If you allow it, typing there does not ask again in this task`;
   }
   if (isWebSearchTool(toolName)) {
     return 'Could send private data from this chat to a search engine';
@@ -2097,7 +2114,7 @@ function toolResultsToTrim(
   maxChars: number,
   keepRecent: number,
   replacementFor: (
-    message: { tool_call_id?: string; __retainedToolResultReference?: string },
+    message: { content?: unknown; tool_call_id?: string; __retainedToolResultReference?: string },
     index: number,
   ) => string,
 ): Map<number, string> {
@@ -2125,6 +2142,20 @@ function toolResultsToTrim(
   return selected;
 }
 
+/** Keeps the numbered sources of a search or a fetched page, and of no other tool. */
+function withNumberedSources(
+  messages: readonly { role: string; tool_calls?: unknown }[],
+): (message: { content?: unknown; tool_call_id?: string }, note: string) => string {
+  const names = toolCallNames(messages);
+  return ({ content, tool_call_id }, note) => {
+    const name = names.get(tool_call_id ?? '') ?? '';
+    const numbered = isWebSearchTool(name) || isUrlFetchTool(name);
+    return numbered && typeof content === 'string'
+      ? `${numberedSourceRecord(content)}${note}`
+      : note;
+  };
+}
+
 /**
  * Bound the total size of accumulated tool-RESULT content in-place so a long agentic loop
  * can't overflow the model context window mid-run. Preserves EVERY message, dropping a
@@ -2135,15 +2166,18 @@ function toolResultsToTrim(
  * Returns the number of results truncated. Exported for unit tests.
  */
 export function trimToolResultHistory(
-  messages: Array<{ role: string; content?: unknown }>,
+  messages: Array<{
+    role: string;
+    content?: unknown;
+    tool_calls?: unknown;
+    tool_call_id?: string;
+  }>,
   maxChars: number = MAX_TOOL_RESULT_HISTORY_CHARS,
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): number {
-  const selected = toolResultsToTrim(
-    messages,
-    maxChars,
-    keepRecent,
-    () => TRUNCATED_TOOL_RESULT_MARKER,
+  const withSources = withNumberedSources(messages);
+  const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message) =>
+    withSources(message, TRUNCATED_TOOL_RESULT_MARKER),
   );
   for (const [i, replacement] of selected) messages[i]!.content = replacement;
   return selected.size;
@@ -2153,6 +2187,7 @@ export async function trimToolResultHistoryKeepingReferences(
   messages: Array<{
     role: string;
     content?: unknown;
+    tool_calls?: unknown;
     tool_call_id?: string;
     __retainedToolResultReference?: string;
   }>,
@@ -2161,14 +2196,15 @@ export async function trimToolResultHistoryKeepingReferences(
   keepRecent: number = KEEP_RECENT_TOOL_RESULTS,
 ): Promise<number> {
   const references = new Map<number, string>();
+  const withSources = withNumberedSources(messages);
   const selected = toolResultsToTrim(messages, maxChars, keepRecent, (message, index) => {
     const existing = message.__retainedToolResultReference;
     const reference =
       existing && trimmedToolResultNotice(existing) ? existing : createToolResultReference();
     const notice = trimmedToolResultNotice(reference);
-    if (!notice) return TRUNCATED_TOOL_RESULT_MARKER;
+    if (!notice) return withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
     references.set(index, reference);
-    return notice;
+    return withSources(message, notice);
   });
   await Promise.all(
     [...selected].map(async ([i, notice]) => {
@@ -2186,7 +2222,7 @@ export async function trimToolResultHistoryKeepingReferences(
               content: String(message.content),
             })));
       }
-      message.content = kept ? notice : TRUNCATED_TOOL_RESULT_MARKER;
+      message.content = kept ? notice : withSources(message, TRUNCATED_TOOL_RESULT_MARKER);
       if (kept && reference) message.__retainedToolResultReference = reference;
       else delete message.__retainedToolResultReference;
     }),
@@ -5195,6 +5231,8 @@ export async function* runToolLoop(
   const startedAt = now();
   const approvalMode = options.approvalMode ?? 'manual';
   const unattended = options.unattended === true;
+  const firstTokenDeadlinesOf: typeof firstTokenDeadlinesFor = (model, effort) =>
+    options.firstTokenDeadlines ?? firstTokenDeadlinesFor(model, effort);
   // A person's chat turn ends a provider block as the declined sentence. A
   // developer API caller keeps the contentless provider finish it asked the wire
   // for, and an unattended run (a schedule, an artifact page) has nobody to read
@@ -5649,7 +5687,10 @@ export async function* runToolLoop(
           ?.annotations,
         args: toolCall.args,
         ...(cloudAssessments.has(toolCall.id)
-          ? { cloudComputerDisposition: cloudAssessments.get(toolCall.id)!.disposition }
+          ? {
+              cloudComputerDisposition: cloudAssessments.get(toolCall.id)!.disposition,
+              cloudComputerSite: cloudAssessments.get(toolCall.id)!.target?.origin ?? null,
+            }
           : {}),
       },
       {
@@ -5937,7 +5978,7 @@ export async function* runToolLoop(
       stepStartedAtMs ??= attemptStartedAtMs;
       const firstTokenMs =
         repeatFirstTokenMs ??
-        firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs;
+        firstTokenDeadlinesOf(attemptRequest.model, attemptRequest.effort).providerMs;
       if (repeatFirstTokenMs === undefined) routeStartedAtMs = attemptStartedAtMs;
       repeatFirstTokenMs = undefined;
       let firstProviderLineAtMs: number | undefined;
@@ -6386,7 +6427,7 @@ export async function* runToolLoop(
         if (!nextAttempt) {
           // No other route takes this step, so a busy provider is asked again as a
           // plain chat turn asks it. Free has its own rule above.
-          const { providerMs, turnMs } = firstTokenDeadlinesFor(
+          const { providerMs, turnMs } = firstTokenDeadlinesOf(
             attemptRequest.model,
             attemptRequest.effort,
           );
@@ -8062,6 +8103,13 @@ export async function* runToolLoop(
             undefined,
             {
               ...cloudSafetyContext,
+              textMayReachSite: (origin) =>
+                cloudTextMayReachSite(origin, {
+                  sensitiveSourceAvailable,
+                  untrustedContentInContext: turnTrust.untrusted,
+                  untrustedEventInContext: turnTrust.event,
+                  siteClearingUrls: turnTrust.shownUrls,
+                }),
               ...(approvedCloudActions.has(tc.id)
                 ? { approvedAction: approvedCloudActions.get(tc.id)! }
                 : {}),
@@ -8509,6 +8557,7 @@ export async function* runToolLoop(
       backgroundTask,
       scriptCalls,
       retainedReference,
+      deviceScreenshot,
       untrustedContent: resultUntrustedContent,
     } of results) {
       for (const [index, call] of (scriptCalls ?? []).entries()) {
@@ -8568,7 +8617,7 @@ export async function* runToolLoop(
             elapsedMs: failedElapsedMs,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content: failText,
           tool_call_id: tc.id,
@@ -8701,9 +8750,14 @@ export async function* runToolLoop(
         );
       }
 
-      messages.push({
+      addToolResult(messages, {
         role: 'tool',
-        content: policedContent,
+        content: deviceScreenshot
+          ? policedContent
+          : fenceDeviceStepResult(tc.qualifiedName, policedContent, {
+              turnId,
+              toolCallId: tc.id,
+            }),
         tool_call_id: tc.id,
         ...(retainedReference && policedContent === content
           ? { __retainedToolResultReference: retainedReference }
@@ -9272,7 +9326,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({ role: 'tool', content, tool_call_id: call.id });
+        addToolResult(messages, { role: 'tool', content, tool_call_id: call.id });
       }
       for (const p of pending) {
         if (alreadyResolved.has(p.id)) continue;
@@ -9297,7 +9351,14 @@ export async function* runToolLoop(
           yield encoder.encode(
             toolResultEvent(p.id, p.qualifiedName, content, deviceResult.isError, responseModel),
           );
-          messages.push({ role: 'tool', content, tool_call_id: p.id });
+          turnTrust.noteToolResult(p.qualifiedName, { isError: deviceResult.isError });
+          addToolResult(messages, {
+            role: 'tool',
+            content: deviceResult.image
+              ? content
+              : fenceDeviceStepResult(p.qualifiedName, content, { turnId, toolCallId: p.id }),
+            tool_call_id: p.id,
+          });
           if (deviceResult.image) {
             dropStaleDeviceScreenshots(messages);
             messages.push({
@@ -9375,6 +9436,8 @@ export async function* runToolLoop(
           const approvedClass = options.resume.cloudComputerActions?.[p.id];
           if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
           if (p.qualifiedName === CLOUD_NAVIGATE_STEP) turnTrust.noteApprovedAddress(p.args['url']);
+          const approvedSite = options.resume.cloudComputerSites?.[p.id];
+          if (approvedSite) turnTrust.noteApprovedAddress(approvedSite);
           toRun.push(p);
         } else if (decision === 'approved') {
           if (searchRequired && isWebSearchTool(p.qualifiedName)) {
@@ -10735,7 +10798,7 @@ export async function* runToolLoop(
             elapsedMs: 0,
           }),
         );
-        messages.push({
+        addToolResult(messages, {
           role: 'tool',
           content,
           tool_call_id: tc.id,
@@ -10873,7 +10936,7 @@ export async function* runToolLoop(
             yield encoder.encode(
               toolResultEvent(tc.id, tc.qualifiedName, content, true, responseModel),
             );
-            messages.push({ role: 'tool', content, tool_call_id: tc.id });
+            addToolResult(messages, { role: 'tool', content, tool_call_id: tc.id });
           }
         }
 
@@ -11012,7 +11075,12 @@ export async function* runToolLoop(
             category,
             summary:
               egressEscalation || gate.heldForOutsideContent
-                ? egressApprovalSummary(tc.qualifiedName, tc.args, serverLabel)
+                ? egressApprovalSummary(
+                    tc.qualifiedName,
+                    tc.args,
+                    serverLabel,
+                    cloudAssessments.get(tc.id)?.target?.origin,
+                  )
                 : canonicalApprovalSummary(tc.qualifiedName, category, serverLabel),
             input: toAgentEventJson(tc.args),
             ...(egressEscalation ? { riskLevel: 'high' as const } : {}),
@@ -11053,12 +11121,18 @@ export async function* runToolLoop(
                 ? connectorPermissions.permissionGenerationFor?.(connectorId)
                 : undefined;
             const cloudAction = cloudAssessments.get(call.id)?.actionClass;
+            const typingSite = cloudHostStepEntersText(call.qualifiedName, call.args)
+              ? cloudAssessments.get(call.id)?.target?.origin
+              : null;
             return {
               ...call,
               args: { ...call.args },
               approvalScopes,
               ...(permissionGeneration !== undefined ? { permissionGeneration } : {}),
               ...(cloudAction ? { cloudComputerAction: cloudAction } : {}),
+              ...(typingSite && typingSite.length <= CLOUD_COMPUTER_SITE_MAX_LENGTH
+                ? { cloudComputerSite: typingSite }
+                : {}),
             };
           }),
         });

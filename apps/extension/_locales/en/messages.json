@@ -5321,6 +5321,38 @@
       }
     }
   },
+  "dlDroppedBody": {
+    "message": "Nobody answered, so AGI cancelled the download of $NAME$ from $HOST$. Nothing was saved. Do the download on the page again if you want it.",
+    "description": "Body of the notice shown when nobody answered the question about a download and it was cancelled because Chrome would have saved it",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "statement.pdf"
+      },
+      "host": {
+        "content": "$2",
+        "example": "bank.example"
+      }
+    }
+  },
+  "dlNotAgainTitle": {
+    "message": "Press the download button again",
+    "description": "Title of the notice shown when a download that was cancelled while the question was open could not be fetched again after a yes"
+  },
+  "dlNotAgainBody": {
+    "message": "The download of $NAME$ from $HOST$ had ended before you said yes, and AGI could not fetch it a second time. Nothing was saved. Press the button on the page again to get the file.",
+    "description": "Body of the notice shown when a download that was cancelled while the question was open could not be fetched again after a yes",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "statement.pdf"
+      },
+      "host": {
+        "content": "$2",
+        "example": "bank.example"
+      }
+    }
+  },
   "dlLateTitle": {
     "message": "A page downloaded a file",
     "description": "Title of the notice shown when a page started a download that finished before it could be paused"

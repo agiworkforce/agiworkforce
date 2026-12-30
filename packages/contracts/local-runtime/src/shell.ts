@@ -1,3 +1,5 @@
+import { isCredentialPath } from './filesystem';
+
 export const SHELL_COMMANDS = [
   'shell_run',
   'shell_cancel',
@@ -70,6 +72,7 @@ export interface ShellPolicyVerdict {
     | 'denied-by-policy'
     | 'allowed-by-policy'
     | 'allowed-name-by-path'
+    | 'names-credential-file'
     | 'not-listed'
     | 'unparseable';
   message?: string;
@@ -228,11 +231,30 @@ function namesPath(program: string): boolean {
 }
 
 /**
+ * What parts one name from the next in a script or an argument: `cat .env|head`,
+ * `readFileSync('.env')`, `HEAD:.npmrc`, `@.npmrc`, `--env-file=.env`.
+ */
+const BETWEEN_NAMES = /[\s;|&()<>'"`@:=,]+/u;
+
+/**
+ * Whether an argument names a credential file, on its own or inside a script
+ * handed to a shell or an interpreter. A name is all this sees: a program that
+ * walks the folder, or a pattern such as `.en*`, reads what it finds there.
+ */
+function namesCredentialFile(args: readonly string[]): boolean {
+  return args
+    .flatMap((arg) => [arg, ...(parseCommandLine(arg) ?? []), ...arg.split(BETWEEN_NAMES)])
+    .some(isCredentialPath);
+}
+
+/**
  * An allowed name covers the program PATH finds for it. A command that reaches
  * its program by a path may be starting any file with that name, so it is asked
  * about, as `allowed-name-by-path`, unless the host finds the path to be that
- * same program. A refusal matches on the name alone, however the program is
- * reached.
+ * same program. One that names a credential file is asked about too, as
+ * `names-credential-file`: this app's own file commands refuse that file, and
+ * what the program prints of it reaches the chat. A refusal matches on the
+ * name alone, however the program is reached.
  */
 export function evaluateShellPolicy(policy: ShellPolicy, command: string): ShellPolicyVerdict {
   const argv = parseCommandLine(command);
@@ -266,6 +288,9 @@ export function evaluateShellPolicy(policy: ShellPolicy, command: string): Shell
     };
   }
   if (normalized.allow.includes(program)) {
+    if (namesCredentialFile(argv.slice(1))) {
+      return { decision: 'ask', program, reason: 'names-credential-file' };
+    }
     return namesPath(raw)
       ? { decision: 'ask', program, reason: 'allowed-name-by-path' }
       : { decision: 'allow', program, reason: 'allowed-by-policy' };

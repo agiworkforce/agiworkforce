@@ -17,6 +17,13 @@ vi.mock('@/lib/server/db-connection-error', () => ({
   reportDatabaseConnectionError: vi.fn(),
 }));
 
+type TypesModule = typeof import('@agiworkforce/types');
+const singleSignOn = vi.hoisted(() => ({ released: false }));
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<TypesModule>()),
+  enterpriseSsoReleased: () => singleSignOn.released,
+}));
+
 const entitlement = vi.hoisted(() => ({ plan: 'team' as string }));
 vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
   ...(await importOriginal<OrgEntitlementsModule>()),
@@ -529,7 +536,9 @@ describe('readWorkspacePosture', () => {
         },
       ],
     });
+    singleSignOn.released = true;
     const posture = await readWorkspacePosture(dormant.db, ORG);
+    singleSignOn.released = false;
     const sso = signal(posture.groups, 'sso');
 
     expect(sso.state).toBe('attention');
@@ -607,6 +616,20 @@ describe('readWorkspacePosture', () => {
     for (const rec of posture.recommendations) {
       expect(rec.href).toMatch(/^\/workspace(\/[a-z]+)?$/);
     }
+  });
+
+  it('sends an owner to verify a domain and connect the directory, not to a sign-in that is coming soon', async () => {
+    const h = harness({ policyRow: null, sso: [], directory: [] });
+    const before = await readWorkspacePosture(h.db, ORG);
+    singleSignOn.released = true;
+    const after = await readWorkspacePosture(h.db, ORG);
+    singleSignOn.released = false;
+
+    const ids = before.recommendations.map((rec) => rec.id);
+    expect(ids).toEqual(expect.arrayContaining(['verify-domain', 'configure-scim']));
+    expect(ids).not.toContain('configure-sso');
+    expect(signal(before.groups, 'sso').value).toBe('Coming soon');
+    expect(after.recommendations.map((rec) => rec.id)).toContain('configure-sso');
   });
 
   it('drops recommendations once the workspace has satisfied them', async () => {

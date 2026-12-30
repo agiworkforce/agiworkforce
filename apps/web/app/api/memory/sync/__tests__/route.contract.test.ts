@@ -18,6 +18,11 @@ function makeMemoryPush(body: unknown) {
   }) as never;
 }
 
+type CommitOrderModule = typeof import('@/lib/server/commit-order');
+vi.mock('@/lib/server/commit-order', async (importOriginal) => ({
+  ...(await importOriginal<CommitOrderModule>()),
+  commitOrderCeiling: vi.fn(async () => '9223372036854775807'),
+}));
 vi.mock('server-only', () => ({}));
 
 const { mockQuery } = vi.hoisted(() => ({ mockQuery: vi.fn() }));

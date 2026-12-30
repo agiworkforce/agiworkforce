@@ -47,6 +47,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Voice control can open the thinking line and the line of steps by the words you see.
 - With reduced motion, a sign of waiting fades slowly instead of standing still.
 - The pricing table shows the answers that differ between plans in bold on every device.
+- After you upgrade, the page says that you are on the new plan only once your account has it, and tells you not to pay twice when that takes longer.
+- The contact page keeps your message after it opens the email draft, so nothing is lost when you have no mail app set up.
+- Pricing says that some connectors work today, and the form for a copyright report says who is sent a copy of it.
 - Pages that were not found, sign-in pages and shared pages have the right title in the browser tab.
 - On the website, a linked box no longer ends in an empty disc, a field has one edge, and the page about AGI Mobile and the error page say things once.
 

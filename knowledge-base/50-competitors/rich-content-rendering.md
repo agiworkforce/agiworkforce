@@ -660,7 +660,7 @@ Missing: On web a citation chip can open a different source than the one cited a
 
 Entry point: Any web answer that searched the web (chip in the text) Size of the work: medium.
 
-- web: Citation chips and grouped chips render in answers; open rows WEB-CITATION-CHIP-SOURCE-01 (chip can open a different source, extra markers show as plain [n]) and WEB-GROUPED-CITATION-LINKS-01
+- web: Citation chips and grouped chips render in answers; open row WEB-GROUPED-CITATION-LINKS-01
 - mobile: CitationChip and inline citations exist
 - desktop: shows hosted web
 - cli: no chips found in terminal output

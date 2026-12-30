@@ -32,7 +32,11 @@ jest.mock('@/src/features/model-picker/store', () => ({
   },
 }));
 
-import { DEFAULT_CLOUD_MODEL_ID } from '@/src/features/model-picker/service';
+import { useTierStore } from '@/src/features/billing/store';
+import {
+  DEFAULT_AUTO_MODE_ID,
+  getDefaultCloudModelIdForTier,
+} from '@/src/features/model-picker/service';
 import {
   TURNED_OFF_MODEL_FALLBACK_NOTICE,
   fallBackFromTurnedOffProvider,
@@ -76,10 +80,15 @@ describe('models whose provider is turned off', () => {
     ]);
   });
 
-  it('move a selection of theirs to the catalog default, with a short notice', () => {
+  it("move a selection of theirs to the plan's default, with a short notice", () => {
     mockSelectedModel = consentModel.id;
+    useTierStore.setState({ tier: 'premium' });
     expect(fallBackFromTurnedOffProvider()).toBe(true);
-    expect(mockSetModel).toHaveBeenCalledWith(DEFAULT_CLOUD_MODEL_ID);
+    expect(mockSetModel).toHaveBeenLastCalledWith(getDefaultCloudModelIdForTier('premium'));
+
+    useTierStore.setState({ tier: 'free' });
+    expect(fallBackFromTurnedOffProvider()).toBe(true);
+    expect(mockSetModel).toHaveBeenLastCalledWith(DEFAULT_AUTO_MODE_ID);
     expect(mockShowToast).toHaveBeenCalledWith(TURNED_OFF_MODEL_FALLBACK_NOTICE);
   });
 

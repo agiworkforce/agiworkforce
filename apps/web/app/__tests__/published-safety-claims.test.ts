@@ -11,6 +11,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 
 import { providerTransportQualified } from '@agiworkforce/model-registry';
 import { checkContentFilter, getDefaultModelFor } from '@agiworkforce/types';
+import { SETTINGS_ROWS } from '@/features/settings/lib/settings-rows';
 import { AI_GENERATED_HEADER, ARTICLE_50_2_WEB_SCOPE } from '@/lib/compliance/ai-act';
 import { SENSITIVE_DATA_CONNECTORS } from '@/lib/connectors/sensitive-data-connectors';
 import { decideEuAccess, euBlockEnabled } from '@/lib/eu-access';
@@ -868,8 +869,13 @@ describe('the training row on /pricing', () => {
     expect(prose('app/pricing/page.tsx')).toMatch(
       /comparisonRow\( 'trainingData', t\('compareRowTrainsOnContent'\), \(\) => textCell\(t\('compareNo'\)\), t\('compareTrainingProviderNote'\), \)/u,
     );
-    expect(read('features/settings/sections/PrivacySection.tsx')).toContain(
+    const { section, label } = SETTINGS_ROWS.noTrainingModels;
+    expect([section, label]).toEqual([
+      'privacy',
       'Only use models that do not train on your chats',
+    ]);
+    expect(read('features/settings/sections/PrivacySection.tsx')).toContain(
+      "row: 'noTrainingModels'",
     );
   });
 

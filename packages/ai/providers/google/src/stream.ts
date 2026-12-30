@@ -1,5 +1,6 @@
 import type { StreamChunk } from '@agiworkforce/types';
 
+import { billedCacheWriteTokens } from './cache-writes';
 import type {
   GeminiGroundingChunk,
   GeminiGroundingSupport,
@@ -236,8 +237,10 @@ export async function* parseGeminiStream(
   }
 }
 
+/** `model` is the model asked for; without it no billed cache write can be worked out. */
 export async function* translateGeminiStream(
   chunks: AsyncIterable<GeminiStreamChunk>,
+  model?: string,
 ): AsyncIterable<StreamChunk> {
   let toolCounter = 0;
   let lastFinish: string | undefined;
@@ -395,6 +398,15 @@ export async function* translateGeminiStream(
   }
 
   if (lastUsage) {
+    const cacheWriteTokens =
+      model === undefined
+        ? undefined
+        : billedCacheWriteTokens({
+            model,
+            promptTokens: lastUsage.promptTokenCount,
+            cachedTokens: lastUsage.cachedContentTokenCount,
+            now: Date.now(),
+          });
     const usageChunk: StreamChunk = {
       type: 'usage',
       ...(lastUsage.promptTokenCount !== undefined
@@ -406,6 +418,7 @@ export async function* translateGeminiStream(
       ...(lastUsage.cachedContentTokenCount !== undefined
         ? { cacheReadTokens: lastUsage.cachedContentTokenCount }
         : {}),
+      ...(cacheWriteTokens !== undefined ? { cacheWriteTokens } : {}),
       ...(lastUsage.thoughtsTokenCount !== undefined
         ? { reasoningTokens: lastUsage.thoughtsTokenCount }
         : {}),

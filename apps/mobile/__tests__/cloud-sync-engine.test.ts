@@ -438,7 +438,12 @@ describe('syncNow, pull', () => {
                   input: '{"command":"pwd"}',
                   approvalDecision: 'approved',
                 },
-                { toolCallId: 'call-2', name: 'write_file', input: '{"path":"a.txt"}' },
+                {
+                  toolCallId: 'call-2',
+                  name: 'write_file',
+                  input: '{"path":"a.txt"}',
+                  actionHash: 'c'.repeat(64),
+                },
               ],
             },
           },
@@ -465,6 +470,7 @@ describe('syncNow, pull', () => {
           toolCallId: 'call-2',
           name: 'write_file',
           requiresApproval: true,
+          approvalActionHash: 'c'.repeat(64),
         }),
       ],
     });
@@ -824,6 +830,7 @@ describe('syncNow, push', () => {
           input: '{"command":"pwd"}',
           status: 'running',
           requiresApproval: true,
+          approvalActionHash: 'c'.repeat(64),
         },
       ],
     });
@@ -852,7 +859,13 @@ describe('syncNow, push', () => {
         cloudApproval: {
           schemaVersion: 1,
           runId,
-          calls: [expect.objectContaining({ toolCallId: 'call-1', name: 'shell' })],
+          calls: [
+            expect.objectContaining({
+              toolCallId: 'call-1',
+              name: 'shell',
+              actionHash: 'c'.repeat(64),
+            }),
+          ],
         },
       },
     });

@@ -65,6 +65,19 @@ const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[
  */
 const JWT_START = String.raw`eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)`;
 
+/** `pass` alone is an ordinary word, so it counts as a name only straight before its separator. */
+const PASSWORD_NAME = String.raw`(password|passwd|passphrase|pwd|(?<![A-Za-z0-9])pass(?=\\*["'][ \t]{0,16}:|=|%(?:25){0,3}3D))(?:\\*["']|%(?:25){0,3}22)?`;
+/** What a message says of a password without naming one: "Password is required". */
+const SAID_OF_A_PASSWORD =
+  'an?|already|also|being|blank|changed|correct|disabled|empty|enabled|encrypted|expired|hashed|in|incorrect|invalid|less|longer|managed|missing|needed|never|no|not|null|only|optional|required|reset|same|set|shorter|still|stored|the|to|too|undefined|unset|weak|wrong';
+/** `=`, `:` or `=>`, plain or as a URL writes them, or the word "is" before anything but a remark. */
+const PASSWORD_SEPARATOR = String.raw`(?:[ \t]{0,16}(?:=>?|:|%(?:25){0,3}3[AD])[ \t]{0,16}|[ \t]{1,16}is[ \t]{1,16}(?!(?:${SAID_OF_A_PASSWORD})(?![A-Za-z0-9])))`;
+/**
+ * A quoted value ends at a quote behind as many backslashes as the one that opened it. A quote
+ * inside the value carries more, so it does not end it.
+ */
+const PASSWORD_VALUE = String.raw`(?:(\\*)(["'])(?:(?!(?<!\\)\2\3)[^\n])*(?:\2\3)?|[^\s,'"}&;]+)`;
+
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {
     label: 'Private key block',
@@ -147,6 +160,12 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     severity: 'high',
     pattern: /\bsk-(?=[A-Za-z0-9_-]{0,48}?[A-Za-z0-9]{16})[A-Za-z0-9_-]+/g,
   },
+  /** Stripe, OpenAI, Anthropic and webhook secrets by their prefix, from 12 characters on. */
+  'prefixed-vendor-key-12': {
+    label: 'API key',
+    severity: 'critical',
+    pattern: /\b(?:sk|pk|rk|whsec)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{12,}/g,
+  },
   'google-api-key': {
     label: 'Google API key',
     severity: 'critical',
@@ -194,6 +213,12 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     severity: 'critical',
     pattern: /\bnpm_[A-Za-z0-9]{30,}/g,
   },
+  /** The prefix is the one E2B's own SDK names; its length is not documented. */
+  'sandbox-provider-key': {
+    label: 'E2B API key',
+    severity: 'critical',
+    pattern: /\be2b_[A-Za-z0-9]{20,}/g,
+  },
   'gitlab-token': {
     label: 'GitLab token',
     severity: 'critical',
@@ -235,6 +260,11 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     severity: 'critical',
     pattern: /(?:github_pat|gh[pousr])_[A-Za-z0-9_]{20,}/g,
   },
+  'github-token-16': {
+    label: 'GitHub token',
+    severity: 'critical',
+    pattern: /\bgh[pousr]_[A-Za-z0-9]{16,}/g,
+  },
   'github-personal-token': {
     label: 'GitHub Token',
     severity: 'critical',
@@ -258,6 +288,11 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     label: 'xAI API key',
     severity: 'critical',
     pattern: /xai-[a-zA-Z0-9]{20,}/g,
+  },
+  'slack-token-any-type': {
+    label: 'Slack token',
+    severity: 'critical',
+    pattern: /xox[abposr]-[A-Za-z0-9-]{10,}/g,
   },
   'slack-token': {
     label: 'Slack token',
@@ -288,6 +323,14 @@ export const SECRET_PATTERN_RULES = Object.freeze({
       'g',
     ),
   },
+  'jwt-short-parts': {
+    label: 'JWT',
+    severity: 'high',
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}`,
+      'g',
+    ),
+  },
   'jwt-header-payload': {
     label: 'JWT',
     severity: 'critical',
@@ -311,6 +354,11 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     label: 'Authorization credential',
     severity: 'high',
     pattern: /\b(bearer|basic|digest)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  },
+  'bearer-or-basic-credential': {
+    label: 'Authorization credential',
+    severity: 'high',
+    pattern: /\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
   },
   'authorization-header': {
     label: 'Authorization header',
@@ -386,6 +434,18 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     assertable: false,
     confidence: 'low',
   },
+  /**
+   * A password that follows its name, quoted or not, whatever its length. The sink that keeps a
+   * line which only mentions a password uses this in place of `password-line`.
+   */
+  'password-value': {
+    label: 'Password after its name',
+    severity: 'critical',
+    pattern: new RegExp(
+      `${PASSWORD_NAME}${PASSWORD_SEPARATOR}(?!\\[REDACTED)${PASSWORD_VALUE}`,
+      'gi',
+    ),
+  },
   'password-line': {
     label: 'Password-bearing line',
     severity: 'critical',
@@ -399,7 +459,7 @@ export const SECRET_PATTERN_RULES = Object.freeze({
   'url-credentials': {
     label: 'Credentials in a URL',
     severity: 'critical',
-    pattern: /\b([a-z][a-z0-9+.-]{0,31}):\/\/[^\s:@/]{1,256}:[^\s@/]{1,256}@/gi,
+    pattern: /\b([a-z][a-z0-9+.-]{0,31}):\/\/[^\s:@/]{0,256}:[^\s@/]{1,256}@/gi,
   },
   'postgres-url-credentials': {
     label: 'Database URL with Credentials',
@@ -589,7 +649,43 @@ export const REDACTION_POLICIES = Object.freeze({
     { rule: 'compound-named-secret', replacement: '$1$2=[REDACTED]' },
     { rule: 'database-url-credentials', replacement: '$1://[CREDENTIALS_REDACTED]@' },
     { rule: 'payment-card-number', replacement: REDACTED },
+    { rule: 'sandbox-provider-key', replacement: '[REDACTED_SANDBOX_KEY]' },
+    { rule: 'npm-token', replacement: '[REDACTED_NPM_TOKEN]' },
+    { rule: 'gitlab-token', replacement: '[REDACTED_GITLAB_TOKEN]' },
+    { rule: 'password-value', replacement: '$1=[REDACTED]' },
     { rule: 'password-line', replacement: '[REDACTED LINE]' },
+  ],
+  /**
+   * The website's logs, spans and error reports. The shapes it has always masked come out as its
+   * plain marker, every other rule is the log policy's. A line that only mentions a password, such
+   * as "Password reset requested", stays readable, so `password-value` takes the value instead.
+   */
+  webLog: [
+    { rule: 'database-url-credentials', replacement: '$1://[CREDENTIALS_REDACTED]@' },
+    { rule: 'url-credentials', replacement: '$1://[CREDENTIALS_REDACTED]@' },
+    { rule: 'bearer-or-basic-credential', replacement: '[redacted]' },
+    { rule: 'bearer-token', replacement: 'Bearer [REDACTED_TOKEN]' },
+    { rule: 'jwt-short-parts', replacement: '[redacted]' },
+    { rule: 'prefixed-vendor-key-12', replacement: '[redacted]' },
+    { rule: 'github-token-16', replacement: '[redacted]' },
+    { rule: 'github-token-any', replacement: '[redacted]' },
+    { rule: 'google-api-key-20', replacement: '[redacted]' },
+    { rule: 'slack-token-any-type', replacement: '[redacted]' },
+    { rule: 'private-key', replacement: '[REDACTED_PRIVATE_KEY]' },
+    { rule: 'private-key-cut-short', replacement: keptUnlessKey },
+    { rule: 'aws-secret-assignment', replacement: '$1=[REDACTED_AWS_SECRET]' },
+    { rule: 'generic-api-key', replacement: '[REDACTED_API_KEY]' },
+    { rule: 'groq-api-key', replacement: '[REDACTED_GROQ_KEY]' },
+    { rule: 'stripe-key', replacement: '[REDACTED_STRIPE_KEY]' },
+    { rule: 'aws-access-key', replacement: '[REDACTED_AWS_KEY]' },
+    { rule: 'xai-api-key', replacement: '[REDACTED_XAI_KEY]' },
+    { rule: 'sandbox-provider-key', replacement: '[REDACTED_SANDBOX_KEY]' },
+    { rule: 'npm-token', replacement: '[REDACTED_NPM_TOKEN]' },
+    { rule: 'gitlab-token', replacement: '[REDACTED_GITLAB_TOKEN]' },
+    { rule: 'named-secret', replacement: '$1=[REDACTED]' },
+    { rule: 'compound-named-secret', replacement: '$1$2=[REDACTED]' },
+    { rule: 'password-value', replacement: '$1=[REDACTED]' },
+    { rule: 'payment-card-number', replacement: REDACTED },
   ],
   /** Product telemetry: a match says only that something was removed. */
   telemetry: [

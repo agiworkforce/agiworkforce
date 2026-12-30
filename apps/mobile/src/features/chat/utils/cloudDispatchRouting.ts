@@ -1,3 +1,4 @@
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
 import {
   applyConversationContext,
   classifyTaskLocally,
@@ -26,6 +27,8 @@ export interface MobileCloudDispatchRequest {
    * reply says where image generation starts. The server routes it the same way.
    */
   pictureRequestAsChat?: boolean;
+  /** Route the message as plain chat whatever it asks for, to size a turn the server will route. */
+  asPlainChat?: boolean;
 }
 
 export type MobileCloudDispatchDecision =
@@ -70,6 +73,8 @@ export function resolveMobileCloudDispatch(
     classifier = { ...classifier, type: 'general' };
   }
 
+  if (request.asPlainChat) classifier = { ...classifier, type: 'general' };
+
   const route = resolveAutoRoute({
     selection: request.selection,
     taskType: classifier.type,
@@ -78,6 +83,7 @@ export function resolveMobileCloudDispatch(
     runtimeProfileId: 'mobile/cloud-chat',
     currentModelKey: request.currentModelKey,
     fallbackToAutoForCapabilityMismatch: true,
+    excludedProviders: AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
     ...(request.preferSlots && request.preferSlots.length > 0
       ? { preferSlots: request.preferSlots }
       : {}),

@@ -116,6 +116,21 @@ describe('runShellCommand with a sandbox', () => {
     expect((spawn.mock.calls[0] as [string, string[]])[1][1]).not.toContain('network');
   });
 
+  it('starts nothing for an allowed program that names a credential file until the user agrees', async () => {
+    const approve = vi.fn().mockResolvedValue({ approved: false, allowNetwork: false });
+    await expect(
+      run(
+        { backend: 'seatbelt', executable: SEATBELT_EXECUTABLE },
+        approve,
+        undefined,
+        'node --env-file=.env server.js',
+      ),
+    ).rejects.toMatchObject({ name: 'ShellCommandRefused' });
+
+    expect(approve).toHaveBeenCalledTimes(1);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it('opens the network for the one run the user allowed it for', async () => {
     const approve = vi.fn().mockResolvedValue({ approved: true, allowNetwork: true });
     await run({ backend: 'seatbelt', executable: SEATBELT_EXECUTABLE }, approve, {

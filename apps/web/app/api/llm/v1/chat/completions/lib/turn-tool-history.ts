@@ -75,7 +75,27 @@ function fetchedPageSources(content: string): DeliveredSource[] {
   return [{ url, ...(position !== undefined ? { position } : {}) }];
 }
 
-function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
+/**
+ * The numbered sources of a result, in the shape the readers above take, to put
+ * before the note that replaces a result cut to fit the context window. Without
+ * them a request that continues the turn gives those numbers out again, and an
+ * `[n]` already written opens another page.
+ */
+export function numberedSourceRecord(content: string): string {
+  const pageNumber = printedNumber(FETCHED_PAGE_NUMBER.exec(content));
+  if (pageNumber !== undefined) {
+    const url = FETCHED_PAGE_URL.exec(content)?.[1];
+    return url === undefined ? '' : `Source [${pageNumber}]\nFetched ${url}\n`;
+  }
+  return searchResultSources(content)
+    .filter(({ position }) => position !== undefined)
+    .map(({ url, position }) => `${position}. Source\n   ${url}\n`)
+    .join('');
+}
+
+export function toolCallNames(
+  messages: readonly { role: string; tool_calls?: unknown }[],
+): Map<string, string> {
   const names = new Map<string, string>();
   for (const message of messages) {
     if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue;
@@ -90,6 +110,9 @@ function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   return names;
 }
 
+const isInput = (message: { role: string } | undefined): boolean =>
+  message?.role === 'user' || message?.role === 'system';
+
 /**
  * A person message after a tool result belongs to that tool round: the app
  * puts screen captures, caller observations and guidance there as user turns.
@@ -99,9 +122,22 @@ export function continuesToolRound(messages: readonly { role: string }[], index:
   for (let before = index - 1; before >= 0; before -= 1) {
     const role = messages[before]?.role;
     if (role === 'tool') return true;
-    if (role !== 'user' && role !== 'system') return false;
+    if (!isInput(messages[before])) return false;
   }
   return false;
+}
+
+/**
+ * Adds a call's result directly after the results its step already has. A step
+ * that stopped for an approval or a device can hold pictures its other calls
+ * produced, as a user message after their results, and providers refuse a
+ * thread where such a message separates a call from its result. It never passes
+ * an assistant message, which is the one that made the call.
+ */
+export function addToolResult<T extends { role: string }>(messages: T[], result: T): void {
+  let at = messages.length;
+  while (at > 0 && isInput(messages[at - 1]) && continuesToolRound(messages, at - 1)) at -= 1;
+  messages.splice(at, 0, result);
 }
 
 /**

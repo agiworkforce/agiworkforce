@@ -31,7 +31,11 @@ import type { CloudComputerActionClass, WebDomainRules } from '@agiworkforce/clo
 
 import { inspectCloudHostPage } from './cloud-host-inspect';
 import { assessCloudHostStepOn, type CloudHostSafetyContext } from './cloud-host-safety';
-import { cloudHostStepNeedsAssessment, isCloudHostStepTool } from './cloud-host-steps';
+import {
+  cloudHostStepEntersText,
+  cloudHostStepNeedsAssessment,
+  isCloudHostStepTool,
+} from './cloud-host-steps';
 
 /**
  * Carries out one device step on the agent's cloud computer, inline in the tool
@@ -64,6 +68,12 @@ export interface CloudHostStepDeps {
 export interface CloudHostStepSafety extends CloudHostSafetyContext {
   /** The class the person approved this step as, when it ran through an approval. */
   approvedAction?: CloudComputerActionClass;
+  /**
+   * Whether text may be entered into this origin with no further ask. The gate
+   * decided over the page in front at that moment, and an earlier step of the
+   * same batch can have moved the browser to another site since.
+   */
+  textMayReachSite: (origin: string | null) => boolean;
 }
 
 const defaultDeps: CloudHostStepDeps = {
@@ -341,6 +351,12 @@ export async function executeCloudHostStep(
       return { content: assessment.message ?? PAGE_CHANGED_MESSAGE, isError: true };
     }
     if (assessment.disposition === 'ask' && safety.approvedAction !== assessment.actionClass) {
+      return { content: PAGE_CHANGED_MESSAGE, isError: true };
+    }
+    if (
+      cloudHostStepEntersText(call.qualifiedName, call.args) &&
+      !safety.textMayReachSite(assessment.target?.origin ?? null)
+    ) {
       return { content: PAGE_CHANGED_MESSAGE, isError: true };
     }
   }

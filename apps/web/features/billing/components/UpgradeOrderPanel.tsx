@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@agiworkforce/ui';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
@@ -153,6 +153,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const [error, setError] = useState<string | null>(null);
   const [staleQuote, setStaleQuote] = useState<{ plan: string; message: string } | null>(null);
   const [agreedTerms, setAgreedTerms] = useState<string | null>(null);
+  const agreementHintId = useId();
   const [portalPending, setPortalPending] = useState(false);
   const portalRequested = useRef(false);
   const orderRun = useRef(0);
@@ -358,6 +359,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
 
   const shownTerms = previewing ? null : shownTermsOf(plan, amountDue, checkoutRequired);
   const agreed = shownTerms !== null && agreedTerms === shownTerms;
+  const agreementMissing = shownTerms !== null && !agreed;
 
   async function handleSubscribe() {
     if (!agreed) return;
@@ -407,6 +409,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const renewalPrice = amountDue
     ? formatRenewalTerms(amountDue.recurring, 'monthly')
     : `${formatCatalogPrice(recurringUsd)}/month + tax`;
+  const orderLabel = checkoutRequired?.trial ? 'Start free trial' : `Subscribe to ${planLabel}`;
   const staleNotice = staleQuote?.plan === plan ? staleQuote.message : null;
 
   return (
@@ -669,6 +672,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
+              aria-describedby={agreementMissing ? agreementHintId : undefined}
               checked={agreed}
               disabled={shownTerms === null || promotionPending || confirming}
               onChange={(event) => {
@@ -698,16 +702,19 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             </span>
           </label>
 
+          {agreementMissing ? (
+            <span id={agreementHintId} className="sr-only">
+              {`${orderLabel} stays off until you tick the agreement.`}
+            </span>
+          ) : null}
+
           <Button
             size="lg"
             onClick={() => void handleSubscribe()}
             disabled={previewing || confirming || promotionPending || !agreed}
+            aria-describedby={agreementMissing ? agreementHintId : undefined}
           >
-            {confirming
-              ? 'Subscribing…'
-              : checkoutRequired?.trial
-                ? 'Start free trial'
-                : `Subscribe to ${planLabel}`}
+            {confirming ? 'Subscribing…' : orderLabel}
           </Button>
         </>
       ) : null}

@@ -97,18 +97,21 @@ describe('resolveRepositoryToken', () => {
     });
   });
 
-  it('reads through a link that can only see the repository, with a read-only token', async () => {
-    const resolved = await resolveRepositoryToken([readOnly], 'acme', 'app', 'read');
+  it.each([
+    ['read_issue', { issues: 'read' }],
+    ['read_pull_request', { pull_requests: 'read' }],
+  ] as const)(
+    'reads (%s) through a link that can only see the repository, with the one permission it uses',
+    async (act, permissions) => {
+      const resolved = await resolveRepositoryToken([readOnly], 'acme', 'app', act);
 
-    expect(resolved?.installationId).toBe(7);
-    expect(mocks.mint).toHaveBeenCalledWith(7, {
-      repositories: ['app'],
-      permissions: { contents: 'read', issues: 'read', pull_requests: 'read' },
-    });
-  });
+      expect(resolved?.installationId).toBe(7);
+      expect(mocks.mint).toHaveBeenCalledWith(7, { repositories: ['app'], permissions });
+    },
+  );
 
   it('answers null for a repository no link proved it can reach', async () => {
-    expect(await resolveRepositoryToken([pusher], 'acme', 'other', 'read')).toBeNull();
+    expect(await resolveRepositoryToken([pusher], 'acme', 'other', 'read_issue')).toBeNull();
     expect(mocks.mint).not.toHaveBeenCalled();
   });
 });

@@ -366,8 +366,9 @@ Publish nothing until the impact can be described accurately, then:
    with an in-product message, the channels the privacy policy and `/status`
    name for a personal data incident. Neither exists as a built feature, so both
    are put up by hand during the incident. Do not email a set of affected
-   account holders: no operator tool or exercised procedure sends to a list
-   (`docs/compliance/README.md`, rule 3). Direct email goes only where the
+   account holders about an availability incident: `pnpm notify:affected` is for
+   personal data incidents (`docs/runbooks/personal-data-breach.md`, section 5) and
+   has not been drilled. Direct email goes only where the
    account holds the address and a person sends it by hand. Use the template below for the public account and
    for any email sent that way, and keep it to what is known:
 

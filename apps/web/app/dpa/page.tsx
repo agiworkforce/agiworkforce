@@ -633,8 +633,9 @@ export default function DpaPage() {
             <Link href="/subprocessors">/subprocessors</Link> at least 30 days before the new
             sub-processor receives Customer Personal Data, and records it on{' '}
             <Link href="/release-notes">/changelog</Link>, which is the notice mechanism AGI can
-            actually operate today: no mailing path in the product can reach an arbitrary list of
-            customers, so this DPA does not promise emailed notice. The Customer may subscribe to
+            actually operate today: the product has no way to email every customer about a policy
+            change, and the one tool staff have for mailing a list of people is for security
+            incidents, so this DPA does not promise emailed notice. The Customer may subscribe to
             the changelog feed to receive changes. A Customer may object to a new sub-processor on
             reasonable data protection grounds by writing to {CONTACT_EMAIL} within 30 days of
             publication; if AGI cannot offer a reasonable alternative, the Customer may terminate
@@ -744,11 +745,11 @@ export default function DpaPage() {
           </p>
           <p>
             <strong>How that notice is delivered.</strong> The product sends email to one account at
-            a time, and no procedure for emailing a set of affected users has been built or
-            exercised. A notice to individuals is therefore delivered in-product on next sign-in and
-            as a dated public notice at a stable URL, with direct email only where an address is
-            held and someone sends it. That is a limit of the product today, published here so no
-            incident response is planned around a broadcast that does not exist.
+            a time. For an incident, our staff also have a tool that emails every person on a list,
+            which has not been used in an incident or practised with real mail. A notice to
+            individuals is therefore delivered in-product on next sign-in and as a dated public
+            notice at a stable URL, with direct email where an address is held. That is a limit of
+            the product today, published here so no incident response is planned around email alone.
           </p>
         </Clause>
 

@@ -74,6 +74,8 @@ import {
   isolatedQuote,
   labelFromSignature,
 } from './features/computer-use/approvalWording';
+import type { DownloadAnswer, DownloadReply } from './features/computer-use/clickDownloadWatch';
+import { downloadHoldOf } from './features/computer-use/downloadHold';
 import { openAssistantPanel, sidePanelAvailable } from './features/surface/assistantPanel';
 import {
   FOCUS_COMPOSER_MESSAGE,
@@ -1320,6 +1322,18 @@ const SCHEDULED_RECOVERY_MAX_ATTEMPTS = 3;
 const SCHEDULED_HEARTBEAT_INTERVAL_MS = 20_000;
 
 const computerUseRuns = new ComputerUseRunCoordinator();
+interface OpenDownloadQuestion {
+  readonly lease: ComputerUseRunLease;
+  readonly endUnanswered: () => void;
+}
+/** Questions about a download a page started. A task that completed can still have one open. */
+const openDownloadQuestions = new Set<OpenDownloadQuestion>();
+
+function endDownloadQuestions(of: (lease: ComputerUseRunLease) => boolean): void {
+  for (const question of [...openDownloadQuestions])
+    if (of(question.lease)) question.endUnanswered();
+}
+
 const pendingComputerUseApprovals = new Map<
   string,
   (message: unknown, sender: chrome.runtime.MessageSender) => void
@@ -1408,6 +1422,7 @@ function sendComputerUseLifecycle(message: Record<string, unknown>): void {
 }
 
 initDownloadLedger();
+if (chrome.downloads) downloadHoldOf(chrome.downloads).dropLeftover();
 
 function broadcastComputerUseForCurrentRun(
   lease: ComputerUseRunLease,
@@ -1552,6 +1567,7 @@ function cancelActiveComputerUseRun(
 /** Ends every task (and start) that belongs to an account other than the one now signed in. */
 function cancelComputerUseIfAuthChanged(owner: ManagedCloudOwner | null): void {
   if (!owner) computerUseStarts.cancel();
+  endDownloadQuestions((lease) => !owner || !sameManagedCloudOwner(lease.authOwner, owner));
   for (const lease of computerUseRuns.all()) {
     if (!owner || !sameManagedCloudOwner(lease.authOwner, owner))
       cancelActiveComputerUseRun('account_changed', lease.runId);
@@ -1781,6 +1797,7 @@ function isRetiredManagedCloudOwner(owner: ManagedCloudOwner): boolean {
 async function invalidateRejectedManagedCloudCredential(
   rejected: Pick<ActiveChatStream, 'owner' | 'token'>,
 ): Promise<void> {
+  endDownloadQuestions((lease) => sameManagedCloudOwner(lease.authOwner, rejected.owner));
   for (const computerUseLease of computerUseRuns.all()) {
     if (sameManagedCloudOwner(computerUseLease.authOwner, rejected.owner))
       cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
@@ -2007,6 +2024,7 @@ const accountBoundary = createAccountBoundary({
       clearPendingComputerUseStart();
       for (const queuedRunId of computerUseSlots.queued())
         computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
+      endDownloadQuestions((lease) => !left || lease.authOwner.accountId === left.accountId);
       for (const lease of computerUseRuns.all())
         if (!left || lease.authOwner.accountId === left.accountId)
           cancelActiveComputerUseRun('account_changed', lease.runId);
@@ -2518,7 +2536,11 @@ async function settleClosedSidePanel(
     windowId,
     openSidePanelWindows.has(windowId) || remaining.some((panel) => panel.windowId === windowId),
   );
-  if (remaining.length === 0 && openSidePanelWindows.size === 0) await endAllTaskSiteGrants();
+  if (remaining.length === 0 && openSidePanelWindows.size === 0) {
+    // Nobody can see the card of a finished task any more.
+    endDownloadQuestions((lease) => !computerUseRuns.isCurrent(lease));
+    await endAllTaskSiteGrants();
+  }
 }
 
 function handleManagedChatKeepalivePort(port: chrome.runtime.Port): void {
@@ -7869,7 +7891,7 @@ async function handleMessageAsync(
       }
 
       let computerUseModel: string;
-      let fallbackAfterProviderRejection: ReturnType<typeof browserModelFallback>;
+      let fallbackAfterProviderFailure: ReturnType<typeof browserModelFallback>;
       try {
         if (cuMsg.modelSelection !== undefined && typeof cuMsg.modelSelection !== 'string') {
           return failStart(
@@ -7879,7 +7901,7 @@ async function handleMessageAsync(
         const modelAccess = await getManagedModelAccess(authContext.token);
         applyTaskSlotLimit(modelAccess.subscriptionTier);
         computerUseModel = resolveManagedComputerUseModel(modelAccess, cuMsg.modelSelection);
-        fallbackAfterProviderRejection = browserModelFallback(modelAccess, cuMsg.modelSelection);
+        fallbackAfterProviderFailure = browserModelFallback(modelAccess, cuMsg.modelSelection);
       } catch (error) {
         return failStart(
           error instanceof Error ? error.message : 'AGI Cloud model access could not be verified.',
@@ -8244,42 +8266,61 @@ async function handleMessageAsync(
         });
       };
 
+      let completed = false;
       // One question about a download a page started that nobody asked for, or that is a program or a
       // script: a card that names the file and the site. The download is already paused when this is
-      // asked. Yes resumes it, no cancels it, and no answer (the question times out or the task ends)
-      // leaves it paused; the caller tells the person which. YOLO does not ask, so it stays paused.
+      // asked. Yes resumes it, no cancels it, and no answer (the question times out, the task is stopped
+      // or fails, or YOLO, which does not ask) saves nothing; the caller tells the person which. A task
+      // that completes leaves its question open: the answer it gave says that a card is waiting.
       const askAboutDownload = async (
         question: { name: string; host: string; code: boolean },
         signal?: AbortSignal,
-      ): Promise<'allow' | 'decline' | 'unanswered'> => {
+      ): Promise<DownloadReply> => {
         if ((await liveMode.refresh()) === 'yolo') return 'unanswered';
-        // A task that has ended has no panel to show the card in: the download stays paused.
-        if (!computerUseRuns.isCurrent(lease)) return 'unanswered';
+        if (!completed && !computerUseRuns.isCurrent(lease)) return 'unanswered';
         const requestId = `cu_approve_${crypto.randomUUID()}`;
+        const sendToTurn = (message: Record<string, unknown>): void =>
+          sendComputerUseLifecycle({
+            ...message,
+            requestId,
+            runId: lease.runId,
+            runGeneration: lease.generation,
+            tabId: lease.tabId,
+            ...(lease.windowId === undefined ? {} : { windowId: lease.windowId }),
+            ...(callerTask ? { chatLinked: true } : {}),
+          });
         void notifyBrowserTask('needs-input', notificationTarget);
-        broadcastComputerUseForCurrentRun(lease, {
+        sendToTurn({
           type: 'AGI_CU_APPROVE_REQUEST',
-          requestId,
           toolName: 'download_file',
           question: 'download',
+          downloadName: isolatedQuote(question.name),
           title: `Download ${isolatedQuote(question.name)}${question.host ? ` from ${question.host}` : ''}?`,
           allowLabel: 'Download',
           description: question.code
-            ? 'This file is a program or a script, so it can run code once it is opened. It is paused and nothing is opened.'
-            : 'A page started this download and nothing asked for it. It is paused, and nothing is saved until you say yes.',
+            ? 'This file is a program or a script, so it can run code once it is opened. Nothing is saved until you say yes.'
+            : 'A page started this download and nothing asked for it. Nothing is saved until you say yes.',
           canAllowForTask: false,
         });
-        return new Promise<'allow' | 'decline' | 'unanswered'>((resolve) => {
+        return new Promise<DownloadReply>((resolve) => {
           let settled = false;
-          const finish = (answer: 'allow' | 'decline' | 'unanswered'): void => {
+          const sleepAgain = beginScheduledTaskHeartbeat();
+          const finish = (answer: DownloadAnswer): void => {
             if (settled) return;
             settled = true;
             clearTimeout(timeout);
+            sleepAgain();
+            openDownloadQuestions.delete(openQuestion);
             signal?.removeEventListener('abort', onAbort);
             if (pendingComputerUseApprovals.get(requestId) === listener)
               pendingComputerUseApprovals.delete(requestId);
-            resolve(answer);
+            resolve({
+              answer,
+              tell: (outcome) => sendToTurn({ type: 'AGI_CU_DOWNLOAD_OUTCOME', outcome }),
+            });
           };
+          const openQuestion = { lease, endUnanswered: () => finish('unanswered') };
+          openDownloadQuestions.add(openQuestion);
           const onAbort = (): void => finish('unanswered');
           const timeout = setTimeout(() => finish('unanswered'), APPROVAL_TIMEOUT_MS);
           function listener(msg: unknown, sender: chrome.runtime.MessageSender): void {
@@ -8304,7 +8345,7 @@ async function handleMessageAsync(
               (msg as Record<string, unknown>)['requestId'] === requestId
             )
               // Only the deny button is a no. A card that was dismissed (the task ended, the panel closed)
-              // or that expired answered nothing, and the download stays paused.
+              // or that expired answered nothing.
               finish(
                 (msg as Record<string, unknown>)['allowed'] === true
                   ? 'allow'
@@ -8422,7 +8463,7 @@ async function handleMessageAsync(
         },
         captureReviewFrames: true,
         model: computerUseModel,
-        fallbackAfterProviderRejection,
+        fallbackAfterProviderFailure,
         ...(cuMsg.pageContext ? { pageContext: cuMsg.pageContext } : {}),
         runId: lease.runId,
         accountId: lease.authOwner.accountId,
@@ -8493,6 +8534,7 @@ async function handleMessageAsync(
           }),
         onBeforeAction,
         askAboutDownload,
+        stayAwake: beginScheduledTaskHeartbeat,
         downloadsAskedFor: () =>
           downloadsAskedFor(
             liveMode.current,
@@ -8577,6 +8619,7 @@ async function handleMessageAsync(
       void completion.then(
         (browserContext) => {
           if (!computerUseRuns.finish(lease)) return;
+          completed = true;
           callerTask?.settle({
             status: 'completed',
             ...(runFinalMessage !== undefined ? { finalMessage: runFinalMessage } : {}),
@@ -8595,6 +8638,7 @@ async function handleMessageAsync(
         },
         (err: unknown) => {
           callerTask?.fail();
+          endDownloadQuestions((asked) => asked === lease);
           const progress = computerUseProgressFields(lease).progress;
           if (!computerUseRuns.finish(lease)) {
             // Stopped: by the person, a closed tab, a site rule. Its step is answered with why.
@@ -10001,6 +10045,12 @@ async function handleChatMessage(
               agentEvent: chunk.envelope,
               ...(chunk.durableReplay ? { durableReplay: true } : {}),
             }),
+          onApprovalActions: (approvalActions) =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              approvalActions,
+            }),
           onGeneratedFiles: (chunk) =>
             publishManagedChatChunk(streamKey, activeStream, id, {
               text: '',
@@ -10520,6 +10570,12 @@ async function resumeOwnedManagedRun(
               agentEvent,
               durableReplay: true,
             }),
+          onApprovalActions: (approvalActions) =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              approvalActions,
+            }),
           onRunReference: (cloudRun) => {
             if (activeChatStreams.get(streamKey) !== activeStream) return;
             activeStream.cloudRun = { ...cloudRun };
@@ -10579,6 +10635,12 @@ async function resumeOwnedManagedRun(
                 done: false,
                 agentEvent: chunk.envelope,
                 ...(chunk.durableReplay ? { durableReplay: true } : {}),
+              }),
+            onApprovalActions: (approvalActions) =>
+              publishManagedChatChunk(streamKey, activeStream, id, {
+                text: '',
+                done: false,
+                approvalActions,
               }),
             onRunReference: (cloudRun) => {
               if (activeChatStreams.get(streamKey) !== activeStream) return;
@@ -10863,6 +10925,12 @@ async function handleResolveChatApproval(
           done: false,
           agentEvent: chunk.envelope,
           ...(chunk.durableReplay ? { durableReplay: true } : {}),
+        }),
+      onApprovalActions: (approvalActions) =>
+        publishManagedChatChunk(streamKey, activeStream, id, {
+          text: '',
+          done: false,
+          approvalActions,
         }),
       onGeneratedFiles: (chunk) =>
         publishManagedChatChunk(streamKey, activeStream, id, {

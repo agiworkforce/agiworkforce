@@ -209,6 +209,13 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'no agent to hold it to its approval level',
   },
   {
+    match: /lib\/connectors\/google-disconnect-results\.ts$/,
+    reason:
+      'a Google connection belongs to the person and works in every workspace they use, so ending it ' +
+      'has to reach what it returned in each of them; every statement names the owner, and a ' +
+      'workspace predicate would leave the rest behind',
+  },
+  {
     match: /lib\/server\/account-erasure\.ts$/,
     reason:
       'erasure removes an account across every workspace it holds content in; a workspace ' +
@@ -941,6 +948,17 @@ const ALLOWLIST = [
     reason:
       'the scheduler worker writes back to the task id it claimed from the due-set in the same ' +
       'transaction; there is no request subject to constrain by',
+  },
+  {
+    match:
+      /lib\/server\/free-model-promotion-ledger\.ts$|lib\/services\/(cogs-ledger-service|cost-rollups|infrastructure-allocation-service|prompt-cache-reuse)\.ts$|features\/admin\/services\/(council-metrics|economics-summary|product-metrics|usage-breakdown)\.ts$/,
+    tables: ['provider_cost_events'],
+    reason:
+      'provider_cost_events records what a request cost US, not what a customer was charged, and its ' +
+      '`user_id` is nullable attribution that account erasure nulls while the row survives (0127). ' +
+      'These modules sum or reconcile every row for a cron, for the staff console and for the ' +
+      'spend bound of a promotion, or count the chat sessions of a model; none lists a row back to ' +
+      'a customer, so there is no owner to constrain by. app_rls reaches its own rows only (0519).',
   },
   {
     match: /lib\/services\/security-monitoring-service\.ts$/,
@@ -2215,6 +2233,28 @@ const ALLOWLIST = [
       "everybody else's; it returns the object keys it was given and nothing of the rows",
   },
   {
+    match: /lib\/server\/object-backup-queue\.ts$/,
+    tables: [
+      'object_backup_queue',
+      'object_backup_backfills',
+      'media_assets',
+      'project_knowledge_files',
+    ],
+    functions: [
+      'storedBeforeTheQueueSql',
+      'queueFilesStoredBefore',
+      'dueObjectBackups',
+      'settleObjectBackup',
+      'postponeObjectBackup',
+      'forgetQueuedBackups',
+      'countUnreplicatedObjects',
+    ],
+    reason:
+      'platform queue of stored files that still need their backup copy (0512), worked by ' +
+      'api/cron/replicate-object-backups for every tenant; its rows carry an object key and no owner, ' +
+      'app_rls has no grant on it, and a purge or an erasure removes the keys it was given and no others',
+  },
+  {
     match: /lib\/services\/retrieval-index-service\.ts$/,
     tables: ['retrieval_documents'],
     functions: ['claimRetrievalDocument', 'reserveDueRetrievalDocuments'],
@@ -2289,18 +2329,11 @@ const CROSS_TENANT_TABLES = new Map([
       'exists to list every online agent so a waiting visitor can be routed to one.',
   ],
   [
-    'provider_cost_events',
-    'a cost-of-goods record of what a request cost US, not what a customer was charged. Its ' +
-      '`user_id` is nullable attribution that account erasure nulls while the cost row survives ' +
-      '(0127). Every read is a platform-wide aggregate: `cogs_summary()` from a cron route, and ' +
-      "the managed provider's total spend that bounds the free model promotion " +
-      '(lib/server/free-model-promotion-ledger.ts). No path lists rows back to a user, so there ' +
-      'is no tenant to scope a read to.',
-  ],
-  [
     'cogs_adjustments',
-    'the non-provider half of the same ledger, processing fees, refunds, chargebacks, discounts ' +
-      'and goodwill. Same shape and same reason as `provider_cost_events` above.',
+    'the non-provider half of the cost-of-goods ledger, processing fees, refunds, chargebacks, ' +
+      'discounts and goodwill. Its `user_id` is nullable attribution that account erasure nulls ' +
+      'while the row survives (0127). It is written by store and billing jobs and read as ' +
+      'platform-wide sums, all on the service connection, and 0519 closes it to app_rls.',
   ],
   [
     'routing_decision_traces',

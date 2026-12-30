@@ -186,7 +186,9 @@ HOOK
 
 fetch_checked() {
   local url="$1" expected="$2" target="$3"
-  curl -fsSL --proto '=https' --proto-redir '=https' -o "$target.part" "$url" || fail "could not download $url"
+  # A connection that stays open and brings nothing would else wait for ever.
+  curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --speed-limit 20000 --speed-time 30 \
+    --retry 5 --retry-all-errors -o "$target.part" "$url" || fail "could not download $url"
   local actual
   actual=$(shasum -a 256 "$target.part" | awk '{ print $1 }')
   if [ "$actual" != "$expected" ]; then

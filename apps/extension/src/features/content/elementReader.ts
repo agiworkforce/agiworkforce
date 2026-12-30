@@ -43,6 +43,31 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date)\b/u;
   // A date of birth is private to read and share, but the user may ask for it to be typed.
   const birthPhrases = /\b(?:date of birth|birth date|birthday|dob|bday)\b/u;
+  // A credential in a plain text field is private to read as well, and may be typed when asked.
+  const credentialPhrases =
+    /\b(?:secrets?|passphrase|apikey|access key|(?:access|api|auth|bearer|refresh|session) token|seed phrase|recovery phrase|mnemonic|security answer)\b/u;
+  // The same two kinds in the other languages the extension ships: the ones in Latin letters are
+  // compared without their accents, as whole words, the rest as they are written.
+  const latinLabelPhrases =
+    /(?<![a-z0-9])(?:\w*(?:passwort|kennwort)\w*|geheimzahl|(?:sicherheits|best(?:a|ae)tigungs|verifizierungs|einmal|wiederherstellungs)code|kartenpru?e?fnummer|pru?e?fziffer|kartennummer|kreditkarten?\w*|karteninhaber|ablaufdatum|kontonummer|bankleitzahl|personalausweis\w*|ausweisnummer|reisepass\w*|steuer(?:nummer| id\w*|identifikationsnummer)|sozialversicherungsnummer|(?:privater|geheimer|api) schlu?e?ssel|fu?e?hrerschein\w*|contrasenas?|codigo de (?:seguridad|verificacion|recuperacion|un solo uso)|numero de (?:la |su |tu )?(?:tarjeta|cuenta|pasaporte|identidad|identificacion|seguridad social|dni)|tarjeta de (?:credito|debito)|titular de la tarjeta|fecha de (?:caducidad|expiracion)|pasaporte|documento de identidad|(?:carne|licencia|permiso) de conducir|clave (?:privada|secreta|de acceso|(?:de )?api)|mots? de passe|mdp|code (?:de securite|de verification|de recuperation|secret|confidentiel|a usage unique)|cryptogramme|numero de (?:la |votre )?(?:carte|compte|passeport|securite sociale)|carte (?:de credit|de debit|bancaire|d identite)|titulaire de la carte|date d expiration|passeport|numero fiscal|permis de conduire|cle (?:privee|secrete|(?:d )?api)|codice (?:di sicurezza|di verifica|di recupero|segreto|fiscale)|numero (?:della |di |del )?(?:carta|conto|passaporto|patente)|carta di (?:credito|debito|identita)|(?:intestatario|titolare) della carta|data di scadenza della carta|passaporto|patente di guida|chiave (?:privata|segreta|di accesso|api)|senhas?|palavra passe|codigo de (?:seguranca|verificacao|recuperacao|uso unico)|numero (?:do |da |de )?(?:cartao|conta|passaporte|identidade)|cartao de (?:credito|debito|cidadao)|titular do cartao|data de (?:validade|expiracao)|passaporte|cpf|carteira de (?:motorista|identidade)|carta de conducao|chave (?:privada|secreta|de acesso|(?:de )?api)|wachtwoord\w*|pincodes?|(?:beveiligings|verificatie|herstel)code|eenmalige code|kaartnummer|creditcard\w*|kaarthouder|rekeningnummer|paspoort\w*|burgerservicenummer|bsn|rijbewijs\w*|identiteitskaart|(?:prive|geheime|api) ?sleutel|hasl[oa](?! (?:reklamow|promocyjn|wyborcz)\w*)|kod (?:zabezpieczajacy|bezpieczenstwa|weryfikacyjny|jednorazowy|odzyskiwania)|numer (?:karty|konta|rachunku|paszportu|dowodu)|kart[ay] (?:kredytow|debetow)\w+|posiadacz karty|data waznosci|pesel|paszport\w*|dowod osobisty|prawo jazdy|klucz (?:prywatny|tajny|dostepu|api)|sifre(?:niz|nizi|si|yi|m)?|parola(?:niz|nizi|si|yi|m)|(?:yeni|eski|mevcut|guncel|giris|kullanici|hesap) parola|parola (?:tekrar|onay|dogrula|gir|olustur|belirle|degistir)\w*|(?:guvenlik|dogrulama|kurtarma) kodu|tek kullanimlik (?:kod|sifre)\w*|kart numarasi|(?:kredi|banka) karti\w*|kart sahibi\w*|son kullanma tarihi|hesap numarasi|pasaport\w*|kimlik (?:numarasi|no)|ehliyet\w*|(?:ozel|gizli|api) anahtar\w*|kata sandi|kode (?:keamanan|verifikasi|pemulihan|sekali pakai)|nomor (?:kartu|rekening|paspor|ktp|identitas)|kartu (?:kredit|debit)|pemegang kartu|paspor|ktp|kunci (?:pribadi|privat|rahasia|akses|api)|mat ?khau)(?![a-z0-9])/u;
+  const latinPrivatePhrases =
+    /(?<![a-z0-9])(?:geburts(?:datum|tag)|geheimnis|wiederherstellungs(?:phrase|satz|worter)|(?:zugriffs|zugangs)token|sicherheitsantwort|fecha de nacimiento|cumpleanos|frase (?:de recuperacion|de contrasena|semilla|secreta)|(?:token|clave) de acceso|respuesta (?:de seguridad|secreta)|secreto|(?<!palabras? |puntos? )clave|date de naissance|anniversaire|phrase (?:de recuperation|de passe|secrete)|jeton d acces|reponse (?:de securite|secrete)|data di nascita|compleanno|frase (?:di recupero|segreta)|parola d ordine|token di accesso|risposta (?:di sicurezza|segreta)|data de nascimento|aniversario|frase (?:de recuperacao|semente|senha)|token de acesso|resposta (?:de seguranca|secreta)|geboortedatum|verjaardag|herstelzin|geheim(?:e zin| antwoord)|toegangstoken|beveiligingsantwoord|data urodzenia|urodziny|fraza (?:odzyskiwania|tajna)|token dostepu|odpowiedz bezpieczenstwa|dogum (?:tarihi|gunu)|kurtarma (?:ifadesi|cumlesi|kelimeleri)|gizli (?:cevap|ifade)|erisim (?:belirteci|jetonu)|guvenlik (?:cevabi|yaniti)|tanggal lahir|ulang tahun|frasa (?:pemulihan|sandi|rahasia)|token akses|jawaban keamanan)(?![a-z0-9])/u;
+  // Turkish for a password and Italian for any word: private only as the field's whole name.
+  const loneParola = /^ ?(?:parola ?\d* ?)+$/u;
+  const scriptLabelPhrases =
+    /парол|пин ?код|код (?:безопасности|подтверждения|проверки|восстановления)|одноразов\S* код|номер (?:карты|паспорта)|(?:банковск|расч[её]тн|лицев)\S* сч[её]т|номер сч[её]та (?:получател|плательщик|в банке)|(?:кредитн|дебетов|банковск)\S* карт|(?:держател|владел)\S* карты|срок действия карты|паспорт|снилс|(?<!\p{L})инн(?!\p{L})|водительск\S* удостоверени|(?:закрыт|приватн|секретн)\S* ключ|ключ api|api ключ|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رقم (?:ال)?سري|رمز (?:ال)?(?:أمان|تحقق|استرداد|مرور)|رقم (?:ال)?(?:بطاقة|حساب|جواز|هوية)|بطاقة (?:ال)?(?:ائتمان|خصم|هوية)|(?:حامل|صاحب) البطاقة|انتهاء (?:ال)?صلاحية|جواز (?:ال)?سفر|رخصة (?:ال)?قيادة|مفتاح (?:ال)?(?:خاص|سري)|पासवर्ड|(?:पिन|सुरक्षा|सत्यापन|रिकवरी|गुप्त) कोड|ओटीपी|कार्ड (?:नंबर|संख्या|धारक)|(?:क्रेडिट|डेबिट) कार्ड|(?:खाता|खाते|अकाउंट) (?:की )?(?:संख्या|नंबर)|पासपोर्ट|आधार (?:संख्या|नंबर|कार्ड)|ड्राइविंग लाइसेंस|(?:निजी|गुप्त|एपीआई) कुंजी|パスワード|暗証番号|(?:セキュリティ|認証|確認|検証|ワンタイム|リカバリー?|復旧) ?コード|カードの?番号|(?:クレジット|デビット) ?カード|カード名義|有効期限|口座番号|パスポート|旅券番号|マイナンバー|個人番号|運転免許|秘密鍵|(?:api|アクセス) ?キー|비밀 ?번호|암호(?!화)|패스워드|(?:보안|인증|복구) ?(?:코드|번호)|카드 ?번호|(?:신용|체크|직불) ?카드|카드 ?소유자|유효 ?기간|계좌 ?번호|(?<![참대부수관기])여권(?!한)|주민(?:등록)? ?번호|운전 ?면허|(?:개인|비밀|비공개|api) ?키(?!워드)|핀 ?번호|密[码碼]|(?:安全|[验驗][证證]|恢[复復]|[动動][态態]) ?(?:[码碼]|代[码碼])|卡[号號]|(?:信用|借[记記]|[银銀]行)卡|持卡人|有效期|[银銀]行[账帳賬][号號户戶]|[护護]照|身[份分][证證]|社[会會]保[障险險]|[税稅][号號]|[驾駕](?:[驶駛][证證執执]|照)|私[钥鑰]|密[钥鑰]|金鑰|mật khẩu|mã (?:pin|bảo mật|xác minh|xác thực|khôi phục)|số (?:thẻ|tài khoản|hộ chiếu|cccd|cmnd|căn cước)|thẻ (?:tín dụng|ghi nợ)|chủ thẻ|hộ chiếu|căn cước|(?:bằng|giấy phép) lái xe|kh(?:óa|oá) (?:riêng|bí mật|api|truy cập)/u;
+  const scriptPrivatePhrases =
+    /(?:дата|день) рождения|номер сч[её]та(?! на оплату|\S*[ -]?фактур)|(?:секретн|парольн|сид|мнемоническ)\S* ?фраз|фраз\S* восстановления|токен|секретн\S* (?:ответ|вопрос|слов)|تاريخ (?:ال)?ميلاد|عيد (?:ال)?ميلاد|(?:عبارة|جملة) (?:ال)?(?:استرداد|استعادة|سرية|مرور)|رمز (?:ال)?وصول|(?:ال)?إجابة (?:ال)?(?:سرية|أمان)|जन्म ?(?:तिथि|तारीख|दिन)|(?:रिकवरी|गुप्त|सीड) (?:वाक्यांश|फ्रेज)|(?:एक्सेस|ऐक्सेस) टोकन|(?:सुरक्षा|गुप्त) उत्तर|生年月日|誕生日|(?:リカバリー?|復元|シード|シークレット|秘密の?) ?フレーズ|パスフレーズ|アクセス ?トークン|シークレット|秘密の(?:答え|質問)|생년월일|생일|(?:복구|시드|비밀) ?(?:문구|구문)|(?:액세스|접근) ?토큰|시크릿|보안 ?(?:답변|질문)|出生日期|生日|助[记記][词詞]|(?:恢[复復]|[种種]子) ?(?:短[语語]|片[语語])|[访訪][问問]令牌|存取權杖|安全[问問][题題]|ngày sinh|sinh nhật|cụm từ (?:khôi phục|bí mật)|mã (?:thông báo )?truy cập|câu trả lời bảo mật/u;
+  // A PIN code is a postal code in India. It is taken for one only when the field's own words name a part
+  // of a postal address, and none of them a secret, a payment or a confirmation. What stands beside the
+  // field is not asked: a gift card's PIN stands beside a city too.
+  const postalPin = {
+    pair: /(?<!\p{L})pin ?codes?(?!\p{L})|पिन ?कोड/gu,
+    secret:
+      /(?<!\p{L})(?:(?:card|account|password|secret|door|gate|lock|locker|safe|vault|wallet|device|phone|voucher|payment)s|visa|master ?card|amex|american express|rupay|maestro|diners|discover|card|atm|credit|debit|\p{L}*bank\p{L}*|withdraw\p{L}*|creat\p{L}*|cho(?:ose|ice)|select|generat\p{L}*|log ?in|sign ?in|security|secret|password|account|sim|upi|mpin|otp|verif\p{L}*|unlock|kaart\p{L}*|inlog\p{L}*|enter|re ?enter|repeat|confirm\p{L}*|new|old|current|change|set|reset|sent|wallet|transaction|pay\p{L}*|approv\p{L}*|authori\p{L}*|authenti\p{L}*|gift|voucher|safe|door|gate|vault|locker|lock|alarm|access|admin|device|phone|mobile|screen|voicemail|parental)(?!\p{L})|कार्ड|एटीएम|बैंक|लॉगिन|गुप्त|खाता|खाते|सुरक्षा|यूपीआई|नया|नई|पुराना|वर्तमान|लेन ?देन|भुगतान|वॉलेट|पुष्टि|दर्ज|मोबाइल/u,
+    place:
+      /(?<!\p{L})(?:postal|zip|(?<!(?:mail|ip|mac|web) )address|shipping|city|town|district|locality|landmark|street)(?!\p{L})|(?<![\p{L}\p{M}])(?:पता|पते|शहर|जिला|डाक)(?![\p{L}\p{M}])/u,
+  };
   const maxAssociatedLabels = 16;
 
   function isInput(element: Element): element is HTMLInputElement {
@@ -74,19 +99,68 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return ['textbox', 'searchbox', 'combobox'].includes(element.getAttribute('role') ?? '');
   }
 
-  function hasSensitiveLabel(text: string, includeBirth: boolean): boolean {
-    const words = text
+  function asWritten(text: string): string {
+    return text
       .replace(/([a-z])([A-Z])/gu, '$1 $2')
+      .normalize('NFKD')
       .toLowerCase()
+      .replace(/\u0640|[\u064b-\u0652]/gu, '')
+      .normalize('NFC')
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
+  }
+
+  function pageIsIn(element: Element, language: string): boolean {
+    const declared = element.closest('[lang]')?.getAttribute('lang') ?? '';
+    return declared.toLowerCase().split('-')[0] === language;
+  }
+
+  function isPostalPin(element: Element): boolean {
+    const labels =
+      isInput(element) || isTextArea(element) || isSelect(element)
+        ? Array.from(element.labels ?? []).slice(0, maxAssociatedLabels)
+        : [];
+    const text = asWritten(
+      [
+        ...['name', 'id', 'aria-label', 'placeholder', 'data-testid', 'title'].map(
+          (attribute) => element.getAttribute(attribute) ?? '',
+        ),
+        ariaLabelReferenceText(element),
+        ...labels.map(labelTextWithoutControls),
+      ].join(' '),
+    );
+    // In Dutch the one word is the number of a bank card.
+    if (postalPin.secret.test(text) || pageIsIn(element, 'nl')) return false;
+    return (
+      postalPin.place.test(text) ||
+      /\bpostal-code\b/iu.test(element.getAttribute('autocomplete') ?? '')
+    );
+  }
+
+  function hasSensitiveLabel(text: string, forReading: boolean, element: Element): boolean {
+    let written = asWritten(text);
+    if (written.search(postalPin.pair) >= 0 && isPostalPin(element))
+      written = written.replace(postalPin.pair, ' ');
+    const words = written
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/gu, '')
+      .replace(/ß/gu, 'ss')
+      .replace(/[đłı]/gu, (letter) => (letter === 'đ' ? 'd' : letter === 'ł' ? 'l' : 'i'))
       .replace(/[^a-z0-9]+/gu, ' ');
     return (
       sensitiveLabelPhrases.test(words) ||
-      (includeBirth && birthPhrases.test(words)) ||
+      latinLabelPhrases.test(words) ||
+      (loneParola.test(words) && !pageIsIn(element, 'it')) ||
+      scriptLabelPhrases.test(written) ||
+      (forReading &&
+        (birthPhrases.test(words) ||
+          credentialPhrases.test(words) ||
+          latinPrivatePhrases.test(words) ||
+          scriptPrivatePhrases.test(written))) ||
       words.split(' ').some((token) => sensitiveNameTokens.has(token))
     );
   }
 
-  function isSensitiveField(element: Element, includeBirth = true): boolean {
+  function isSensitiveField(element: Element, forReading = true): boolean {
     if (isInput(element) && element.type === 'password') return true;
     const autocompleteTokens = (element.getAttribute('autocomplete') ?? '')
       .toLowerCase()
@@ -97,27 +171,28 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       )
     )
       return true;
-    if (includeBirth && autocompleteTokens.some((token) => /^bday(-.+)?$/u.test(token)))
-      return true;
+    if (forReading && autocompleteTokens.some((token) => /^bday(-.+)?$/u.test(token))) return true;
     const names = ['name', 'id', 'aria-label', 'placeholder', 'data-testid']
       .map((attribute) => element.getAttribute(attribute) ?? '')
       .join(' ');
-    if (hasSensitiveLabel(names, includeBirth)) return true;
+    if (hasSensitiveLabel(names, forReading, element)) return true;
     if (!isTextEntry(element)) return false;
-    if (hasSensitiveLabel(ariaLabelReferenceText(element), includeBirth)) return true;
-    if (hasSensitiveLabel(element.getAttribute('title') ?? '', includeBirth)) return true;
+    if (hasSensitiveLabel(ariaLabelReferenceText(element), forReading, element)) return true;
+    if (hasSensitiveLabel(element.getAttribute('title') ?? '', forReading, element)) return true;
 
     if (isInput(element) || isTextArea(element) || isSelect(element)) {
       const labels = element.labels;
       for (let index = 0; index < Math.min(labels?.length ?? 0, maxAssociatedLabels); index += 1) {
         const label = labels?.[index];
-        if (label && hasSensitiveLabel(labelTextWithoutControls(label), includeBirth)) return true;
+        if (label && hasSensitiveLabel(labelTextWithoutControls(label), forReading, element))
+          return true;
       }
       return false;
     }
     const wrappingLabel = element.closest('label');
     return Boolean(
-      wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), includeBirth),
+      wrappingLabel &&
+      hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), forReading, element),
     );
   }
 
@@ -135,7 +210,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
 
   /**
    * What the agent must hand to the user instead of typing: every sensitive field except a
-   * date of birth, and a field that cannot be identified on a page that has a password or
+   * date of birth and a credential in a plain text field, and a field that cannot be identified on a page that has a password or
    * payment field, where it may well be one.
    */
   function isProtectedToType(element: Element): boolean {
@@ -146,6 +221,78 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
         'input[type="password"], [autocomplete^="cc-"], [autocomplete="one-time-code"]',
       ),
     );
+  }
+
+  /**
+   * Text cut to a length without part of an unbroken run of characters at the cut: keys and tokens
+   * are taken out of what the model reads later, and half of one is no longer known as one. A web
+   * address keeps the parts that are whole.
+   */
+  function shorten(text: string, maxCharacters: number): string {
+    if (text.length <= maxCharacters) return text;
+    if (maxCharacters < 1) return '';
+    const kept = text.slice(0, maxCharacters - 1);
+    const run = /^[!-~]/u.test(text.slice(kept.length)) ? /[!-~]+$/u.exec(kept)?.[0] : undefined;
+    if (!run) return `${kept}…`;
+    const whole =
+      /^https?:\/\/[^/?#@]+(?:[^?#]*[?#](?:.*[?&#])?|\/(?:[^?#]*\/)?)/iu.exec(run)?.[0] ?? '';
+    return `${kept.slice(0, kept.length - run.length)}${whole}…`;
+  }
+
+  /**
+   * Where a long text can be cut in parts without leaving part of a key in one of them: never inside
+   * a run of characters without a space, between a name and its value, or in a private key block,
+   * whose lines are only known as a key together with its first line. A very long run, such as a page
+   * of data without spaces, is cut after a separator, which no key contains.
+   */
+  function textCuts(text: string): {
+    before: (at: number) => number;
+    after: (at: number) => number;
+  } {
+    const longestWholeRun = 1_000;
+    const longestKeyBlock = 20_000;
+    const blocks: Array<readonly [from: number, to: number]> = [];
+    const opening = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----/gu;
+    for (let found = opening.exec(text); found; found = opening.exec(text)) {
+      const lines = text.slice(opening.lastIndex, opening.lastIndex + longestKeyBlock);
+      const closing = /-----END [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----/u.exec(lines);
+      // Without its end, a block goes on for as long as its lines look like a key's.
+      const length = closing
+        ? closing.index + closing[0].length
+        : /^(?:\s+(?:(?:Proc-Type|DEK-Info): \S+|[A-Za-z0-9+/]{40,}={0,2}))*(?:\s+[A-Za-z0-9+/]{1,80}={0,2}(?=\s|$))?/u.exec(
+            lines,
+          )![0].length;
+      blocks.push([found.index, opening.lastIndex + length]);
+      opening.lastIndex += length;
+    }
+    const inked = (at: number): boolean => {
+      const code = text.charCodeAt(at);
+      return code > 32 && code < 127;
+    };
+    const joined = (at: number): boolean => {
+      if (inked(at - 1) && inked(at)) return true;
+      const space = text[at] === ' ' ? at : text[at - 1] === ' ' ? at - 1 : -1;
+      return space > 0 && /(?:[:=]|bearer)$/iu.test(text.slice(Math.max(0, space - 6), space));
+    };
+    const separated = (at: number): boolean => ',;&{}'.includes(text[at - 1]!);
+    const cut = (at: number, step: 1 | -1): number => {
+      if (at <= 0 || at >= text.length) return Math.min(Math.max(at, 0), text.length);
+      const inside = (place: number) => blocks.find(([from, to]) => from < place && place < to);
+      const edge = (place: number): number => {
+        const block = inside(place);
+        return block ? block[step === 1 ? 1 : 0] : place;
+      };
+      const from = edge(at);
+      let place = from;
+      let nearest = -1;
+      // Ends early in a very long run: a search cuts a page of data at many places.
+      for (; place > 0 && place < text.length && joined(place); place += step) {
+        if (nearest < 0 && separated(place)) nearest = place;
+        if (nearest >= 0 && Math.abs(place - from) >= longestWholeRun) return edge(nearest);
+      }
+      return edge(place);
+    };
+    return { before: (at) => cut(at, -1), after: (at) => cut(at, 1) };
   }
 
   /** A value that is itself a card number (Luhn) or a social security number. */
@@ -305,7 +452,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     const getter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.get;
     const value: unknown = getter?.call(element);
     if (typeof value !== 'string') return undefined;
-    return value.length > maxCharacters ? `${value.slice(0, maxCharacters - 1)}…` : value;
+    return shorten(value, maxCharacters);
   }
 
   function ariaLabelReferenceText(element: Element): string {
@@ -400,7 +547,7 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     const raw = String(getter ? getter.call(element) : element.value);
     if (isSensitiveField(element) || valueLooksProtected(raw))
       return { state: raw.length > 0 ? 'filled, value hidden' : 'empty' };
-    return { value: raw.length > maxCharacters ? `${raw.slice(0, maxCharacters - 1)}…` : raw };
+    return { value: shorten(raw, maxCharacters) };
   }
 
   function controlState(element: Element) {
@@ -491,5 +638,21 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     isProtectedToType,
     valueLooksProtected,
     valueReport,
+    shorten,
+    textCuts,
+    /** The label words above other than the English ones, for the reader that cannot use this one. */
+    labelPatterns: {
+      latin: [latinLabelPhrases.source, latinPrivatePhrases.source],
+      script: [scriptLabelPhrases.source, scriptPrivatePhrases.source],
+      loneParola: loneParola.source,
+      postalPin: {
+        pair: postalPin.pair.source,
+        secret: postalPin.secret.source,
+        place: postalPin.place.source,
+      },
+    },
   };
 }
+
+/** The same for text that reaches the worker whole and is cut there. */
+export const { shorten: shortenPageText, textCuts: pageTextCuts } = createDomElementReader();

@@ -11,6 +11,7 @@ import { JOB_QUEUE_POLICIES } from '@/lib/jobs/job-queues';
 import { JobCancelledError } from '@/lib/jobs/cancellation';
 import { legalHoldExclusion, legalHoldPredicate } from '@/lib/services/legal-hold-gate';
 import type { JobHandlerContext } from '@/lib/jobs/job-drain';
+import { deleteBackupCopies } from './object-backup-erasure';
 import { createProjectKnowledgeCleanupPlan } from './project-knowledge-object-storage';
 import {
   KnowledgeCleanupLeaseLost,
@@ -145,6 +146,7 @@ export async function runProjectKnowledgeCleanup(
     remove: async (target) => {
       await currentAttempt();
       await plan.remove(target);
+      await deleteBackupCopies([target.objectKey]);
     },
   });
   if (result.status === 'deleted') return { fingerprint, deleted: true };

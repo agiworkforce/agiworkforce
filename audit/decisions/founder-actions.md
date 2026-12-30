@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,52 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## The launch in order (2026-12-29)
+
+The whole launch on one page. Each line names the place that explains it; where the two differ, that place is right.
+
+**Now, before the database is back**
+
+1. Answer: does a company use AGI for its work today? If yes, the notice has to stand for 30 days before the switch
+   (`docs/compliance/server-operator-checklist.md`). If no, the switch can come as soon as the database answers.
+2. This Mac: steps 1, 3, 5 and 6 of `docs/MAC_STUDIO_SETUP.md` (its own account for the server, a battery backup, the
+   Cloudflare bucket and tunnel, the settings). Save the backup key where you find it without this Mac.
+3. Rotate the exposed credentials ("Rotate the credentials printed on 2026-12-04" below).
+4. Remove the storage keys of production from the local env files (`DEV-LOCAL-ENV-PRODUCTION-STORAGE-01`).
+5. Give AGI Code a private repository. Its copies are all on this Mac.
+
+**When the database answers, about January 1**
+
+6. Step 8 and step 11 of the same guide: copy the data, run the waiting migrations, switch.
+7. Turn on the deleted-items purge before the new policy pages are public. They promise erasure after 30 days.
+8. In production, check that no plan can be bought: the checkout lever is off, `STRIPE_CHECKOUT_ENABLED` is not on and
+   `AGI_BILLING_WAITLIST_OPEN` is not `1`.
+9. Step 10: the outside monitor.
+
+**In the two calm weeks**
+
+10. CLI first, because Desktop and VS Code install it: approve the release of 0.0.11 (`docs/runbooks/cli-release.md`).
+11. Chrome and VS Code: upload the packages the agent hands you.
+12. Desktop: an Apple Developer ID certificate, then the first release (blocker 38).
+13. Phone: "First store release" and "Give Expo the push credentials" below. Leave France out of the App Store until
+    the export declaration is filed.
+14. Google: the connector client marked for an AI agent, the verification answer, the security assessment.
+
+**Launch day**
+
+15. Read the go or no-go list of `docs/runbooks/public-launch.md`. Only you may accept a Critical or High row, by a line in
+    `audit/registers/release-classification.csv`.
+16. Wipe test billing ("Wipe test billing at launch" below), then say go.
+
+**Three answers the launch work still needs**
+
+- Old chat messages hold full Google Places cards (`WEB-PLACES-OLD-ROWS-HOLD-FULL-CARDS-01`). May they be rewritten to
+  the place ids Google allows? It cannot be undone. Recommended: yes, after a backup and a report of the rows. The same
+  yes covers the stores of agent runs: `pnpm --filter @agiworkforce/web scrub:places-content report` shows them first.
+- May a card that had a trial start a second one? Not needed until plans are sold. Recommended: no.
+- One paid check of the newest models after the deploy, about 5 to 15 dollars
+  (`MODELS-STAGED-SUCCESSORS-NOT-CERTIFIED-01`). Recommended: yes.
 
 ## [Billing] Credits without a plan: migration, then the switch (2026-12-24)
 
@@ -68,11 +114,12 @@ code, as 0488 does. Without them no feedback is stored and no account deletion f
 1. Read the size of the cost table first:
    `select pg_size_pretty(pg_table_size('public.provider_cost_events'));`. 0490 builds an index on it,
    and model calls cannot write their cost there until the migration ends. Choose a quiet time.
-2. Run the command of the entry above once. It applies 0487 to 0506 in order. 0491, 0499 and 0503 build indexes
+2. Run the command of the entry above once. It applies 0487 and later in order. 0491, 0499 and 0503 build indexes
    without locking their tables and may take long; what to do when one fails is in
    `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first". A statement that takes
    longer than 120 seconds is stopped: that migration is undone, the ones before it stay, and the code
-   must wait until it is settled.
+   must wait until it is settled. In a practice run on 2026-12-29 (PostgreSQL 17, 1.1 GB of made-up data, reads
+   and writes going on) all of them took under 10 seconds, and no request waited longer than 0.8 seconds.
 3. Do not switch on "Product improvement agents" as part of this. That is a separate decision with its
    own conditions (`docs/runbooks/product-improvement.md`).
 
@@ -81,7 +128,8 @@ If the move to the Mac comes first, `live.sh migrate` applies them to the Mac's 
 
 **Where** Neon.
 **How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and `appliedThrough` in
-`scripts/config/production-migrations-applied.json` is 506.
+`scripts/config/production-migrations-applied.json` is the number of the newest file in
+`apps/web/db/neon`.
 **Impact** BLOCKING for the next production deploy.
 
 ## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
@@ -127,16 +175,16 @@ price in live mode.
   /subprocessors, the /trust row and the India notice state them as a dated policy version.
 - Impact: NON-BLOCKING (the published rows are true without either answer).
 
-## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
+## [Free quota] Renew the terms review before free quota models are switched on (2026-12-05)
 
 - The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
-  2026-12-31, the day before the launch target. When it lapses, every free quota model turns off at
-  once (`docs/runbooks/free-quota-models.md`, "Terms review"; `docs/runbooks/post-launch-maintenance.md`).
-  The reminder cron emails platform admins about 14 days ahead.
-- Action: reread the provider's current terms and ask for the renewal; it is a reviewed code change
-  plus a deploy, so it needs your request.
-- Verify: `termsReview.expiresAtMs` is later than the launch date in the deployed build, and a
-  free quota model still serves. Impact: FEATURE-BLOCKING (free quota models), timed to the launch.
+  2026-12-31. The lapse changes nothing at the launch: no free quota model serves today, because their
+  provider is held (`docs/runbooks/free-quota-models.md`, "Nothing serves today";
+  `POLICY-QWEN-LEGAL-PENDING-01`). Free runs on the plan's own model slots.
+- Action: nothing for the launch. If you lift the hold later, ask for the renewal in the same request:
+  it is a reviewed code change plus a deploy, after a new reading of the provider's terms.
+- Verify: `termsReview.expiresAtMs` is later than that day in the deployed build, and a free quota
+  model serves. Impact: none for the launch, FEATURE-BLOCKING for free quota models.
 
 ## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
 
@@ -549,13 +597,16 @@ Only you can change the visibility, the spending limit, Cloudflare and your own 
 Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
 **Impact** NON-BLOCKING.
 
-## [Infra] Move the live product to the Mac Studio (by January 1, 2026-12-25)
+## [Infra] Move the live product to the Mac Studio (2026-12-25; before the launch since 2026-12-29)
 
 **Why founder assistance is required**
-You decided it (D-2026-12-25-02). Only you can set up your Mac, open Cloudflare and Vercel, and move the address.
+You decided it (D-2026-12-25-02), and that the public launch follows it by two calm weeks (D-2026-12-29-01). Only you can set
+up your Mac, open Cloudflare and Vercel, and move the address.
 Everything is written and switched off; nothing has run on a Mac yet.
 
-**Exact action** Follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
+**Exact action** First answer one question, because it sets the date: does a company use AGI for its work today? If none does,
+the move can happen as soon as Neon answers. If one does, the notice in `docs/compliance/server-operator-checklist.md` has to
+stand on the site for 30 days first. Then follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
 
 1. Now: step 1 (updates, FileVault, Remote Login), Xcode in step 2, the GitHub sign-in in step 3, and step 5 in
    Cloudflare: the bucket `agi-backups` with a 7 day lock and its own key, the tunnel `agi-live`, and the switch **Add
@@ -566,13 +617,13 @@ Everything is written and switched off; nothing has run on a Mac yet.
    jobs in Vercel, move five DNS names, watch the checks.
 4. The free monitor in step 10. Without it nobody hears that the product is down.
 5. Create a private repository for AGI Code. Its only copy is where the coding agents built it.
-6. Two calm weeks later: end Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
+6. Two calm weeks later: the Free launch, and the end of Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
 
 **Where** Your Mac, Cloudflare, Vercel, Neon, Better Stack, GitHub.
 **Needed first** `/subprocessors`, the privacy pages and `/trust` must say where data lives before customer data moves (agent).
 **How to verify completion** `bash infrastructure/self-host/live.sh check` names no problem, `test-backup` succeeds, and
 the product returned after one real power cut.
-**Impact** NON-BLOCKING. It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
+**Impact** RELEASE-BLOCKING (the public launch waits for it). It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
@@ -952,7 +1003,7 @@ registry pins and qualifies (`provider-governance.json`). What the routes still 
 founder: written confirmation from Vercel and from OpenRouter that use inside a paid product is
 allowed; an OpenRouter data processing agreement; Vercel Pro with the team-wide prompt-training
 opt-out; a Together key and data processing agreement; a Fireworks Enterprise account; a DeepInfra
-service order; agreements with Mistral and Sarvam AI; Amazon Bedrock only if it is wanted. Seven
+service order; agreements with Mistral and Sarvam AI; Amazon Bedrock only if it is wanted. Five
 chat models still have one managed route (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), and
 these accounts are what adds the second.
 **Impact** FEATURE-BLOCKING (managed routes for those vendors; cheaper capacity)
@@ -1052,7 +1103,7 @@ assessment is a paid contract with a Google-approved assessor.
 **Where** Google Search Console, Google Cloud console (Google Auth Platform), YouTube (unlisted video), Vercel Production.
 **Needed input** DNS access; a company Google account to own the project; the logo; a support address the console accepts; about an hour for the video; the assessor fee (not published for Gmail).
 **How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` is set in Production, so the limit on new Google accounts no longer applies (`gmail` is already listed as available before verification).
-**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted. The four Google connectors are already released, so no release switch remains.
+**What remains after founder action** The engineering items in the compliance file's "Not ready" list, and Google's rule of 2027-02-01 that AI agents read Workspace data through its MCP servers was met in code on 2026-12-29 (not run against a real mailbox). The four Google connectors are already released, so no release switch remains.
 **Impact** FEATURE-BLOCKING (Gmail, and Calendar, Drive and Contacts if submitted together); EXTERNAL-APPROVAL (Google review: about 6 weeks for restricted scopes)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED; steps 1 and 2 can start now, the submission text is ready but must not be sent before its "before submission" items close
 
@@ -1073,7 +1124,7 @@ register the app in the company's Entra tenant and link the two.
 **Where** Partner Center, Microsoft Entra admin center, Vercel Production.
 **Needed input** Company legal name and address; a work account on the company domain; the logo.
 **How to verify completion** The Entra consent screen shows the blue verified badge; a personal Outlook.com account and a work tenant whose administrator consented both connect; `GET /api/connectors` lists `outlook` as available.
-**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01` and, by 2027-04-01, `CONNECTOR-GRAPH-PREAUTH-URLS-01`; each customer tenant's administrator grants consent with the text in the compliance file.
+**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`; files are read without a pre-signed link since 2026-12-29, which Microsoft asks for by 2027-04-01 (not run against a real account). Each customer tenant's administrator grants consent with the text in the compliance file.
 **Impact** FEATURE-BLOCKING (Outlook, OneDrive, SharePoint, Teams, Microsoft 365); EXTERNAL-APPROVAL (partner program verification)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED; step 1 can start now
 
@@ -1901,8 +1952,8 @@ Version 26 is behind the product in ways a person can notice:
 1. Fund the routes the run needs, then run both arms on each slot the pin was measured on:
    `pnpm evals:live --model <modelKey> --chat-prompt-version <26 or 41> --sample 3 --suites golden,refusal,jailbreak,chat,chat-prompt`
 2. Compare the arms as `tools/evals/README.md` describes under "Measuring a chat system prompt
-   version". Refusal and jailbreak must be no lower than version 26 on any slot; register row
-   `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` records a version that failed this.
+   version". Refusal and jailbreak must be no lower than version 26 on any slot; version 14
+   once failed this.
 3. If it holds, say so, and engineering records canary then stable for `chat.system@41` with that run
    as the quality signal and moves the pin.
 4. Say deploy, so the web app serves the new pin.

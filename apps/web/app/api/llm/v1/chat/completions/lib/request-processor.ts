@@ -8,6 +8,7 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import { autoNeedsProprietaryShare, describeAutoRefusal } from './auto-refusal';
 import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
 import { conversationHoldsOutsideContent } from './stored-outside-content';
 import { stripReservedCallerTools } from './caller-tool-reservation';
@@ -81,7 +82,11 @@ import {
   normalizeResearchDeliverable,
   requireBillingPlanTier,
 } from '@agiworkforce/types';
-import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
+import {
+  AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS,
+  DEFAULT_DATA_REGION,
+  allowedDeveloperJurisdictions,
+} from '@agiworkforce/compliance';
 import { ToolCallResponseArraySchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
 import { offersDeepResearch } from './research-offer-decision';
@@ -309,7 +314,7 @@ import {
   providersPausedForFree,
   type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
-import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
+import { clientNetworkIdentifier } from '@/lib/rate-limit-network';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
@@ -540,6 +545,7 @@ import {
   parseManagedUsageIdempotencyKey,
   PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
+  readProprietaryShareResetAt,
   repeatedRequestRefusal,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
@@ -3875,6 +3881,10 @@ export async function resolveRouteHealthRuntimeState(
 const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
 const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
   'The selected model is not available for this task in Managed Web chat.';
+const EXPLICIT_MODEL_PAUSED_MESSAGE =
+  'This model is paused right now because of a problem on our side, not with your request. Try again later, or choose Auto or another model.';
+const AUTO_PAUSED_MESSAGE =
+  'Auto has no model to answer with right now because of a problem on our side, not with your plan or your request. Try again later.';
 const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
   'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
@@ -4124,9 +4134,36 @@ function workspacePolicyRefusalFor(
   });
 }
 
+/**
+ * Whether only an operator's switch stands between this turn and an answer: the
+ * same request, judged without the switches, has a route. The model and the
+ * plan are fine then, so the refusal must not blame either.
+ */
+function stoppedByOperatorSwitch(routingRequest: AutoRoutingRequest): boolean {
+  if (!routingRequest.switchedOff) return false;
+  const { switchedOff: _switchedOff, ...withoutSwitches } = routingRequest;
+  return resolveAutoRoute(withoutSwitches).status === 'selected';
+}
+
+function modelRoutePausedResponse(requestedModel: string): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: isAutoModeModelId(requestedModel)
+          ? AUTO_PAUSED_MESSAGE
+          : EXPLICIT_MODEL_PAUSED_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
+}
+
 function modelRouteUnavailableResponse(
   providerPinned: boolean,
   requestedModel: string,
+  autoReason: string | null,
 ): NextResponse {
   return NextResponse.json(
     {
@@ -4134,7 +4171,7 @@ function modelRouteUnavailableResponse(
         message: providerPinned
           ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
           : isAutoModeModelId(requestedModel)
-            ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
+            ? (autoReason ?? AUTO_ROUTE_UNAVAILABLE_MESSAGE)
             : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
         type: 'invalid_request_error',
         code: 'model_route_unavailable',
@@ -4514,6 +4551,7 @@ export function workspaceFeaturesForChatRequest(
  * Puts the workspace's default model in place of Auto when the turn can run on it. A stored id
  * outlives the model and the policy: a retired one answers on its successor, and one that is not
  * live or that the policy refuses leaves the turn on Auto, or every member's Auto turn is refused.
+ * So does one from a provider each person must turn on by name: an admin's choice is not theirs.
  */
 export async function applyWorkspaceDefaultModel(
   chatRequest: Pick<ChatCompletionRequest, 'model'>,
@@ -4528,6 +4566,7 @@ export async function applyWorkspaceDefaultModel(
   const model = [defaultModelId, resolveRetiredModelSuccessor(defaultModelId)].find((id) => {
     const metadata = getModelMetadataById(id);
     if (!metadata || !isCurrentModel(metadata) || !isModelLive(metadata)) return false;
+    if (AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(metadata.provider)) return false;
     return (
       !read.policy ||
       listManagedRoutesForModel(metadata.id).some(
@@ -6805,11 +6844,28 @@ async function processAdmittedRequest(
       },
       'Managed Web model route unavailable',
     );
+    if (!ownership.selectedRouteId && stoppedByOperatorSwitch(baseRoutingRequest)) {
+      return { ok: false, response: modelRoutePausedResponse(chatRequest.model) };
+    }
+    const autoReason =
+      selectionIsNamed || ownership.selectedRouteId
+        ? null
+        : describeAutoRefusal(
+            baseRoutingRequest,
+            autoNeedsProprietaryShare(baseRoutingRequest)
+              ? await readProprietaryShareResetAt({
+                  db: (await scopedDbPromise).db,
+                  userId,
+                  planTier: subscription.plan_tier,
+                })
+              : null,
+          );
     return {
       ok: false,
       response: modelRouteUnavailableResponse(
         Boolean(ownership.selectedRouteId),
         chatRequest.model,
+        autoReason,
       ),
     };
   }
@@ -9161,7 +9217,8 @@ async function processAdmittedRequest(
       model: chatRequest.model,
       ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
       feature: 'chat',
-      networkId: clientIpRateLimitIdentifier(request),
+      surface: chatSurface === 'unknown' ? undefined : chatSurface,
+      networkId: clientNetworkIdentifier(request),
     });
     if (!trialReservationResult.ok) {
       if (trialReservationResult.code === 'budget_reached' && trialReservationResult.repeated) {

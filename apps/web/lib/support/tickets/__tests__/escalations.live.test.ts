@@ -102,7 +102,7 @@ describe.skipIf(!connectionString)(
       await db.execute('delete from public.support_handoff_sessions where owner_session_key = $1', [
         CUSTOMER,
       ]);
-      await db.execute('delete from public.security_audit_logs where user_id = $1', [STAFF]);
+      await db.execute('select public.delete_user_data($1)', [STAFF]);
       await db.execute('delete from public.profiles where id = any($1::text[])', [
         [CUSTOMER, STAFF],
       ]);

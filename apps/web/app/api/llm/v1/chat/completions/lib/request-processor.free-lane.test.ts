@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultModelFor, getRoutingSlotModel, type RoutingSlot } from '@agiworkforce/types';
+import { AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS } from '@agiworkforce/compliance';
+import {
+  getDefaultModelFor,
+  getModelMetadataById,
+  getRoutingSlotModel,
+  type RoutingSlot,
+} from '@agiworkforce/types';
 import type { RoutingTaskType } from '@agiworkforce/routing';
 
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
@@ -185,16 +191,20 @@ describe('the preference reorders within admission and never widens it', () => {
   });
 
   /**
-   * A paying Premium plan DOES admit the pooled slots, so handing it the
-   * preference would move it. The resolver does not confuse Premium with free,
-   * but it was never the resolver's job to decide who gets a lane preference:
-   * `activateFreeLane` is still the whole protection, which is why it is one
-   * function with its own test.
+   * A paying Premium plan DOES admit the pooled slots. Two rules keep it off them:
+   * `activateFreeLane` hands a paid plan no preference, and every pooled model
+   * belongs to a provider that automatic routing never chooses, so the preference
+   * would move nothing even if it got through. A pool of another provider's model
+   * leaves the gate as the only protection again, and fails here.
    */
-  it('would move a paying plan if the gate were bypassed, which is why the gate exists', () => {
-    const bypassed = plan('premium', 'simple_chat', freeLanePreferredSlots());
-    expect(bypassed.head).not.toBe(plan('premium', 'simple_chat').head);
-    expect(pooledSlotModels.has(bypassed.head), bypassed.head).toBe(true);
+  it('cannot move a paying plan, by the gate and by the providers Auto leaves alone', () => {
+    for (const modelKey of pooledSlotModels) {
+      const owner = getModelMetadataById(modelKey)?.provider ?? '';
+      expect(AUTOMATIC_ROUTING_EXCLUDED_PROVIDERS.has(owner), modelKey).toBe(true);
+    }
+    expect(plan('premium', 'simple_chat', freeLanePreferredSlots())).toEqual(
+      plan('premium', 'simple_chat'),
+    );
     expect(
       activateFreeLane({
         configuredMode: FREE_LANE_MODES.strict,

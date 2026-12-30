@@ -41,7 +41,7 @@ First run: to confirm
 | 6 | Open `http://localhost:3000/chrome-extension` | "AGI for Chrome", "Where your data goes" and an example Chrome window with a side panel | 15 s |
 | 7 | Open `http://localhost:3000/desktop` | "Your AI workspace in a Mac app", "Check installer availability", "Use Chat", "Discuss Enterprise access", an example Mac desktop | 15 s |
 | 8 | Open `http://localhost:3000/mobile` | "An AI app that can run on the phone itself", a phone picture, and the words that it is not on the App Store or Google Play yet | 15 s |
-| 9 | Open `http://localhost:3000/mobile/legal` | "Privacy policy and terms of service.", buttons "Privacy policy" and "Terms of service"; links "/privacy", "/terms", "/dpa", "/security", "/mobile", "terms", "agiworkforce.com/legal/eu-representative" and "contact@agiworkforce.com" | 15 s |
+| 9 | Open `http://localhost:3000/mobile/legal` | "Privacy policy and terms of service.", buttons "Privacy policy" and "Terms of service"; links "/privacy", "/terms", "/dpa", "/security", "/mobile", "terms", "section 05 of the terms", "section 17 of the terms", "agiworkforce.com/legal/eu-representative" and "contact@agiworkforce.com" | 15 s |
 | 10 | Open `http://localhost:3000/get-started` | "Get started in three steps", "Try chat", "Check availability", a box "Write your first message", a "CLI reference" link further down | 15 s |
 
 ### Edge cases
