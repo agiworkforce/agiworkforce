@@ -5,7 +5,14 @@ import './styles/globals.css';
 import { StartupRecoveryBootstrap } from './features/startup-recovery/StartupRecoveryBootstrap';
 import { StartupRecoveryLoading } from './features/startup-recovery/StartupRecoveryScreen';
 
-const NormalApplication = React.lazy(() => import('./NormalApplication'));
+const NormalApplication = React.lazy(async () => {
+  const [application, { languageReady }] = await Promise.all([
+    import('./NormalApplication'),
+    import('./i18n'),
+  ]);
+  await languageReady;
+  return application;
+});
 
 if (import.meta.env.DEV || import.meta.env.VITE_WDIO_E2E === '1') {
   void import('@wdio/tauri-plugin');
