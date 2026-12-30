@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { autoUpdater } from 'electron';
+import { recordDesktopEvent } from '../runtime/desktopTelemetryService';
 
 type Listener = (...args: unknown[]) => void;
 const handlers = new Map<string, Listener>();
@@ -100,6 +101,24 @@ describe('native updater state', () => {
     update.checkForAutoUpdate();
     expect(autoUpdater.setFeedURL).toHaveBeenCalledTimes(1);
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it('records an update whose signature is not ours apart from a failed download', () => {
+    update.startAutoUpdate('arm64', onReady, onError);
+    const recorded = vi.mocked(recordDesktopEvent);
+    handlers.get('error')?.(Object.assign(new Error('offline'), { domain: 'NSURLErrorDomain' }));
+    expect(recorded).toHaveBeenLastCalledWith(expect.objectContaining({ cause: 'network' }));
+    handlers.get('error')?.(
+      Object.assign(new Error('did not pass validation'), {
+        domain: 'SQRLCodeSignatureErrorDomain',
+      }),
+    );
+    expect(recorded).toHaveBeenLastCalledWith({
+      domain: 'updater',
+      outcome: 'failed',
+      cause: 'signature',
+    });
+    expect(update.autoUpdateState()).toBe('failed');
   });
 
   it('preserves a staged package across later events', () => {

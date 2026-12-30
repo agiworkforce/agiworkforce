@@ -587,10 +587,8 @@ missing.
 1. Done on 2026-12-30: the Cloudflare bucket `agi-downloads`, its address `downloads.agiworkforce.com` and its key in
    this Mac's keychain. The CLI 0.0.1 is in it and verifies. When a release later makes macOS ask for a key, choose
    **Allow**, never **Always Allow**.
-2. The certificate **Developer ID Application**: Xcode, **Settings**, **Accounts**, AGI AUTOMATION LLC, **Manage
-   Certificates**, **+**. It was on your earlier Mac on 2026-12-04; exporting it from there works too.
-3. Apple's checking key: in App Store Connect, **Users and Access**, **Integrations**, make an API key with the role
-   Developer. Then `scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>`.
+2. Done on 2026-12-30: the certificate **Developer ID Application**, exported from your earlier Mac.
+3. Done on 2026-12-30: Apple's checking key. Apple accepts it.
 4. The CLI's signing key from your password manager: save it as a file, `scripts/release/mac-release.sh cli-key <file>`,
    delete the file, then delete the secret `AGI_CLI_RELEASE_SIGNING_KEY` of the environment `cli-release` on GitHub.
    If you do not have it, say so: GitHub cannot show it. A new key can be made, but copies of 0.0.1 then have to be
@@ -598,10 +596,10 @@ missing.
 
 **Cost** Nothing new: the Apple membership is paid, and Cloudflare's first 10 GB are free.
 **How to verify completion** `scripts/release/mac-release.sh check` ends without a line that starts with `missing`.
-**What remains after founder action** An agent copies `v-cli-0.0.1`, switches the address after the store answers, makes
-the release candidates and hands you the test. Publishing waits for your word.
-**Impact** RELEASE-BLOCKING (Desktop, CLI).
-**Status** FOUNDER ACTION REQUIRED
+**What remains after founder action** An agent makes the CLI's release candidate and hands you the test. AGI Desktop needs
+nothing more from this list. Publishing waits for your word.
+**Impact** RELEASE-BLOCKING (CLI).
+**Status** FOUNDER ACTION REQUIRED (step 4)
 
 ## [Release] Make the source repository private (by January 1, 2026-12-24)
 

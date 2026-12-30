@@ -42,6 +42,30 @@ if (
 )
   throw new Error('A retained acceptance profile must be inside an owned temporary directory.');
 fs.mkdirSync(home);
+/**
+ * The app runs in a home folder of its own. Without a keychain there macOS asks the person at the
+ * Mac to make one, and a copy outside Applications offers to move there, which would take the
+ * bundle under test away. Neither may wait for an answer.
+ */
+function prepareProfile() {
+  const env = { ...process.env, HOME: profile, CFFIXED_USER_HOME: profile };
+  const keychain = path.join(profile, 'Library/Keychains/login.keychain-db');
+  if (!fs.existsSync(keychain)) {
+    fs.mkdirSync(path.dirname(keychain), { recursive: true });
+    fs.mkdirSync(path.join(profile, 'Library/Preferences'), { recursive: true });
+    const security = (...args) =>
+      execFileSync('/usr/bin/security', args, { env, encoding: 'utf8' });
+    security('create-keychain', '-p', '', keychain);
+    security('set-keychain-settings', keychain);
+    security('list-keychains', '-d', 'user', '-s', keychain);
+    security('default-keychain', '-d', 'user', '-s', keychain);
+    if (!security('default-keychain').includes(keychain))
+      throw new Error('The app under test would use a keychain that is not its own.');
+  }
+  const appData = path.join(profile, 'Library/Application Support/AGI Cloud');
+  fs.mkdirSync(appData, { recursive: true });
+  fs.writeFileSync(path.join(appData, 'applications-folder.json'), '{"asked":true}\n');
+}
 const receipt = { at: new Date().toISOString(), app, checks: {}, requests: [] };
 const info = (key) =>
   execFileSync(
@@ -220,6 +244,7 @@ try {
   ]);
   if (process.env.AGI_ACCEPTANCE_EXPECT_WORKSPACE_CONSENT === '1') checkWorkspaceConsent();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  prepareProfile();
   const origin = `http://127.0.0.1:${server.address().port}`;
   const portOwner = net.createServer();
   await new Promise((resolve) => portOwner.listen(0, '127.0.0.1', resolve));
