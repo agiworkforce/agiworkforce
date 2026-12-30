@@ -33,6 +33,7 @@ import {
 } from '@/src/shared/components/cloud-screen';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { AgentAvatar } from './AgentAvatar';
 
 export interface AgentChoice {
@@ -367,7 +368,7 @@ export function AgentConfigSections({
           label="Messages a day, per person"
           value={draft.dailyTurnLimit === null ? '' : String(draft.dailyTurnLimit)}
           editable={!disabled}
-          keyboardType="number-pad"
+          keyboardType={numberKeyboard('number-pad')}
           placeholder="No limit"
           hint="Messages each person can send this agent a day. Resets at midnight UTC."
           onChangeText={(text) => onChange({ dailyTurnLimit: parseAgentDailyTurnLimit(text) })}

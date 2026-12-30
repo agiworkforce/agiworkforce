@@ -41,6 +41,7 @@ import {
   peekPostAuthIntent,
   POST_AUTH_INTENT_PARAM,
 } from '@/src/features/auth/services/postAuthIntent';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 
 const RETURN_PATHS = [CLOUD_SIGN_IN_RETURN_PATH] as const;
 type ReturnPath = (typeof RETURN_PATHS)[number];
@@ -180,7 +181,7 @@ export default function AgeGateScreen() {
               setAgeText(ageDigits(text));
               setError(null);
             }}
-            keyboardType="number-pad"
+            keyboardType={numberKeyboard('number-pad')}
             maxLength={3}
             returnKeyType="done"
             onSubmitText={(text) => handleContinue(ageDigits(text))}

@@ -71,7 +71,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | The anchors above. If the phone itself already told the app your age, this screen is skipped; write that and go to step 5 | 10 s |
-| 2 | Tap the field "Your age" ("Enter your age in years") | A number keypad comes up and the card stays above it | 2 s |
+| 2 | Tap the field "Your age" ("Enter your age in years") | A number keypad comes up and the card stays above it. On an iPad the full keyboard opens on its digits, no bubble, and later one touch on "Continue" is enough | 2 s |
 | 3 | Type `30` | "30" in the field and "Continue" is blue | 2 s |
 | 4 | Tap "Continue" | The welcome page: "Stop switching AI apps", "Your models and chats in one place.", a blue button "Continue with AGI Cloud" with "On all your devices. Messages go to AGI Cloud and the AI provider that answers." | 5 s |
 | 5 | Look at the rest of the page | A second button, "Chat on this device" with "No account needed. Chats stay here, encrypted.". On a phone where no local model runs it is "Continue without an account" with "You can look around, but no AI model runs on this device."; write which, it depends on the phone. Under the line "You are chatting with an AI, and it can make mistakes.", "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy." and "Your data and this notice" with an arrow | 5 s |

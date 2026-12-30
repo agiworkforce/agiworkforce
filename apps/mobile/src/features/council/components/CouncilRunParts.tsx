@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { holdSentence } from '../presentation';
 import { councilHasAnswer } from '../runStore';
 import { useCouncilConfirm, type CouncilActions } from '../useCouncilActions';
@@ -91,7 +92,7 @@ export function CouncilRaiseLimit({ run, actions }: { run: CouncilRun; actions: 
         <TextInput
           value={text}
           onChangeText={setText}
-          keyboardType="decimal-pad"
+          keyboardType={numberKeyboard('decimal-pad')}
           accessibilityLabel={label}
           testID="council-limit-field"
           style={{ ...fieldStyle, minWidth: 88, minHeight: 44, textAlign: 'center' }}

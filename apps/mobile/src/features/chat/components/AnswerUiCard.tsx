@@ -63,6 +63,7 @@ import { copyControlLabel, useCopyAction } from '@/src/shared/hooks/useCopyActio
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { radii, spacing, typeScale } from '@/src/ui/theme/tokens';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { StatusPill } from './AnswerSurfaceKit';
 import { useAnswerDraft } from './answerDraftStore';
 import { useReportUnsavedAnswerEdit } from './AssistantDraftScope';
@@ -501,7 +502,7 @@ function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Scop
           placeholder={block.placeholder}
           placeholderTextColor={colors.textMuted}
           maxLength={ANSWER_UI_LIMITS.inputValueLength}
-          keyboardType={block.inputType === 'number' ? 'decimal-pad' : 'default'}
+          keyboardType={block.inputType === 'number' ? numberKeyboard('decimal-pad') : 'default'}
           {...(grouped ? { onFocus: () => setEditing(true), onBlur: () => setEditing(false) } : {})}
           onChangeText={(next) => scope.setValue(block.id, grouped ? plainNumberInput(next) : next)}
           style={{

@@ -51,6 +51,7 @@ import {
   type RememberedAccountMethod,
 } from '@/src/features/auth/services/rememberedAccount';
 import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { AuthProviderList } from './AuthProviderList';
 import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 
@@ -519,7 +520,7 @@ export function MobileSignIn({
                       }
                 }
                 secureTextEntry={step === 'password' && !passwordShown}
-                keyboardType={step === 'code' ? 'number-pad' : 'default'}
+                keyboardType={step === 'code' ? numberKeyboard('number-pad') : 'default'}
                 textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
                 autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
                 autoCapitalize="none"

@@ -36,6 +36,7 @@ import {
   loginProvidersToRender,
 } from '@/src/features/auth/services/loginProviders';
 import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
+import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { AuthProviderList } from './AuthProviderList';
 import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 import { SignUpPasswordStep } from './SignUpPasswordStep';
@@ -371,7 +372,7 @@ export function MobileSignUp({
                   setCode(digits);
                   if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
                 }}
-                keyboardType="number-pad"
+                keyboardType={numberKeyboard('number-pad')}
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
                 autoCapitalize="none"
