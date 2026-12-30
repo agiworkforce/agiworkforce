@@ -16,7 +16,9 @@ export const AUTH_BRAND_CLASS =
   'auth-inline mb-4 inline-flex min-h-11 items-center gap-2 self-start rounded-compact pe-1 text-[1.0625rem] font-semibold tracking-[-0.01em] text-text-primary';
 export const AUTH_COLUMN_CLASS = 'auth-card flex w-full max-w-[27rem] flex-col bg-surface-elevated';
 export const AUTH_HEADING_CLASS =
-  'text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.036em] text-text-primary';
+  'text-balance text-center text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.036em] text-text-primary';
+export const AUTH_DETAIL_CLASS = `mt-3 text-balance text-center ${SECONDARY_TEXT}`;
+export const AUTH_LONG_DETAIL_CLASS = 'text-wrap text-start';
 export const AUTH_BODY_CLASS = 'mt-6';
 export const AUTH_TAIL_CLASS = 'auth-tail';
 export const AUTH_LABEL_CLASS =
@@ -29,7 +31,7 @@ export const AUTH_FIELD_STACK_CLASS = 'mt-5';
 export const AUTH_FIELD_AID_CLASS = 'mt-3 flex justify-end';
 export const AUTH_CHECK_ROW_CLASS = `flex min-h-11 cursor-pointer items-start gap-3 ${SECONDARY_TEXT}`;
 export const AUTH_CHECKBOX_CLASS = 'auth-checkbox mt-0.5 shrink-0 cursor-pointer';
-export const AUTH_AGREEMENT_CLASS = `auth-agreement ${FINE_PRINT}`;
+export const AUTH_AGREEMENT_CLASS = `auth-agreement text-center ${FINE_PRINT}`;
 export const AUTH_FINE_PRINT_LINK_CLASS =
   'auth-inline rounded-compact text-text-primary underline underline-offset-4';
 const OPTIONAL_CHECK_ROW = `flex min-h-11 items-start gap-3 pt-2 pb-3 ${FINE_PRINT}`;
@@ -61,7 +63,7 @@ export const AUTH_QUIET_BUTTON_CLASS = `auth-inline ${TOUCH_TARGET} rounded-comp
 export const AUTH_BESIDE_TEXT_BUTTON_CLASS = `${AUTH_QUIET_BUTTON_CLASS} -my-2.5`;
 export const AUTH_COUNTDOWN_CLASS = `${TOUCH_TARGET} rounded-compact text-base text-text-secondary`;
 export const AUTH_FOOTER_CLASS =
-  '-mx-2 flex flex-wrap items-center gap-x-1 text-sm leading-normal text-text-secondary';
+  '-mx-2 flex flex-wrap items-center justify-center gap-x-1 text-sm leading-normal text-text-secondary';
 export const AUTH_FOOTER_BAR_CLASS = 'h-3.5 w-px bg-rule';
 export const AUTH_FOOTER_LINK_CLASS =
   'auth-inline rounded-compact text-text-secondary underline-offset-4 hover:underline';
@@ -71,9 +73,9 @@ export const AUTH_CHECK_NOTE_CLASS = `auth-check-note pb-3 ${FINE_PRINT}`;
 export const AUTH_OPTIONAL_ROW_CLASS = 'flex items-start justify-between gap-3';
 export const AUTH_OPTIONAL_TAG_CLASS = `shrink-0 pt-2.5 ${FINE_PRINT}`;
 export const AUTH_POLICY_LINKS_CLASS = `-mx-2 flex flex-wrap items-center gap-x-2 ${FINE_PRINT}`;
-export const AUTH_STEP_LINKS_CLASS = 'mt-2 flex flex-wrap items-center gap-x-5';
+export const AUTH_STEP_LINKS_CLASS = 'mt-2 flex flex-wrap items-center justify-center gap-x-5';
 export const AUTH_STATUS_CLASS = SMALL_SECONDARY_TEXT;
 export const AUTH_STATUS_SPOKEN_CLASS = `auth-note ${AUTH_STATUS_CLASS}`;
 export const AUTH_BADGE_CLASS =
   'absolute -top-3 end-4 whitespace-nowrap rounded-full border border-rule bg-surface-elevated px-2 py-0.5 text-sm font-medium leading-normal text-text-secondary';
-export const AUTH_DETAIL_ROW_CLASS = 'flex flex-wrap items-center gap-x-2 gap-y-1';
+export const AUTH_DETAIL_ROW_CLASS = 'flex flex-wrap justify-center items-center gap-x-2 gap-y-1';

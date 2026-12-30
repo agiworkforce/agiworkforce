@@ -297,6 +297,7 @@
 
 [data-auth-column] .auth-agreement {
   margin-block-start: 0.875rem;
+  text-wrap: balance;
 }
 
 [data-auth-column] .auth-check-note {

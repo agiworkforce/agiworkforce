@@ -4,6 +4,7 @@ import { ACCOUNT_SECURITY_POLICY } from '@agiworkforce/cloud-contracts/account-s
 import { AccountSecurityUndo } from '@/features/account-security/components/AccountSecurityUndo';
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
+import { AUTH_LONG_DETAIL_CLASS } from '@/features/auth/authStyles';
 import { documentTitle } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export default function AccountSecurityUndoPage() {
       <AuthStepFrame
         heading="Was this not you?"
         detail={
-          <p>
+          <p className={AUTH_LONG_DETAIL_CLASS}>
             Advanced Account Security was turned on for your account. If you did not do it, turn it
             off here without a passkey. This permanently removes its recovery keys and the saved
             passkey and security-key registrations that existed when it was turned on. Session
