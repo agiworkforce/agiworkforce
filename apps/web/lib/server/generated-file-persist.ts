@@ -90,10 +90,7 @@ async function recordFileLineage(
   } catch (err) {
     // The bytes are already stored and usable; only the provenance edge is lost,
     // so this is reported rather than rolled back.
-    logger.error(
-      { err: err instanceof Error ? err.message : String(err), ...input },
-      'Failed to record file lineage for a generated file',
-    );
+    logger.error({ err, ...input }, 'Failed to record file lineage for a generated file');
   }
 }
 
@@ -118,10 +115,7 @@ async function recordFileRevision(
     const version = Number(rows[0]?.version ?? 1);
     return Number.isFinite(version) && version > 0 ? Math.floor(version) : 1;
   } catch (err) {
-    logger.error(
-      { err: err instanceof Error ? err.message : String(err), ...input },
-      'Failed to record a generated file revision',
-    );
+    logger.error({ err, ...input }, 'Failed to record a generated file revision');
     return 1;
   }
 }
@@ -230,7 +224,7 @@ async function storePagePreviews(
     return stored ? previews.record : null;
   } catch (err) {
     logger.warn(
-      { err: err instanceof Error ? err.message : String(err), filename },
+      { err, filename },
       'Page previews could not be stored; the file is kept without them',
     );
     return null;
@@ -387,7 +381,7 @@ export async function persistGeneratedFileBytes(
       }
     }
     logger.warn(
-      { err: err instanceof Error ? err.message : String(err), filename, provider, userId },
+      { err, filename, provider, userId },
       'Failed to persist generated file bytes; skipping',
     );
     return { ok: false, reason: 'storage_error' };

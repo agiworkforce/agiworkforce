@@ -192,7 +192,10 @@ import {
 } from '@/lib/web-search/required-search';
 import {
   asksToChangeEarlierOfficeFile,
+  changesEarlierOfficeFile,
+  currentTextOfEarlierOfficeFile,
   listEarlierOfficeFiles,
+  namesAChange,
   type EarlierOfficeFile,
 } from '@/lib/services/earlier-office-files';
 import {
@@ -1758,7 +1761,8 @@ export function continuesOfficeFileWork(
   lastUserIndex: number,
   prompt: string,
 ): boolean {
-  if (lastUserIndex <= 0 || !RE_OFFICE_CREATION_ACTION.test(prompt)) return false;
+  if (lastUserIndex <= 0) return false;
+  if (!RE_OFFICE_CREATION_ACTION.test(prompt) && !namesAChange(prompt)) return false;
   const recent = messages.slice(
     Math.max(0, lastUserIndex - FOLLOW_UP_WINDOW_MESSAGES),
     lastUserIndex,
@@ -2549,6 +2553,8 @@ export type ProcessedRequest = {
   turnAttachments?: readonly TurnAttachment[];
   /** Office files made earlier in this conversation, offered to the office tool as edit sources. */
   earlierOfficeFiles?: readonly EarlierOfficeFile[];
+  /** The turn asks for a change and carries the text of the file it concerns. */
+  carriesEarlierOfficeFile?: boolean;
   truncatedAttachments?: readonly string[];
   /**
    * Present only in a turn where hydration resolved a file above the inline
@@ -7371,21 +7377,23 @@ async function processAdmittedRequest(
     skillOffer.indexNeedsOfficeFileTool ||
     (selectedSkill !== null &&
       skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME));
+  const earlierOfficeFileScope = async () => {
+    const scoped = await scopedDbPromise;
+    return {
+      db: scoped.db,
+      userId,
+      organizationId: scoped.organizationId ?? null,
+      conversationId: chatRequest.conversation_id!,
+    };
+  };
   const earlierOfficeFiles =
     chatRequest.conversation_id &&
     !conversationIsTemporary &&
     chatRequest.stream === true &&
     resolvedModelCaps?.tools !== false &&
     mayOfferOfficeTool
-      ? await scopedDbPromise
-          .then((scoped) =>
-            listEarlierOfficeFiles({
-              db: scoped.db,
-              userId,
-              organizationId: scoped.organizationId ?? null,
-              conversationId: chatRequest.conversation_id!,
-            }),
-          )
+      ? await earlierOfficeFileScope()
+          .then(listEarlierOfficeFiles)
           .catch((error: unknown) => {
             logger.warn(
               { error, requestId },
@@ -7396,6 +7404,27 @@ async function processAdmittedRequest(
       : [];
   if (forcesOfficeTool && earlierOfficeFiles.length > 0) {
     chatRequest.office_creation = true;
+  }
+  let carriesEarlierOfficeFile = false;
+  if (
+    changesEarlierOfficeFile(lastUserText, earlierOfficeFiles, {
+      asksForFile: chatRequest.office_creation === true && !forcesOfficeTool,
+    })
+  ) {
+    const currentText = await earlierOfficeFileScope()
+      .then((scope) => currentTextOfEarlierOfficeFile(scope, earlierOfficeFiles, lastUserText))
+      .catch((error: unknown) => {
+        logger.warn(
+          { error, requestId },
+          '[office] an earlier file in this conversation could not be read for a change',
+        );
+        return null;
+      });
+    if (currentText !== null) {
+      chatRequest.messages.unshift({ role: 'system', content: currentText });
+      dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'untrusted_context');
+      carriesEarlierOfficeFile = true;
+    }
   }
 
   if (chatRequest.office_creation) {
@@ -9470,6 +9499,7 @@ async function processAdmittedRequest(
     ...(resolvedTools && turnWithheldTools.length > 0 ? { turnWithheldTools } : {}),
     turnAttachments,
     ...(earlierOfficeFiles.length > 0 ? { earlierOfficeFiles } : {}),
+    ...(carriesEarlierOfficeFile ? { carriesEarlierOfficeFile } : {}),
     truncatedAttachments,
     ...(largeFileTurn ? { largeFileTurn } : {}),
     ...(officeFileToolDeferred ? { officeFileToolDeferred: true } : {}),

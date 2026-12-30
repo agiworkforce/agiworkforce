@@ -132,6 +132,14 @@ describe('a follow-up that changes a file this chat just made', () => {
     ).toBe(true);
   });
 
+  it.each(['Translate my doc into Spanish.', 'Shorten budget-tracker.', 'Simplify the notes.'])(
+    'offers it for every word that asks for a change: %s',
+    (asked) => {
+      const { messages, lastUserIndex } = thread(madeFile, asked);
+      expect(continuesOfficeFileWork(parseMessages(messages), lastUserIndex, asked)).toBe(true);
+    },
+  );
+
   it('does not offer it without an edit verb or without file work in the turns before', () => {
     const asked = 'Why is June lower than May?';
     const question = thread(madeFile, asked);

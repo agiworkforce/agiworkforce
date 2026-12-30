@@ -5559,7 +5559,9 @@ export async function* runToolLoop(
   );
   // Hidden from the model, not removed from availableTools: the document
   // skills declare create_office_file as a requirement and load only while it is granted.
+  // The sandbox holds no file of an earlier turn, so a change of one stays with the tool.
   let officeFileToolHidden =
+    processed.carriesEarlierOfficeFile !== true &&
     !(processed.freeLane || processed.freeTrial || isFreePlanTier(processed.subscriptionTier)) &&
     availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME) &&
     availableTools.has(EXECUTE_CODE_TOOL) &&

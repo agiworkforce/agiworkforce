@@ -74,6 +74,17 @@ describe('redactSecretsDeep and redactLogRecord', () => {
     };
     expect(redacted.message).toBe(`denied for ${REDACTED}`);
   });
+
+  it('gives an error that only bundles others their words, masked', () => {
+    const refused = new AggregateError([
+      new Error('connect ECONNREFUSED 127.0.0.1:9443'),
+      new Error('denied for person@example.com'),
+    ]);
+    expect(redactLogRecord({ err: refused })['err']).toMatchObject({
+      type: 'AggregateError',
+      message: `connect ECONNREFUSED 127.0.0.1:9443; denied for ${REDACTED}`,
+    });
+  });
 });
 
 describe('sanitizeFilename', () => {

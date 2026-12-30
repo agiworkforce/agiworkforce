@@ -222,7 +222,7 @@ export async function persistGeneratedFile(params: {
     };
   } catch (err) {
     logger.warn(
-      { err: err instanceof Error ? err.message : String(err), userId, provider: ref.provider },
+      { err, userId, provider: ref.provider },
       'Failed to persist provider-generated file; skipping',
     );
     return null;

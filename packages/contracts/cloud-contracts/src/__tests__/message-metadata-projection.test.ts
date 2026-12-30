@@ -119,6 +119,16 @@ describe('projectPersistedMessageMetadata', () => {
     );
   });
 
+  it('keeps the cells of a workbook the assistant made', () => {
+    const sheets = [{ name: 'Fruit', rows: [['Banana', '4', '=B2*2']] }];
+    const projected = projectPersistedMessageMetadata({
+      tools: [{ name: 'create_office_file', status: 'completed', parameters: { sheets } }],
+    });
+    expect(projected?.['tools']).toEqual([
+      { name: 'create_office_file', status: 'completed', parameters: { sheets } },
+    ]);
+  });
+
   it('never mutates the caller metadata', () => {
     const metadata = { searchResults: [source(1)] };
     const before = JSON.stringify(metadata);

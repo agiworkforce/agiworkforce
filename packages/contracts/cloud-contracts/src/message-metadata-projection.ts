@@ -173,8 +173,9 @@ function boundCitations(value: unknown): unknown {
 
 /** Bounds an argument payload in place of its own shape: strings clipped,
  *  arrays capped, nesting stopped. A reader gets a smaller object, never a
- *  string where it expected one. */
-const ARG_MAX_DEPTH = 4;
+ *  string where it expected one. The cells of a workbook sit five levels down
+ *  (sheets, sheet, rows, row); one level less stores every workbook as empty. */
+const ARG_MAX_DEPTH = 5;
 const ARG_MAX_ARRAY_ENTRIES = 20;
 const ARG_MAX_OBJECT_KEYS = 40;
 
