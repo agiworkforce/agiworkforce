@@ -473,7 +473,9 @@ export function toolApprovalActionView(
 ): ToolApprovalActionView {
   const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
   const entries = Object.entries(parameters ?? {});
-  const currency = entries.find(([key]) => key.toLowerCase() === CURRENCY_FIELD)?.[1];
+  const currency = entries.find(
+    ([key, value]) => key.toLowerCase() === CURRENCY_FIELD && typeof value === 'string' && value,
+  );
   const hasAmount = entries.some(([key]) => AMOUNT_FIELDS.has(key.toLowerCase()));
   for (const [key, value] of entries) {
     const field = key.toLowerCase();
@@ -482,13 +484,13 @@ export function toolApprovalActionView(
         view.recipients.push({ field: key, value: recipient });
       }
     } else if (CONTENT_FIELDS.has(field) && typeof value === 'string') {
-      view.content.push({ field: key, text: value });
+      view.content.push({ field: key, text: withoutOverrides(value) });
     } else if (AMOUNT_FIELDS.has(field)) {
       view.amounts.push({
         field: key,
-        value: typeof currency === 'string' ? `${fullValue(value)} ${currency}` : fullValue(value),
+        value: currency ? `${fullValue(value)} ${fullValue(currency[1])}` : fullValue(value),
       });
-    } else if (!(field === CURRENCY_FIELD && hasAmount && typeof value === 'string')) {
+    } else if (!(hasAmount && key === currency?.[0])) {
       view.otherRows.push({ key, value: fullValue(value) });
     }
   }

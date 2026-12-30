@@ -171,6 +171,13 @@ describe('the approval request context', () => {
   it('keeps an amount’s currency in view when it is not a plain word', () => {
     const view = toolApprovalActionView({ amount: 5, currency: { code: 'USD', rate: 2 } });
     expect(view.otherRows).toEqual([{ key: 'currency', value: 'code: USD · rate: 2' }]);
+
+    const two = toolApprovalActionView({ amount: 5, currency: 'USD', Currency: 'BTC' });
+    expect(two.amounts).toEqual([{ field: 'amount', value: '5 USD' }]);
+    expect(two.otherRows).toEqual([{ key: 'Currency', value: 'BTC' }]);
+    expect(toolApprovalActionView({ amount: 5, currency: '' }).otherRows).toEqual([
+      { key: 'currency', value: '""' },
+    ]);
   });
 
   it('tells a name with a space from one with an underscore, and text from an empty list', () => {
@@ -182,6 +189,9 @@ describe('the approval request context', () => {
 
   it('takes out characters that turn the reading direction', () => {
     expect(shown('safe\u202Egnp.exe')).toBe('safe�gnp.exe');
+    expect(toolApprovalActionView({ body: 'safe\u202Egnp.exe' }).content[0]?.text).toBe(
+      'safe�gnp.exe',
+    );
     expect(toolApprovalActionView({ to: 'a\u202Eb@example.com' }).recipients[0]?.value).toBe(
       'a�b@example.com',
     );
