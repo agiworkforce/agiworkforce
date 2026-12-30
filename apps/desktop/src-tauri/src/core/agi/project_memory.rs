@@ -439,7 +439,11 @@ mod tests {
     #[test]
     fn a_wildcard_in_a_search_is_only_a_character() {
         let (_temp_dir, manager) = setup_test_db();
-        for decision in ["Keep 100% of the rows", "Name it user_id", "Name it userXid"] {
+        for decision in [
+            "Keep 100% of the rows",
+            "Name it user_id",
+            "Name it userXid",
+        ] {
             manager
                 .save_architectural_decision("/p", decision, "why", None, None)
                 .unwrap();
