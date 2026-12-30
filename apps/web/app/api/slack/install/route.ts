@@ -21,6 +21,7 @@ import {
   slackOAuthRedirectUri,
   slackSettingsUrl,
 } from '@/lib/slack/slack-config';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'slack-settings');
@@ -34,7 +35,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/chat?settings=slack');
     return NextResponse.redirect(loginUrl);
   }
@@ -42,7 +43,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const credentials = slackAppCredentials();
   if (!origin || !credentials || !isSlackAppConfigured()) {
     return NextResponse.redirect(
-      origin ? slackSettingsUrl(origin, 'unavailable') : new URL('/chat', request.url),
+      origin ? slackSettingsUrl(origin, 'unavailable') : new URL('/chat', publicOrigin(request)),
     );
   }
 

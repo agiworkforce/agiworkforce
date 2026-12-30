@@ -164,6 +164,25 @@ describe('POST /api/auth/device/code', () => {
     );
     expect(body.verification_uri_complete).not.toContain('?code=');
   });
+
+  it('sends a person to the public site when a proxy hides it from the server', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://site.example');
+    try {
+      const response = await POST(
+        new NextRequest('https://localhost:3001/api/auth/device/code', {
+          method: 'POST',
+          headers: { 'x-forwarded-host': 'evil.example' },
+          body: '{}',
+        }),
+      );
+
+      const body = (await response.json()) as { verification_uri: string };
+      expect(body.verification_uri).toBe('https://site.example/auth/device');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe('GET /api/auth/device/code', () => {

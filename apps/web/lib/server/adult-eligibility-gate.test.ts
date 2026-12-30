@@ -102,6 +102,21 @@ describe('the gate in front of Cloud compute', () => {
     ).toBeNull();
   });
 
+  it('names the public site when the server only knows its own port', async () => {
+    mocks.state.mockResolvedValue('unconfirmed');
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', ORIGIN);
+
+    const response = await buildAdultEligibilityGateResponse({
+      userId: 'person-a',
+      request: new Request('https://localhost:3001/api/llm/v1/chat/completions'),
+      gate: 'test',
+    });
+    vi.unstubAllEnvs();
+
+    expect(JSON.stringify(await response?.json())).toContain(`Confirm your age at ${REVIEW_URL}`);
+  });
+
   it('answers 403 with the code, the review link and the minimum age, on the caller’s headers', async () => {
     mocks.state.mockResolvedValue('unconfirmed');
 

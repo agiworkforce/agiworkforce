@@ -18,6 +18,7 @@ import { pseudonymizeIdentifier } from '@/lib/server/pseudonymize';
 import { generateCliUserCode } from '@/lib/server/device-codes';
 import { CLI_USER_CODE_PATTERN } from '@/lib/validations/device';
 import { DEVICE_CODE_EXPIRES_SECONDS, DEVICE_POLL_INTERVAL_SECONDS } from '../grant-policy';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -88,7 +89,7 @@ async function handleDeviceCodeStart(request: NextRequest): Promise<NextResponse
     [deviceCode, device.name, device.type, userCode, expiresAt],
   );
 
-  const verificationUri = `${new URL(request.url).origin}/auth/device`;
+  const verificationUri = `${publicOrigin(request)}/auth/device`;
   const verificationParams = new URLSearchParams({
     user_code: userCode,
     surface,

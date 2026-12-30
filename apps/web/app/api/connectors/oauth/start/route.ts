@@ -65,6 +65,7 @@ import { resolveRegistryAuthorization } from '@/lib/connectors/registry-authoriz
 import { McpPkceUnsupportedError } from '@/lib/connectors/mcp-oauth-provider';
 import { CONNECTOR_OAUTH_APP_RETURN_PARAM } from '@agiworkforce/cloud-contracts';
 import { stateOfAuthorizeUrl } from '@/lib/connectors/app-handoff';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const OAUTH_START_STATUS_NOT_CONFIGURED: ConnectorOAuthStartStatus = 'not_configured';
 export const OAUTH_START_STATUS_REGISTRATION_REJECTED: ConnectorOAuthStartStatus =
@@ -170,7 +171,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
         { status: 401 },
       );
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', returnPath);
     return NextResponse.redirect(loginUrl);
   }
@@ -187,7 +188,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
         credentialsPath: connectorCredentialsPath(credentialTarget.connectorId),
       } satisfies ConnectorOAuthStartResponse);
     }
-    return NextResponse.redirect(new URL(settingsHref, request.url));
+    return NextResponse.redirect(new URL(settingsHref, publicOrigin(request)));
   }
 
   const provider = getConnectorOAuthProvider(connectorId);
@@ -231,7 +232,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
         { status: httpStatus },
       );
     }
-    const target = new URL(returnPath, request.url);
+    const target = new URL(returnPath, publicOrigin(request));
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM, connectorId);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_STATUS_PARAM, status);
     if (code) target.searchParams.set(CONNECTOR_OAUTH_RESULT_REASON_PARAM, code);

@@ -553,7 +553,9 @@ function VoiceCompanion() {
           <Animated.View entering={FadeIn.duration(motion.moved)} style={styles.modelBadge}>
             <Text style={styles.modelLabel}>
               {isCloudModel || localModelReady ? `${modelLabel} · ` : null}
-              <Text testID="voice-processing-badge">{processingBadge}</Text>
+              <Text testID="voice-processing-badge" style={styles.modelLabel}>
+                {processingBadge}
+              </Text>
             </Text>
           </Animated.View>
 

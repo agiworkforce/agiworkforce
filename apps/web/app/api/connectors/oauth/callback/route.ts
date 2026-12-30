@@ -19,6 +19,7 @@ import { OAUTH_STATE_RE } from '@/lib/connectors/pkce';
 import { appReturnOwner } from '@/lib/connectors/oauth-store';
 import { connectorAppReturnUrl } from '@/lib/connectors/app-handoff';
 import { finishConnectorAuthorization } from '@/lib/connectors/finish-authorization';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const MAX_APP_CODE_LENGTH = 2048;
 
@@ -37,7 +38,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     status: ConnectorOAuthCallbackStatus,
     previousAccount?: ConnectorPreviousAccountState,
   ): NextResponse => {
-    const target = new URL(sanitizeConnectorReturnPath(returnPath), request.url);
+    const target = new URL(sanitizeConnectorReturnPath(returnPath), publicOrigin(request));
     if (connectorId) target.searchParams.set(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM, connectorId);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_STATUS_PARAM, status);
     if (previousAccount) {
@@ -64,7 +65,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/connectors');
     return NextResponse.redirect(loginUrl);
   }

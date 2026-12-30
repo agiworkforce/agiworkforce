@@ -32,6 +32,7 @@ import { saveSlackInstallation } from '@/lib/slack/slack-installations';
 import { SlackLinkConflictError, linkSlackAccount } from '@/lib/slack/slack-links';
 import { linkedMessage } from '@/lib/slack/slack-messages';
 import { slackPlanAllowed } from '@/lib/slack/slack-settings';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const ENDPOINT = SLACK_OAUTH_CALLBACK_PATH;
 const STATE_PATTERN = /^[a-f0-9]{64}$/;
@@ -58,7 +59,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/chat?settings=slack');
     return NextResponse.redirect(loginUrl);
   }
@@ -67,7 +68,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
   const origin = slackAppOrigin();
   const credentials = slackAppCredentials();
   if (!origin || !credentials) {
-    return NextResponse.redirect(new URL('/chat', request.url));
+    return NextResponse.redirect(new URL('/chat', publicOrigin(request)));
   }
 
   const params = new URL(request.url).searchParams;

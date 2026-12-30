@@ -10,12 +10,13 @@ import {
   termsNoticeHeaders,
   type TermsStanding,
 } from '@/lib/server/terms';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 function termsRefusal(
   request: Request,
   standing: Extract<TermsStanding, { kind: 'required' }>,
 ): NextResponse {
-  const acceptanceUrl = new URL('/login/complete', new URL(request.url).origin);
+  const acceptanceUrl = new URL('/login/complete', publicOrigin(request));
   acceptanceUrl.searchParams.set('redirectTo', '/chat');
   const message =
     standing.reason === 'never_accepted'

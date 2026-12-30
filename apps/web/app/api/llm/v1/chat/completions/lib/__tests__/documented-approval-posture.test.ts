@@ -46,6 +46,7 @@ function metadataTokens(name: string): string {
   if (metadata.createsEgressPath) tokens.push('createsEgressPath');
   if (metadata.autoInReadOnlyMode === true) tokens.push('autoInReadOnlyMode');
   if (metadata.workspaceOnly === true) tokens.push('workspaceOnly');
+  if (metadata.asksThePerson === true) tokens.push('asksThePerson');
   if (metadata.persistsModelText === true) tokens.push('persistsModelText');
   return tokens.join(', ');
 }
@@ -108,9 +109,11 @@ describe('website account authority and fail-closed fallback', () => {
     expect(DEFAULT_TOOL_APPROVAL_POLICY).toBe('ask_every_time');
   });
 
-  it('auto-approves nothing when policy loading fails', () => {
+  it('auto-approves nothing but a question to the person when policy loading fails', () => {
     for (const name of Object.keys(PLATFORM_TOOL_METADATA)) {
-      expect(policyAutoApprovesTool(DEFAULT_TOOL_APPROVAL_POLICY, name)).toBe(false);
+      expect(policyAutoApprovesTool(DEFAULT_TOOL_APPROVAL_POLICY, name), name).toBe(
+        name === 'ask_clarifying_questions',
+      );
     }
   });
 
@@ -181,7 +184,9 @@ describe('website account authority and fail-closed fallback', () => {
         without.declared &&
         (without.autoInReadOnlyMode === true ||
           (without.actionClass === 'read' && without.reversible && !without.createsEgressPath));
-      expect(policyAutoApprovesTool('ask_every_time', name), name).toBe(false);
+      expect(policyAutoApprovesTool('ask_every_time', name), name).toBe(
+        name === 'ask_clarifying_questions',
+      );
       if (!name.startsWith('device_') && !name.startsWith('browser_')) {
         expect(policyAutoApprovesTool('auto_approve_read_only', name), name).toBe(readOnlyWithout);
       }

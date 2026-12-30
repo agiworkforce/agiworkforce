@@ -3,7 +3,6 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
   StyleSheet,
-  Linking,
   TextInput,
   KeyboardAvoidingView,
   Alert,
@@ -18,6 +17,7 @@ import { X, Zap, ZapOff, Send, RotateCcw, ScanText, Copy, SwitchCamera } from 'l
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/Text';
+import { CameraAccessPage } from '@/src/features/image/components/CameraAccessPage';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useChatMessageStore } from '@/stores/chatStore';
@@ -266,53 +266,12 @@ export default function ScanScreen() {
 
   if (!showingImage && !permission?.granted) {
     return (
-      <SafeAreaView style={styles.permissionContainer}>
-        <View style={styles.permissionContent}>
-          <View style={styles.permissionIconWrap}>
-            <ScanText size={36} color={c.textMuted} />
-          </View>
-          <Text className="text-center text-base font-medium mt-4" style={{ color: c.textPrimary }}>
-            Camera access required
-          </Text>
-          <Text
-            className="text-center text-sm mt-2 leading-5"
-            style={{ color: c.cameraOverlayTextMuted }}
-          >
-            Allow camera access to scan and extract text.
-          </Text>
-          <View style={styles.permissionButtons}>
-            <PressableBox
-              onPress={requestPermission}
-              style={styles.primaryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Allow camera access"
-            >
-              <Text className="font-semibold text-sm" style={{ color: c.accentText }}>
-                Allow Access
-              </Text>
-            </PressableBox>
-            <PressableBox
-              onPress={() => Linking.openSettings()}
-              style={styles.outlineButton}
-              accessibilityRole="button"
-              accessibilityLabel="Open device settings"
-            >
-              <Text className="text-sm" style={{ color: c.cameraOverlayTextMuted }}>
-                Open Settings
-              </Text>
-            </PressableBox>
-            <PressableBox
-              {...chrome.close}
-              className="items-center py-3"
-              style={chrome.close.style}
-            >
-              <Text className="text-sm" style={{ color: c.cameraOverlayTextMuted }}>
-                Cancel
-              </Text>
-            </PressableBox>
-          </View>
-        </View>
-      </SafeAreaView>
+      <CameraAccessPage
+        icon={ScanText}
+        description="Allow camera access to scan and extract text."
+        onAllow={requestPermission}
+        close={chrome.close}
+      />
     );
   }
 
@@ -619,38 +578,6 @@ function createStyles(colors: ColorScheme) {
     permissionContainer: {
       flex: 1,
       backgroundColor: colors.background,
-    },
-    permissionContent: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 32,
-    },
-    permissionIconWrap: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: colors.neutralSurface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    permissionButtons: {
-      width: '100%',
-      gap: 12,
-      marginTop: 24,
-    },
-    primaryButton: {
-      backgroundColor: colors.teal,
-      borderRadius: 12,
-      paddingVertical: 14,
-      alignItems: 'center',
-    },
-    outlineButton: {
-      borderWidth: 1,
-      borderColor: colors.neutralBorder,
-      borderRadius: 12,
-      paddingVertical: 14,
-      alignItems: 'center',
     },
 
     processingOverlay: {

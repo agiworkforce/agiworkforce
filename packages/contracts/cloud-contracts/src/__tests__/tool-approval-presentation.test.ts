@@ -24,7 +24,7 @@ describe('tool approval presentation', () => {
     expect(row?.value).toBe(`${'x'.repeat(280)}…`);
     expect(toolApprovalParameterRows({ n: 3, list: [1, 2] })).toEqual([
       { key: 'n', value: '3' },
-      { key: 'list', value: '[1,2]' },
+      { key: 'list', value: '1, 2' },
     ]);
     expect(toolApprovalRawParameters({})).toBeNull();
     const raw = toolApprovalRawParameters({ body: 'y'.repeat(30_000) })!;

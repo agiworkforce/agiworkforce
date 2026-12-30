@@ -25,6 +25,7 @@ import {
   getGitHubUserAuthorizationUrl,
   isGitHubInstallationLinkingAvailable,
 } from '@/lib/github-app';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const GITHUB_STATE_PATTERN = /^[a-f0-9]{64}$/i;
 
@@ -37,7 +38,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const state = searchParams.get('state');
 
   if (!Number.isSafeInteger(installationId) || installationId <= 0) {
-    return NextResponse.redirect(new URL('/connectors?github=install_failed', request.url));
+    return NextResponse.redirect(
+      new URL('/connectors?github=install_failed', publicOrigin(request)),
+    );
   }
 
   if (state && GITHUB_STATE_PATTERN.test(state)) {
@@ -47,7 +50,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
         return NextResponse.redirect(appInstallReturnUrl({ error: 'unavailable' }));
       }
       try {
-        const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+        const callbackUrl = new URL('/api/github/oauth/callback', publicOrigin(request)).toString();
         return NextResponse.redirect(
           getGitHubUserAuthorizationUrl(
             appAuthorization.oauthState,
@@ -69,7 +72,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/connectors');
     return NextResponse.redirect(loginUrl);
   }
@@ -87,7 +90,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       { hasState: !!state, hasStoredState: !!storedState },
       'GitHub install callback: state mismatch',
     );
-    return NextResponse.redirect(new URL('/connectors?github=invalid_state', request.url));
+    return NextResponse.redirect(
+      new URL('/connectors?github=invalid_state', publicOrigin(request)),
+    );
   }
 
   clearHostStateCookie(cookieStore, GITHUB_INSTALL_STATE_COOKIE);
@@ -98,18 +103,18 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       'GitHub installation callback rejected: user ownership proof is unavailable',
     );
     return NextResponse.redirect(
-      new URL('/connectors?github=ownership_proof_required', request.url),
+      new URL('/connectors?github=ownership_proof_required', publicOrigin(request)),
     );
   }
 
   const oauthState = generateGitHubInstallState();
-  const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+  const callbackUrl = new URL('/api/github/oauth/callback', publicOrigin(request)).toString();
   let authorizationUrl: string;
   try {
     authorizationUrl = getGitHubUserAuthorizationUrl(oauthState, callbackUrl);
   } catch (error) {
     logger.error({ error }, 'Failed to start GitHub user authorization');
-    return NextResponse.redirect(new URL('/connectors?github=oauth_failed', request.url));
+    return NextResponse.redirect(new URL('/connectors?github=oauth_failed', publicOrigin(request)));
   }
 
   const lifetime = { maxAgeSeconds: GITHUB_STATE_COOKIE_MAX_AGE_SECONDS };

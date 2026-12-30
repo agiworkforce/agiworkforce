@@ -27,6 +27,7 @@ import {
   resumableUploadTarget,
   sessionPartLength,
 } from '../../resumable-upload';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 type RouteContext = { params: Promise<{ uploadId: string }> };
 
@@ -76,7 +77,7 @@ async function handleSignParts(request: NextRequest, context: RouteContext): Pro
       if (relay) {
         const url = new URL(
           managedCloudResumableUploadSessionPath(uploadId, parsed.data.session),
-          new URL(request.url).origin,
+          publicOrigin(request),
         );
         url.searchParams.set('partNumber', String(partNumber));
         return {

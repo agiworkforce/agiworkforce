@@ -43,6 +43,7 @@ import {
   ARCHIVED_PROJECT_SOURCES_MESSAGE,
   selectWritableProject,
 } from '@/lib/server/project-write-access';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const PresignRequestSchema = z.object({
   kind: z.enum(['avatar', 'knowledge-file', 'chat-attachment']),
@@ -165,7 +166,7 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
             byteCount,
             checksumSha256: checksumSha256!,
           }),
-          request.nextUrl.origin,
+          publicOrigin(request),
         ).toString(),
       }
     : proxyChatAttachmentUpload
@@ -179,7 +180,7 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
                 byteCount,
               }),
             )}`,
-            request.nextUrl.origin,
+            publicOrigin(request),
           ).toString(),
         }
       : proxyKnowledgeFileUpload
@@ -194,7 +195,7 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
                   checksumSha256: checksumSha256!,
                 }),
               )}`,
-              request.nextUrl.origin,
+              publicOrigin(request),
             ).toString(),
           }
         : kind === 'chat-attachment' || kind === 'knowledge-file'

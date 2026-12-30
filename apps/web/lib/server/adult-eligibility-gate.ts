@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import { recordFailure } from '@/lib/observability/metrics';
 import type { AdultEligibilityState } from '@agiworkforce/cloud-contracts';
 import { readAdultEligibilityState } from '@/lib/server/adult-eligibility';
+import { publicOrigin } from './public-origin';
 
 export const ADULT_ELIGIBILITY_UNAVAILABLE_CODE = 'age_eligibility_unavailable';
 
@@ -125,7 +126,7 @@ export async function buildAdultEligibilityGateResponse(input: {
 }): Promise<NextResponse | null> {
   const refusal = await refuseWithoutAdultEligibility({
     userId: input.userId,
-    origin: new URL(input.request.url).origin,
+    origin: publicOrigin(input.request),
     returnTo: '/chat',
     gate: input.gate,
   });

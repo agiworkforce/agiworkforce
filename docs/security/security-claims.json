@@ -172,7 +172,7 @@
       "id": "shared-fallback-still-asks",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The shared `DEFAULT_TOOL_APPROVAL_POLICY` remains `ask_every_time` for unreadable policy data, missing identity, and other fail-closed paths; under it `policyAutoApprovesTool` auto-approves nothing.",
+      "sentence": "The shared `DEFAULT_TOOL_APPROVAL_POLICY` remains `ask_every_time` for unreadable policy data, missing identity, and other fail-closed paths; under it `policyAutoApprovesTool` auto-approves only a question to the person (`asksThePerson`), which has no effect besides being asked.",
       "implementation": [
         "packages/contracts/types/src/tool-approval-policy.ts#DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#loadToolApprovalPolicy",
@@ -182,7 +182,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "auto-approves nothing when policy loading fails"
+          "name": "auto-approves nothing but a question to the person when policy loading fails"
         }
       ]
     },

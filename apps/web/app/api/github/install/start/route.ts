@@ -23,6 +23,7 @@ import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-respo
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { buildWorkspaceCodeGateResponse } from '@/lib/services/organization-policy-code-gate';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const GITHUB_SCOPE = { resolveOrganization: false } as const;
 
@@ -60,7 +61,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     if (isAuthGateRefusal(authError)) {
       return unauthorizedResponseFor(authError);
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirectTo', '/connectors');
     return NextResponse.redirect(loginUrl);
   }
@@ -75,13 +76,13 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
 
   if (!isGitHubInstallationLinkingAvailable()) {
     return NextResponse.redirect(
-      new URL('/connectors?github=ownership_proof_required', request.url),
+      new URL('/connectors?github=ownership_proof_required', publicOrigin(request)),
     );
   }
 
   const installUrl = getGitHubAppInstallUrl();
   if (!installUrl) {
-    return NextResponse.redirect(new URL('/connectors?github=unavailable', request.url));
+    return NextResponse.redirect(new URL('/connectors?github=unavailable', publicOrigin(request)));
   }
 
   let links: InstallationLinkRow[] = [];
@@ -96,7 +97,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     );
   } catch (error) {
     logger.error({ error, userId }, 'GitHub installation lookup failed before connect');
-    return NextResponse.redirect(new URL('/connectors?github=install_failed', request.url));
+    return NextResponse.redirect(
+      new URL('/connectors?github=install_failed', publicOrigin(request)),
+    );
   }
 
   const verified = links.filter(
@@ -104,7 +107,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   );
   const requestedReturn = githubConnectReturnPath(request.nextUrl.searchParams.get('returnPath'));
   if (verified.length > 0 && requestedReturn === CLOUD_CODE_PAGE_ROUTE) {
-    return NextResponse.redirect(new URL(requestedReturn, request.url));
+    return NextResponse.redirect(new URL(requestedReturn, publicOrigin(request)));
   }
 
   const pending = links.find(
@@ -114,13 +117,15 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   if (pending) {
     const installationId = Number(pending.installation_id);
     const oauthState = generateGitHubInstallState();
-    const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+    const callbackUrl = new URL('/api/github/oauth/callback', publicOrigin(request)).toString();
     let authorizationUrl: string;
     try {
       authorizationUrl = getGitHubUserAuthorizationUrl(oauthState, callbackUrl);
     } catch (error) {
       logger.error({ error, userId }, 'Failed to resume GitHub ownership proof');
-      return NextResponse.redirect(new URL('/connectors?github=oauth_failed', request.url));
+      return NextResponse.redirect(
+        new URL('/connectors?github=oauth_failed', publicOrigin(request)),
+      );
     }
     const lifetime = { maxAgeSeconds: GITHUB_STATE_COOKIE_MAX_AGE_SECONDS };
     setHostStateCookie(

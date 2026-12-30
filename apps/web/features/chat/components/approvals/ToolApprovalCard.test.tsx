@@ -70,7 +70,7 @@ describe('ToolApprovalCard', () => {
     renderCard();
     expect(screen.getByText('repo')).toBeInTheDocument();
     expect(screen.getByText('agi/web')).toBeInTheDocument();
-    expect(screen.getByText('["bug"]')).toBeInTheDocument();
+    expect(screen.getByText('bug')).toBeInTheDocument();
     expect(screen.getAllByText('Ship it')).toHaveLength(1);
     expect(screen.queryByText('All details')).toBeNull();
   });

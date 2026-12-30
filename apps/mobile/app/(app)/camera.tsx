@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { View, StyleSheet, Linking, TextInput, KeyboardAvoidingView, Alert } from 'react-native';
+import { View, StyleSheet, TextInput, KeyboardAvoidingView, Alert } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -18,6 +18,7 @@ import {
   FlashlightOff,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
+import { CameraAccessPage } from '@/src/features/image/components/CameraAccessPage';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useChatStore } from '@/stores/chatStore';
@@ -209,42 +210,12 @@ export default function CameraScreen() {
 
   if (!capturedUri && !permission?.granted) {
     return (
-      <SafeAreaView style={styles.permissionContainer}>
-        <View style={styles.permissionContent}>
-          <View style={styles.permissionIconWrap}>
-            <Camera size={36} color={c.textMuted} />
-          </View>
-          <Text style={styles.permissionTitle}>Camera access required</Text>
-          <Text style={styles.permissionDescription}>
-            Allow camera access to capture images for visual questions.
-          </Text>
-          <View style={styles.permissionButtons}>
-            <PressableBox
-              onPress={requestPermission}
-              style={styles.primaryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Allow camera access"
-            >
-              <Text style={styles.primaryButtonText}>Allow Access</Text>
-            </PressableBox>
-            <PressableBox
-              onPress={() => Linking.openSettings()}
-              style={styles.outlineButton}
-              accessibilityRole="button"
-              accessibilityLabel="Open device settings"
-            >
-              <Text style={styles.outlineButtonText}>Open Settings</Text>
-            </PressableBox>
-            <PressableBox
-              {...chrome.close}
-              className="items-center py-3"
-              style={chrome.close.style}
-            >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </PressableBox>
-          </View>
-        </View>
-      </SafeAreaView>
+      <CameraAccessPage
+        icon={Camera}
+        description="Allow camera access to capture images for visual questions."
+        onAllow={requestPermission}
+        close={chrome.close}
+      />
     );
   }
 
@@ -420,65 +391,6 @@ function createStyles(colors: ColorScheme) {
     permissionContainer: {
       flex: 1,
       backgroundColor: colors.background,
-    },
-    permissionContent: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 32,
-    },
-    permissionIconWrap: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: colors.neutralSurface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    permissionTitle: {
-      color: colors.textPrimary,
-      textAlign: 'center',
-      fontSize: typeScale.callout,
-      fontWeight: '600',
-      marginTop: 16,
-    },
-    permissionDescription: {
-      color: colors.textSecondary,
-      textAlign: 'center',
-      fontSize: typeScale.subhead,
-      lineHeight: 20,
-      marginTop: 8,
-    },
-    permissionButtons: {
-      width: '100%',
-      gap: 12,
-      marginTop: 24,
-    },
-    primaryButton: {
-      backgroundColor: colors.teal,
-      borderRadius: 12,
-      paddingVertical: 14,
-      alignItems: 'center',
-    },
-    primaryButtonText: {
-      color: colors.accentText,
-      fontSize: typeScale.subhead,
-      fontWeight: '600',
-    },
-    outlineButton: {
-      borderWidth: 1,
-      borderColor: colors.neutralBorder,
-      borderRadius: 12,
-      paddingVertical: 14,
-      alignItems: 'center',
-    },
-    outlineButtonText: {
-      color: colors.textSecondary,
-      fontSize: typeScale.subhead,
-    },
-    cancelButtonText: {
-      color: colors.textMuted,
-      fontSize: typeScale.subhead,
     },
     topBarSafeArea: {
       position: 'absolute',

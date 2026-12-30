@@ -63,6 +63,7 @@ import {
   assertWorkspacePurchaseAllowed,
 } from '@/lib/services/billing-plan-change-gate';
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const CHECKOUT_SCOPE = { resolveOrganization: false } as const;
 
@@ -196,7 +197,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
   // account with no current 18 and over decision. The pricing page sends the buyer to confirm first.
   const ageRefusal = await refuseWithoutAdultEligibility({
     userId,
-    origin: new URL(request.url).origin,
+    origin: publicOrigin(request),
     returnTo: '/pricing',
     gate: 'checkout',
   });
