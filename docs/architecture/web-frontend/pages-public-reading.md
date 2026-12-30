@@ -205,8 +205,6 @@ Access denied, failed payments, expired sessions and invitations are in [pages-a
 
 ## Known limits
 
-- **`/security` gives a reason that no longer holds.** It names the icons of connectors among the pictures that may come from any address; they come from our own server now. The words
-  change with the next dated version of the page (`LEGAL-SECURITY-PAGE-CONNECTOR-ICONS-01`). Read.
 - **The sitemap page calls itself complete and is not.** Its description says "Every public page of this site in one list"; it holds 92 fixed
   pages while `/sitemap.xml` has 215 addresses. Help articles, collections, documentation pages and releases are left out. Seen.
 - **One document has several names.** Data processing addendum on its page and "agreement" in the legal index; Model licenses and "Model licences"; Trust

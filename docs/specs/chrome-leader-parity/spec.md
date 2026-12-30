@@ -134,7 +134,7 @@ with a chevron; a shared page is one line (globe, host, inline close) like Gemin
 On 2026-12-12 Auto picked the same model for a browser task twice and both runs failed after three steps
 with "This model is temporarily unavailable because of a service configuration problem on our side"
 (references `d55a3a00782099328924b2728c843ed4`, `8291d6219435754c8f12b6e8ca287559`); choosing a
-Claude model by hand worked at once (models named in EXT-AUTO-NO-FALLBACK-ON-MODEL-FAILURE-01). Auto must move to the next model on such a failure instead
+Claude model by hand worked at once. Auto must move to the next model on such a failure instead
 of showing the error, and the failing route needs fixing on the server.
 A browser task now moves on for every failure of a provider, also one that arrives after the answer
 began (`failedAtProvider`); a provider account without money is left once. Open: the failing route.

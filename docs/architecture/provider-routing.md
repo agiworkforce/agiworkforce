@@ -349,7 +349,7 @@ A turn never moves after text has reached the person, or after a provider has st
 
 A breaker goes from closed to degraded, then to open, then to half open, when one real request tests the route. The numbers for an API key, a signed-in session and a local server are in `DEFAULT_BREAKER_PROFILES`, and the environment names that change them are listed in `packages/ai/routing/README.md`. Two answers are not tested by half open, because only a person can change them: an account with no money, and a route the provider excludes under our own data settings. If every candidate is held open, the first one is still tried, so a breaker never leaves a person with no attempt. State lives in the shared key-value store and ages out on its own; nobody can force a breaker closed from the console.
 
-**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto has one second family to go to (`tierFallbackSlots` in `routing-policies.json`), which a client that sends the Free model by its id does not get (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`), and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
+**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto has one second family to go to (`tierFallbackSlots` in `routing-policies.json`), which a client that sends the Free model by its id does not get, and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
 
 ## Regional rules
 

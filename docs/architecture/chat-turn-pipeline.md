@@ -385,9 +385,7 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
 
 ## Known gaps
 
-- `BILLING-CHAT-HOLD-SIZED-BEFORE-ASSEMBLY-01`: the paid hold is placed before the system preamble,
-  tool inventory and memory are added and before compaction, so a large turn can be held at a
-  fraction of its cost.
+- One call can still pass a usage limit by its own cost.
 - `BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01`: a tool turn that fails after output bills the
   partial output while a turn without tools that fails after output bills nothing; the owner has not
   decided which is right.

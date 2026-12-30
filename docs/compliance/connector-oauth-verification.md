@@ -73,7 +73,7 @@ founder-action entry named.
   (new message, saved draft, changed draft).
 - **If Google refuses the trigger calls,** the trigger shows its owner that Gmail refused to watch the
   mailbox, and nothing else stops. Leaving `GMAIL_PUBSUB_TOPIC` unset keeps Gmail triggers off.
-- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`. User-initiated Drive import and export call the Drive
+- **Status.** Closed in code on 2026-12-29, not live. User-initiated Drive import and export call the Drive
   REST API `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
   `[code: apps/web/lib/connectors/google-docs-export.ts:8]`: a person picks the file and no model is
   involved. Google says of apps that serve both, "create a separate OAuth client for the AI agent and
@@ -290,7 +290,8 @@ founder-action entry named.
   Neither page speaks of personal OneDrive accounts; the same `/content` call covers them
   `[source: https://learn.microsoft.com/en-us/graph/api/driveitem-get-content, read 2026-12-29]`.
 - **Closes the rest.** A SharePoint-audience token in the Tauri app, or removing its OneDrive upload.
-- **Tracked.** `CONNECTOR-GRAPH-PREAUTH-URLS-01`.
+- **Status.** Closed in code for the web product on 2026-12-29, not live. The Tauri upload above has
+  no register row.
 
 ### N8. Connectors on the Free plan (closed in code)
 

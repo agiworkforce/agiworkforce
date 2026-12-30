@@ -356,9 +356,6 @@ the recipe for testing SQL against a real Postgres.
 
 ## Known gaps
 
-- `DATA-LAYER-RUNTIME-ENV-NODE-ENV-01`: `NODE_ENV=production` counts as a deployed runtime, so a
-  compiled build started locally with the web env file can attach to a remote database without the
-  explicit override.
 - `DATA-LAYER-PER-QUERY-TRANSACTION-01`: every scoped query opens its own transaction, so a route
   with several reads pays four statements per read.
 - `DESKTOP-SCHEMA-OUTSIDE-MIGRATION-CHAIN-01`: the desktop's local store creates tables outside its

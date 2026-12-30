@@ -10,7 +10,7 @@ the last pass: the stable chat system prompt is now version 26
 (`apps/web/lib/prompts/chat-system-prompt.ts:2136`, last changed 2026-12-10, `2239d4a0f7`),
 so the pin @6 and "internal @15 to @17" statements in the spec are historical, and item 2.9
 (measure @15 against @6) no longer has a live comparison to run; the prompt quality work now
-lives in `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` and the `WEB-CHAT-PROMPT-*` rows in
+lives in the `WEB-CHAT-PROMPT-*` rows in
 `audit/registers/known-flaws.md`. Items 4.2 to 4.4 and 4.6 still have open rows there
 (`WEB-CHAT-PAUSED-TURN-LOOKS-DONE-01`, `WEB-CHAT-STOP-SHOWS-PREPARING-01`,
 `WEB-CHAT-IMAGE-MODEL-CREDIT-01`, `WEB-CHAT-UI-POLISH-2026-10-27`). Not re-run today: the
@@ -109,8 +109,8 @@ four are usability recommendations rather than newly established failures.
 - [x] 6.5 Verify nine authenticated local browser cases using intercepted writes,
       then rerun three Agent cases with circular-radio/touch-target geometry.
 
-The provider-denial continuation issue remains in
-`WEB-CHAT-DENIED-TOOL-PROVIDER-400-01`, outside this rendering slice. Production
+The provider-denial continuation fault, outside this rendering slice, is repaired
+in code (`d04752a91c`, 2026-12-29); no live turn has shown it. Production
 deployment and prompt promotion retain their existing release process; neither
 has occurred in this task.
 

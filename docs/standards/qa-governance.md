@@ -342,8 +342,7 @@ before a step that would reach someone outside (`docs/qa/README.md`, "Never").
   nothing and can be repeated. A test that needs a real model names the model, and its cost is approved
   first.
 - **Database.** CI builds an empty Postgres from the migrations. A test that writes rows makes up its
-  own ids and removes them, or rolls back. It never empties a shared table; one suite still does, so it is kept out of CI
-  (`INFRA-FREE-USAGE-LIVE-TEST-TRUNCATES-01`).
+  own ids and removes them, or rolls back. It never empties a shared table.
 - **Fixtures** sit beside the test and hold invented data. A model ID in a fixture is registered as
   `AGENTS.md` section 4 says.
 - **Never production data**, not even a cleaned copy. Screenshots and run folders stay on the tester's
