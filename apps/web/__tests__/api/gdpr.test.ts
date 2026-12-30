@@ -494,6 +494,10 @@ describe('GDPR Data Export API (GET /api/user/export)', () => {
               email: mockUser.email,
               display_name: 'Portable download marker',
               avatar_url: null,
+              terms_version: '2026-12-01',
+              terms_accepted_at: mockUser.created_at,
+              terms_accepted_surface: 'web',
+              privacy_notice_version: '2026-12-20',
               created_at: mockUser.created_at,
               updated_at: mockUser.updated_at,
               stripe_customer_id: 'cus_must_not_download',
@@ -537,6 +541,10 @@ describe('GDPR Data Export API (GET /api/user/export)', () => {
       expect(response.headers.get('Cache-Control')).toBe('private, no-store');
       expect(response.headers.get('X-Export-Status')).toBe('complete');
       expect(downloaded.profile.display_name).toBe('Portable download marker');
+      expect(downloaded.profile).toMatchObject({
+        terms_version: '2026-12-01',
+        privacy_notice_version: '2026-12-20',
+      });
       expect(downloaded.device_authorizations[0].device_name).toBe('Portable laptop');
       expect(downloadedText).not.toMatch(
         /cus_must_not_download|PRIVATE-USER-CODE|private-access-token|private-refresh-token/,
