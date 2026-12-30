@@ -1,4 +1,4 @@
-import { SUPPORTED_LANGUAGES, isSupportedLanguage } from '@agiworkforce/i18n';
+import { SUPPORTED_LANGUAGES, isSupportedLanguage } from '@agiworkforce/i18n/languages';
 
 const LOCALE_SUBTAG_SEPARATOR = '-';
 

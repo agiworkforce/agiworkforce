@@ -73,7 +73,7 @@ check() {
 }
 
 save_notary() {
-  local source="$1" key_id="$2" issuer="$3" file folder key
+  local source="$1" key_id="$2" issuer="$3" file folder key others=""
   [ -f "$source" ] && grep -q 'BEGIN PRIVATE KEY' "$source" ||
     release_fail "${source} is not an App Store Connect key file"
   [[ "$key_id" =~ ^[A-Z0-9]{10}$ ]] || release_fail "a key id is ten capital letters and digits"
@@ -88,7 +88,12 @@ save_notary() {
     umask 077
     mkdir -p "$folder"
     [ "$source" -ef "$key" ] || cp "$source" "$key"
-    printf 'APPLE_API_KEY=%q\nAPPLE_API_KEY_ID=%q\nAPPLE_API_ISSUER=%q\n' "$key" "$key_id" "$issuer" >"$file"
+    # The file may also hold the address for the CLI's crash reports.
+    [ ! -f "$file" ] || others="$(grep -v '^APPLE_API_' "$file" || true)"
+    {
+      printf 'APPLE_API_KEY=%q\nAPPLE_API_KEY_ID=%q\nAPPLE_API_ISSUER=%q\n' "$key" "$key_id" "$issuer"
+      [ -z "$others" ] || printf '%s\n' "$others"
+    } >"$file"
   )
   chmod 700 "$folder"
   chmod 600 "$file" "$key"

@@ -120,7 +120,7 @@ DOWNLOADS_BASE=$(node scripts/release/downloads-base.mjs show)
 case "$DOWNLOADS_BASE" in
   https://github.com/*)
     fail "downloads still come from GitHub, where no release is published any more"
-    info "switch the address and deploy before tagging: docs/runbooks/private-repository.md, Part 2"
+    info "switch the address and deploy before tagging: docs/runbooks/private-repository.md, Part 1"
     ;;
   *)
     if curl -fsS "$DOWNLOADS_BASE/index/v-cli.json" >/dev/null 2>&1; then

@@ -18,6 +18,14 @@ pub use repository::{
     update_conversation_title, update_message_content,
 };
 
+/// Text for a `LIKE ... ESCAPE '\\'` pattern that matches only itself: a `%` or `_` that a person
+/// typed is a character, not a wildcard.
+pub fn like_literal(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 #[derive(Clone)]
 pub struct Database {
     conn: Arc<Mutex<Connection>>,

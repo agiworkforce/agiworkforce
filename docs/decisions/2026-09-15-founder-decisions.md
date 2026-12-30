@@ -94,6 +94,8 @@ capabilities hidden or clearly unavailable, never presented as working.
   a second public desktop app after the Electron batch, loading the hosted
   web app and implementing the same host contract. Electron stays the main
   AGI Desktop; the Tauri app's public name is still the owner's to choose.
+  D-2026-12-30-02 to -05 confirm this from measurements and keep the Tauri
+  app's Local and own-key chats.
 - Derived (leader precedent, decided autonomously): the installed application
   carries the surface name the site uses, AGI Desktop, the way the leaders'
   desktop apps carry their product names. The Electron package is currently

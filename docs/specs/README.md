@@ -61,6 +61,7 @@ in production. The spec holds the detail.
 | `large-file-uploads/`    | Chat files far above the normal size                                | Implemented on main, switched off (`CHAT_LARGE_FILES_ENABLED`); waits for a scanner that takes large files                                                  |
 | `native-mobile-apps/`    | The phone apps in Swift and Kotlin                                  | Proposed: a drawn design, values and a study of the leaders; nothing is built and no plan is written                                                        |
 | `semantic-decisions/`    | Small yes or no judgements made by a model                          | Partially implemented: the host and evaluation harness are on main; every decision kind is switched off                                                     |
+| `tauri-second-app/`      | A small second desktop app that also works without our cloud        | Proposed: audited on 2026-12-30, the first safe repairs are done, three stages are open                                                                     |
 | `web-ui-parity/`         | How answers are drawn in the web chat                               | In progress; open items in `tasks.md`                                                                                                                       |
 
 ### Built, waiting to be closed

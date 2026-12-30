@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::{Mutex, RwLock};
 
+use crate::data::db::like_literal;
 use crate::sys::error::{Error, Result};
 pub use agiworkforce_agent_core::memory::MemoryCategory;
 
@@ -381,7 +382,7 @@ impl MemoryManager {
             .conn
             .lock()
             .map_err(|e| Error::Generic(e.to_string()))?;
-        let search_pattern = format!("%{}%", query);
+        let search_pattern = format!("%{}%", like_literal(query));
         let limit = limit as i32;
 
         let mut stmt = conn
@@ -389,7 +390,7 @@ impl MemoryManager {
                 // BUG-08 fix: include last_accessed
                 "SELECT id, category, topic, content, importance, source, created_at, updated_at, last_accessed
                  FROM user_memory
-                 WHERE content LIKE ?1 OR topic LIKE ?1
+                 WHERE content LIKE ?1 ESCAPE '\\' OR topic LIKE ?1 ESCAPE '\\'
                  ORDER BY importance DESC, updated_at DESC
                  LIMIT ?2",
             )
@@ -1406,6 +1407,18 @@ mod tests {
         let results = manager.search("preferred", 10).unwrap();
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].topic, "editor");
+    }
+
+    #[test]
+    fn a_wildcard_in_a_keyword_search_is_only_a_character() {
+        let (_temp_dir, manager) = setup_test_db();
+        for (topic, content) in [("goal", "100% green"), ("table_a", "x"), ("tableXa", "y")] {
+            manager
+                .remember(MemoryCategory::Fact, topic, content, Some(5), None)
+                .unwrap();
+        }
+        assert_eq!(manager.search_keyword("%", 10).unwrap().len(), 1);
+        assert_eq!(manager.search_keyword("table_a", 10).unwrap().len(), 1);
     }
 
     #[test]

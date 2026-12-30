@@ -462,6 +462,7 @@ jobs:
             sum=$(shasum -a 256 "${built[0]}" | cut -d ' ' -f 1)
             if ! grep -qxF "${sum}  ${archive}" SHA256SUMS; then
               echo "ERROR: the signed list does not name the ${archive} that ${GITHUB_REF_NAME} built" >&2
+              echo "If the build ran again after the Mac signed, delete dist/cli-release/${GITHUB_REF_NAME#v-cli-} there and publish again; nothing is offered before this check" >&2
               exit 1
             fi
           done

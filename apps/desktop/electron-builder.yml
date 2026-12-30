@@ -2,7 +2,8 @@
 #
 # One Desktop surface, two shells (apps/desktop/AGENTS.md): this packages the
 # cloud-only Electron shell. Identity is distinct from the Tauri app
-# (com.agiworkforce.desktop / "AGI") so both installers coexist on one machine.
+# (com.agiworkforce.desktop), but both still register the same Chrome helper, so
+# they must not be installed together yet (D-2026-12-30-03).
 #
 # Release tags use `v-cloud-desktop-<semver>` (see
 # scripts/release/publish-desktop-mac-local.sh). Never attach these assets to a
