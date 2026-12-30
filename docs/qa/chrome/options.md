@@ -385,12 +385,12 @@ First run: to confirm
 | 38 | Input limits | Click "Send report" | "Describe what happened first." | 3 s |
 | 39 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
 | 40 | Error | Type `QA failing report` in the large box | The words are in the box | 2 s |
-| 41 | Error | Click "Send report" | "Your report could not be sent right now. It is saved in this browser and goes out by itself.", and under the form "A report is saved in this browser and waiting to be sent." with "Send now" | 30 s |
+| 41 | Error | Click "Send report" | "Couldn't send your report. It's saved here and goes out by itself.", and under the form "A report is saved in this browser and waiting to be sent." with "Send now" | 30 s |
 | 42 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
 | 43 | Error | Click "Send now" | The waiting line is gone | 30 s |
 | 44 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
 | 45 | Offline | Type `QA offline report` in the large box | The words are in the box | 2 s |
-| 46 | Offline | Click "Send report" | "Your report could not be sent right now. It is saved in this browser and goes out by itself." | 30 s |
+| 46 | Offline | Click "Send report" | "Couldn't send your report. It's saved here and goes out by itself." | 30 s |
 | 47 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
 | 48 | Offline | Click "Send now" | The waiting line is gone | 30 s |
 | 49 | Session ends mid-action | Look | A report written signed out waits while an account is signed in, with "A report you wrote while signed out is waiting." and "Send with my account". When an attempt got no answer, it also says that the team may already have it and that sending can leave a second copy | 3 s |

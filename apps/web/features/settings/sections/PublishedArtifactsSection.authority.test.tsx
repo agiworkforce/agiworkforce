@@ -262,9 +262,7 @@ describe('published artifacts bounded pages (UNRUN source fixtures)', () => {
     expect(boundary.fetch.mock.lastCall![0]).toBe(pageUrl);
     boundary.fetch.mockRejectedValueOnce(new TypeError('Lost mutation receipt'));
     await confirm();
-    await screen.findByText(
-      'Published artifacts are not confirmed. Retry above to reload the list.',
-    );
+    await screen.findByText("Published artifacts couldn't be loaded. Try again above.");
     expect(writes()).toHaveLength(1);
     expect(screen.queryByText('Owner A page')).toBeNull();
     boundary.fetch.mockResolvedValueOnce(inventory());

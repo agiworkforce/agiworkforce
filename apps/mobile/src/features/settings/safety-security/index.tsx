@@ -45,7 +45,7 @@ export default function SafetySecurityScreen() {
     });
 
     if (!result.success) {
-      Alert.alert('App lock was not turned on', 'AGI could not confirm your device lock.');
+      Alert.alert("App lock wasn't turned on", "Couldn't confirm your device lock.");
       return false;
     }
 
@@ -71,7 +71,7 @@ export default function SafetySecurityScreen() {
     <SettingsScreenShell title={SAFETY_SCREEN_TITLE}>
       <SettingsInfo
         title="Content safeguards"
-        body="Stricter filtering, separate from device lock and permissions."
+        body="Filters more sensitive content."
         icon={EyeOff}
       />
       <SettingsGroup>
@@ -90,11 +90,7 @@ export default function SafetySecurityScreen() {
         />
       </SettingsGroup>
       <HelpArticleLink docId="crisis-resources" label="Learn more" />
-      <SettingsInfo
-        title="Device boundary"
-        body="Local chats stay on this device unless you choose AGI Cloud."
-        icon={Shield}
-      />
+      <SettingsInfo title="Device boundary" body="Local chats stay on this device." icon={Shield} />
       <SettingsGroup>
         <SettingsSwitchRow
           label="App Lock"

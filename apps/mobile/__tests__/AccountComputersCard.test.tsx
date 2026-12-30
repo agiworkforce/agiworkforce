@@ -175,15 +175,13 @@ describe('AccountComputersCard device actions', () => {
     mockListComputers.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByLabelText('Refresh your computers'));
 
-    await screen.findByText('Could not refresh. This is the list from your last successful load.');
+    await screen.findByText("Couldn't refresh. This list may be out of date.");
     expect(screen.getByLabelText('Office PC, Online')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Refresh your computers'));
     });
-    expect(
-      screen.queryByText('Could not refresh. This is the list from your last successful load.'),
-    ).toBeNull();
+    expect(screen.queryByText("Couldn't refresh. This list may be out of date.")).toBeNull();
     expect(screen.getByLabelText('Office PC, Online')).toBeTruthy();
   });
 
@@ -195,7 +193,7 @@ describe('AccountComputersCard device actions', () => {
     mockListComputers.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByLabelText('Refresh your computers'));
 
-    await screen.findByText('Could not refresh your computers. The last load found none.');
+    await screen.findByText("Couldn't refresh your computers.");
     expect(screen.queryByText(/No computer is signed in to this account yet/)).toBeNull();
   });
 

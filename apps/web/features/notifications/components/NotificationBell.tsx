@@ -239,7 +239,7 @@ function AccountNotificationList({
             </div>
           ) : feed.notifications.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-[var(--chat-text-secondary)]">
-              When a run finishes, a report is ready or something needs you, it shows up here.
+              Finished runs, reports and requests for you appear here.
             </p>
           ) : (
             <ul className="flex flex-col gap-0.5">

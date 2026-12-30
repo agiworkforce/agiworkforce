@@ -27,7 +27,7 @@ export interface EndedTurn {
 
 const QUESTION_NOT_SAVED: EndedTurn = {
   code: QUESTION_NOT_SAVED_CODE,
-  message: 'Your message could not be saved, so the earlier one was kept. Try again.',
+  message: "Your message couldn't be saved, so the earlier one was kept. Try again.",
   retryable: true,
 };
 
@@ -144,7 +144,7 @@ function replay(
 
 const NOT_ANSWERED: EndedTurn = {
   code: 'agent_turn_failed',
-  message: 'The new answer did not start, so the earlier one was kept. Try again.',
+  message: "The new answer didn't start, so the earlier one was kept. Try again.",
   retryable: true,
 };
 

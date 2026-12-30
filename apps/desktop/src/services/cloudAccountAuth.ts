@@ -82,7 +82,7 @@ const NO_SAVED_SIGN_IN = 'no_saved_sign_in';
 const RENEWAL_UNREACHABLE = 'renewal_unreachable';
 const RENEWAL_RETRY_COOLDOWN_MS = 30_000;
 const RENEWAL_UNREACHABLE_MESSAGE =
-  'AGI Cloud could not be reached to renew your session. Your sign-in is kept and will be tried again.';
+  "Couldn't reach AGI Cloud. You're still signed in, and we'll try again.";
 
 type SessionRenewal =
   | { status: 'renewed'; accessToken: string }
@@ -1160,7 +1160,7 @@ class CloudAccountAuthService {
         typeof refusal?.error_description === 'string'
           ? refusal.error_description
           : response.status === 429 || response.status >= 500
-            ? 'AGI Cloud could not renew your session right now. It will try again.'
+            ? "Couldn't renew your sign-in right now. We'll try again."
             : 'AGI Cloud did not renew your session.',
         response.status,
         typeof refusal?.error === 'string' ? refusal.error : 'refresh_unavailable',

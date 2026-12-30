@@ -360,9 +360,7 @@ describe('starting a council', () => {
     act.mockRejectedValue(LOST);
     changeCouncilStart(rows()[1]!.id, { stopped: true });
     await answer();
-    expect(said).toHaveBeenCalledWith(
-      'Your stop did not reach the council, so it is running. Stop it again.',
-    );
+    expect(said).toHaveBeenCalledWith("Couldn't stop the council. Try again.");
     expect(busy()).toBe(true);
     expect(rows()[1]!.metadata).toMatchObject({ council: { status: 'running' } });
   });

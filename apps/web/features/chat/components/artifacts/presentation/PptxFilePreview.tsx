@@ -97,8 +97,7 @@ export function PptxFilePreview({
   return (
     <div className="w-full" data-testid="pptx-file-preview">
       <p className="px-4 pt-3 text-xs text-muted-foreground">
-        Preview shows the text, tables and pictures of each slide. Download the file for its exact
-        layout.
+        Download the file to see its exact layout.
       </p>
       <PresentationWorkspace
         title={fileName.replace(/\.pptx$/i, '')}

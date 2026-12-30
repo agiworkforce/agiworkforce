@@ -545,9 +545,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
     expect(getByText('Deleting this app does not cancel your plan')).toBeTruthy();
     expect(
-      getByText(
-        "Your plan renews through the store you bought it from until you cancel it in that store's subscription settings.",
-      ),
+      getByText('Your plan renews until you cancel it in the store you bought it from.'),
     ).toBeTruthy();
   });
 
@@ -744,7 +742,7 @@ describe('buying and changing plans in the app', () => {
     expect(screen.getByText('Upgrade · price:subscription_ultra_monthly')).toBeTruthy();
     expect(
       screen.getByText(
-        `Upgrades start right away; downgrades start at renewal, and you keep ${getBillingPlanPricing('max').label} until then.`,
+        `Upgrades start now. Downgrades start at renewal; you keep ${getBillingPlanPricing('max').label} until then.`,
       ),
     ).toBeTruthy();
 
@@ -923,9 +921,7 @@ describe('MOBILE-037, the Upgrade row never fails after the tap', () => {
     expect(row.props.accessibilityState.disabled).toBe(true);
     expect(getByText('Unavailable in the app')).toBeTruthy();
     expect(getByText('In-app purchases are not available yet')).toBeTruthy();
-    expect(
-      getByText('Your Free plan keeps working. Compare plans to see what each one adds.'),
-    ).toBeTruthy();
+    expect(getByText('Free keeps working. Compare plans to see what each adds.')).toBeTruthy();
     expect(getByLabelText('Compare plans').props.accessibilityState?.disabled).not.toBe(true);
     expect(queryByText(/agiworkforce\.com/i)).toBeNull();
     expect(queryByText(/Everything you already pay for/)).toBeNull();

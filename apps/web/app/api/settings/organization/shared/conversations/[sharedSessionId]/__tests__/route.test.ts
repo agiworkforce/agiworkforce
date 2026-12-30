@@ -52,7 +52,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/services/organization-permission-service', () => ({
   SHARE_INTO_WORKSPACE_DENIED_MESSAGE:
-    'Your workspace role is read-only, so you cannot share into this workspace. Ask a workspace admin to change your role.',
+    "Your role is read-only, so you can't share here. Ask a workspace admin to change it.",
   requireMemberPermission: vi.fn(),
   requireOrganizationPermission: vi.fn(),
   requirePermission: vi.fn(),

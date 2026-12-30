@@ -161,7 +161,7 @@ describe('VS Code active-turn Queue and Steer composer', () => {
           type: 'conversationBoundaryChanged',
           payload: {
             message:
-              'Provider boundary changed. AGI started a new developer session; earlier transcript context was not forwarded.',
+              'The provider changed. AGI started a new session without the earlier messages.',
             clientMessageId: send.payload.clientMessageId,
             text: 'Use the new provider without old context',
           },

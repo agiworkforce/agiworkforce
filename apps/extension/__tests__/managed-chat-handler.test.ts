@@ -985,7 +985,7 @@ describe('executeChromeManagedChat', () => {
   it.each([
     ['failed', 'server_error', 'The scheduled AGI Cloud run failed.'],
     ['partial', 'server_error', 'The scheduled AGI Cloud run finished only part of its work.'],
-    ['timed_out', 'server_error', 'The scheduled AGI Cloud run stopped when it ran out of time.'],
+    ['timed_out', 'server_error', 'The scheduled run ran out of time.'],
     ['cancelled', 'cancelled', 'The scheduled AGI Cloud run was cancelled.'],
     [
       'awaiting_approval',

@@ -189,7 +189,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       if ((err as { code?: string })?.code === '23505') {
         return NextResponse.json(
           {
-            error: `Domain "${row.domain}" has already been verified by another organization. If you believe this is your domain, contact support.`,
+            error: `Domain "${row.domain}" is already verified by another organization. If it's yours, contact support.`,
           },
           { status: 409 },
         );
@@ -216,8 +216,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       return NextResponse.json(
         {
           verified: false,
-          error:
-            'A new verification challenge was issued while this check was running. Publish the new TXT record, then verify again.',
+          error: 'A newer check was started. Publish the new TXT record, then verify again.',
           code: 'CHALLENGE_REPLACED',
           domainVerification: current.domain_verification_token
             ? domainVerificationInstructions(current.domain, current.domain_verification_token)
@@ -280,8 +279,7 @@ export async function PUT(request: NextRequest): Promise<Response> {
     if (row.is_active) {
       return NextResponse.json(
         {
-          error:
-            'Deactivate this connection before reissuing a domain challenge, so sign-in is never routed to an IdP whose domain claim is being re-proved.',
+          error: 'Deactivate this connection before starting a new domain check.',
           code: 'CONNECTION_ACTIVE',
         },
         { status: 409 },
@@ -304,7 +302,7 @@ export async function PUT(request: NextRequest): Promise<Response> {
       return NextResponse.json(
         {
           error:
-            'This connection changed while the challenge was being reissued. Reload it, and deactivate it before reissuing a domain challenge.',
+            'This connection changed. Reload it, then deactivate it before starting a new domain check.',
           code: 'CONNECTION_CHANGED',
         },
         { status: 409 },

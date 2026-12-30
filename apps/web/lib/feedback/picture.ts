@@ -7,8 +7,7 @@ const MAX_SHRINKS = 10;
 const FIRST_JPEG_QUALITY = 0.9;
 const LATER_JPEG_QUALITY = 0.8;
 
-export const PICTURE_TOO_LARGE_MESSAGE =
-  'That picture could not be made small enough to send. Try a smaller one.';
+export const PICTURE_TOO_LARGE_MESSAGE = 'That picture is too large to send. Try a smaller one.';
 
 /** What the picture in a base64 data URL weighs. */
 export function pictureBytes(dataUrl: string): number {

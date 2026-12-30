@@ -289,7 +289,7 @@ First run: to confirm
 | 16 | Type `qa-made` in "Skill name" | The words stand in the field | 2 s |
 | 17 | Click "Create plugin" | "Uploading", then "Plugin created" with "QA plugin", "1 skill is now available in chat." and "Done" | 30 s |
 | 18 | Click "Done" | The list holds "QA plugin" | 10 s |
-| 19 | Click the name "QA plugin" | Its page with "Not reviewed" marks, "You added this yourself, so it is not reviewed. Read its files before relying on it.", "Edit plugin" and "Submit to the directory" | 20 s |
+| 19 | Click the name "QA plugin" | Its page with "Not reviewed" marks, "You added this yourself, so it isn't reviewed. Read its files first.", "Edit plugin" and "Submit to the directory" | 20 s |
 | 20 | Click "Edit plugin" | The dialog "Edit plugin" with the saved words and "Save changes" | 20 s |
 | 21 | Click "Cancel" | It closes without a question | 3 s |
 | 22 | Click "Uninstall" | The page shows "Install" | 30 s |

@@ -119,7 +119,7 @@ async function readyScreen() {
   const screen = render(<TrainingPreferenceGroups />);
   await waitFor(() =>
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(false),
   );
   return screen;
@@ -131,14 +131,14 @@ describe('owned provider training choices', () => {
     const screen = render(<TrainingPreferenceGroups />);
     expect(mockFetch).not.toHaveBeenCalled();
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
   });
 
   it('takes a synchronous lease, forwards the epoch, and retires the original ready callback', async () => {
     const screen = await readyScreen();
     const saved = ownerHandler(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'onValueChange',
     );
     const pending = deferred<ReturnType<typeof response>>();
@@ -164,7 +164,7 @@ describe('owned provider training choices', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
     act(() => saved(false));
@@ -181,7 +181,7 @@ describe('owned provider training choices', () => {
     async (kind) => {
       const screen = await readyScreen();
       const saved = ownerHandler(
-        screen.getByLabelText('Only use models that do not train on your chats'),
+        screen.getByLabelText('Only use models that don’t train on your chats'),
         'onValueChange',
       );
       act(() => {
@@ -208,7 +208,7 @@ describe('owned provider training choices', () => {
       });
       await waitFor(() =>
         expect(
-          screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+          screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
         ).toBe(false),
       );
       expect(putCalls()).toHaveLength(0);
@@ -218,7 +218,7 @@ describe('owned provider training choices', () => {
   it('does not dispatch reads or saved choices in Local mode', async () => {
     const screen = await readyScreen();
     const saved = ownerHandler(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'onValueChange',
     );
     act(() => {
@@ -227,7 +227,7 @@ describe('owned provider training choices', () => {
     });
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
   });
 
@@ -246,10 +246,10 @@ describe('owned provider training choices', () => {
       body.resolve(choice(true));
     });
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.value,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.value,
     ).toBe(false);
     expect(mockFetch.mock.calls[0]?.[2].signal.aborted).toBe(true);
     await act(async () => {
@@ -257,7 +257,7 @@ describe('owned provider training choices', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
   });
@@ -267,7 +267,7 @@ describe('owned provider training choices', () => {
     const body = deferred<unknown>();
     mockFetch.mockResolvedValueOnce({ ...receipt(), json: () => body.promise });
     fireEvent(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'valueChange',
       true,
     );
@@ -283,14 +283,14 @@ describe('owned provider training choices', () => {
     });
     expect(mockFetch).toHaveBeenCalledTimes(3);
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
     await act(async () => {
       replacement.resolve(response(choice()));
     });
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
   });
@@ -300,7 +300,7 @@ describe('owned provider training choices', () => {
     const pending = deferred<ReturnType<typeof response>>();
     mockFetch.mockImplementationOnce(() => pending.promise);
     fireEvent(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'valueChange',
       true,
     );
@@ -315,7 +315,7 @@ describe('owned provider training choices', () => {
   it('preserves an acknowledged opt-out when readback fails and offers a working read retry', async () => {
     const screen = await readyScreen();
     const saved = ownerHandler(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'onValueChange',
     );
     mockFetch.mockResolvedValueOnce(receipt(true)).mockRejectedValueOnce(new Error('read failed'));
@@ -324,17 +324,17 @@ describe('owned provider training choices', () => {
       expect(screen.getByText(/Your model training setting was saved as on, but/)).toBeTruthy(),
     );
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.value,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.value,
     ).toBe(true);
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
     act(() => saved(true));
     expect(putCalls()).toHaveLength(1);
     fireEvent.press(screen.getByLabelText('Retry loading model training settings'));
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
     expect(putCalls()).toHaveLength(1);
@@ -349,16 +349,16 @@ describe('owned provider training choices', () => {
       else mockFetch.mockResolvedValueOnce(response({}));
       mockFetch.mockResolvedValueOnce(response(choice(true)));
       fireEvent(
-        screen.getByLabelText('Only use models that do not train on your chats'),
+        screen.getByLabelText('Only use models that don’t train on your chats'),
         'valueChange',
         true,
       );
       await waitFor(() => expect(screen.getByText(/The save could not be confirmed/)).toBeTruthy());
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.value,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.value,
       ).toBe(true);
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false);
       expect(putCalls()).toHaveLength(1);
     },
@@ -367,7 +367,7 @@ describe('owned provider training choices', () => {
   it('keeps an uncertain save unavailable when reconciliation fails until an explicit read succeeds', async () => {
     const screen = await readyScreen();
     const saved = ownerHandler(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'onValueChange',
     );
     mockFetch
@@ -380,7 +380,7 @@ describe('owned provider training choices', () => {
     expect(screen.getByText(/The save could not be confirmed/)).toBeTruthy();
     expect(screen.queryByText(/was saved as/)).toBeNull();
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
     act(() => saved(false));
     expect(putCalls()).toHaveLength(1);
@@ -388,11 +388,11 @@ describe('owned provider training choices', () => {
     fireEvent.press(screen.getByLabelText('Retry loading model training settings'));
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.value,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.value,
     ).toBe(true);
     expect(putCalls()).toHaveLength(1);
   });
@@ -400,7 +400,7 @@ describe('owned provider training choices', () => {
   it('requires a refreshed revision and new choice after a precondition conflict', async () => {
     const screen = await readyScreen();
     const saved = ownerHandler(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'onValueChange',
     );
     mockFetch
@@ -412,14 +412,14 @@ describe('owned provider training choices', () => {
     expect(putCalls()).toHaveLength(1);
     mockFetch.mockResolvedValueOnce(receipt());
     fireEvent(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'valueChange',
       true,
     );
     expect(JSON.parse(putCalls()[1]?.[1].body).expectedVersion).toBe('new-revision');
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
   });
@@ -431,7 +431,7 @@ describe('owned provider training choices', () => {
       expect(screen.getByLabelText('Retry loading model training settings')).toBeTruthy(),
     );
     expect(
-      screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+      screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
     ).toBe(true);
     const retry = ownerHandler(
       screen.getByLabelText('Retry loading model training settings'),
@@ -449,7 +449,7 @@ describe('owned provider training choices', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
     act(() => retry());
@@ -461,7 +461,7 @@ describe('owned provider training choices', () => {
     const screen = await readyScreen();
     mockFetch.mockResolvedValueOnce(receipt());
     fireEvent(
-      screen.getByLabelText('Only use models that do not train on your chats'),
+      screen.getByLabelText('Only use models that don’t train on your chats'),
       'valueChange',
       true,
     );
@@ -472,7 +472,7 @@ describe('owned provider training choices', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Only use models that do not train on your chats').props.disabled,
+        screen.getByLabelText('Only use models that don’t train on your chats').props.disabled,
       ).toBe(false),
     );
   });

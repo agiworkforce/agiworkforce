@@ -167,7 +167,7 @@ async function confirm(
       type: 'question',
       title: 'Allow this local routine?',
       message: shownValue(input.name, { head: 200, tail: 0 }),
-      detail: `Model: ${shownValue(input.model, { head: 200, tail: 0 })}\nSchedule: ${reviewSchedule(input)}\n\nRuns in ${shownValue(root.path, { head: 400, tail: 100 })} on this device while the app is open. After the app restarts, the routine waits until you allow the agent in this folder again. The selected model may run in the cloud; project content the agent reads may be sent to it. Tool approvals remain required. Missed runs: ${input.missedExecutionPolicy}. Keep awake while running: ${input.keepAwake ? 'yes' : 'no'}.\n\n${shownValue(input.prompt, { head: 800, tail: 0 })}`,
+      detail: `Model: ${shownValue(input.model, { head: 200, tail: 0 })} Schedule: ${reviewSchedule(input)} Runs in ${shownValue(root.path, { head: 400, tail: 100 })} while the app is open. After a restart, allow the agent in this folder again. The model may run in the cloud, and project content the agent reads may be sent to it. Tools still ask for approval. Missed runs: ${input.missedExecutionPolicy}. Keep awake while running: ${input.keepAwake ? 'yes' : 'no'}. ${shownValue(input.prompt, { head: 800, tail: 0 })}`,
       buttons: ['Cancel', 'Allow routine'],
       defaultId: 0,
       cancelId: 0,

@@ -79,7 +79,7 @@ export function AgentKnowledgePanel({
     confirm({
       title: `Remove ${file.name}?`,
       description:
-        'The agent stops reading this file in every chat, including chats already open. The file is deleted from the agent and cannot be recovered here; keep your own copy if you need it.',
+        'The file is deleted and the agent stops using it in every chat. Keep your own copy if you need it.',
       confirmLabel: 'Remove file',
       destructive: true,
       onConfirm: async () => {
@@ -106,8 +106,7 @@ export function AgentKnowledgePanel({
             Knowledge
           </h2>
           <p className="text-xs text-muted-foreground">
-            Files the agent reads in every chat, up to {AGENT_FILES_MAX}. Text, PDF, Word, Excel and
-            PowerPoint files are stored as their text.
+            Files the agent reads in every chat, up to {AGENT_FILES_MAX}.
           </p>
         </div>
         {editable ? (

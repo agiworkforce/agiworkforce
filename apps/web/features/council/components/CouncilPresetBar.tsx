@@ -121,7 +121,7 @@ export function CouncilPresetBar({
       title: t('council.preset.deleteTitle', 'Delete “{{name}}”?', { name: preset.name }),
       description: t(
         'council.preset.deleteDetail',
-        'This saved council is removed and cannot be recovered. Councils that already ran keep their answers.',
+        'This saved council is deleted for good. Past answers stay.',
       ),
       confirmLabel: t('council.preset.delete', 'Delete'),
       cancelLabel: t('council.cancel', 'Cancel'),

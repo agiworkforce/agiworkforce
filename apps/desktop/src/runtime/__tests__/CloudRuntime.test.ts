@@ -1921,10 +1921,10 @@ describe('what a reader is told when this machine cannot record a failure', () =
       .filter((event) => event.type === 'error' && /could not save/.test(event.error))
       .map((event) => (event.type === 'error' ? event.error : ''));
     expect(saveFailures).toContain(
-      'This device could not save the Cloud reply. The answer above is on screen but will not be here when you reopen this conversation.',
+      "Couldn't save this reply on this device. It won't be here when you open the chat again.",
     );
     expect(saveFailures).toContain(
-      'The Cloud task failed, and this device could not save that result. Reopening this conversation may not show the failed turn. Try again.',
+      "The task failed, and this device couldn't save that. Try again.",
     );
     for (const event of events) {
       if (event.type !== 'error') continue;

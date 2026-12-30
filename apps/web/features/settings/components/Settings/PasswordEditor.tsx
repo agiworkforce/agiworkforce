@@ -314,10 +314,7 @@ export function PasswordEditor({
     [owner],
   );
   if (!active) return null;
-  if (!owner)
-    return (
-      <p role="status">Your account must finish loading before you can manage your password.</p>
-    );
+  if (!owner) return <p role="status">Your account is still loading.</p>;
   return (
     <OwnedPasswordEditor
       key={owner.id}

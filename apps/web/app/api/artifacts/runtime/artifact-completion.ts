@@ -205,7 +205,7 @@ export async function respondToArtifactCompletion(
     return artifactRuntimeRefusal(
       503,
       'content_safety_preference_unavailable',
-      'Your content safety preference could not be verified. No model request was sent.',
+      "Couldn't check your content safety setting, so nothing was sent.",
     );
   }
 

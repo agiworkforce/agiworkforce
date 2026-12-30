@@ -975,7 +975,7 @@ export class SeatTypePaymentRequiredError extends Error {
 }
 
 const SEAT_PAYMENT_REQUIRED_MESSAGE =
-  'The charge for the Premium seat has not completed, so the member is still on a Standard seat. Pay the invoice, then assign the Premium seat again: the paid seat is used and nothing is charged twice.';
+  "The Premium seat hasn't been paid, so the member stays on Standard. Pay the invoice, then assign Premium again. You won't be charged twice.";
 
 function securePaymentUrl(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -1345,8 +1345,8 @@ export function useRemoveTeamMember(): UseMutationResult<
       }
       toast.warning(
         outcome.cleanup === 'incomplete'
-          ? 'Team member removed, but some of their sessions, device tokens or API keys could not be revoked. Check their access before assuming it has ended.'
-          : 'Team member removed, but revoking their sessions, device tokens and API keys could not be confirmed. Check their access before assuming it has ended.',
+          ? "Member removed, but some of their sessions, devices or API keys couldn't be revoked. Check their access."
+          : "Member removed, but we couldn't confirm their sessions, devices and API keys were revoked. Check their access.",
         { duration: Infinity },
       );
     },

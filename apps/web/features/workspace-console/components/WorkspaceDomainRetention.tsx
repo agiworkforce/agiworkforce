@@ -67,7 +67,7 @@ function DomainRow({
   const label = RETENTION_DOMAIN_LABELS[policy.domain];
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: canManage && dirty && !saving,
-    description: `Your change to the ${label} retention period has not been saved. If you leave now, it will be lost.`,
+    description: `Your change to the ${label} retention period isn't saved. Leaving discards it.`,
   });
 
   return (
@@ -82,7 +82,7 @@ function DomainRow({
         <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
           {policy.enforced
             ? policy.domain === 'projects'
-              ? `Deleted ${policy.retentionDays} days after the last chat, source or settings change, unless a schedule uses it`
+              ? `Deleted ${policy.retentionDays} days after the last activity, unless a schedule uses it`
               : `Deleted after ${policy.retentionDays} days`
             : 'Kept until someone deletes it'}
         </p>
@@ -194,7 +194,7 @@ export function WorkspaceDomainRetention() {
         next.domain === 'projects'
           ? `Delete projects unused for ${next.retentionDays} days?`
           : `Delete ${label.toLowerCase()} older than ${next.retentionDays} days?`,
-      description: `The nightly sweep permanently deletes ${label.toLowerCase()} past the window, including stored files, for every member not under a legal hold. Deleted records cannot be recovered.`,
+      description: `Each night, ${label.toLowerCase()} past the limit are deleted for good, with stored files, except under legal hold.`,
       confirmLabel: 'Enforce retention',
       destructive: true,
       onConfirm: () => persist(next),
@@ -209,8 +209,7 @@ export function WorkspaceDomainRetention() {
           Retention by data type
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Each type keeps its own window. Legal holds exempt their subject, and a sweep deletes
-          nothing if it cannot read the holds.
+          Each type has its own limit. Records under legal hold are kept.
         </p>
       </div>
       <ul className="divide-y" style={{ borderColor: 'var(--settings-border)' }}>

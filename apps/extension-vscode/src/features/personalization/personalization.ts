@@ -266,7 +266,7 @@ export async function managePersonalization(secrets: vscode.SecretStorage): Prom
     }
     if (identity === undefined || namespace === undefined) {
       const choice = await vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: sign in to AGI Cloud to change how AGI answers you.`,
+        `${PRODUCT_NAMES.code}: sign in to AGI Cloud to change how AGI answers.`,
         'Sign in',
       );
       if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');

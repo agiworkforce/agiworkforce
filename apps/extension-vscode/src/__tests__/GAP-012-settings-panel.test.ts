@@ -207,7 +207,7 @@ describe('SettingsPanel', () => {
     );
     expect(panelPostMessage).toHaveBeenCalledWith({
       type: 'settings.error',
-      message: 'That value is not valid for this setting. Your previous value is unchanged.',
+      message: "That value isn't valid. Your setting didn't change.",
     });
   });
 

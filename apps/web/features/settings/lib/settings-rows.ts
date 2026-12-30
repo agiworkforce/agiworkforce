@@ -137,7 +137,7 @@ export const SETTINGS_ROWS = {
     label: 'How we protect your data',
     keywords: ['encryption'],
   },
-  dataLocations: { section: 'privacy', label: 'Where each feature processes your data' },
+  dataLocations: { section: 'privacy', label: 'Where your data goes' },
   dataUse: { section: 'privacy', label: 'How we use your data' },
   crashReports: {
     section: 'privacy',
@@ -146,7 +146,7 @@ export const SETTINGS_ROWS = {
   },
   noTrainingModels: {
     section: 'privacy',
-    label: 'Only use models that do not train on your chats',
+    label: 'Only use models that don’t train on your chats',
     keywords: ['training', 'opt out'],
   },
   modelImprovement: {

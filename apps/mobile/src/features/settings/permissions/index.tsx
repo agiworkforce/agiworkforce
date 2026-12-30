@@ -238,7 +238,7 @@ export default function PermissionsScreen() {
         }}
       >
         <Text style={{ color: c.textMuted, fontSize: typeScale.footnote, lineHeight: 18 }}>
-          AGI asks only when a feature you started needs access.
+          AGI asks only when a feature needs access.
         </Text>
         <Pressable
           onPress={() => void openWebContentPage(PERMISSIONS_HELP_PATH)}

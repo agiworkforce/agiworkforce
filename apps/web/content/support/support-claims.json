@@ -1233,7 +1233,7 @@
       "doc": "temporary-chats",
       "section": "What you cannot do with one",
       "kind": "prose",
-      "sentence": "A chat you start inside a project is always saved to it, and when new chats would otherwise start temporary the composer says \"Temporary chat isn't available in projects. This chat will be saved to the project.\"",
+      "sentence": "A chat you start inside a project is always saved to it, and when new chats would otherwise start temporary the composer says \"Temporary chat isn't available in projects. This chat is saved to the project.\"",
       "implementation": [
         "apps/web/lib/temporary-chat-policy.ts#TEMPORARY_CHAT_PROJECT_NOTICE",
         "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
@@ -1247,7 +1247,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/temporary-chat-policy.ts",
-          "text": "Temporary chat isn't available in projects. This chat will be saved to the project."
+          "text": "Temporary chat isn't available in projects. This chat is saved to the project."
         }
       ]
     },
@@ -3739,7 +3739,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/BillingSection.tsx",
-          "text": "Invoices for this plan are provided by your organization and are not available here."
+          "text": "Your organization handles invoices for this plan."
         }
       ]
     },
@@ -3838,13 +3838,13 @@
       "doc": "troubleshooting",
       "section": "A message will not send",
       "kind": "prose",
-      "sentence": "\"Your previous message was still starting, so this one is back here. Send it again.\" Send it once more; nothing was lost.",
+      "sentence": "\"Your last message was still starting. Send this one again.\" Send it once more; nothing was lost.",
       "implementation": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"],
       "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
-          "text": "Your previous message was still starting, so this one is back here. Send it again."
+          "text": "Your last message was still starting. Send this one again."
         }
       ]
     },
@@ -7515,7 +7515,7 @@
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "Some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "sentence": "Some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that don’t train on your chats** in Settings, Privacy.",
       "implementation": [
         "apps/web/features/settings/lib/settings-rows.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
@@ -7524,7 +7524,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/lib/settings-rows.ts",
-          "text": "Only use models that do not train on your chats"
+          "text": "Only use models that don’t train on your chats"
         },
         {
           "kind": "test",
@@ -7949,7 +7949,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/auth/IdentityAuthAdapter.tsx",
-          "text": "'This sign-up also needs {{fields}}, which this page cannot collect. Contact support to finish creating your account.'"
+          "text": "'We can't collect {{fields}} here. Contact support to finish creating your account.'"
         }
       ]
     },
@@ -9404,7 +9404,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/BillingSection.tsx",
-          "text": "Spend your credits when a usage limit stops you. Buy credits above to use this."
+          "text": "Use credits when you reach a limit. Buy some above first."
         },
         {
           "kind": "test",
@@ -10133,7 +10133,7 @@
         {
           "kind": "copy",
           "file": "apps/mobile/src/features/settings/data-controls/useEraseDeviceData.ts",
-          "text": "This permanently deletes all conversations, memory, settings, and downloaded models from this device. This action cannot be undone."
+          "text": "All chats, memory, settings and models on this device are deleted. This can't be undone."
         },
         {
           "kind": "test",
@@ -10840,7 +10840,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx",
-          "text": "MCP servers on this computer, started by the AGI CLI for your coding sessions."
+          "text": "MCP servers on this computer for your coding sessions."
         }
       ]
     },
@@ -10859,7 +10859,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx",
-          "text": "MCP servers on this computer, started by the AGI CLI for your coding sessions."
+          "text": "MCP servers on this computer for your coding sessions."
         },
         {
           "kind": "test",

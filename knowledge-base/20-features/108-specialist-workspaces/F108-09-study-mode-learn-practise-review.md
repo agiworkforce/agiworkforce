@@ -221,7 +221,7 @@ From reading the code. Not a test result.
 | Start failure after conversation created | The start flow is not atomic: the conversation is created first and the session registered second. A failure in the second step leaves an orphan non-study chat. Mobile does the same. | StudyPage.tsx:107-110, :111; StudyScreen.tsx:160-167 |
 | Chat request without conversation_id | No study instruction is injected (studyInstruction is null). | request-processor.ts:3987 |
 | Retry history on mobile | 'Retry loading recent study sessions' button. | StudyScreen.tsx:314-317; Study.test.tsx:191 |
-| Ended session | Chat stays; note 'Study mode is off. This chat and its messages stay.' | StudyModeIndicator.tsx:10 |
+| Ended session | Chat stays; note 'Study mode is off. This chat stays.' | StudyModeIndicator.tsx:10 |
 | Leave reply lost on mobile | Shows study mode as off. | Study.test.tsx:251 |
 | Temporary or deleted chat | Start refused with Conversation not found. | study-session-store.ts:131-133 |
 | Offline, timeout, cancel | not handled in the code beyond error messages | not handled in the code |

@@ -201,7 +201,7 @@ export class AccountMemoryStore {
       return {
         status: 'signed-out',
         facts: [],
-        detail: 'Sign in to AGI Cloud to use the memory your account shares across clients.',
+        detail: 'Sign in to AGI Cloud to use your memory.',
       };
     }
 
@@ -320,7 +320,7 @@ export class AccountMemoryStore {
     if (await this.signedOut()) {
       return {
         applied: false,
-        refusals: ['Sign in to AGI Cloud to change the memory your account shares across clients.'],
+        refusals: ['Sign in to AGI Cloud to change your memory.'],
       };
     }
     let response: MemoryPushResponse;

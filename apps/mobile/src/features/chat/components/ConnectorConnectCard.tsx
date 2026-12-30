@@ -120,7 +120,7 @@ export function ConnectorConnectCard({
           setPhase('idle');
           Alert.alert(
             `Could not open ${request.connectorName} authorization`,
-            'No browser was available to complete the authorization. Nothing was connected.',
+            "Couldn't open a browser. Nothing was connected.",
           );
           return;
         }
@@ -249,7 +249,7 @@ export function ConnectorConnectCard({
       ) : null}
       {connectable ? (
         <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-          {`Connecting opens ${request.connectorName} and brings you back here. It does not resume this turn; use Retry this turn after you return.`}
+          Opens {request.connectorName} and brings you back here. Then tap Retry this turn.
         </Text>
       ) : null}
     </View>

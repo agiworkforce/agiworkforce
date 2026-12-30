@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web composer: plus menu with 'Add photos & files' and a note of the form 'Up to N files, size' (ChatComposerNew.tsx:920); attachment chips with previews (apps/web/features/chat/components/Composer/AttachmentPreview.tsx imported at ChatComposerNew.tsx:92).
-- Mobile: add-to-chat sheet; in Local mode it shows the note 'On-device models read the text in photos, not the picture itself.' (AddToChatSheet.tsx:130, shown at 741).
+- Mobile: add-to-chat sheet; in Local mode it shows the note 'On-device models read only the text in photos.' (AddToChatSheet.tsx:130, shown at 741).
 - CLI: chip line listing staged files with '/attach remove to drop' (tui_app.rs:3280); /attach list and /attach remove [n|all] (tui_app.rs:6215-6245).
 - VS Code: attachment strip, list aria-label 'Pending attachments', chip remove button aria-label 'Remove attachment <name>' (webviewContent.ts:3332, 7600-7610 area).
 

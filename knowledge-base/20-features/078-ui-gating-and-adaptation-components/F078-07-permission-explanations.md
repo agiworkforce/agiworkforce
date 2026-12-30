@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Mobile Permissions list: icon, label, one-line purpose and a status label per row (for example 'Never', 'Ask', 'While using', 'Always'); a footer line 'AGI asks only when a feature you started needs access.' and a link 'Get help with permissions'. (apps/mobile/src/features/settings/permissions/index.tsx; types.ts)
+- Mobile Permissions list: icon, label, one-line purpose and a status label per row (for example 'Never', 'Ask', 'While using', 'Always'); a footer line 'AGI asks only when a feature needs access.' and a link 'Get help with permissions'. (apps/mobile/src/features/settings/permissions/index.tsx; types.ts)
 - Mobile permission detail: headline ('Access Granted', 'Not Requested', 'Access Denied'), a status explanation, and a button 'Allow <label>' when not yet decided or 'Open Settings' when decided. (apps/mobile/src/features/settings/permissions/Detail.tsx; types.ts)
 - Mobile voice denial alert 'Voice input unavailable' with buttons 'Not now' and 'Open Settings'. (apps/mobile/src/features/voice/components/voicePermissionAlert.ts)
 - Desktop dialog: title 'Permission required', question 'Allow <app> to <action>?', detail with the reason, buttons Deny, 'Allow this session' and (for lower-risk capabilities) Always allow; a high-risk capability says it lasts until the app quits. (apps/desktop/electron/runtime/permissionManager.ts)

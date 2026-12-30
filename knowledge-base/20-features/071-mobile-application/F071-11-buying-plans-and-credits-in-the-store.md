@@ -80,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Restore messages 'No purchases to restore', 'Purchases already restored', 'Restore purchases needs the store' (apps/mobile/src/features/settings/cloud-billing/index.tsx:102-117).
-- Purchase errors such as 'The store has not confirmed this purchase yet. AGI will confirm it again.' (useMobileIap.ts:246-250).
+- Purchase errors such as 'The store hasn't confirmed this purchase yet. We'll check again.' (useMobileIap.ts:246-250).
 
 **Settings**
 
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 | Plan unconfirmed | 'Plan not confirmed' and a 'Try again' row. | cloud-billing/index.tsx:360-366 |
 | Pending store payment or family approval | Marked awaiting approval, no error shown for a keyed product. | useMobileIap.ts:222-228 |
 | Account changes mid-purchase | Result is dropped. | useMobileIap.ts:241-244, 257 |
-| Store not confirmed | 'The store has not confirmed this purchase yet. AGI will confirm it again.' | useMobileIap.ts:246-250 |
+| Store not confirmed | 'The store hasn't confirmed this purchase yet. We'll check again.' | useMobileIap.ts:246-250 |
 | Plan refresh slow | 'Purchase confirmed. Your updated plan is taking longer to load.' | useMobileIap.ts:262-270 |
 | Plan managed elsewhere | Billing row names where it is managed. | cloud-billing/index.tsx:376-392 |
 | Offline | not handled in the code on this screen beyond the plan check message | apps/mobile/src/features/settings/cloud-billing/index.tsx:136-160 (plan check message only) |

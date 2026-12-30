@@ -114,9 +114,7 @@ export default function MemoryExclusionsScreen() {
   const addTerm = useCallback(() => {
     const term = draft.trim().toLowerCase();
     if (term.length < MIN_TERM_LENGTH) {
-      setError(
-        `Enter at least ${MIN_TERM_LENGTH} characters, shorter terms match almost anything.`,
-      );
+      setError(`Enter at least ${MIN_TERM_LENGTH} characters.`);
       return;
     }
     if (exclusions.excludedTerms.includes(term)) {
@@ -321,7 +319,7 @@ export default function MemoryExclusionsScreen() {
               marginBottom: 24,
             }}
           >
-            Off keeps a source out of answers without deleting it.
+            Off keeps a source out of answers.
           </Text>
         </>
       ) : null}

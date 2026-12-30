@@ -34,10 +34,9 @@ export const PLUGIN_CONNECTORS_NEVER_CONNECTED_NOTE =
   'Each connector stays off until you connect it yourself.';
 
 export const PLUGIN_PERMISSIONS_COPY =
-  'What this plugin says it needs. Installing it agrees to these; you can remove it at any time.';
+  'Installing agrees to these. You can remove the plugin at any time.';
 
-export const PLUGIN_COMMUNITY_NOTE =
-  'Built by its publisher, not AGI Workforce. Check it before installing.';
+export const PLUGIN_COMMUNITY_NOTE = 'Made by its publisher, not AGI Workforce. Check it first.';
 
 export type PluginInstallIndex = ReadonlyMap<string, PluginInstallationWire>;
 
@@ -124,8 +123,7 @@ export function pluginCompatibility(entry: PluginDirectoryEntryWire): PluginComp
     return {
       installable: false,
       warning:
-        entry.runtime?.note ??
-        'Runs in the Desktop app and the CLI. Cloud chats on this device cannot load it.',
+        entry.runtime?.note ?? 'Works in the Desktop app and the CLI, not in chats on this device.',
     };
   }
   return { installable: true, warning: entry.runtime?.note ?? null };

@@ -54,7 +54,7 @@ const CAPTURE_SETTLE_MS = 350;
 // A notice, not consent: the switch starts on, so the line says what is sent
 // and that turning it off is how to leave it out.
 const DIAGNOSTICS_NOTICE =
-  'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
+  'Include diagnostics: build, platform, language, time zone, window size and recent errors.';
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -258,10 +258,10 @@ export function ComposerFeedbackDialog({
             </DialogTitle>
             <DialogDescription>
               {isSafetyAppeal
-                ? 'Tell us why this request should have been allowed. Your report helps us improve safety decisions.'
+                ? 'Why should this have been allowed?'
                 : isTaskFeedback
-                  ? 'Tell us how this task went, what it got right, and where it went wrong.'
-                  : 'Tell us what worked, what did not, or what you would like AGI to do next.'}
+                  ? 'How did this task go?'
+                  : "What worked, what didn't, or what should AGI do next?"}
             </DialogDescription>
           </DialogHeader>
 
@@ -278,8 +278,7 @@ export function ComposerFeedbackDialog({
                   </p>
                   {submission.screenshotLost ? (
                     <p role="status" className="text-sm text-muted-foreground">
-                      Your note was sent, but your screenshot could not be stored and was not
-                      attached.
+                      Your note was sent without the screenshot.
                     </p>
                   ) : null}
                 </>
@@ -321,8 +320,7 @@ export function ComposerFeedbackDialog({
 
                 {isSafetyAppeal ? (
                   <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                    We attach only technical identifiers for this refusal. Your prompt and response
-                    are not included.
+                    Includes technical IDs only, not your prompt or the response.
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -380,8 +378,7 @@ export function ComposerFeedbackDialog({
                       </div>
                     )}
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      Optional. A screenshot goes to the AGI team with your note; blur anything
-                      private first.
+                      Optional. Blur anything private first.
                     </p>
                   </div>
                 )}
@@ -408,12 +405,12 @@ export function ComposerFeedbackDialog({
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal
-                      ? 'We include your app version, browser type, current AGI page, refusal identifiers and, when a conversation is open, its ID. Conversation content is not attached.'
+                      ? 'Includes app version, browser, page, refusal IDs and chat ID. Not your messages.'
                       : isTaskFeedback
-                        ? "We include your app version, browser type, current AGI page, this task run's identifiers and, when a conversation is open, its ID. Your prompt and conversation content are not attached."
-                        : 'We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.'}
+                        ? 'Includes app version, browser, page, task IDs and chat ID. Not your messages.'
+                        : 'Includes app version, browser, page and chat ID. Not your messages.'}
                     {onDesktop
-                      ? ' In the desktop app we also include your operating system, its version and your processor type.'
+                      ? 'Also your operating system, its version and processor type.'
                       : null}
                   </p>
                 </div>

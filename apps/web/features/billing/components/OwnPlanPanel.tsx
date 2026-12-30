@@ -50,9 +50,8 @@ export function OwnPlanPanel({
         </span>
       </div>
       <p className="text-sm text-[color:var(--text-3)]">
-        You pay for this plan yourself. You are using your organization&rsquo;s plan now, and you
-        keep it if you cancel this one.
-        {endsOn ? ` This plan ends on ${endsOn}.` : ''}
+        You pay for this plan yourself. You’re using your organization’s plan now and keep it if you
+        cancel this one. {endsOn ? ` This plan ends on ${endsOn}.` : ''}
       </p>
       {disputed ? null : (
         <BillingPlanNotices

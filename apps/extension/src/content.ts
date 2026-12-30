@@ -519,7 +519,7 @@ async function executePlannedAction(action: RunPageAction): Promise<ActionExecut
         return {
           type: actionType,
           success: false,
-          error: `The recorded click matches ${matches} elements on this page, so nothing was clicked. Record this shortcut again.`,
+          error: `The recorded click matches ${matches} elements here, so nothing was clicked. Record this shortcut again.`,
         };
       const response = (await handleClick({
         type: 'CLICK',

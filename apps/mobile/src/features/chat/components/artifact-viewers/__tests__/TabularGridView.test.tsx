@@ -210,7 +210,7 @@ describe('TabularGridView', () => {
       `${total.toLocaleString()} rows · 2 columns`,
     );
     expect(screen.getByTestId('tabular-grid-truncated')).toHaveTextContent(
-      `Showing first ${SPREADSHEET_ROW_CAP} of ${total.toLocaleString()} rows. Share as CSV for the full data.`,
+      `Showing ${SPREADSHEET_ROW_CAP} of ${total.toLocaleString()} rows. Share as CSV for all of them.`,
     );
 
     fireEvent.press(screen.getByTestId('tabular-header-1'));

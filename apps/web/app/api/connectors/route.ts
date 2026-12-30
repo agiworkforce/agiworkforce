@@ -612,8 +612,7 @@ async function handleCreateConnector(request: NextRequest) {
       );
       return NextResponse.json(
         {
-          error:
-            'GitHub installation ownership verification is not available in this deployment. The connector stays disabled until the GitHub user authorization flow is configured.',
+          error: "GitHub can't be connected on this deployment yet.",
           connectorId: body.connectorId,
           setup: setup ? setupEntry(setup) : null,
         } satisfies ConnectConflictResponse,
@@ -734,8 +733,7 @@ async function handleCreateConnector(request: NextRequest) {
     const setup = describeConnectorSetup(body.connectorId, connectorDisplayName(body.connectorId));
     return NextResponse.json(
       {
-        error:
-          'Connector authorization is not implemented for this provider. Start the provider-specific OAuth or credential flow instead of marking it active.',
+        error: "This provider can't be connected here. Use its own sign-in or credentials.",
         ...(setup ? { message: setup.message, setup: setupEntry(setup) } : {}),
         connectorId: body.connectorId,
         authType,
@@ -858,7 +856,7 @@ async function disconnectDirectoryTarget(
 }
 
 const PERMISSIONS_NOT_CLEARED_NOTICE =
-  'Its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.';
+  "Its saved tool permissions weren't cleared and may be reused. Reset them in Settings → Connections.";
 
 function disconnectedResponse(vendorNotice: string | null): DisconnectResponse {
   return vendorNotice ? { success: true, vendorNotice } : { success: true };
@@ -982,8 +980,8 @@ async function handleDeleteConnector(request: NextRequest) {
           {
             error:
               revocation.status === 'unavailable'
-                ? 'This deployment cannot revoke GitHub App installations, so the app is still installed on your account. Remove it from GitHub, under Settings then Applications.'
-                : 'The GitHub App is still installed on your account, so nothing was disconnected. Try again, or remove it from GitHub under Settings then Applications.',
+                ? 'The GitHub App is still installed on your account. Remove it on GitHub, under Settings then Applications.'
+                : "Couldn't disconnect: the GitHub App is still installed. Try again, or remove it on GitHub under Settings then Applications.",
             reason: revocation.reason,
             retryable: revocation.status === 'failed',
           } satisfies DisconnectFailureResponse,

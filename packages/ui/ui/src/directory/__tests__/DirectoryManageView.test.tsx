@@ -481,7 +481,7 @@ describe('the skills list grouped like the leaders', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByTestId('upload-trust-notice').textContent).toBe(
-      'Only add skills and plugins you trust. They can carry instructions or scripts that act on your data.',
+      'Only add skills and plugins you trust. They can act on your data.',
     );
     expect(screen.getByLabelText('Choose file').getAttribute('accept')).toContain('.skill');
   });

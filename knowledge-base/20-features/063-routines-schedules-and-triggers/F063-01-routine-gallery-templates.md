@@ -78,7 +78,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Template card: icon, name, one-line description, cadence label such as 'Fridays at 4:00 PM' (SchedulesPage.tsx:210-245)
 - 'Close templates' button on the web gallery panel (SchedulesPage.tsx:1172)
-- Helper line 'Opens a filled-in form to review before saving.' (web) and 'Each template opens the create form filled in, for you to review before saving.' (Tauri, DesktopCloudSchedules.tsx:1039)
+- Helper line 'Opens a filled-in form to review before saving.' (web) and 'Templates open filled in, so you can review them before saving.' (Tauri, DesktopCloudSchedules.tsx:1039)
 
 **Journey**
 

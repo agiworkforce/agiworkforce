@@ -428,7 +428,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         ) : shownAccess === 'signed-out' ? (
           <div className="flex flex-col items-start gap-3">
             <p role="alert" className="text-danger-text">
-              Your session expired before we could read your plan. Nothing has been charged.
+              Your session expired. Nothing was charged.
             </p>
             <Link
               href={`/login?redirectTo=${encodeURIComponent(returnPath)}`}
@@ -450,8 +450,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           <div className="flex flex-col items-start gap-3">
             <p className="font-semibold">You are already on {planLabel}.</p>
             <p className="text-muted-foreground">
-              Nothing to buy here. Change or cancel your plan, and see your invoices, in billing
-              settings.
+              Change or cancel your plan and see invoices in billing settings.
             </p>
             <Link href="/settings/billing" className="font-medium underline underline-offset-2">
               Go to billing settings
@@ -600,7 +599,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           {!previewing && (charge || amountDue || checkoutRequired) ? (
             <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
               {checkoutRequired?.trial
-                ? `Your free trial ends on ${formatRenewalDate(checkoutRequired.trial.convertsAt)}. You will then be charged ${formatMoney(checkoutRequired.trial.amountCents, checkoutRequired.currency)}/month + tax until you cancel. Cancel before ${formatRenewalDate(checkoutRequired.trial.convertsAt)} in Settings > Billing and you won't be charged.`
+                ? `Your free trial ends on ${formatRenewalDate(checkoutRequired.trial.convertsAt)}. Then you pay ${formatMoney(checkoutRequired.trial.amountCents, checkoutRequired.currency)}/month + tax until you cancel. Cancel before ${formatRenewalDate(checkoutRequired.trial.convertsAt)} in Settings > Billing to pay nothing.`
                 : charge?.renewsAt
                   ? `Your subscription will auto renew on ${formatRenewalDate(charge.renewsAt)}. You will be charged ${renewalPrice}.`
                   : `Your subscription will auto renew at ${renewalPrice}.`}
@@ -687,7 +686,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
                 ? 'the payment method you provide at checkout'
                 : 'your payment method'}{' '}
               {checkoutRequired?.trial
-                ? `${formatMoney(checkoutRequired.trial.amountCents, checkoutRequired.currency)} plus tax on ${formatRenewalDate(checkoutRequired.trial.convertsAt)}, when your free trial ends, and on a recurring monthly basis after that`
+                ? `${formatMoney(checkoutRequired.trial.amountCents, checkoutRequired.currency)} plus tax on ${formatRenewalDate(checkoutRequired.trial.convertsAt)}, when your trial ends, and every month after that`
                 : 'in the amount above now and on a recurring monthly basis'}{' '}
               until you cancel in accordance with our{' '}
               <Link

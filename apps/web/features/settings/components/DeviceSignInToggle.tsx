@@ -225,8 +225,7 @@ export function DeviceSignInToggle({ active = true }: { active?: boolean }) {
             <SettingName id="deviceCodeSignIn" />
           </div>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-            Lets apps sign in with a code you approve here. Only approve codes you started. Off
-            keeps existing devices signed in.
+            Sign in to apps with a code you approve here. Only approve codes you started.
           </p>
         </div>
         <Switch

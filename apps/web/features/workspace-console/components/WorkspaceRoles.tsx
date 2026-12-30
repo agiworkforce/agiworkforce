@@ -297,7 +297,7 @@ function RoleList({ data }: { data: WorkspaceRolesResult }) {
                     one: 'and {{count}} directory group.',
                     other: 'and {{count}} directory groups.',
                   })}{' '}
-                  Take it off them before deleting it, so nobody loses access without a decision.
+                  Remove it from them before deleting it.
                 </p>
               ) : null}
             </div>
@@ -319,7 +319,7 @@ function RoleList({ data }: { data: WorkspaceRolesResult }) {
                   onClick={() =>
                     confirm({
                       title: `Delete the ${role.name} role?`,
-                      description: `Nobody holds ${role.name}, so no one loses access. A deleted role cannot be restored; you would have to create it again, and policy exceptions written for it are removed.`,
+                      description: `Nobody holds ${role.name}. A deleted role can't be restored, and its policy exceptions are removed.`,
                       confirmLabel: 'Delete role',
                       onConfirm: () => remove.mutate({ roleId: role.id, version: role.version }),
                     })
@@ -424,8 +424,7 @@ function StaleDraftNotice({ onDiscard }: { onDiscard: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p role="status" className="text-xs" style={{ color: 'var(--text-3)' }}>
-        These changed elsewhere while you were editing. Discard your changes to see the current
-        state.
+        These changed elsewhere. Discard your changes to see the current ones.
       </p>
       <button
         type="button"
@@ -506,8 +505,8 @@ function MemberRoles({ data }: { data: WorkspaceRolesResult }) {
     <section style={cardStyle} aria-labelledby="workspace-member-roles-heading">
       <CardHeader id="workspace-member-roles-heading" title="Additional roles">
         {data.canManageRoles
-          ? 'A member keeps their membership role and gains every permission of each role checked here.'
-          : 'A member keeps their membership role and gains every permission of each role listed here.'}
+          ? "Adds each checked role's permissions to the member's own role."
+          : "Adds each listed role's permissions to the member's own role."}
       </CardHeader>
       {members.isError ? (
         <div className="px-5 py-3">
@@ -612,7 +611,7 @@ function WorkspaceGroupFields({
             confirm({
               title: `Delete ${group.displayName}?`,
               description:
-                'Its members lose the roles and policy exceptions they held through this group on their next request. The members stay in the workspace.',
+                'Its members lose the roles and exceptions of this group now. They stay in the workspace.',
               confirmLabel: 'Delete group',
               destructive: true,
               onConfirm: () => remove.mutate({ groupId: group.id }),
@@ -734,7 +733,7 @@ function GroupRow({
     });
     confirm({
       title: `Remove ${names.length === 1 ? names[0] : `${names.length} members`} from ${group.displayName}?`,
-      description: `${names.join(', ')} will lose the roles and policy exceptions held through this group on their next request, and stay in the workspace.`,
+      description: `${names.join(', ')} loses the roles and exceptions of this group now, and stays in the workspace.`,
       confirmLabel: 'Remove and save',
       destructive: true,
       onConfirm: () => saveGroup(),
@@ -762,8 +761,7 @@ function GroupRow({
         ) : null
       ) : (
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Managed by {sourceLabel(group)}. Its name and members are read-only here and are replaced
-          by the next sync; only the roles below are yours to set.
+          Managed by {sourceLabel(group)}. You can only change the roles below.
         </p>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -871,8 +869,7 @@ function DirectoryGroupRoles({ data }: { data: WorkspaceRolesResult }) {
   return (
     <section style={cardStyle} aria-labelledby="workspace-group-roles-heading">
       <CardHeader id="workspace-group-roles-heading" title="Groups">
-        Members hold their group's roles and exceptions. Synced groups follow your identity
-        provider.
+        Members get their group’s roles and exceptions. Synced groups follow your identity provider.
       </CardHeader>
       {result.canManageGroups ? <CreateWorkspaceGroup /> : null}
       {members.isError ? (

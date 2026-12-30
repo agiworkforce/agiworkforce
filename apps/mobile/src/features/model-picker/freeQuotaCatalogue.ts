@@ -72,8 +72,8 @@ export const useFreeQuotaCatalogueStore = create<FreeQuotaCatalogueState>((set) 
               : error instanceof ApiHttpError && error.status === 403
                 ? 'Free models are unavailable on this plan.'
                 : error instanceof ApiHttpError && error.status === 404
-                  ? 'Free models are unavailable from AGI Cloud right now.'
-                  : 'Could not check Free models. Check your connection and retry.',
+                  ? 'Free models are unavailable right now.'
+                  : "Couldn't check Free models. Check your connection and try again.",
         });
       })
       .finally(() => {

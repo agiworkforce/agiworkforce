@@ -51,8 +51,7 @@ const token = 'a'.repeat(43);
 const nextToken = 'b'.repeat(43);
 const actionName = 'Turn off Advanced Account Security';
 const confirmName = 'Turn off and remove registrations';
-const success =
-  'Advanced Account Security was turned off. Review your sign-in methods and active sessions. Account recovery may need further attention.';
+const success = 'Advanced Account Security is off. Check your sign-in methods and sessions.';
 const fetchMock = vi.fn<WebFetch>();
 const gates: Array<() => void> = [];
 const receipt = (passwordReset = false) => ({ sessionsSignedOut: 98765, passwordReset });

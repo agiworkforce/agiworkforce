@@ -98,7 +98,7 @@ export default function PlansScreen() {
         body={
           NATIVE_PURCHASES_AVAILABLE || planConfirmed
             ? usageResetLine(shownPlans.length === 1 ? (shownPlans[0] ?? null) : null)
-            : 'We couldn’t read your plan just now. Your subscription has not changed. Go back to Plan to try again.'
+            : "Couldn’t load your plan. Your subscription hasn't changed."
         }
       />
       {shownPlans.map((plan) => {

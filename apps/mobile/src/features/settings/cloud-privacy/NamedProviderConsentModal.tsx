@@ -58,8 +58,7 @@ export function NamedProviderConsentModal({ providerId, onConfirm, onCancel }: P
           <Text
             style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 21 }}
           >
-            {displayName} is based in China, and what you send its models, including files, goes to
-            it.
+            {displayName} is based in China. What you send its models, including files, goes to it.
           </Text>
           <PressableBox
             onPress={() => void openWebContentPage(PRIVACY_POLICY_PATH)}

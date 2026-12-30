@@ -712,11 +712,7 @@ describe('BillingSection', () => {
       (await screen.findAllByText('Your session has expired. Sign in again to continue.')).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText('No card on file')).toBeNull();
-    expect(
-      screen.queryByText(
-        'No invoices yet. Invoices appear here once your first billing cycle closes.',
-      ),
-    ).toBeNull();
+    expect(screen.queryByText('No invoices yet.')).toBeNull();
   });
 
   it('keeps recovery billing controls available when a Stripe plan is past due', async () => {

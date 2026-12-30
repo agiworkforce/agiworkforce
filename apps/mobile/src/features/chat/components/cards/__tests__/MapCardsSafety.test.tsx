@@ -57,8 +57,7 @@ const SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=springfield'
 const ROUTE_URL =
   'https://www.google.com/maps/dir/?api=1&origin=Austin&destination=Dallas&travelmode=driving';
 const PROVIDER_TERMS_URL = 'https://maps.example/terms';
-const UNCONFIRMED_CAPTION =
-  'One of these places could not be matched to the area the others are in, so no route is offered. Open each place to check it first.';
+const UNCONFIRMED_CAPTION = "One place may be wrong, so there's no route. Check each place.";
 const DEFAULT_CAPTION = 'Opens a provider search. Confirm the place before navigating.';
 
 function mapSearch(body: Partial<MapSearchCardBody>): InteractiveCard {
@@ -182,9 +181,9 @@ describe('map search confidence', () => {
 
     expect(queryByLabelText('Open in Google Maps')).toBeNull();
     expect(getByText(UNCONFIRMED_CAPTION)).toBeTruthy();
-    expect(
-      getByText('Far from the other places in this request, check this is the one you meant.'),
-    ).toHaveStyle({ color: 'colour-warning' });
+    expect(getByText("Far from the other places. Check it's the right one.")).toHaveStyle({
+      color: 'colour-warning',
+    });
     expect(getAllByTestId('map-marker-unconfirmed')).toHaveLength(1);
     expect(getByTestId('map-marker-unconfirmed')).toHaveStyle({
       backgroundColor: 'colour-warning',

@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Spinner while loading; the web Library frame has no spinner of its own, the browser shows its PDF frame [inferred].
 - A too-large chat upload answers 'This PDF is too large to preview. Download it to open it.' (route.ts:51, 118-123).
-- Mobile failures: 'Could not open this file' with Retry, or 'This file could not be shown here' with Retry and Share; a password PDF says 'It is protected by a password. Share it to open it in another app.' (DocumentFileView.tsx:114-171).
+- Mobile failures: 'Could not open this file' with Retry, or 'This file could not be shown here' with Retry and Share; a password PDF says 'Password protected. Share it to open it in another app.' (DocumentFileView.tsx:114-171).
 
 **Settings**
 

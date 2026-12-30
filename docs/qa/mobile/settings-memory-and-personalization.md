@@ -157,7 +157,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/memory | "Cloud Memory" with "Memory controls": the switches "Memory", "Search and reference chats", "Generate memory from chat history" and "Include sensitive topics in memory", then "Cloud memories are stored on your AGI account and sync across devices.", "How memory works", the rows "Memory summary", "Replaced memories", "Never remember" and a red "Reset memory", then "0 memories" and "Personal memories. Workspace memories stay in their workspace." | 15 s |
+| 1 | Set up PHONE-LINK settings/memory | "Cloud Memory" with "Memory controls": the switches "Memory", "Search and reference chats", "Generate memory from chat history" and "Include sensitive topics in memory", then "Saved to your account and synced across devices.", "How memory works", the rows "Memory summary", "Replaced memories", "Never remember" and a red "Reset memory", then "0 memories" and "Personal memories. Workspace memories stay in their workspace." | 15 s |
 | 2 | Tap "How memory works" | Its help article of `localhost:3000` in a browser panel | 15 s |
 | 3 | Close the browser panel | "Cloud Memory" | 3 s |
 | 4 | Tap the switch "Search and reference chats" | It changes at once and stays; no "Not saved" | 10 s |
@@ -186,7 +186,7 @@ First run: to confirm
 | 27 | Swipe the card to the left | A red bin at its right ("Delete memory") | 3 s |
 | 28 | Tap the bin | "Delete memory?" with "This permanently deletes", the words, "from your account and every synced device. It cannot be restored.", "Cancel" and "Delete" | 3 s |
 | 29 | Tap "Cancel" | The question closes and the card is still there | 3 s |
-| 30 | Tap the switch "Memory" | It is off and the two switches "Generate memory from chat history" and "Include sensitive topics in memory" are faded; "Memory is off. Existing entries stay on your account until you delete them."; no import arrow and no plus; the card is pale; "Memory is off, so new memories can't be added or imported." with "Turn on" | 10 s |
+| 30 | Tap the switch "Memory" | It is off and the two switches "Generate memory from chat history" and "Include sensitive topics in memory" are faded; "Memory is off. Saved memories stay in your account until you delete them."; no import arrow and no plus; the card is pale; "Turn on Memory to add or import memories." with "Turn on" | 10 s |
 | 31 | Tap "Turn on" (read aloud "Turn on Memory") | The switch "Memory" is on and the plus is back | 10 s |
 
 ### Edge cases
@@ -222,7 +222,7 @@ First run: to confirm
 | 58 | Empty | Tap the "Pinned" chip | "No pinned memories" and "Pin a memory to keep it at the top" | 3 s |
 | 59 | Empty | Tap the "All" chip | The three cards | 3 s |
 | 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 61 | Error | Tap the switch "Memory" | "Not saved" with "This memory setting could not be saved to your account. Check your connection and try again." and the switch back on | 30 s |
+| 61 | Error | Tap the switch "Memory" | "Not saved" with "Couldn't save. Check your connection and try again." and the switch back on | 30 s |
 | 62 | Error | Tap "OK" | The message closes | 3 s |
 | 63 | Error | Tap the plus ("Add memory") | The sheet opens | 3 s |
 | 64 | Error | Type `kept on the phone` | "Save" is bright | 3 s |
@@ -271,7 +271,7 @@ First run: to confirm
 | 2 | Tap "Never remember" | "Never remember" with "Cloud account memory", "New memories with these terms aren't saved. Existing ones stay.", a field (grey "e.g. my home address", read aloud "Term to never remember"), a faded "Add" and "No exclusions yet." | 10 s |
 | 3 | Type `Home Address` | "Add" is bright | 3 s |
 | 4 | Tap "Add" (read aloud "Add term") | A chip "home address" in small letters, and the field is empty | 10 s |
-| 5 | Scroll to "Where memories come from" | Four switches, all on: "Automatically captured from chats", "Saved on the web app", "Saved on Desktop", "Saved on mobile"; under them "Off keeps a source out of answers without deleting it." | 3 s |
+| 5 | Scroll to "Where memories come from" | Four switches, all on: "Automatically captured from chats", "Saved on the web app", "Saved on Desktop", "Saved on mobile"; under them "Off keeps a source out of answers." | 3 s |
 | 6 | Tap the switch "Automatically captured from chats" | The four fade while it saves, then this one is off | 10 s |
 | 7 | Tap the switch "Saved on the web app" | It is off | 10 s |
 | 8 | Tap the switch "Saved on Desktop" | The switch is off | 10 s |

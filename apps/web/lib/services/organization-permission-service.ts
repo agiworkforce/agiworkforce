@@ -158,4 +158,4 @@ export async function requireOrganizationPermission(
 }
 
 export const SHARE_INTO_WORKSPACE_DENIED_MESSAGE =
-  'Your workspace role is read-only, so you cannot share into this workspace. Ask a workspace admin to change your role.';
+  "Your role is read-only, so you can't share here. Ask a workspace admin to change it.";

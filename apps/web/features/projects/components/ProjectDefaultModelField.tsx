@@ -45,7 +45,7 @@ export function ProjectDefaultModelField({
         Default model
       </Label>
       <p className="text-xs text-muted-foreground">
-        New chats in this project start on this model. You can still switch in any chat.
+        New chats here start on this model. You can switch in any chat.
       </p>
       <select
         id={FIELD_ID}

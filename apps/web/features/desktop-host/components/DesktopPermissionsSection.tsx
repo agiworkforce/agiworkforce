@@ -32,7 +32,7 @@ import {
 } from './DesktopSettingsRow';
 
 const HEADING = 'Permissions';
-const HEADING_HINT = 'Remove an answer and Desktop asks again the next time it needs it.';
+const HEADING_HINT = 'Remove an answer and Desktop asks again.';
 const ANSWERS_HEADING = 'Your answers';
 const NO_ANSWERS = 'None yet. Desktop asks the first time it needs each permission.';
 const SYSTEM_HINT = 'Computer use, screenshots and dictation need these.';

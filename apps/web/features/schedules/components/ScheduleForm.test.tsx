@@ -82,7 +82,7 @@ describe('ScheduleForm missed runs', () => {
   it('says a one-time task more than a day late is paused, and says it for no other', () => {
     renderForm({ recurrence: 'once' });
     expect(screen.getByText(/A missed occurrence is recorded/)).toHaveTextContent(
-      'A one-time task that is more than a day late is paused instead of run.',
+      'A one-time task over a day late is paused.',
     );
   });
 

@@ -186,7 +186,7 @@ export function CloudAccountRequired({
         Sign in to AGI Cloud
       </Text>
       <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 19 }}>
-        Your plan and Cloud data need an account; Local Mode works without one.
+        Your plan and Cloud data need an account. Local Mode doesn’t.
       </Text>
       <Pressable
         hitSlop={{ top: 1, bottom: 1 }}
@@ -239,7 +239,7 @@ export function CloudSyncBlockedBanner({
         </Text>
       </View>
       <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 18 }}>
-        {message ?? 'Switch to AGI Cloud to see your current plan and usage.'}
+        {message ?? 'Switch to AGI Cloud to see your plan and usage.'}
       </Text>
       <Pressable
         onPress={onSwitchToCloud}

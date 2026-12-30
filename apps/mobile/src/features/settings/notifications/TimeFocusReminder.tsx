@@ -64,7 +64,7 @@ export function TimeFocusReminder() {
       focus.dismissBreak(dateKey, breakReminderMinutes);
       showReminder(
         'Time for a break?',
-        `You have spent about ${breakReminderMinutes} minutes in AGI today. Step away if that would help.`,
+        `You've spent about ${breakReminderMinutes} minutes in AGI today. Take a break if that would help.`,
         release,
       );
     };

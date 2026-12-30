@@ -155,7 +155,7 @@ export function ConnectorApiKeySheet({
             <Text
               style={{ fontSize: typeScale.footnote, lineHeight: 19, color: colors.agentError }}
             >
-              Could not check how {connectorName} takes a key. Try again.
+              Couldn’t check how {connectorName} takes a key. Try again.
             </Text>
           ) : !spec ? (
             <View
@@ -171,8 +171,7 @@ export function ConnectorApiKeySheet({
             <Text
               style={{ fontSize: typeScale.footnote, lineHeight: 19, color: colors.textSecondary }}
             >
-              {spec.name} takes its key in the request {spec.placement}, which AGI does not send, so
-              it cannot be connected.
+              {spec.name} needs its key in the request {spec.placement}, which AGI doesn’t support.
             </Text>
           ) : (
             <>
@@ -202,7 +201,7 @@ export function ConnectorApiKeySheet({
                 style={{ fontSize: typeScale.caption, lineHeight: 17, color: colors.textSecondary }}
               >
                 Sent as the {spec.headerName} header on every request.
-                {spec.connected ? ' A key is already saved, and a new one replaces it.' : ''}
+                {spec.connected ? 'A key is saved. A new one replaces it.' : ''}
               </Text>
               {spec.description ? (
                 <Text

@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Success toast 'Added to <folder>'; temporary chat save toast 'Saved to your Library. It stays after this chat is gone.' (apps/web/features/chat/components/ImageGenerationCard.tsx:1222-1226)
+- Success toast 'Added to <folder>'; temporary chat save toast 'Saved to your Library.' (apps/web/features/chat/components/ImageGenerationCard.tsx:1222-1226)
 - Empty or error states in the Library with a retry. (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1075-1090)
 - If saving fails: 'The image was generated but could not be saved to your library, so it was not charged. Try again...' (apps/web/app/api/media/image/lib/image-job-executor.ts:789-790)
 

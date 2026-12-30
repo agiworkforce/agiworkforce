@@ -174,14 +174,13 @@ const METRIC_GROUPS: readonly MetricGroup[] = [
   {
     id: 'engagement',
     title: 'Engagement',
-    description: 'Distinct accounts in the event stream, counted back from the end of the window.',
+    description: 'Accounts active in the period, counted back from its end.',
     metrics: ['dau', 'wau', 'mau'],
   },
   {
     id: 'retention',
     title: 'Retention',
-    description:
-      'Each cohort is one day of signups, chosen far enough back that its window has already closed.',
+    description: 'Each group is one day of signups, old enough for its period to be complete.',
     metrics: ['retention_d1', 'retention_d7', 'retention_d30'],
   },
   {
@@ -203,7 +202,7 @@ const METRIC_GROUPS: readonly MetricGroup[] = [
   {
     id: 'quality',
     title: 'Answer quality',
-    description: 'Every rate is measured from the events the product already writes as it runs.',
+    description: 'Measured from events the product records.',
     metrics: [
       'regenerate_rate',
       'stop_rate',
@@ -316,9 +315,8 @@ export default function ProductMetricsPanel() {
           Product metrics
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Engagement, retention, the paid funnel and answer quality, each computed from rows the
-          product already holds. A ratio with no population reports {NOTHING_TO_MEASURE} rather than
-          a zero that would read as a result.
+          Engagement, retention, paid funnel and answer quality. With no data, a ratio shows{' '}
+          {NOTHING_TO_MEASURE}.
         </p>
       </div>
 
@@ -361,8 +359,7 @@ export default function ProductMetricsPanel() {
         </div>
       ) : summary === null ? null : summary.metrics.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Nothing was measured over this window. Widen it, or check that product analytics ingest is
-          running.
+          Nothing measured in this period. Choose a longer one, or check that analytics is running.
         </p>
       ) : (
         <>

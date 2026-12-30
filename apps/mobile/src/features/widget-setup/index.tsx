@@ -33,7 +33,7 @@ const SIRI_ACTIONS: Array<{ icon: typeof MessageSquare; label: string; descripti
   {
     icon: HelpCircle,
     label: 'Ask AGI',
-    description: 'Hear an answer without opening the app, once Ask from Siri is on',
+    description: 'Hear answers without opening the app. Needs Ask from Siri',
   },
   {
     icon: FileText,
@@ -152,9 +152,8 @@ export default function WidgetSetupScreen() {
             <Card>
               <SectionHeader icon={Mic} title="Siri & Shortcuts" />
               <Text className="text-sm text-fg-muted mb-3">
-                These actions register automatically in the{' '}
-                <Text className="text-sm text-fg-secondary font-medium">Shortcuts</Text> app under
-                AGI Mobile, no setup needed.
+                Find these in the{' '}
+                <Text className="text-sm text-fg-secondary font-medium">Shortcuts</Text> app.
               </Text>
               <View className="gap-2 mb-3">
                 <Text className="text-sm text-fg-muted mb-1">Example phrases</Text>
@@ -180,9 +179,7 @@ export default function WidgetSetupScreen() {
             <Card>
               <SectionHeader icon={Share2} title="Share Sheet" />
               <Text className="text-sm text-fg-muted mb-3">
-                Share text or a web link from another app, choose{' '}
-                <Text className="text-sm text-fg-secondary font-medium">AGI Mobile</Text>, and
-                review the content twice: once while saving and once after you open AGI Mobile.
+                Share text or links to AGI Mobile, then review before sending.
               </Text>
               <View className="gap-2">
                 <Text className="text-sm text-fg-muted mb-1">How to share</Text>
@@ -195,9 +192,9 @@ export default function WidgetSetupScreen() {
                   <Text className="text-sm text-fg-secondary font-medium">AGI Mobile</Text>
                 </Text>
                 <Text className="text-sm text-fg-muted">
-                  3. Preview it, tap{' '}
+                  3. Tap{' '}
                   <Text className="text-sm text-fg-secondary font-medium">Save for AGI Review</Text>
-                  , then open AGI Mobile and decide whether to send it
+                  , then open AGI Mobile to send it
                 </Text>
               </View>
             </Card>
@@ -208,7 +205,7 @@ export default function WidgetSetupScreen() {
                 Touch and hold the Home Screen, tap{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Edit</Text>, then{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Add Widget</Text> and choose
-                AGI Mobile, or add Open AGI Mobile to Control Center or the Lock Screen.
+                AGI Mobile. It also works in Control Center and on the Lock Screen.
               </Text>
             </Card>
           </>
@@ -217,14 +214,13 @@ export default function WidgetSetupScreen() {
             <Card>
               <SectionHeader icon={Share2} title="Share From Any App" />
               <Text className="text-sm text-fg-muted mb-3">
-                Share text or links to AGI Mobile, and review them before sending.
+                Share text or links to AGI Mobile, then review before sending.
               </Text>
               <View className="gap-2">
                 <Text className="text-sm text-fg-muted mb-1">How to share</Text>
                 <Text className="text-sm text-fg-muted">
                   1. In any app, tap{' '}
-                  <Text className="text-sm text-fg-secondary font-medium">Share</Text> on text or a
-                  link
+                  <Text className="text-sm text-fg-secondary font-medium">Share</Text>{' '}
                 </Text>
                 <Text className="text-sm text-fg-muted">
                   2. Choose{' '}
@@ -243,9 +239,9 @@ export default function WidgetSetupScreen() {
               <Text className="text-sm text-fg-muted mb-3">
                 Select text anywhere, then pick{' '}
                 <Text className="text-sm text-fg-secondary font-medium">AGI Mobile</Text> from the
-                text-selection menu (it may be under the{' '}
-                <Text className="text-sm text-fg-secondary font-medium">⋮ More</Text> overflow). The
-                selection opens in the same review screen as a share.
+                menu, sometimes under{' '}
+                <Text className="text-sm text-fg-secondary font-medium">⋮ More</Text>. You review it
+                before sending.
               </Text>
             </Card>
 
@@ -264,8 +260,8 @@ export default function WidgetSetupScreen() {
                 Touch and hold the AGI Mobile icon for{' '}
                 <Text className="text-sm text-fg-secondary font-medium">New chat</Text>,{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Voice</Text> and{' '}
-                <Text className="text-sm text-fg-secondary font-medium">Camera</Text>. Drag one to
-                your home screen to keep it there.
+                <Text className="text-sm text-fg-secondary font-medium">Camera</Text>. Drag one out
+                to keep it.
               </Text>
             </Card>
           </>
@@ -275,10 +271,7 @@ export default function WidgetSetupScreen() {
           <SectionHeader icon={Link2} title="Links Open In The App" />
           <Text className="text-sm text-fg-muted">
             Links to <Text className="text-sm text-fg-secondary font-medium">agiworkforce.com</Text>{' '}
-            open directly in the app when it is installed
-            {isIOS ? ' (universal links)' : ' (verified app links)'}, and{' '}
-            <Text className="text-sm text-fg-secondary font-medium">agiworkforce://</Text> deep
-            links work from any app that can open URLs.
+            open in the app.
           </Text>
         </Card>
       </ScrollView>

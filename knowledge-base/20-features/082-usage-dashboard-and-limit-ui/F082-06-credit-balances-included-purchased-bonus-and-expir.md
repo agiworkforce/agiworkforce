@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading | Card is not drawn until the summary has credits. | apps/web/features/settings/sections/UsageSection.tsx:1445 |
 | Prepaid read fails | Rows read 'Unavailable' with a refresh hint. CLI prints 'unknown'. | apps/web/features/settings/sections/UsageSection.tsx:371-373, 392-396; apps/cli/src/usage_summary.rs:696-699 |
-| No bonus credits | 'None' with 'Credits from referrals and promotions show here with the date they expire.' | apps/web/features/settings/sections/UsageSection.tsx:374-379 |
+| No bonus credits | 'None' with 'Referral and promotion credits appear here.' | apps/web/features/settings/sections/UsageSection.tsx:374-379 |
 | Bonus with no expiry date | 'No expiry date recorded.' | apps/web/features/settings/sections/UsageSection.tsx:380-385 |
 | Purchased credits that expire | Amount and next date shown, the rest 'don't expire'. | apps/web/features/settings/sections/UsageSection.tsx:398-404 |
 | Period unallocated | Monthly remaining shows 0 and usage_allocation is 'pending'. | apps/web/lib/services/managed-usage-summary-service.ts:138, 165-167, 237 |

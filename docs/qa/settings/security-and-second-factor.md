@@ -42,16 +42,16 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at "Sign-in methods" | "Every way you can sign in to this account. Keep at least one you can still reach.", rows "Email address" with the address, "Password" with "Not set" and "Add", and "Passkeys" | 20 s |
+| 1 | Look at "Sign-in methods" | "How you sign in. Keep at least one you can reach.", rows "Email address" with the address, "Password" with "Not set" and "Add", and "Passkeys" | 20 s |
 | 2 | Look for a company row | For each company you can sign in with, a row with "Not connected" and "Connect", or none. Do not press "Connect": it leaves for another company | 5 s |
 | 3 | Click the "Password" row (read aloud as "Add password") | The cursor moves to the password form further down | 5 s |
-| 4 | Look at the card "Security settings" | "Manage your account security and authentication", "Sign out after inactivity" with "Never", "Signs you out of this browser after this long without use. Never keeps you signed in until you sign out." and a greyed out "Save security settings" | 10 s |
+| 4 | Look at the card "Security settings" | "Manage your account security and authentication", "Sign out after inactivity" with "Never", "Signs you out of this browser when it's idle this long." and a greyed out "Save security settings" | 10 s |
 | 5 | Click the list "Sign out after inactivity" | "Never", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours", "8 hours" and "24 hours" | 3 s |
 | 6 | Choose `1 hour` | "Save security settings" can be pressed | 3 s |
 | 7 | Click "Save security settings" | A ring in the button, a toast "Settings updated successfully", and the button is greyed out again with "1 hour" shown | 10 s |
 | 8 | Choose `Never` in "Sign out after inactivity" | "Save security settings" can be pressed | 3 s |
 | 9 | Click "Save security settings" | It is greyed out again with "Never" | 10 s |
-| 10 | Look under "Set a password" | "Your account signs in without a password. You confirm it is you before one is set.", "New Password", "Confirm Password", the rule "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted.", a greyed out "Set password" and "Clear password form" | 5 s |
+| 10 | Look under "Set a password" | "You sign in without a password. Confirm it's you to set one.", "New Password", "Confirm Password", the rule "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted.", a greyed out "Set password" and "Clear password form" | 5 s |
 | 11 | Type `Qa!Vela-74-test` in "New Password" | Dots in the field | 3 s |
 | 12 | Click the eye in "New Password" ("Show new password") | The words are readable | 2 s |
 | 13 | Click the eye ("Hide new password") | Dots again | 2 s |
@@ -66,7 +66,7 @@ First run: to confirm
 | 22 | Wait 70 seconds | The second browser goes by itself to the sign-in page, with "Your session ended. Sign in again to continue." | 75 s |
 | 23 | Reload | The second browser shows the Sign-in page | 20 s |
 | 24 | Switch to the first browser | "Security" | 3 s |
-| 25 | Look at "Sessions" | "Active sessions" with "Review every signed-in device in Account and revoke any you do not recognize.", and "Log out of all devices" with "Ends every active session, including this one." | 5 s |
+| 25 | Look at "Sessions" | "Active sessions" with "Remove any device you don't recognize.", and "Log out of all devices" with "Ends every active session, including this one." | 5 s |
 | 26 | Click "Active sessions" | The window scrolls to "Active sessions" under "Account" | 5 s |
 
 ### Edge cases
@@ -83,7 +83,7 @@ First run: to confirm
 | 34 | Loading | Reload | Turning rings and "Loading security settings..." until each card arrives; no card shows a wrong value first | 40 s |
 | 35 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 36 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 37 | Error | Reload | "Your saved session timeout could not be loaded, so the value below is the default." and other parts say what could not load | 40 s |
+| 37 | Error | Reload | "Your timeout couldn't be loaded. Showing the default." and other parts say what could not load | 40 s |
 | 38 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 39 | Offline | Choose `2 hours` in "Sign out after inactivity" | "Save security settings" can be pressed | 3 s |
 | 40 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
@@ -120,7 +120,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/settings/security`, signed in as a `new` account made for this flow, window 1280 by 800, gate on Normal. Terminal is open.
 - State: no second factor. Never do this flow on a seeded account: it would lock the next tester out.
-- Anchors: the card "Authenticator app" with a shield, "Add codes from an authenticator app. Every sign-in then asks for one." and "Set up authenticator app". If it says "Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you." and "Temporarily unavailable", mark the whole flow BLOCKED.
+- Anchors: the card "Authenticator app" with a shield, "Ask for an authenticator code at every sign-in." and "Set up authenticator app". If it says "Authenticator apps are temporarily unavailable. Your other sign-in methods still work." and "Temporarily unavailable", mark the whole flow BLOCKED.
 
 ### Steps
 
@@ -129,7 +129,7 @@ First run: to confirm
 | 1 | Click "Set up authenticator app" | A dialog "Confirm it is you", or at once "Scan this in your authenticator app" | 20 s |
 | 2 | Click "Send code", if the dialog shows it | A field "Code sent to" your address and "Send a new code", or the code step was there already | 15 s |
 | 3 | Type `424242` in the dialog's code field | "Confirm" can be pressed | 5 s |
-| 4 | Click "Confirm" | "Scan this in your authenticator app" with a square code, "Or enter this setup key manually (type: time-based, 6 digits, 30 seconds):", the key, "Copy key", a field "Enter the 6-digit code from the app" (grey "123456"), "Two-factor is not switched on until this code is accepted by the server.", "Verify and enable" and "Cancel" | 20 s |
+| 4 | Click "Confirm" | "Scan this in your authenticator app" with a square code, "Or enter this key yourself (time-based, 6 digits, 30 seconds):", the key, "Copy key", a field "Enter the 6-digit code from the app" (grey "123456"), "Two-factor turns on once this code is accepted.", "Verify and enable" and "Cancel" | 20 s |
 | 5 | Click "Copy key" | A tick in the button | 3 s |
 | 6 | Type `12` in "Enter the 6-digit code from the app" | "Verify and enable" can be pressed | 3 s |
 | 7 | Click "Verify and enable" | A red message "Enter the current 6-digit code from your authenticator app." and no question | 5 s |
@@ -141,14 +141,14 @@ First run: to confirm
 | 13 | Run `pbpaste > ~/agi-qa-files/totp.txt` | Terminal is ready for the next command. The key is kept for the later codes | 5 s |
 | 14 | Run `python3 -c "import hmac,base64,struct,time,sys;s=sys.argv[1];k=base64.b32decode(s+'='*(-len(s)%8));h=hmac.new(k,struct.pack('>Q',int(time.time())//30),'sha1').digest();o=h[-1]&15;print('%06d'%((struct.unpack('>I',h[o:o+4])[0]&0x7fffffff)%1000000))" "$(cat ~/agi-qa-files/totp.txt)"` | Six digits | 5 s |
 | 15 | Type those six digits in "Enter the 6-digit code from the app" | "Verify and enable" can be pressed | 5 s |
-| 16 | Click "Verify and enable" | A question "Enable two-factor authentication?" with "Sign-in will require your authenticator or a backup code. Save the backup codes shown next; they cannot be recovered if lost. This security change may also sign out sessions and revoke linked-device credentials." and "Enable two-factor" | 3 s |
+| 16 | Click "Verify and enable" | A question "Enable two-factor authentication?" with "Sign-in will need your authenticator or a backup code. Save the backup codes shown next; they can't be recovered. Other sessions and linked devices may be signed out." and "Enable two-factor" | 3 s |
 | 17 | Click "Enable two-factor" | "Two-factor authentication is now enabled on your account.", "Save your backup codes", a list of codes, "Copy codes", "Download codes", "Print codes", a box "I have saved these backup codes somewhere safe" and a greyed out "Done" | 20 s |
 | 18 | Click "Copy codes" | A tick in the button | 3 s |
 | 19 | Click "Download codes" | A file of codes arrives in Downloads | 10 s |
 | 20 | Click "Print codes" | The browser's print window titled "AGI backup codes" | 10 s |
 | 21 | Press Escape | The print window closes, the codes stay | 5 s |
 | 22 | Click the box "I have saved these backup codes somewhere safe" | "Done" can be pressed | 3 s |
-| 23 | Click "Done" | "On. Sign-in, turning it off and new backup codes need an authenticator code.", "Backup codes are set. Each one works once, at sign-in or when you confirm it is you.", "Generate new backup codes" and "Turn off two-factor" | 15 s |
+| 23 | Click "Done" | "On. Sign-in needs an authenticator code.", "Backup codes are set. Each one works once.", "Generate new backup codes" and "Turn off two-factor" | 15 s |
 | 24 | Click "Generate new backup codes" | A question "Replace your backup codes?" saying every previous code stops working, with "Replace backup codes" | 5 s |
 | 25 | Click "Replace backup codes" | A dialog "Confirm it is you" with a field "Code from your authenticator app", "Use a backup code instead", "Cancel" and "Confirm" | 20 s |
 | 26 | Click "Use a backup code instead" | A field "Backup code" and "Use your authenticator app instead" | 3 s |
@@ -185,7 +185,7 @@ First run: to confirm
 | 52 | Empty | Click "Turn off two-factor" in the question | The dialog "Confirm it is you" | 20 s |
 | 53 | Empty | Run the command of step 14 again | Six new digits | 5 s |
 | 54 | Empty | Type those digits in "Code from your authenticator app" | "Confirm" can be pressed | 10 s |
-| 55 | Empty | Click "Confirm" | The card says "Add codes from an authenticator app. Every sign-in then asks for one." with "Set up authenticator app" | 20 s |
+| 55 | Empty | Click "Confirm" | The card says "Ask for an authenticator code at every sign-in." with "Set up authenticator app" | 20 s |
 
 ### Pass
 
@@ -216,16 +216,16 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at "Passkeys" | "Sign in with your fingerprint, face or device PIN instead of a password." and "Add a passkey" | 20 s |
+| 1 | Look at "Passkeys" | "Sign in with your fingerprint, face or device PIN." and "Add a passkey" | 20 s |
 | 2 | Click "Add a passkey" | The Mac or Chrome asks how to save a passkey | 15 s |
 | 3 | Press Escape | The question closes and the card says "No passkey was added."; "Add a passkey" can be pressed again. In a browser that cannot make one, step 2 says "This device cannot create a passkey. No passkey was added." | 10 s |
-| 4 | Look at "Advanced Account Security" | "For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
+| 4 | Look at "Advanced Account Security" | "Sign-in needs a passkey or security key, and recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
 | 5 | Click "Set up" | "Step 1 of 3: Add your sign-in methods", a field "Name for the new passkey or security key" (grey words "Name, for example YubiKey or iPhone"), "Add passkey or security key", "Needed: at least 2 passkeys or security keys", "Needed: one that works across devices", a greyed out "Continue" and "Not now" | 5 s |
 | 6 | Type `QA key` in "Name for the new passkey or security key" | The words stand in the field | 3 s |
 | 7 | Click "Not now" | The first view with "Set up" | 3 s |
 | 8 | Look for "Confirm with passkey or security key" | Not shown; it shows only when this device must confirm an account that has it on | 2 s |
 | 9 | Scroll to "Current account boundary" | A paragraph starting "SMS MFA is not available, and no device skips the sign-in checks." and ending "To review or revoke a single session, use Account settings." | 5 s |
-| 10 | Scroll to "Trusted contact not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
+| 10 | Scroll to "Trusted contact not configured" | "AGI doesn't watch your chats or alert anyone." | 3 s |
 | 11 | Open `http://localhost:3000/login/not-me` | "This link is incomplete. Open it again from the email." | 10 s |
 | 12 | Open `http://localhost:3000/login/verify` | The new chat page: an account without Advanced Account Security has nothing to verify and is sent on | 15 s |
 | 13 | Look | BLOCKED: the recovery keys list ("Copy keys", "Download keys") and the page's "Continue with passkey or security key" and "Open the AGI app" need two passkeys and an account that has Advanced Account Security on | 2 s |

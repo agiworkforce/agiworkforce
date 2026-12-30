@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Exact admin screen labels for the policy editor: unknown, not traced in this pass.
 - Refusal text seen by the person: 'We could not confirm your workspace security settings, so this request was stopped. Try again in a moment, and contact your workspace administrator if it keeps happening.' (organization-policy-evaluator.ts:85-86).
-- Not-a-member text: 'You are not a member of the selected workspace. Choose a workspace you belong to, then try again.' (organization-policy-evaluator.ts:101-102).
+- Not-a-member text: 'You aren't in that workspace. Choose another one and try again.' (organization-policy-evaluator.ts:101-102).
 - Billing-unreadable text on purchases: 'We could not confirm your workspace billing status, so this purchase was stopped. Try again in a moment.' (organization-policy-evaluator.ts:93-94).
 
 **Journey**

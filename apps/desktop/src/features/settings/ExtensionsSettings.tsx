@@ -295,7 +295,7 @@ export function ExtensionsSettings() {
   const handleUninstall = async (extension: ExtensionInfo) => {
     const confirmed = await confirm({
       title: 'Uninstall Extension',
-      description: `Are you sure you want to uninstall "${extension.name}"? This will remove the extension and all its data.`,
+      description: `"${extension.name}" and all its data are removed.`,
       confirmText: 'Uninstall',
       cancelText: 'Cancel',
       variant: 'destructive',
@@ -495,8 +495,7 @@ export function ExtensionsSettings() {
       <div>
         <h3 className="text-h3 mb-2">Extensions</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Install and manage MCP extensions to add new capabilities to {PRODUCT_NAMES.desktop}.
-          Extensions can provide tools for email, calendars, databases, and more.
+          Add MCP extensions to {PRODUCT_NAMES.desktop} for email, calendars, databases and more.
         </p>
       </div>
 
@@ -762,8 +761,8 @@ export function ExtensionsSettings() {
                                     id={`${inputId}-stored`}
                                     className="text-xs text-muted-foreground"
                                   >
-                                    A value is stored on this device and is not shown here. Leave
-                                    this empty to keep it, or type a new one to replace it.
+                                    A value is saved. Leave this empty to keep it, or type a new
+                                    one.
                                   </p>
                                 )}
 

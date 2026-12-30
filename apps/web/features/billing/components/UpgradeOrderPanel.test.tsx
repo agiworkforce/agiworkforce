@@ -842,7 +842,7 @@ describe('UpgradeOrderPanel', () => {
 
       const order = screen.getByRole('region', { name: 'Order details' });
       expect(within(order).getByRole('alert')).toHaveTextContent(
-        'Your session expired before we could read your plan. Nothing has been charged.',
+        'Your session expired. Nothing was charged.',
       );
       expect(within(order).getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
         'href',

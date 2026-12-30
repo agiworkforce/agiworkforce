@@ -37,8 +37,7 @@ export function DesktopTriggerConditionsEditor({
         Only when
       </legend>
       <p className="text-xs text-[var(--chat-text-muted)]">
-        Optional. Every condition must match for an event to start this task. Text compares without
-        regard to case.
+        Optional. An event must match every condition. Upper and lower case don’t matter.
       </p>
       {drafts.map((draft, index) => (
         <div key={draft.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">

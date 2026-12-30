@@ -263,11 +263,7 @@ describe('notification category settings', () => {
     fireEvent.press(row);
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getAllByText('Blocked')).toHaveLength(4);
-    expect(
-      await screen.findByText(
-        'Saved, but this device stays silent until notifications are allowed.',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Saved. Allow notifications to get alerts.')).toBeTruthy();
   });
 
   it('lists Service status only once the companion that sends it is available', async () => {

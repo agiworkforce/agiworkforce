@@ -42,7 +42,7 @@ First run: to confirm
 | 5 | Type `agi-dev-free+clerk_test@example.com` in "Email address on the account" | The words are in the field | 3 s |
 | 6 | Click "Anything that shows the account is yours" | The cursor is there; grey "Roughly when you signed up, your plan, the last chat you remember" | 2 s |
 | 7 | Type `QA test request, ignore` | The words are in the box | 3 s |
-| 8 | Click "Request recovery" | A ring on the button, then the form is replaced by "If that address belongs to an account, your request is recorded. A person checks that the account is yours before restoring access and replies to the address you gave, and the account owner is told a recovery was requested. An account with Advanced Account Security recovers only with a recovery key." | 20 s |
+| 8 | Click "Request recovery" | A ring on the button, then the form is replaced by "If that address belongs to an account, your request is recorded. A person checks that the account is yours, then replies to you. The account owner is told too. An account with Advanced Account Security recovers only with a recovery key." | 20 s |
 | 9 | Open `http://localhost:3000/recover?lost=factor` | "My two-factor device and backup codes" is selected | 15 s |
 | 10 | Open `http://localhost:3000/auth/reset-password` | "Redirecting to sign in…" for a moment and then the sign-in page | 15 s |
 | 11 | Open `http://localhost:3000/auth/update-password` | "Redirecting to sign in…" for a moment and then the sign-in page | 15 s |
@@ -68,9 +68,9 @@ First run: to confirm
 | 26 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
 | 27 | Session ends mid-action | Click "Request recovery" with all fields filled | The confirmation: the page needs no account | 30 s |
 | 28 | Input limits | Open `http://localhost:3000/recover` | "Request recovery" is on screen | 3 s |
-| 29 | Input limits | Click "Request recovery" with all fields empty | "Fill in every field so a person can verify the account is yours." | 3 s |
+| 29 | Input limits | Click "Request recovery" with all fields empty | "Fill in every field so we can check the account is yours." | 3 s |
 | 30 | Input limits | Type only spaces in the three fields | The words stand in the field | 2 s |
-| 31 | Input limits | Click "Request recovery" | "Fill in every field so a person can verify the account is yours." | 3 s |
+| 31 | Input limits | Click "Request recovery" | "Fill in every field so we can check the account is yours." | 3 s |
 | 32 | Input limits | Type `not-an-address` in the first field, any words below | The words stand in the field | 2 s |
 | 33 | Input limits | Click "Request recovery" | "Check the email addresses. Each one needs a name, an @ and a domain." Nothing is sent | 10 s |
 | 34 | Input limits | Paste 20000 characters into "Anything that shows the account is yours" | The box holds 8,000 of them; nothing errors | 5 s |
@@ -169,7 +169,7 @@ First run: to confirm
 | 40 | Error | Type `424242` | "Set a new password" | 30 s |
 | 41 | Error | Type a new test password in "New password" | Dots in the field | 3 s |
 | 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 43 | Error | Click "Continue" | In red "Your password was changed, but signing out your other devices did not finish. Try again." The screen stays | 40 s |
+| 43 | Error | Click "Continue" | In red "Password changed, but your other devices weren't signed out. Try again." The screen stays | 40 s |
 | 44 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 45 | Error | Click "Continue" | The chat page | 40 s |
 
@@ -204,7 +204,7 @@ First run: to confirm
 | 1 | Open `http://localhost:3000/appeal` | "Appeal a suspension", "Accounts are suspended for a breach of our Terms of Service or Acceptable Use Policy.", "A person reviews every appeal." and "Submit appeal" greyed out | 15 s |
 | 2 | Type `agi-qa-nobody@example.com` in "Email address of the suspended account" | The words are in the field | 3 s |
 | 3 | Type `QA appeal, ignore` in "Why should the suspension be lifted?" | "Submit appeal" is dark | 3 s |
-| 4 | Click "Submit appeal" | "If that address belongs to a suspended account, your appeal is recorded and a receipt with its reference is on its way there. Replies come to the same address." | 20 s |
+| 4 | Click "Submit appeal" | "If the address has a suspended account, we got your appeal. We'll reply there." | 20 s |
 | 5 | Set up SIGN-IN with the suspended account in a second private window | "This account is suspended" with a message, the appeal box, "When accounts are suspended" and "Sign out" | 60 s |
 | 6 | Type `QA appeal signed in` in "Why should the suspension be lifted?" | The words stand in the field | 2 s |
 | 7 | Press Return | The cursor moves to a new line; nothing is sent | 2 s |

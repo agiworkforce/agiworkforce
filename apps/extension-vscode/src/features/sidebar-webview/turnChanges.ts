@@ -77,7 +77,7 @@ export async function openTurnChanges(files: readonly string[]): Promise<void> {
       await vscode.window.showTextDocument(uri, { preview: false });
     }
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: a Git comparison is unavailable. The changed files are open in the editor.`,
+      `${PRODUCT_NAMES.code}: no Git comparison available. The changed files are open in the editor.`,
     );
     return;
   }

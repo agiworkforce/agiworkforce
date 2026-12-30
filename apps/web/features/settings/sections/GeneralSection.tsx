@@ -268,7 +268,7 @@ export function GeneralSection() {
           </FieldRow>
 
           <p className="text-xs text-muted-foreground">
-            Response style, instructions and what AGI knows about you are in{' '}
+            For response style, instructions and memory, see{' '}
             <SettingsSectionLink
               section="personalization"
               className="font-medium text-[var(--chat-accent-primary-text)] underline"
@@ -351,7 +351,7 @@ export function GeneralSection() {
       <div>
         <h2 className="mb-1 text-h4 text-foreground">{settingsRowName('customCommands')}</h2>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Your own slash commands, saved to your account on every device.
+          Your own slash commands, on every device.
         </p>
         <CustomCommandsSettings />
       </div>
@@ -405,7 +405,7 @@ function DefaultModelRow() {
       label={settingsRowName('defaultModel')}
       hint={
         savedDefaultOffPlan
-          ? 'Your saved default is not on your plan, so new chats use your last model.'
+          ? "Your saved default isn't on your plan. New chats use your last model."
           : 'New chats start with this model.'
       }
     >
@@ -590,12 +590,12 @@ function ReasoningEffortRow() {
         // use far less on an easy question, and saying "costs 16x more" would
         // be a claim the billing data would contradict.
         freePlan && gatedEfforts.size > 0
-          ? 'Thinks up to 16x longer. Higher levels need a plan with manual model selection.'
+          ? 'Thinks longer. Higher levels need a plan where you can pick the model.'
           : freePlan
             ? 'Higher effort thinks up to 16x longer.'
             : gatedEfforts.size > 0
-              ? 'Thinks up to 16x longer and draws your usage allowance faster. Upper levels need manual model selection.'
-              : 'Higher effort thinks up to 16x longer and draws on your usage allowance faster.'
+              ? 'Thinks longer and uses more of your allowance. Higher levels need a plan where you can pick the model.'
+              : 'Higher effort thinks longer and uses more of your allowance.'
       }
     >
       <div className="flex flex-col items-stretch gap-1 sm:items-end">
@@ -719,7 +719,7 @@ function ShowModelNameRow() {
   return (
     <SettingsPreferenceRow
       label={settingsRowName('showModelName')}
-      hint="Off hides the model line. It stays in the reply's menu, and notices about a change still show."
+      hint="Shows which model answered. When off, it's in the reply's menu."
     >
       <Switch
         checked={show}
@@ -761,7 +761,7 @@ function FollowUpBehaviorRow() {
   return (
     <SettingsPreferenceRow
       label={settingsRowName('followUpBehavior')}
-      hint={`Queue or steer while AGI replies. ${followUpInvertKeys()} does the opposite once.`}
+      hint={`What happens when you send while AGI replies. ${followUpInvertKeys()} does the opposite once.`}
     >
       <SegmentedControl
         options={FOLLOW_UP_BEHAVIOR_OPTIONS}
@@ -784,7 +784,7 @@ function CodeFollowUpModeRow() {
   return (
     <SettingsPreferenceRow
       label={settingsRowName('codeFollowUps')}
-      hint={`Steer joins the running turn; Queue waits for it to end. ${invertKeys} swaps once.`}
+      hint={`Steer joins the current reply. Queue waits. ${invertKeys} swaps once.`}
     >
       <select
         value={codeFollowUpQueueMode}

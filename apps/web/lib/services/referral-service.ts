@@ -437,7 +437,7 @@ async function settleDueReferral(
       category: 'billing',
       severity: 'success',
       title: `You earned ${credits}`,
-      message: `A friend you invited subscribed, so you earned ${credits}. They expire on ${expiresOn}.`,
+      message: `A friend you invited subscribed. You earned ${credits}, which expire on ${expiresOn}.`,
       target: { kind: 'settings', id: 'referrals' },
       dedupeKey: `referral-reward:${referral.id}`,
     });

@@ -145,7 +145,7 @@ export function WorkspaceDataRegion() {
           <p style={{ color: 'var(--text-1)' }}>
             Stored in {labelOf(state.region.effective)}.
             {state.region.requested
-              ? ` A move to ${labelOf(state.region.requested)} was requested on ${formatDate(state.region.requestedAt)}. Data stays in ${labelOf(state.region.effective)} until the copy is verified and the move completes.`
+              ? `Moving to ${labelOf(state.region.requested)}, requested on ${formatDate(state.region.requestedAt)}. Data stays in ${labelOf(state.region.effective)} until the copy is verified.`
               : ''}
           </p>
 
@@ -188,7 +188,7 @@ export function WorkspaceDataRegion() {
                 onClick={() =>
                   confirm({
                     title: `Move workspace data to ${labelOf(target)}?`,
-                    description: `Every chat, file and record this workspace holds is copied to ${labelOf(target)} and served from there once the copy is verified. Until then it stays in ${labelOf(state.region.effective)}. You can cancel the move before it completes.`,
+                    description: `Every chat, file and record is copied to ${labelOf(target)} and stays in ${labelOf(state.region.effective)} until the copy is verified. You can cancel until then.`,
                     confirmLabel: 'Request move',
                     onConfirm: () => change.mutate({ method: 'POST', region: target }),
                   })

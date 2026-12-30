@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Switch 'Agent run updates'; helper text 'Completions, failures and approval requests. This browser only.' and details 'Enable separately in each browser. Alerts show run status, not run output.' (NotificationsSection.tsx:81,448-451).
+- Switch 'Agent run updates'; helper text 'Completions, failures and approval requests. This browser only.' and details 'Turn on in each browser. Alerts never show results.' (NotificationsSection.tsx:81,448-451).
 - Offer card with 'Turn on', 'Not now' and a Dismiss button (WebPushOptIn.tsx).
 - Browser permission prompt.
 

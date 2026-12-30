@@ -115,15 +115,15 @@ First run: to confirm
 | 56 | Error | Tap the name ("Edit display name") | The field opens | 3 s |
 | 57 | Error | Type ` x` | "Save" is bright | 3 s |
 | 58 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 59 | Error | Tap "Save" | "Could not save your account name. Try again." under the field, which keeps your words | 20 s |
+| 59 | Error | Tap "Save" | "Couldn't save your name. Try again." under the field, which keeps your words | 20 s |
 | 60 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 61 | Error | Tap "Save" | The name ends in " x" and the red line is gone | 10 s |
 | 62 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 63 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
-| 64 | Offline | Tap "Export Cloud Data" | "Export failed" with "AGI could not create your Cloud data export. Check your connection and try again." | 40 s |
+| 64 | Offline | Tap "Export Cloud Data" | "Export failed" with "Couldn't export your data. Check your connection and try again." | 40 s |
 | 65 | Offline | Tap "OK" | The message closes and the row reads "Export Cloud Data" | 3 s |
 | 66 | Offline | Tap the picture ("Change profile photo") | The photo picker | 5 s |
-| 67 | Offline | Choose a photo | "Photo may not have synced" with "The account photo could not be synced across devices. Check your connection and try again.": the picture went to the sign-in service, which the gate does not cut, and not to our server | 30 s |
+| 67 | Offline | Choose a photo | "Photo may not have synced" with "Couldn't sync your photo. Check your connection and try again.": the picture went to the sign-in service, which the gate does not cut, and not to our server | 30 s |
 | 68 | Offline | Tap "OK" | The message closes | 3 s |
 | 69 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
 | 70 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
@@ -193,7 +193,7 @@ First run: to confirm
 | 25 | Tap the switch "Lockdown mode" | It fades while it saves, then it is off | 10 s |
 | 26 | Tap the link "How account security works" at the bottom | A help article of `localhost:3000` in a browser panel | 15 s |
 | 27 | Close the browser panel | "Security and login" | 3 s |
-| 28 | Tap "Log out of all devices" | "Log out of all devices?" with "Every signed-in device, including this one, is signed out. You will need to sign in again.", "Cancel" and "Log out everywhere" | 3 s |
+| 28 | Tap "Log out of all devices" | "Log out of all devices?" with "Every device, including this one, is signed out now.", "Cancel" and "Log out everywhere" | 3 s |
 | 29 | Tap "Cancel" | The question closes and the phone is still signed in | 3 s |
 | 30 | Set up PHONE-SETTINGS | "Settings" | 5 s |
 | 31 | Tap "Local" | "Profile" is the first row and "Security and login" is gone | 3 s |
@@ -218,7 +218,7 @@ First run: to confirm
 | 45 | Session ends mid-action | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." and the dialog is gone | 120 s |
 | 46 | Session ends mid-action | Set up PHONE-SIGN-IN with-password | A chat; the account `with-password` has a password | 90 s |
 | 47 | Input limits | Set up PHONE-LINK settings/account-security | The row reads "Change password" with "Change" | 10 s |
-| 48 | Input limits | Tap "Change password" | A dialog "Change password" with "Your other signed-in sessions are signed out when the password changes.", "Current password", "New password", "Confirm new password" and its button faded | 3 s |
+| 48 | Input limits | Tap "Change password" | A dialog "Change password" with "Your other devices are signed out when the password changes.", "Current password", "New password", "Confirm new password" and its button faded | 3 s |
 | 49 | Input limits | Type `1234567` in "New password" | "Use at least 8 characters." in red | 3 s |
 | 50 | Input limits | Type `8` in "New password" | The red line is gone; the button stays faded | 3 s |
 | 51 | Input limits | Type `other 😀<b>` in "Confirm new password" | "The new passwords do not match." and the button stays faded | 3 s |
@@ -271,7 +271,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-SETTINGS | "Settings" | 5 s |
-| 2 | Tap "Safety" | "Content safeguards" with "Stricter filtering, separate from device lock and permissions.", the switch "Reduce sensitive content" with "Filters clearly explicit and harmful requests in Local and Cloud chats.", the link "Learn more", "Device boundary", and the switch "App Lock" | 10 s |
+| 2 | Tap "Safety" | "Content safeguards" with "Filters more sensitive content.", the switch "Reduce sensitive content" with "Filters clearly explicit and harmful requests in Local and Cloud chats.", the link "Learn more", "Device boundary", and the switch "App Lock" | 10 s |
 | 3 | Tap the switch "Reduce sensitive content" | The switch is on | 10 s |
 | 4 | Tap the switch "Reduce sensitive content" | The switch is off | 10 s |
 | 5 | Tap "Learn more" | A help article about crisis resources, of `localhost:3000`, in a browser panel | 15 s |
@@ -280,7 +280,7 @@ First run: to confirm
 | 8 | Press the simulator's matching face (Features, Face ID, Matching Face) or enter the Android screen lock | The switch is on | 10 s |
 | 9 | Tap the switch "App Lock" | The switch is off at once, without a question | 5 s |
 | 10 | Set up PHONE-LINK settings/account | The "Account" page | 5 s |
-| 11 | Tap "Age" | The page "Age" with "18 or older", "This service is for adults. You must be at least 18 years old to use it." and "AGI keeps only whether you meet the age, not your age." | 5 s |
+| 11 | Tap "Age" | The page "Age" with "18 or older", "This service is for adults. You must be at least 18 years old to use it." and "AGI saves only whether you're old enough, not your age." | 5 s |
 
 ### Edge cases
 
@@ -291,10 +291,10 @@ First run: to confirm
 | 14 | Loading | Set up PHONE-LINK settings/safety-security | "Reduce sensitive content" is faded with "Checking your account setting…" for about 5 seconds, then takes taps; "App Lock" takes taps from the start | 40 s |
 | 15 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 16 | Repeated press | Rapid-tap the switch "App Lock" | One question from the phone | 5 s |
-| 17 | Repeated press | Press Cancel in the phone's question | "App lock was not turned on" with "AGI could not confirm your device lock."; behind it the switch is off | 5 s |
+| 17 | Repeated press | Press Cancel in the phone's question | "App lock wasn't turned on" with "Couldn't confirm your device lock."; behind it the switch is off | 5 s |
 | 18 | Repeated press | Tap "OK" | The message closes and no second one is behind it | 3 s |
 | 19 | Session ends while idle | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." | 120 s |
-| 20 | Session ends while idle | Set up PHONE-LINK settings/account | "Sign in to AGI Cloud" with "Your plan and Cloud data need an account; Local Mode works without one." and "Sign in" | 10 s |
+| 20 | Session ends while idle | Set up PHONE-LINK settings/account | "Sign in to AGI Cloud" with "Your plan and Cloud data need an account. Local Mode doesn't." and "Sign in" | 10 s |
 | 21 | Session ends while idle | Tap "Sign in" | "Log in or sign up" | 5 s |
 | 22 | Session ends while idle | Set up PHONE-SIGN-IN lane-mobile, starting at "Email address" | Signed in; the app opens on the page "Account", the one that asked for the sign-in | 90 s |
 | 23 | Session ends mid-action | Not applicable: both switches save as soon as they are tapped and the Age page only shows a value, so no unsaved work exists. | - | - |
@@ -302,7 +302,7 @@ First run: to confirm
 | 25 | Empty | Not applicable: both pages always show their own rows; an age that was never asked reads "Not set" and is not a blank page. | - | - |
 | 26 | Error | Set up PHONE-LINK settings/safety-security | "Reduce sensitive content" takes taps | 10 s |
 | 27 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 28 | Error | Tap the switch "Reduce sensitive content" | "Not saved" with "Reduce sensitive content could not be saved to your account. Check your connection and try again."; behind it the switch is off again | 30 s |
+| 28 | Error | Tap the switch "Reduce sensitive content" | "Not saved" with "Couldn't save. Check your connection and try again."; behind it the switch is off again | 30 s |
 | 29 | Error | Tap "OK" | The message closes | 3 s |
 | 30 | Error | Set up PHONE-RESTART | AGI Mobile starts again | 40 s |
 | 31 | Error | Set up PHONE-LINK settings/safety-security | The switch is faded with "Could not load your account setting. Check your connection and open this page again." | 30 s |
@@ -388,14 +388,14 @@ First run: to confirm
 | 33 | Empty | Not applicable: the account this flow uses is new and empty already, and the page shows the same rows for it. | - | - |
 | 34 | Error | Set up PHONE-SIGN-IN qadelete | A chat in Cloud mode | 90 s |
 | 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 36 | Error | Set up PHONE-LINK settings/cloud-account | Under "Danger Zone" only "Could not check deletion status. Retry", so nothing can be deleted while the status is not known | 30 s |
+| 36 | Error | Set up PHONE-LINK settings/cloud-account | Under "Danger Zone" only "Couldn't check deletion status. Retry", so nothing can be deleted while the status is not known | 30 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 38 | Error | Tap "Could not check deletion status. Retry" | The row turns into "Delete Account" | 15 s |
+| 38 | Error | Tap "Couldn't check deletion status. Retry" | The row turns into "Delete Account" | 15 s |
 | 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 40 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
 | 41 | Offline | Tap "Delete Account" | The question is shown | 3 s |
 | 42 | Offline | Tap "Delete Account" in the question | "Could not confirm deletion scheduling" with "The scheduling outcome is unknown."; the phone stays signed in | 40 s |
-| 43 | Offline | Tap "OK" | The row reads "Could not check deletion status. Retry" | 20 s |
+| 43 | Offline | Tap "OK" | The row reads "Couldn't check deletion status. Retry" | 20 s |
 | 44 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
 | 45 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 46 | Refresh | Set up PHONE-RESTART | AGI Mobile starts again | 40 s |
@@ -432,7 +432,7 @@ First run: to confirm
 | 1 | Tap "Set up authenticator app" on "Security and login" | "Confirm it is you", unless you signed in a moment ago | 30 s |
 | 2 | Set up PHONE-CONFIRM | A sheet "Set up authenticator app" with a square code, a setup key, "Open authenticator app", "Copy setup key", the field "6-digit code", "Cancel" and "Turn on" faded | 30 s |
 | 3 | Tap "Copy setup key" | The key is on the clipboard: pasting it in another app shows it | 3 s |
-| 4 | Tap "Open authenticator app" | The phone's authenticator app with the new account, or "No authenticator app found" with "Copy the setup key and add it to your authenticator app by hand." | 10 s |
+| 4 | Tap "Open authenticator app" | The phone's authenticator app with the new account, or "No authenticator app found" with "Copy the setup key into your authenticator app." | 10 s |
 | 5 | Switch to AGI Mobile | The sheet with the same key | 5 s |
 | 6 | Type the authenticator's code in "Authenticator code" | "Turn on" is bright | 3 s |
 | 7 | Tap "Turn on" | "Save your backup codes" with "Save these now; each works once and they won't be shown again.", the codes, "Copy codes", "Save or share" and "I saved these codes" | 30 s |
@@ -448,7 +448,7 @@ First run: to confirm
 | 17 | Tap "Turn off" | "Confirm it is you", then "Authenticator app" reads "Off" with "Set up authenticator app" | 40 s |
 | 18 | Tap "Remove" beside a passkey, on the page "Passkeys and security keys" | "Remove" with its name and "It can no longer sign in to your account.", "Cancel" and "Remove" | 5 s |
 | 19 | Tap "Remove" in the question | "Confirm it is you" when it is asked for, "Removing…", then the passkey is gone. A key marked "Web" (read aloud "Manage", its name and "on the web") opens the web page instead | 40 s |
-| 20 | Look at any page while the workspace requires two-factor | A banner "Your workspace requires two-factor authentication. Turn it on to keep using AGI." with "Turn on" | 15 s |
+| 20 | Look at any page while the workspace requires two-factor | A banner "Your workspace requires two-factor authentication. Turn it on to continue." with "Turn on" | 15 s |
 | 21 | Tap "Turn on" in the banner | iPhone: "Security and login". Android: a panel with the security page of the test server | 15 s |
 | 22 | Tap "Switch account" on Settings, with two accounts on the phone | The page "Switch account": both accounts, a tick on the one in use, and "Add account" | 5 s |
 | 23 | Tap the other account (read aloud "Switch to" and its address) | "Switching to" and the address over the page, then Settings with that account's name | 20 s |

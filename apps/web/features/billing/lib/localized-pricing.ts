@@ -31,8 +31,7 @@ export function checkoutState(pricing: LocalizedPricingCatalog | null): Checkout
   return pricing.checkoutOpen === true ? 'open' : 'closed';
 }
 
-export const CHECKOUT_DISABLED_NOTICE =
-  'Checkout is temporarily unavailable. Please try again later. Existing plans and Enterprise contact are unaffected.';
+export const CHECKOUT_DISABLED_NOTICE = 'Checkout is temporarily unavailable. Try again later.';
 export const CHECKOUT_AVAILABILITY_LOADING_NOTICE = 'Loading checkout availability…';
 export const CHECKOUT_AVAILABILITY_ERROR_NOTICE =
   'Checkout availability could not be verified. Refresh this page to try again.';

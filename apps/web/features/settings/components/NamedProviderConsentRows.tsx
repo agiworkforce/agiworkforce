@@ -7,9 +7,8 @@ import { NamedProviderNoticeDialog } from '@/features/models/components/NamedPro
 import { useNamedProviderConsent } from '@/features/models/hooks/use-named-provider-consent';
 import { freeModelNotices } from '@/features/models/lib/named-provider-consent-client';
 
-const SAVE_FAILED = 'That change was not saved. Try again.';
-const READ_FAILED =
-  'This setting could not be loaded, so it is not shown as on or off. Reload the page to see or change it.';
+const SAVE_FAILED = 'Couldn’t save. Try again.';
+const READ_FAILED = 'This setting couldn’t be loaded. Reload the page.';
 
 function NamedProviderConsentRow({ notice }: { notice: NamedProviderNotice }) {
   const consent = useNamedProviderConsent(notice);

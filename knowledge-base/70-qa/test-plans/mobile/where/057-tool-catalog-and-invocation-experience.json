@@ -142,7 +142,7 @@
    },
    {
     "file": "apps/mobile/src/features/settings/capabilities/index.tsx",
-    "text": "Allow eligible Cloud chats to create generated images."
+    "text": "Lets Cloud chats create images."
    }
   ],
   "needs": "a Cloud account; the Image generation row must be on (eligible chats only)",

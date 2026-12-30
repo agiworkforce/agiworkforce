@@ -79,7 +79,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Retry card text: '<n>. <step description> · Failed|Stopped' with the button 'Retry from this step' (AgiWorkPlanReview.tsx:65-77).
 - Web re-run toast: 'Loaded this session's goal, constraints and deliverable into a new Work chat. Edit them if you like, then send to run it again.' (apps/web/features/tasks/components/TasksPage.tsx:68-70).
-- Tauri re-run toast: 'Loaded this task into a new chat. Edit it if you like, then send to run it again.' (DesktopTasks.tsx:34-36).
+- Tauri re-run toast: 'Task loaded in a new chat. Edit it if you like, then send it.' (DesktopTasks.tsx:34-36).
 - Mobile start sheet opens with the original request prefilled; failures show alerts 'Could not run it again' (CloudTasksScreen.tsx:600-624,831).
 
 **Journey**
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required. |
 | Permissions | Same as sending a Work message; blocked while another turn is streaming (WebChatPage.tsx:6306). |
-| Subscription | canUseAgiWork gates the Work composer; the Tauri shell shows 'Multi-step tasks are not included in this account plan. Project chat still works.' when it is not (DesktopShellV3.tsx:256-259). The task list route itself has no plan check. |
+| Subscription | canUseAgiWork gates the Work composer; the Tauri shell shows 'Your plan doesn't include multi-step tasks. Project chat still works.' when it is not (DesktopShellV3.tsx:256-259). The task list route itself has no plan check. |
 | Limits and metering | A retry or re-run is a new Work run metered like any other; if the free trial is exhausted web opens the upgrade dialog (WebChatPage.tsx:6358-6361). Rate limits are those of the chat route (SYS-subscriptions-entitlements-and-usage). |
 | Feature flags | Mobile FEATURES.cloudTasks (apps/mobile/lib/v1FeatureFlags.ts:10). |
 | Model compatibility | none found in the code |

@@ -149,12 +149,12 @@ describe('HooksSettings', () => {
     expect(
       guardFailureNote({ ...existing, events: ['PreToolUse'], continue_on_error: false }),
     ).toBe(
-      'Blocks the tool or message if it cannot start, runs out of time, is killed or exits with an error.',
+      "Blocks the tool or message if it can't start, times out, is killed or exits with an error.",
     );
     expect(
       guardFailureNote({ ...existing, events: ['UserPromptSubmit'], continue_on_error: true }),
     ).toBe(
-      'Blocks the tool or message if it cannot start, runs out of time or is killed. An error exit other than 2 is let through.',
+      "Blocks the tool or message if it can't start, times out or is killed. Error exits other than 2 don't block.",
     );
     expect(guardFailureNote(existing)).toBeNull();
   });
@@ -500,7 +500,7 @@ describe('HooksSettings', () => {
     await user.click(screen.getByRole('button', { name: 'Edit lint-on-write' }));
     expect(
       screen.getByText(
-        'Its 1 environment variable stays as it is. To change it, edit hooks.yaml and reload.',
+        'Its 1 environment variable stays. To change it, edit hooks.yaml and reload.',
       ),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save hook' }));

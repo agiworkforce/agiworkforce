@@ -56,7 +56,7 @@ export function HelpSearch({ initialQuery = '' }: { initialQuery?: string }) {
             <p>Nothing here covers that yet. Ask about it: {reach}.</p>
           ) : null}
           {isUnavailable ? (
-            <p>Search is not answering right now. The links below still work, or {reach}.</p>
+            <p>Search isn’t working right now. Use the links below, or {reach}.</p>
           ) : null}
           {isError ? <p>That search did not go through. Try again, or {reach}.</p> : null}
         </>

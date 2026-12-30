@@ -204,7 +204,7 @@ export class CloudProviderConsentRequiredError extends Error {
   override readonly name: string = 'CloudProviderConsentRequiredError';
   readonly code: string = 'cloud_provider_consent_required';
 
-  constructor(message = 'Allow AGI Cloud to share this with its AI providers before sending.') {
+  constructor(message = 'Allow sharing with AI providers to send this.') {
     super(message);
   }
 }
@@ -214,7 +214,7 @@ export class CloudProviderConsentDeclinedError extends CloudProviderConsentRequi
   override readonly code: string = 'cloud_provider_consent_declined';
 
   constructor() {
-    super('Nothing was sent. Allow AI providers to use AGI Cloud.');
+    super('Nothing was sent. Allow sharing with AI providers to use AGI Cloud.');
   }
 }
 
@@ -236,7 +236,7 @@ export function cloudAiProviders(): readonly CloudProvider[] {
 }
 
 export function cloudProviderConsentMessage(providers: readonly CloudProvider[]): string {
-  return `AGI Cloud sends your messages, photos, files and voice to these AI providers to answer you: ${providers.map((provider) => provider.name).join(', ')}.`;
+  return `To answer you, AGI Cloud sends your messages, photos, files and voice to: ${providers.map((provider) => provider.name).join(', ')}.`;
 }
 
 function isCloudProviderConsentRecord(value: unknown): value is CloudProviderConsentRecord {

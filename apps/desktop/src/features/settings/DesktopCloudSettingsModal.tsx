@@ -312,7 +312,7 @@ function DesktopBillingSection({ onOpenPlans }: { onOpenPlans: () => void }) {
       <div className="flex flex-col gap-2">
         <h2 className="text-h4 text-foreground">Billing</h2>
         <p className="text-sm text-muted-foreground">
-          Connect this Desktop to AGI Cloud to see your plan and manage your subscription.
+          Sign in to AGI Cloud to see your plan and manage your subscription.
         </p>
       </div>
     );
@@ -443,7 +443,7 @@ function PurchasedCreditsCard({ purchased }: { purchased: ManagedUsagePurchasedC
       <p className="mt-2 text-xs text-muted-foreground">
         {purchased.overage_enabled
           ? 'Spent when a usage limit stops you.'
-          : 'Kept apart from your plan. Turn on "Keep going after a usage limit" in web billing to spend them past a limit.'}
+          : 'Separate from your plan. To use them after a limit, turn on "Keep going after a usage limit" in web billing.'}
       </p>
     </div>
   );
@@ -485,10 +485,7 @@ function DesktopUsageSection() {
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-h4 text-foreground">Usage</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Managed Cloud allowance and rolling safety windows. Exact private ledger operands stay
-          server-side.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Your AGI Cloud usage and limits.</p>
       </div>
       {loading ? (
         <div
@@ -590,7 +587,7 @@ function DesktopCapabilitiesSection() {
     },
     {
       label: 'Multi-step tasks',
-      description: 'Ask in a chat for work with several steps, tools and reviewable deliverables.',
+      description: 'Ask in a chat for work with several steps and files to review.',
       status:
         plan === null
           ? 'Loading'
@@ -688,8 +685,8 @@ function DesktopCapabilitiesSection() {
       </div>
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Tool approvals are enforced by the Managed Cloud policy for each task. Local agent and
-        auto-approval controls apply only to the Local workspace and remain in Local settings.
+        AGI Cloud decides when tools ask for approval. Local approval settings are in Local
+        settings.
       </p>
     </div>
   );
@@ -736,9 +733,9 @@ function toDisplayConnectorId(connector: ConnectorConnection): string {
 
 const CUSTOM_CONNECTOR_SIGN_IN_COPY = 'Sign-in required';
 const CONNECTOR_REAUTHORIZATION_COPY =
-  'Needs to be reconnected. Reconnecting signs in again and keeps its settings and tool permissions.';
+  'Needs to be reconnected. Its settings and tool permissions are kept.';
 const CUSTOM_CONNECTOR_OAUTH_CLIENT_HINT =
-  'If the server gave you an OAuth client, add it again with its Client ID and Secret under Advanced settings.';
+  'If you have an OAuth client, add its ID and secret under Advanced settings.';
 
 const GRANTED_PERMISSIONS_HEADING = 'Permissions granted';
 const PERMISSION_ACCESS_LABEL: Record<ConnectorGrantedPermission['access'], string> = {

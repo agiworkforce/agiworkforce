@@ -146,12 +146,8 @@ export default function WaitlistPanel() {
             Waitlist
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every address a waitlist form recorded, newest first. Each row shows the latest decision
-            on record for the purposes its own list asks for. A purpose that is missing has no
-            decision on record for that list, so do not mail for it. Nothing in the product mails
-            this list. Each time this view loads and each export is written to the audit log with
-            your account and the number of rows, never the addresses. If that entry cannot be
-            written, nothing is served.
+            Every address from a waitlist form, newest first, with its latest consent. Don’t email
+            for a purpose without a decision. Each view and export is recorded in the audit log.
           </p>
         </div>
         <a href={OPERATOR_WAITLIST_EXPORT_PATH} download className={QUIET_BUTTON_CLASS}>
@@ -187,10 +183,7 @@ export default function WaitlistPanel() {
             </p>
           ) : null}
           {publicList.entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nobody has joined yet. A row appears here once a visitor submits a waitlist form and
-              the server confirms it stored the address.
-            </p>
+            <p className="text-sm text-muted-foreground">Nobody has joined yet.</p>
           ) : (
             <div className={TABLE_WRAP_CLASS}>
               <table className="w-full min-w-[760px] text-sm">
@@ -262,8 +255,8 @@ export default function WaitlistPanel() {
       <div>
         <h3 className="text-h5">Paid plan upgrade waitlist</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Signed-in accounts that joined the waitlist for a paid plan. This list stores the account,
-          not a mailable address, so reach each one through its account in the users tab.
+          Accounts that joined the waitlist for a paid plan. No email address is stored; find each
+          account in the users tab.
         </p>
       </div>
 
@@ -315,8 +308,7 @@ export default function WaitlistPanel() {
           ) : null}
           {upgradeList.entries.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No account has joined a paid plan waitlist. A row appears here when a signed-in
-              account asks for one from the upgrade dialog.
+              No account has joined a paid plan waitlist.
             </p>
           ) : (
             <div className={TABLE_WRAP_CLASS}>

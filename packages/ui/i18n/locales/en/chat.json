@@ -64,24 +64,24 @@
   "artifactPublish": {
     "untitled": "Published artifact",
     "publishing": "Publishing…",
-    "checkFoundNoLink": "The last check found no published link. Publish again, or check once more in a moment.",
-    "checkFoundEarlierVersion": "The last check found the earlier publication, not the new version. Publish again, or check once more in a moment.",
+    "checkFoundNoLink": "No published link found. Publish again, or check once more in a moment.",
+    "checkFoundEarlierVersion": "Only the earlier version is published. Publish again, or check once more in a moment.",
     "checkFailed": "The publication status could not be checked. Check your connection and try again.",
     "publishedOn": "Published {{date}}",
     "sharedFrom": "Shared conversation",
     "sharedWithWorkspace": "Shared with your workspace",
     "renderFailed": "This artifact failed to render: {{error}}",
     "svgUnavailable": "This SVG contained nothing that could be safely displayed.",
-    "runtimeSignIn": "Create an account or sign in to use this app's AI and saved data.",
+    "runtimeSignIn": "Sign in or create an account to use this app's AI and saved data.",
     "runtimeSignInAction": "Sign in",
     "runtimeSignUpAction": "Create an account",
     "runtimeConsentLabel": "AI permission",
-    "runtimeConsent": "This app wants to use AI with your account. Each request counts toward your plan's usage.",
-    "runtimeConsentConnectors": "This app wants to use AI with your account and read or change data in {{apps}}. It sees what those apps return, and each request counts toward your plan's usage.",
+    "runtimeConsent": "This app wants to use AI with your account. Requests count toward your usage.",
+    "runtimeConsentConnectors": "This app wants to use AI with your account and read or change data in {{apps}}. Requests count toward your usage.",
     "runtimeAllow": "Allow",
     "runtimeDecline": "Don't allow",
     "runtimeConnectorsLoading": "Checking your connected apps",
-    "runtimeConnectorNotConnected": "Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.",
+    "runtimeConnectorNotConnected": "Connect it in Settings, Plugins, Connectors to use this part of the app.",
     "runtimeToolNeedsApproval": "Asks before each use, so this app cannot use it.",
     "runtimeToolBlocked": "Blocked in your settings.",
     "runtimeManageConnectors": "Connected apps",
@@ -281,7 +281,7 @@
       "transparentLabel": "Transparent background",
       "transparentHint": "Return the image on a transparent background",
       "memoryOff": "Memory off",
-      "memoryOffHint": "Memory is off for this conversation. This turn neither reads nor saves account memories.",
+      "memoryOffHint": "Memory is off for this chat. Nothing is read or saved.",
       "videoExit": "Exit video generation mode",
       "videoExitHint": "Click to exit video generation mode",
       "video": "Video",
@@ -319,8 +319,8 @@
       "removeScreenshot": "Remove screenshot",
       "planAndAbove": "{{plan}} and above"
     },
-    "leftChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.",
-    "leftNewChatUnsent": "Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.",
+    "leftChatUnsent": "Your message wasn't sent because you left during the upload. It's back in the message box.",
+    "leftNewChatUnsent": "Your message wasn't sent because you left during the upload. It's back in the message box.",
     "openLeftChat": "Open"
   },
   "bubble": {
@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Scroll to latest ({{count}} new)"
   },
   "projects": {
-    "deleteConsequence": "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”, and its scheduled tasks are paused. This cannot be undone.",
+    "deleteConsequence": "Its instructions and files are deleted, and people it's shared with lose access. Its chats move to “All Chats” and its scheduled tasks pause. This can't be undone.",
     "none": "No projects found",
     "searchPlaceholder": "Search projects..."
   },
@@ -461,12 +461,12 @@
     "guestDailyLimit_other": "Without an account you can send {{count}} messages a day.",
     "guestMessagesLeft_one": "{{count}} message left today without an account.",
     "guestMessagesLeft_other": "{{count}} messages left today without an account.",
-    "videoModeAttachments_one": "Video generation works from your prompt only. Attached files are not sent to the video model. Leave video mode first if you want to send this file to the chat model.",
-    "videoModeAttachments_other": "Video generation works from your prompt only. Attached files are not sent to the video model. Leave video mode first if you want to send these files to the chat model.",
+    "videoModeAttachments_one": "Video uses your prompt only. Leave video mode to send this file.",
+    "videoModeAttachments_other": "Video uses your prompt only. Leave video mode to send these files.",
     "connectorResources_one": "{{count}} connector resource",
     "connectorResources_other": "{{count}} connector resources",
-    "mediaAttachmentsUnused_one": "The attached file is not used here: {{mode}} generation works from your prompt only.",
-    "mediaAttachmentsUnused_other": "The attached files are not used here: {{mode}} generation works from your prompt only.",
+    "mediaAttachmentsUnused_one": "The attached file isn't used. {{mode}} generation uses your prompt only.",
+    "mediaAttachmentsUnused_other": "The attached files aren't used. {{mode}} generation uses your prompt only.",
     "removeAttachments_one": "Remove attachment",
     "removeAttachments_other": "Remove attachments",
     "approxCredits_one": "~{{amount}} credit",
@@ -477,8 +477,8 @@
     "viewSources_other": "View {{count}} sources",
     "viewSourcesSoFar_one": "View {{count}} source so far",
     "viewSourcesSoFar_other": "View {{count}} sources so far",
-    "uncapturedSources_one": "This report refers to {{count}} numbered source, but the run recorded no links for them. The references in the text above are the report's own and cannot be opened from here.",
-    "uncapturedSources_other": "This report refers to {{count}} numbered sources, but the run recorded no links for them. The references in the text above are the report's own and cannot be opened from here.",
+    "uncapturedSources_one": "This report refers to {{count}} source without a link, so it can't be opened here.",
+    "uncapturedSources_other": "This report refers to {{count}} sources without links, so they can't be opened here.",
     "forgetMemoriesTitle_one": "Forget this memory?",
     "forgetMemoriesTitle_other": "Forget {{count}} memories?",
     "forgetMemoriesBody_one": "{{memories}} Chats stop using it, and it cannot be restored.",
@@ -646,8 +646,8 @@
     "openInMail": "Open in mail app",
     "connect": "Connect",
     "connectMailComingSoon": "Connecting {{connector}} is coming soon.",
-    "bodyCopiedForMail": "This message is too long for a mail link, so it was copied. Paste it into the new email.",
-    "mailCopyFailed": "This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.",
+    "bodyCopiedForMail": "Too long for a mail link, so it was copied. Paste it into your email.",
+    "mailCopyFailed": "This message is too long for your mail app and couldn't be copied. Try again.",
     "expandWriting": "Open larger to read and edit",
     "closeWriting": "Close expanded text",
     "editWriting": "Edit text"
@@ -739,9 +739,9 @@
     "label": "Who can open this",
     "public": "Anyone with the link",
     "workspace": "Everyone in this workspace ({{count}})",
-    "workspaceNotice": "Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not.",
+    "workspaceNotice": "Only signed-in members of your workspace can open the link.",
     "createWorkspace": "Share with workspace, {{expiry}}",
-    "publicLinksOff": "Your workspace has turned off public links. You can still share this chat with your workspace.",
+    "publicLinksOff": "Your workspace turned off public links. You can still share with your workspace.",
     "createWorkspaceFailed": "Could not share this chat with your workspace."
   },
   "followUps": {
@@ -750,7 +750,7 @@
     "putBack": "Put in the message box",
     "editing": "Editing",
     "attachAgain": "Attach again: {{files}}",
-    "leftWaiting": "A queued message is still waiting in the chat you left. It is not sent until you open that chat again.",
+    "leftWaiting": "A queued message is waiting in the chat you left. Open that chat to send it.",
     "edit": "Edit",
     "remove": "Remove",
     "queued": "Queued",
@@ -769,12 +769,12 @@
     "answer": "Answer",
     "waiting": "Waiting for your answer"
   },
-  "editMessageTooLong": "Too long by {{over}}. A message can hold {{limit}} characters. Shorten it to save.",
+  "editMessageTooLong": "Too long by {{over}}. The limit is {{limit}} characters.",
   "reportResponse": {
     "menuItem": "Report this response",
     "reported": "Reported",
     "title": "Report this response",
-    "description": "Choose what is wrong with this answer. Our trust and safety team reviews every report.",
+    "description": "What's wrong with this answer? Our team reviews every report.",
     "reasonLegend": "Reason",
     "categories": {
       "harmful": "Harmful or dangerous",
@@ -786,7 +786,7 @@
     },
     "noteLabel": "Details (optional)",
     "notePlaceholder": "Tell us more about what went wrong",
-    "sharingNote": "The report includes the reason, your note, the first {{limit}} characters of this answer, the IDs of this chat and response, and your account when you are signed in.",
+    "sharingNote": "Sends the reason, your note, the first {{limit}} characters of the answer, its IDs, and your account if you're signed in.",
     "cancel": "Cancel",
     "submit": "Submit report",
     "sent": "Reported. Thank you: our trust and safety team will review it.",
@@ -805,11 +805,11 @@
     "tryAgain": "Try again."
   },
   "composerPaste": {
-    "tooLong": "This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.",
+    "tooLong": "This paste has {{count}} characters. The limit is {{limit}}.",
     "attachInstead": "Attach it as a file to send all of it.",
-    "leaveImageMode": "Image mode cannot take it as a file. Leave image mode to attach it.",
-    "leaveVideoMode": "Video mode cannot take it as a file. Leave video mode to attach it.",
-    "textOnlyModel": "This model takes text only. Choose Free Auto to attach it as a file.",
+    "leaveImageMode": "Leave image mode to attach it as a file.",
+    "leaveVideoMode": "Leave video mode to attach it as a file.",
+    "textOnlyModel": "This model takes text only. Choose Free Auto to attach it.",
     "attach": "Attach as a file",
     "discard": "Discard this paste",
     "noRoom": "This message has no room for another file. Remove one, then attach it.",
@@ -834,7 +834,7 @@
     "failed": "The files could not be downloaded.",
     "newDocument": "New document",
     "none": "Files that AGI makes in this chat show up here.",
-    "notSaved": "Files are not being saved, because this browser has no room left. They go away when you close this tab.",
+    "notSaved": "Browser storage is full. Files are lost when you close this tab.",
     "preparing": "Preparing the download",
     "project": "Files of {{name}}",
     "ready": "Download ready",
@@ -872,13 +872,13 @@
     "about": "A chat of its own beside this one. Neither chat sees the other.",
     "message": "Message",
     "messages": "Side chat messages",
-    "needsChat": "A side chat sits beside a chat you already started. Send your first message, then open it again.",
+    "needsChat": "Send your first message, then open a side chat.",
     "new": "New side chat",
     "notSent": "That message was not sent. Your words are still here.",
     "notStarted": "The side chat could not be started. Your words are still here.",
     "openFull": "Open as full chat",
     "placeholder": "Ask on the side",
-    "planLimit": "Your plan stopped this answer. Open it as a full chat to see why.",
+    "planLimit": "Your plan stopped this answer. Open the full chat to see why.",
     "send": "Send",
     "stop": "Stop",
     "temporary": "It is temporary, so it is not kept.",
@@ -891,7 +891,7 @@
     "browser": "Browser",
     "browserAddress": "Web address",
     "browserBack": "Back",
-    "browserEmpty": "Enter an address above. AGI asks you before it opens a site you have not allowed.",
+    "browserEmpty": "Enter an address above. AGI asks before opening new sites.",
     "browserFailed": "The page could not be opened.",
     "browserForward": "Forward",
     "browserInvalid": "Enter a web address such as example.com.",
@@ -957,13 +957,13 @@
     "recipients": "Recipients and destinations",
     "noDetails": "No parameters.",
     "asks": "{{name}} asks.",
-    "cannotUndo": "This tool can change or delete data, and its effect may not be reversible.",
-    "leavesAgi": "Private data from this chat could be sent outside AGI. Check where it goes before you allow it.",
+    "cannotUndo": "This tool can change or delete data, and you may not be able to undo it.",
+    "leavesAgi": "This could send private data from this chat outside AGI. Check where it goes first.",
     "expired": "This request expired. Ask again to run it.",
     "expires": "Expires {{time}}",
     "reason": {
       "tool_set_to_ask": "You set this tool to Ask before it runs.",
-      "untrusted_content_can_send": "Content from an outside source is in this chat, and this action can send data out of it.",
+      "untrusted_content_can_send": "This action could send data from outside content out of this chat.",
       "always_asks": "Spending money and deletes that cannot be recovered always ask first.",
       "cloud_computer_action": "On the cloud computer, submitting, sending, paying and changing an account always ask first."
     },
@@ -984,11 +984,11 @@
     },
     "confirm": {
       "chatTitle": "Allow {{label}} for the rest of this chat?",
-      "chatText": "Every later call to {{label}} in this conversation will run without asking. It can change or delete data that cannot be recovered, and nothing it does can be undone from here. The permission lasts until this chat is deleted or you reset the tool in Settings, Connectors for this workspace.",
+      "chatText": "{{label}} runs in this chat without asking. It can change or delete data for good. This lasts until the chat is deleted or you reset it in Settings, Connectors.",
       "alwaysTitle": "Always allow {{label}}?",
-      "alwaysText": "{{label}} will run without asking, including writes that cannot be undone. This applies to every chat until you change it in Settings, Connectors.",
+      "alwaysText": "{{label}} runs in every chat without asking, even for changes that can't be undone. Change this in Settings, Connectors.",
       "taskTitle": "Allow {{label}} for the rest of this task?",
-      "taskText": "Every later call to {{label}} in this task will run without asking. It can change or delete data that cannot be recovered, and nothing it does can be undone from here. The permission ends when this task ends."
+      "taskText": "{{label}} runs in this task without asking. It can change or delete data for good. This ends with the task."
     },
     "question": {
       "send": "{{question}}",
@@ -1070,7 +1070,7 @@
       "seeAgents": "See agents",
       "starting": "Starting…",
       "stop": "Stop",
-      "stopFailed": "Your stop did not reach the council, so it is running. Stop it again.",
+      "stopFailed": "Couldn't stop the council. Try again.",
       "stopping": "Stopping…"
     },
     "activity": {
@@ -1096,7 +1096,7 @@
       "replaced": "Stands in for {{model}}, which could not answer.",
       "share": "{{share}} of this council",
       "stopConfirm": "Stop agent",
-      "stopDetail": "What it is writing now is lost, and the council goes on without it. It cannot be started again.",
+      "stopDetail": "Its answer in progress is lost, and the council goes on without it. This can't be undone.",
       "stopTitle": "Stop {{agent}}?",
       "tokens": "{{input}} input tokens, {{output}} output",
       "version": "version {{version}}"
@@ -1137,12 +1137,12 @@
       "files": "Council reads the text of this chat, not attached files.",
       "refused": "The council could not start. Try again.",
       "setUp": "Set up Council",
-      "unanswered": "It is not known whether the council started. Send your message again to ask for the same one."
+      "unanswered": "The council may not have started. Send your message again to continue."
     },
     "continue": {
       "cancel": "Keep this answer",
       "confirm": "Continue council",
-      "description": "The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.",
+      "description": "This uses more of your plan. A new answer replaces the one in this chat for good.",
       "title": "Continue this council?"
     },
     "count": {
@@ -1198,7 +1198,7 @@
       "waiting": "The plan, disagreements and checks appear here."
     },
     "finish": {
-      "description": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.",
+      "description": "No new task starts. The final answer uses what is there.",
       "title": "Finish now?"
     },
     "group": {
@@ -1217,11 +1217,11 @@
     },
     "hold": {
       "agentPaused": "The council is waiting for an agent you paused.",
-      "agentShare": "An agent used its share of the limit. Raise the limit to go on, or finish with what is there.",
+      "agentShare": "An agent used its share. Raise the limit or finish with what is there.",
       "notStarted": "The council could not go on just now. Resume it to try again.",
       "person": "You paused the council.",
       "planApproval": "The plan is ready. Approve it to start the work.",
-      "spendLimit": "The council reached its limit. Raise it to go on, or finish with what is there."
+      "spendLimit": "The council reached its limit. Raise it or finish with what is there."
     },
     "limit": {
       "newCredits": "New limit in credits",
@@ -1262,7 +1262,7 @@
     },
     "menu": {
       "cost": "Very high cost",
-      "local": "Council runs in the cloud. Choose a cloud model in a new chat to use it.",
+      "local": "Council runs in the cloud. Start a new chat with a cloud model.",
       "temporary": "Council needs a saved chat. Turn off temporary chat."
     },
     "message": {
@@ -1294,7 +1294,7 @@
     },
     "outgrown": {
       "confirm": "Start council",
-      "description": "You are sending more than the last estimate counted, so the council would use more.",
+      "description": "You're sending more than last time, so the council would use more.",
       "title": "Start with a higher limit?"
     },
     "panel": {
@@ -1321,7 +1321,7 @@
     "preset": {
       "copyName": "{{name}} copy",
       "delete": "Delete",
-      "deleteDetail": "This saved council is removed and cannot be recovered. Councils that already ran keep their answers.",
+      "deleteDetail": "This saved council is deleted for good. Past answers stay.",
       "deleteTitle": "Delete “{{name}}”?",
       "duplicate": "Save as a new council",
       "edited": "Changed since you picked it.",
@@ -1375,7 +1375,7 @@
       "add": "Add",
       "addTo": "Add to {{group}}",
       "instructions": "Instructions for this role",
-      "instructionsPlaceholder": "What this role should look at, and what it should leave to others",
+      "instructionsPlaceholder": "What this role looks at, and what it leaves to others",
       "name": "Role name",
       "nameMissing": "Name this role.",
       "namePlaceholder": "Role name, such as Contract lawyer",
@@ -1387,7 +1387,7 @@
       "close": "Close",
       "customize": "Customize Council",
       "default": "Default Council",
-      "description": "Several models plan, answer, review and decide as a team. This uses much more than one reply.",
+      "description": "Several models work as a team. This uses much more than one reply.",
       "done": "Use this council",
       "editOnWeb": "Change roles, models and limits on the web.",
       "failed": "The council setup did not load.",
@@ -1426,14 +1426,14 @@
       "softwareEngineering": "Software engineering"
     },
     "starting": {
-      "stopUnknown": "No answer came back. If the council did start, it is still running. Reload this chat to see it and stop it.",
-      "stopping": "If the council has started, it is stopped as soon as it answers.",
-      "unknown": "No answer came back, so it is not known yet whether the council started. Asking again…"
+      "stopUnknown": "No answer came back. The council may be running. Reload this chat to check.",
+      "stopping": "If the council started, it stops as soon as it answers.",
+      "unknown": "No answer yet. Asking again…"
     },
     "stop": {
       "cancel": "Keep going",
       "confirm": "Stop council",
-      "description": "Answers still being written are lost and no final answer is written. What it already used stays used.",
+      "description": "Answers in progress are lost, and there is no final answer. Usage so far still counts.",
       "title": "Stop this council?"
     },
     "switch": {

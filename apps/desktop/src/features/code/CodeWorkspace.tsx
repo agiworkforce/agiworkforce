@@ -110,7 +110,7 @@ export function CodeWorkspace({ className }: CodeWorkspaceProps) {
         dirty.length === 1 && onlyFile
           ? `${formatPathForToast(onlyFile.path)} has`
           : `${dirty.length} open files have`
-      } unsaved changes. They are saved first, so nothing you typed is lost.`,
+      } unsaved changes. They're saved first.`,
       confirmLabel: request.confirmLabel,
       destructive: false,
       onConfirm: async () => {

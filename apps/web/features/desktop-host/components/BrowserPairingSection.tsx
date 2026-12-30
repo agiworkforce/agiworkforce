@@ -97,7 +97,7 @@ export function BrowserPairingSection() {
     confirm({
       title: 'Unpair this browser?',
       description:
-        'Chrome stops answering this Mac and the browser host is removed, so anything running through the pairing stops. Nothing in Chrome is deleted, and you can pair again from the extension.',
+        'Chrome disconnects from this Mac and anything running through it stops. Nothing in Chrome is deleted.',
       confirmLabel: 'Unpair',
       destructive: true,
       onConfirm: async () => {

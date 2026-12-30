@@ -68,7 +68,7 @@ First run: to confirm
 | 1 | Tap "New project" | A form "New Project" with "Close project editor" (x), "Name", "Description", "Custom Instructions", "Start from" chips and "Create project" greyed out | 5 s |
 | 2 | Type `QA phone project` in "Project name" (grey words "e.g. Mobile App, API Docs...") | The words are in the field and "Create project" is no longer greyed out | 5 s |
 | 3 | Type `made by a test` in "Project description" (grey words "Brief description of this project...") | The words are in the field | 3 s |
-| 4 | Type `Answer in one sentence.` in "Project instructions" (grey words "e.g. Always use TypeScript. Follow the project's coding conventions...") | The words, with "These instructions will be included as system context when this project is active." | 3 s |
+| 4 | Type `Answer in one sentence.` in "Project instructions" (grey words "e.g. Always use TypeScript. Follow the project's coding conventions...") | The words, with "AGI follows these in this project's chats." | 3 s |
 | 5 | Tap the chip "Writing" | The chip is marked; the name, the description and the instructions you typed all stay; a chip fills only fields that are empty or still hold another chip’s words | 3 s |
 | 6 | Tap the settings mark at the top ("Project settings") | A sheet "Project settings" with "Default memory" ("This project can use memories from your other chats.") and "Project-only memory" ("This project uses only its own memories."), "Cancel" and "Done" | 3 s |
 | 7 | Tap "Project-only memory" | It is marked | 3 s |
@@ -81,7 +81,7 @@ First run: to confirm
 | 14 | Tap the sort button | "Sort projects" with "Choose the order projects appear in this list.", "✓ Recently updated", "Name" and "Cancel" | 3 s |
 | 15 | Tap "Name" | The cards stand in name order | 3 s |
 | 16 | Tap the filter button | "Show projects" with "All", "Created by you", "Shared with you" and "Archived" | 3 s |
-| 17 | Tap "Archived" | "No archived projects" with "Projects you archive are kept here until you restore them." | 5 s |
+| 17 | Tap "Archived" | "No archived projects" with "Projects you archive appear here." | 5 s |
 | 18 | Tap the filter button | "Show projects" | 3 s |
 | 19 | Tap "All" | The cards are back | 5 s |
 | 20 | Tap "Search projects" | The keyboard opens in the field | 3 s |
@@ -139,7 +139,7 @@ First run: to confirm
 | 67 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
 | 68 | Error | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
 | 69 | Error | Tap the AGI icon | The app opens | 30 s |
-| 70 | Error | Set up PHONE-PROJECTS | The saved cards under "Showing saved projects. The latest changes could not be refreshed." with "Try again" ("Retry loading projects") | 30 s |
+| 70 | Error | Set up PHONE-PROJECTS | The saved cards under "Couldn't refresh. Showing saved projects." with "Try again" ("Retry loading projects") | 30 s |
 | 71 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 72 | Error | Tap "Try again" | The notice is gone | 15 s |
 | 73 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
@@ -193,7 +193,7 @@ First run: to confirm
 | 11 | Tap the x ("Close project sources") | The chat | 3 s |
 | 12 | Tap the back arrow ("Back to QA phone project") | The project page with the chat listed under "Chats" | 8 s |
 | 13 | Tap the "Artifacts" tab | A row "Test page", read "Open Test page in its chat" ("Untitled artifact" stands for a missing title) | 10 s |
-| 14 | Tap the "Sources" tab | "Add sources", "Add text", "No sources added yet" and "Add files or text to give the project more context." | 8 s |
+| 14 | Tap the "Sources" tab | "Add sources", "Add text", "No sources added yet" and "Add files or text for AGI to use." | 8 s |
 | 15 | Tap "Add sources" | The phone's file picker | 5 s |
 | 16 | Choose `notes.txt` | "Adding notes.txt" or "Uploading notes.txt," with a percent and "Cancel adding sources", then the row "notes.txt", which can read "Indexing" for a while | 60 s |
 | 17 | Tap "notes.txt" | A viewer with "The code word is VELA-74." | 10 s |
@@ -214,7 +214,7 @@ First run: to confirm
 | 32 | Tap the "Tasks" tab | "No tasks yet" with "Ask for a task in a chat in QA phone project and it will be listed here." | 10 s |
 | 33 | Tap the "Routines" tab | "New routine" ("New routine in this project") and "Routines you create here run with this project’s instructions and files."; a made one is read "Open routine" and its name, with "Active" or "Paused" | 8 s |
 | 34 | Tap the three dots | The menu | 3 s |
-| 35 | Tap "Notebook" | "Create from your sources", "Each opens a new chat in this project, grounded in its sources.", "Sources" and "Search sources" | 10 s |
+| 35 | Tap "Notebook" | "Create from your sources", "Opens a new chat based on this project's sources.", "Sources" and "Search sources" | 10 s |
 | 36 | Type `zzz` in "Search sources" | "No sources match “zzz”." | 3 s |
 | 37 | Clear the field | "notes.txt" is listed | 3 s |
 | 38 | Tap the first button under "Create from your sources" | "Starting…", then a new chat of the project | 30 s |

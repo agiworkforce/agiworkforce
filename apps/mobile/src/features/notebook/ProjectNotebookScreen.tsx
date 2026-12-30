@@ -154,7 +154,7 @@ export function ProjectNotebookScreen() {
       <CloudFeatureGate
         title="Notebook"
         feature="Project notebooks"
-        description="Notebooks run in AGI Cloud; switching won’t upload your local chats."
+        description="Notebooks run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -180,7 +180,7 @@ export function ProjectNotebookScreen() {
         {error ? <ErrorBanner message={error} /> : null}
         <SectionCard
           title="Create from your sources"
-          description="Each opens a new chat in this project, grounded in its sources."
+          description="Opens a new chat based on this project's sources."
         >
           {!hasSources && sources !== null ? (
             <MetaText>Add a source to this project first.</MetaText>

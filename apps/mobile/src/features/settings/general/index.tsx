@@ -156,7 +156,7 @@ export default function GeneralSettingsScreen() {
       </SettingsGroup>
       <SettingsInfo
         title="Local defaults"
-        body="These apply to this device only, not AGI Cloud."
+        body="On this device only, not AGI Cloud."
         icon={Smartphone}
       />
       <SettingsGroup>

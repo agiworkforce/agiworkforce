@@ -35,7 +35,7 @@ const RunIdSchema = z.string().uuid();
 
 const INVALID_STEER_MESSAGE = `Write a message of 1 to ${MAX_CLOUD_AGENT_RUN_STEER_LENGTH.toLocaleString('en-US')} characters for the agent.`;
 const SECRET_IN_STEER_MESSAGE =
-  'This message was blocked because it appears to contain a secret, such as an API key or access token. Remove it and try again.';
+  "This message looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.";
 
 async function handleSteer(request: NextRequest, context: RouteContext) {
   const rateLimitResponse = await withRateLimit(request, 'llm-completion');

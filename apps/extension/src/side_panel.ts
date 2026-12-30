@@ -842,7 +842,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail: 'Account mirroring is off in AGI settings, so chats stay in this browser.',
+      detail: 'Account sync is off, so chats stay in this browser.',
       cloudIcon: false,
     };
   }
@@ -850,7 +850,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'New chat',
-      detail: 'Managed Cloud chats start syncing to your AGI account after the first message.',
+      detail: 'Managed Cloud chats sync to your account after the first message.',
       cloudIcon: false,
     };
   }
@@ -868,8 +868,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail:
-        'This chat includes a turn from a local model, your own key or an unknown source, so it stays here.',
+      detail: 'This chat used a local model, your own key or an unknown source, so it stays here.',
       cloudIcon: false,
     };
   }
@@ -877,7 +876,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Sign in to sync',
-      detail: 'This chat is saved on this device until you sign in again.',
+      detail: 'Saved on this device until you sign in again.',
       cloudIcon: false,
     };
   }
@@ -885,8 +884,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Not syncing',
-      detail:
-        sync.lastError ?? 'This chat is saved on this device while your account refuses sync.',
+      detail: sync.lastError ?? "Saved on this device. Your account doesn't accept sync right now.",
       cloudIcon: false,
     };
   }
@@ -894,7 +892,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail: 'The account copy was removed and this browser-local chat is no longer syncing.',
+      detail: 'The account copy was removed. This chat no longer syncs.',
       cloudIcon: false,
     };
   }
@@ -902,8 +900,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail:
-        'The original Cloud workspace could not be proven, so this chat is no longer syncing.',
+      detail: "We couldn't confirm this chat's workspace, so it no longer syncs.",
       cloudIcon: false,
     };
   }
@@ -911,7 +908,7 @@ function conversationPersistencePresentation(
     return {
       state: 'error',
       label: 'Sync needs attention',
-      detail: 'The latest version is saved on this device and will retry automatically.',
+      detail: 'Saved on this device. Sync retries by itself.',
       cloudIcon: false,
     };
   }
@@ -8230,16 +8227,13 @@ function updateStreamingBubble(id: string, fullText: string): void {
 }
 
 const PAGE_CONTEXT_DENIED_REASON =
-  'AGI does not have access to this site yet. Allow it when AGI asks, or approve it under ' +
-  'Extension settings, Permissions, and try again.';
+  "AGI can't access this site yet. Allow it when asked, or approve it in Extension settings, Permissions.";
 
 const PAGE_CONTEXT_BLOCKED_REASON =
-  "Chrome does not let extensions read this page at all. That covers Chrome's own pages, the " +
-  'Web Store, and pages an administrator has restricted. Open an ordinary site and try again.';
+  "Chrome doesn't let extensions read this page. Open an ordinary site and try again.";
 
 const PAGE_CONTEXT_EMPTY_REASON = 'This page had no readable text to attach.';
-const PAGE_CONTEXT_LOADING_REASON =
-  'This page is still loading. Wait for it to finish and try again.';
+const PAGE_CONTEXT_LOADING_REASON = "This page is still loading. Try again when it's done.";
 
 const PAGE_CONTEXT_CHANGED_REASON = PAGE_CHANGED_REASON;
 
@@ -10574,7 +10568,7 @@ function showInlineBrowserApproval(
       !sameManagedCloudOwner(owner, uploadBinding.owner))
   ) {
     deny();
-    run.controls.setError('The file upload request could not be verified, so it was skipped.');
+    run.controls.setError("Couldn't check the file request, so it was skipped.");
     return;
   }
   const card = buildBrowserApprovalCard({
@@ -18712,10 +18706,7 @@ function buildUI(): void {
           tabId,
           allowed: false,
         });
-        cuPanel.showHandoffBanner(
-          'The file upload request could not be verified, so it was skipped.',
-          'error',
-        );
+        cuPanel.showHandoffBanner("Couldn't check the file request, so it was skipped.", 'error');
         return;
       }
       switchTab('computer-use');
@@ -22166,7 +22157,7 @@ async function checkPendingContextHandoff(): Promise<void> {
           response ?? {
             success: false,
             consumed: true,
-            error: 'AGI Desktop did not return a handoff result. Select the context again.',
+            error: "AGI Desktop didn't answer. Select the text again.",
           }
         );
       } catch (error) {

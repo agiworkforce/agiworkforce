@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Import dialog (web): source buttons ChatGPT, Claude, Gemini, Copilot, Other; a prompt to copy ('List every memory you have stored about me...'); paste box or file (.txt, .json); steps compose, preview, done (ImportMemoryDialog.tsx:30-45).
 - Desktop permissions rows: label, purpose, status text ('Allowed', 'Not allowed', 'Not asked yet', 'Blocked by your organization', 'Not needed on this computer'), button 'Open System Settings' only when action is needed (DesktopPermissionsSection.tsx:37-82).
-- Permissions hint: 'Remove an answer and Desktop asks again the next time it needs it.' and 'None yet. Desktop asks the first time it needs each permission.'
+- Permissions hint: 'Remove an answer and Desktop asks again.' and 'None yet. Desktop asks the first time it needs each permission.'
 - CLI directory trust: 'Trust This Directory' and a permission-mode menu.
 
 **Journey**
@@ -239,7 +239,7 @@ From reading the code. Not a test result.
 | Import: invalid mode or body | Validation error. | route.ts:179-190 |
 | Import: blocked by policy or duplicate | Counted separately in the response and not stored. | route.ts:117-135,150-160 |
 | Import dialog disabled | Start import is disabled until the memory controller exists. | MemorySection.tsx:447-452 |
-| Clipboard copy fails | Message 'The prompt was not copied. Select it and copy it yourself.' | ImportMemoryDialog.tsx:39 |
+| Clipboard copy fails | Message 'Couldn't copy the prompt. Select it and copy it yourself.' | ImportMemoryDialog.tsx:39 |
 | Permissions unreadable | 'Permissions could not be read from the app.' | DesktopPermissionsSection.tsx:35 |
 | Restricted by organization | Status 'Blocked by your organization'. | DesktopPermissionsSection.tsx:43 |
 | Notifications denied | Mobile shows 'Blocked'; web banner is not shown once the browser permission is not 'default'. | notifications/index.tsx:424-426; WebChatPage.tsx:2240 |

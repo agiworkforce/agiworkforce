@@ -103,14 +103,14 @@ export const MOBILE_COMPANION_SESSION_ENDED_EVENT = 'mobile-companion:session-en
  * frame from that peer is dropped, so without this the pairing looks connected
  * and silently does nothing.
  */
-export const MOBILE_DISPATCH_UPDATE_REQUIRED = `This phone is running an older ${PRODUCT_NAMES.mobile} build and cannot secure the connection. Update the app on your phone, then scan a new pairing QR.`;
+export const MOBILE_DISPATCH_UPDATE_REQUIRED = `Update ${PRODUCT_NAMES.mobile} on your phone, then scan a new pairing QR code.`;
 
 /**
  * Shown when the signed control channel could not be keyed. The phone stays
  * paired for screen sharing, but every control it sends would be dropped.
  */
 export const MOBILE_DISPATCH_SECURE_FAILED =
-  'The connection to your phone could not be secured, so its controls will not reach this Desktop. Scan a new pairing QR to try again.';
+  "Couldn't secure the connection to your phone. Scan a new pairing QR code to try again.";
 
 function isCurrentManagedGeneration(generation: number, boundary: ManagedCloudBoundary): boolean {
   if (generation !== connectionGeneration || activeManagedBoundary !== boundary) {

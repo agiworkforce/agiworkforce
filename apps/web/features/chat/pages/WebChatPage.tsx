@@ -3117,11 +3117,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             conversationId === null
               ? t(
                   'chat:composer.leftNewChatUnsent',
-                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.',
+                  "Your message wasn't sent because you left during the upload. It's back in the message box.",
                 )
               : t(
                   'chat:composer.leftChatUnsent',
-                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.',
+                  "Your message wasn't sent because you left during the upload. It's back in the message box.",
                 ),
             {
               action: {
@@ -3364,7 +3364,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             toast.error(
               t(
                 'chat:council.composer.unanswered',
-                'It is not known whether the council started. Send your message again to ask for the same one.',
+                'The council may not have started. Send your message again to continue.',
               ),
               reason ? { description: reason } : undefined,
             );
@@ -3549,7 +3549,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const councilBlockedReason = draftStaysOnDevice
     ? t(
         'chat:council.menu.local',
-        'Council runs in the cloud. Choose a cloud model in a new chat to use it.',
+        'Council runs in the cloud. Start a new chat with a cloud model.',
       )
     : temporaryChatActive
       ? t('chat:council.menu.temporary', 'Council needs a saved chat. Turn off temporary chat.')
@@ -6083,7 +6083,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       return new Promise<boolean>((resolve) => {
         confirmKeepTemporaryChat({
           title: 'Save this chat?',
-          description: `${describeKeptMessages(keptMessages.length)}, and any files you attached, will be kept in your history. From now on it follows your memory and data settings like any other chat.`,
+          description: `${describeKeptMessages(keptMessages.length)} and its files are saved to your history and follow your memory and data settings.`,
           confirmLabel: 'Save chat',
           destructive: false,
           onCancel: () => resolve(true),
@@ -6375,9 +6375,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         }
       }
       if (failed > 0) {
-        toast.error(
-          'The replaced reply could not be removed from your history. It may reappear after a reload.',
-        );
+        toast.error("The replaced reply couldn't be deleted. It may come back after a reload.");
       }
     },
     [getToken],

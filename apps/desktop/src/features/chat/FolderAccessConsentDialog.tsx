@@ -224,9 +224,9 @@ export function FolderAccessConsentDialog({
                   id="remember-folder-access-description"
                   className="mt-1 block text-xs text-muted-foreground"
                 >
-                  Adds {directories.length === 1 ? 'this folder' : 'these folders'} to Allowed
-                  Directories, which lets the agent read and change files and run commands in them.
-                  You can revoke access there at any time.
+                  Lets the agent read and change files and run commands in{' '}
+                  {directories.length === 1 ? 'this folder' : 'these folders'}. You can remove
+                  access in Allowed Directories.
                 </span>
               </span>
             </label>

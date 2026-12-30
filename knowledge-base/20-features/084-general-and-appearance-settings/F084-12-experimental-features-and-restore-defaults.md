@@ -70,7 +70,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - Button 'Restore defaults' (disabled while nothing is changed) and a live summary of how many shortcuts are off or changed.
-- Confirmation 'Restore default shortcuts?' with text 'Every key combination you recorded goes back to its default and every shortcut turns back on. To use your own keys again you would record them again.' and button 'Restore defaults' (KeyboardShortcutsDialog.tsx:230-245). The confirmation is created with destructive:false, so it is shown as non-destructive although recorded chords are discarded (KeyboardShortcutsDialog.tsx:~238).
+- Confirmation 'Restore default shortcuts?' with text 'All shortcuts return to their defaults and turn back on. Your recorded keys are lost.' and button 'Restore defaults' (KeyboardShortcutsDialog.tsx:230-245). The confirmation is created with destructive:false, so it is shown as non-destructive although recorded chords are discarded (KeyboardShortcutsDialog.tsx:~238).
 
 **Journey**
 

@@ -307,8 +307,7 @@ export function DataExportRow() {
 
       {uncertain ? (
         <SaveStatusLine failed style={blockStyle}>
-          We couldn&apos;t confirm whether your export was started. Any export shown below is the
-          latest one we could find. Check again to refresh its status.{' '}
+          We couldn&apos;t confirm your export started.{' '}
           <button type="button" onClick={restartPolling} style={linkStyle}>
             Check again
           </button>
@@ -329,7 +328,7 @@ export function DataExportRow() {
           ) : null}
           {stalled && !uncertain ? (
             <p style={{ margin: 'var(--space-2) 0 0' }}>
-              This is taking longer than usual. It will still appear here when it is ready.{' '}
+              Taking longer than usual. It will appear here when ready.{' '}
               <button
                 type="button"
                 onClick={restartPolling}
@@ -351,7 +350,7 @@ export function DataExportRow() {
         <SaveStatusLine failed style={blockStyle}>
           {uncertain
             ? 'The latest export finished without any files to download.'
-            : 'Your export finished without any files to download. Request a new export.'}
+            : 'Your export had no files. Request a new one.'}
         </SaveStatusLine>
       ) : archive?.status === 'ready' && archive.expiresAt ? (
         <div role="status" style={blockStyle}>
@@ -387,13 +386,13 @@ export function DataExportRow() {
         <p role="status" style={blockStyle}>
           {uncertain
             ? 'The download link for the latest export has expired.'
-            : 'The download link for your last export has expired. Request a new export to get a fresh link.'}
+            : 'This download link expired. Request a new export.'}
         </p>
       ) : statusReadFailed ? (
         <SaveStatusLine failed style={blockStyle}>
           {uncertain
             ? "We couldn't refresh the current export status."
-            : "We couldn't check for an earlier export. Reload this page to try again."}
+            : "We couldn't check for an earlier export. Reload this page."}
         </SaveStatusLine>
       ) : null}
     </div>

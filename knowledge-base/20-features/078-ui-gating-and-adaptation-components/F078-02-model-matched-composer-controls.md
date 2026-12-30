@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Banner text naming the problem, for example "The selected model can't read the attached image. Switch to Auto, choose an image-capable model, or remove the image." (ChatComposerNew.tsx:5445).
+- Banner text naming the problem, for example "This model can't read images. Switch to Auto or remove the image." (ChatComposerNew.tsx:5445).
 - Toast 'Could not save the model for this conversation. The previous model remains active.' (ComposerFooter.tsx:1161-1163).
 - API error 400 unsupported_parameter with the parameter name (request-processor.ts:5159-5163).
 

@@ -77,7 +77,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - 'Remove bank' button with confirm 'Remove <name>?' and 'Remove bank' (LinkedBanks.tsx:67-80).
-- Per-account include switches; 'The bank asks you to sign in again before it shares its accounts.' for reconnect (LinkedBanks.tsx:125-129).
+- Per-account include switches; 'Sign in to the bank again to see its accounts.' for reconnect (LinkedBanks.tsx:125-129).
 - Finance page text 'Connect a bank account to see your balances and spending here.', 'Reconnect bank accounts' (FinanceDashboard.tsx:103-115).
 - Phone confirmation for write steps (packages/contracts/types/src/phone-steps.ts, phoneStepNeedsConfirmation).
 

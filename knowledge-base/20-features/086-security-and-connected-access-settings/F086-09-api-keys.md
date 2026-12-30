@@ -230,7 +230,7 @@ From reading the code. Not a test result.
 | key limit reached | Validation error naming the maximum. | route.ts:105-109 |
 | step-up needed | Request is refused until fresh sign-in proof; CLI sends the person to the web page. | route.ts:111-117; apps/cli/src/lib.rs:7731-7742 |
 | unconfirmed outcome | Message says refresh before repeating; the secret cannot be recovered. | ApiKeys.tsx:502 |
-| workspace changed | 'Reload this page to confirm the current workspace before managing API keys.' | ApiKeys.tsx:903 |
+| workspace changed | 'Reload this page to manage API keys.' | ApiKeys.tsx:903 |
 | already revoked | Success message, no change. | [keyId]/route.ts:44-46 |
 | cancel | Cancelling the delete dialog leaves the key active. | ApiKeys.tsx:735-737; CLI lib.rs:7716-7719 |
 | offline, timeout | not handled in the code beyond generic error toasts | looked in ApiKeys.tsx and the two routes; no offline or timeout branch found |

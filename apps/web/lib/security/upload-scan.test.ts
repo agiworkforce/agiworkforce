@@ -759,12 +759,12 @@ describe('uploadRefusalMessage, the copy for the large file refusals', () => {
     [
       'limits_exceeded',
       UPLOAD_LIMITS_EXCEEDED_MESSAGE,
-      "This file is too complex for us to check for safety, so it wasn't added. Try a smaller or simpler file.",
+      'This file is too complex to check for safety. Try a smaller or simpler one.',
     ],
     [
       'storage_full',
       UPLOAD_STORAGE_FULL_MESSAGE,
-      "There isn't enough storage left for this file. Delete files in your Library to make room.",
+      'Not enough storage left. Delete files in your Library to make room.',
     ],
     [
       'changed_during_check',

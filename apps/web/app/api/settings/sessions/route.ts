@@ -305,7 +305,7 @@ async function handleRevokeAll(request: NextRequest) {
         // the run made progress and that another one finishes it.
         error:
           result.targetCount === 0 && settled + result.failed.length === 0
-            ? 'Your sessions could not be read, so none of them ended. Try again.'
+            ? "Couldn't load your sessions, so none were ended. Try again."
             : `Ended ${settled} of ${Math.max(result.targetCount, settled + result.failed.length)} sessions, try again to finish.`,
         revokedCount: result.ended.length,
         failedCount: result.failed.length,

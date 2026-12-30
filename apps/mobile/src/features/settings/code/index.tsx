@@ -409,7 +409,7 @@ export default function CodeSettingsScreen() {
         <SettingsSwitchRow
           testID="code-show-diff-signs"
           label="Show + and - signs in diffs"
-          description="Mark added and removed lines with + and -, as well as color."
+          description="Mark added and removed lines with + and -."
           icon={Diff}
           value={showDiffSigns}
           onValueChange={setShowDiffSigns}

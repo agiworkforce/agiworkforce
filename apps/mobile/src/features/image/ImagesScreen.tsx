@@ -288,7 +288,7 @@ export function ImagesScreen({
       <CloudFeatureGate
         title="Images"
         feature="Images"
-        description="Image creation runs in AGI Cloud; switching won’t upload your local chats."
+        description="Images are made in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -372,7 +372,7 @@ export function ImagesScreen({
           <EmptyState
             Icon={ImageIcon}
             title="Create an image"
-            body="Describe it below. It opens in a new chat and is saved in Library."
+            body="Describe it below. It's saved in your Library."
           />
         )}
       </ScrollView>

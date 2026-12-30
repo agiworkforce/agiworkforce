@@ -41,12 +41,7 @@ export function SideChat({
   if (parentId === null) {
     return (
       <div className="mx-auto flex max-w-[320px] flex-col items-center gap-4 px-4 pt-24 text-center text-[14px] text-[var(--chat-text-primary)]">
-        <p>
-          {t(
-            'sideChat.needsChat',
-            'A side chat sits beside a chat you already started. Send your first message, then open it again.',
-          )}
-        </p>
+        <p>{t('sideChat.needsChat', 'Send your first message, then open a side chat.')}</p>
         <Button variant="secondary" size="sm" onClick={onWriteFirst}>
           {t('sideChat.writeFirst', 'Write a message')}
         </Button>
@@ -99,10 +94,7 @@ function SideConversation({ parentId, onClose }: { parentId: string; onClose: ()
     (answerFailed
       ? turnFailure(
           answer,
-          t(
-            'sideChat.planLimit',
-            'Your plan stopped this answer. Open it as a full chat to see why.',
-          ),
+          t('sideChat.planLimit', 'Your plan stopped this answer. Open the full chat to see why.'),
         )
       : waiting
         ? t('sideChat.waitsForYou', 'It waits for your answer. Open it as a full chat to reply.')

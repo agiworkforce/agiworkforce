@@ -86,7 +86,7 @@ describe('the saved Quick Write list', () => {
     expect(second).toHaveTextContent('You saidum see you at ten');
     expect(second).not.toHaveTextContent('Selected text');
     expect(dialog).toHaveAccessibleDescription(
-      'This list is kept on this computer only, encrypted. It is not in your account’s data export.',
+      'Kept on this computer only, encrypted. Not in your data export.',
     );
   });
 

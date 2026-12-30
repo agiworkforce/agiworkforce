@@ -266,7 +266,7 @@ First run: to confirm
 | 29 | Error | Click "Necessary only" | The card goes; the choice does not depend on the server | 3 s |
 | 30 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 31 | Error | Click "Cookie preferences" | The dialog opens | 3 s |
-| 32 | Error | Click "Save preferences" | It closes. If a bar says "Your cookie choice applies to this page but could not be saved on this device." with "Retry saving", write it | 3 s |
+| 32 | Error | Click "Save preferences" | It closes. If a bar says "Your choice applies here but couldn't be saved on this device." with "Retry saving", write it | 3 s |
 | 33 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
 | 34 | Offline | Click "Cookie preferences" | The dialog opens | 3 s |
 | 35 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |

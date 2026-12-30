@@ -181,9 +181,9 @@ export function CloudVoiceActionDialog({
               className="mt-1 text-sm text-[var(--chat-text-secondary)]"
             >
               {stepApproval
-                ? 'Desktop control paused on this step and is holding until you answer. Nothing else runs meanwhile.'
+                ? 'Desktop control is waiting for your answer on this step.'
                 : isRecovery
-                  ? 'Native desktop control has not confirmed shutdown. New actions remain blocked until Stop is acknowledged.'
+                  ? "Desktop control hasn't confirmed that it stopped. New actions wait until it does."
                   : 'AGI understood this as a request to control your desktop. Nothing runs until you approve it.'}
             </p>
           </div>
@@ -218,8 +218,8 @@ export function CloudVoiceActionDialog({
         {stepApproval && (
           <>
             <p className="text-xs leading-5 text-[var(--chat-text-muted)]">
-              Approving runs only this step and lets the task carry on. Denying ends the task
-              without running it, and so does leaving it unanswered.
+              Approve runs only this step, then the task continues. Deny, or no answer, ends the
+              task.
             </p>
             {canRememberStep && (
               <label
@@ -274,8 +274,8 @@ export function CloudVoiceActionDialog({
         {!stepApproval && (
           <p className="text-xs leading-5 text-[var(--chat-text-muted)]">
             {isRecovery
-              ? "This recovery view does not reveal the previous account's instruction. Retry Stop to release desktop control safely."
-              : 'Running allows AGI to capture the screen and interact with apps for this task. Sensitive or destructive steps remain subject to native safety checks.'}
+              ? 'Stop desktop control again to continue.'
+              : 'Lets AGI see the screen and use apps for this task. It still asks before sensitive steps.'}
           </p>
         )}
 

@@ -165,8 +165,7 @@ export default function FreeProgramPanel({ readOnly = false }: { readOnly?: bool
               checked={draft.cohortEnabled}
               onChange={(event) => setDraft({ ...draft, cohortEnabled: event.target.checked })}
             />
-            Early-access cohort on. Off pauses early-access usage for every member, not only new
-            accounts.
+            Early access on. Off pauses it for every member.
           </label>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">

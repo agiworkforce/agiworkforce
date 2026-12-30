@@ -74,7 +74,7 @@ export function HealthSpaceLanding() {
     <PageFrame>
       <PageHeader
         title="Health"
-        description="Health stays out of your other chats, and only uses models that keep chats out of training."
+        description="Health stays out of your other chats and only uses models that don't train on them."
       />
       {state.kind === 'loading' ? (
         <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

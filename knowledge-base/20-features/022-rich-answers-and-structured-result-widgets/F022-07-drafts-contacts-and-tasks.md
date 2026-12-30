@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Copy button label changes to 'Email copied' or 'Copy failed, clipboard unavailable' (EmailBlock.tsx:109-114).
-- If the mail link would exceed 2000 characters, the body is copied and the mail app opens without it; the card says 'This message is too long for a mail link, so it was copied. Paste it into the new email.' (richBlocks.ts:176-200; EmailBlock.tsx:90-103,160-180).
+- If the mail link would exceed 2000 characters, the body is copied and the mail app opens without it; the card says 'Too long for a mail link, so it was copied. Paste it into your email.' (richBlocks.ts:176-200; EmailBlock.tsx:90-103,160-180).
 - If saving fails: 'Changes could not be saved. Your draft is kept here; try again.' (EmailBlock.tsx:155-160).
 - Mobile shows an alert 'Could not open Mail' when the link cannot be opened (DraftSurfaces.tsx:385-391).
 

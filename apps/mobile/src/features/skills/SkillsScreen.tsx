@@ -186,7 +186,7 @@ function SkillsGate({
             textAlign: 'center',
           }}
         >
-          Skills run in AGI Cloud; switching won’t upload your local chats.
+          Skills run in AGI Cloud. Your local chats aren’t uploaded.
         </Text>
         <Button
           title={signedIn ? 'Switch to AGI Cloud' : 'Sign in to AGI Cloud'}
@@ -425,7 +425,7 @@ function CatalogIntro({ count }: { count: number }) {
           Managed Cloud catalog
         </Text>
         <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 19 }}>
-          Install a Skill to use it in your AGI Cloud messages.
+          Install a skill to use it in Cloud chats.
         </Text>
       </View>
       <Text
@@ -527,9 +527,7 @@ function CatalogEmptyState({ query, onClear }: { query: string; onClear: () => v
           textAlign: 'center',
         }}
       >
-        {isSearching
-          ? `No Skills match “${query.trim()}”. Try a different name, description, or source.`
-          : 'Skills added to AGI Cloud appear here for your tasks.'}
+        {isSearching ? `No skills match “${query.trim()}”.` : 'Skills you add appear here.'}
       </Text>
       {isSearching ? (
         <Button
@@ -765,7 +763,7 @@ export function SkillsScreen() {
         setCanAuthor(authoring);
       } catch (loadError) {
         if (signal?.aborted || !isCloudAccountEpochCurrent(account)) return;
-        setError('Could not load Skills. Check your connection and try again.');
+        setError("Couldn't load skills. Check your connection and try again.");
       } finally {
         if (isCloudAccountEpochCurrent(account)) {
           setLoading(false);

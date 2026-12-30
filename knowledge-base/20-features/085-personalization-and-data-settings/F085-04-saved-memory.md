@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Count line '<n> saved memories' or 'Cloud memories are not loaded.' (MemorySection.tsx:339-345).
 - Import result: inserted, skipped duplicate, blocked by policy, excluded by never-remember counts (memory/import/route.ts:150-167; CLI prints the same, lib.rs:4276-4290).
-- Mobile notice 'Memory is off, so new memories can't be added or imported.' with a Turn on button (memory.tsx:590-600).
+- Mobile notice 'Turn on Memory to add or import memories.' with a Turn on button (memory.tsx:590-600).
 - Memory citations on replies [inferred from memoryCitations in turn-context-service.ts:225-230].
 
 **Settings**

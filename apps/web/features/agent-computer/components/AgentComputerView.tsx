@@ -92,7 +92,7 @@ export function AgentComputerView({
         ) : null}
         {state.continuation === 'needs-message' ? (
           <p role="status" className={NOTICE_CLASS}>
-            {`Control is back with ${agentName}, but it could not carry on by itself. Send it a message in its thread.`}
+            {agentName} has control again but couldn’t continue by itself. Send it a message.
           </p>
         ) : null}
 

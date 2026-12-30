@@ -153,7 +153,7 @@ export function DocumentFileView({ source, page }: { source: FileViewerSource; p
         testID="document-file-render-failed"
         title="This file could not be shown here"
         {...(failure === 'password'
-          ? { body: 'It is protected by a password. Share it to open it in another app.' }
+          ? { body: 'Password protected. Share it to open it in another app.' }
           : {})}
       >
         <Button

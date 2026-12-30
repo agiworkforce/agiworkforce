@@ -102,7 +102,7 @@ function PlanBadge() {
 const RESTORE_OUTCOME_COPY: Record<MobileIapRestoreOutcome, { title: string; body: string }> = {
   'nothing-to-restore': {
     title: 'No purchases to restore',
-    body: 'The store has no active subscriptions or unfinished purchases for this account.',
+    body: 'No active subscriptions or purchases for this account.',
   },
   'already-restored': {
     title: 'Purchases already restored',
@@ -110,7 +110,7 @@ const RESTORE_OUTCOME_COPY: Record<MobileIapRestoreOutcome, { title: string; bod
   },
   'store-unavailable': {
     title: 'Restore purchases needs the store',
-    body: 'Sign in to AGI Cloud and connect to the store before restoring purchases.',
+    body: 'Sign in to AGI Cloud to restore purchases.',
   },
 };
 
@@ -159,7 +159,7 @@ export default function CloudBillingScreen() {
     ? planChecking
       ? 'Checking your plan…'
       : isCloudModeActive
-        ? 'We couldn’t read your plan just now. Your subscription has not changed.'
+        ? "We couldn’t load your plan. Your subscription hasn't changed."
         : 'Your plan is read from your account once chat is set to Cloud.'
     : isFreeTier || isEntitled
       ? `You are on the ${tierLabel} plan.`
@@ -260,7 +260,7 @@ export default function CloudBillingScreen() {
       }
       Alert.alert(
         'This purchase is already waiting',
-        `${storeName.charAt(0).toUpperCase()}${storeName.slice(1)} hasn’t confirmed your first request yet, and asking again could charge you twice.`,
+        `${storeName.charAt(0).toUpperCase()}${storeName.slice(1)} hasn’t confirmed your first request. Asking again could charge you twice.`,
         [
           { text: 'Keep waiting', style: 'cancel' },
           { text: 'Ask again', onPress: () => void nativeIap.purchase(key) },
@@ -285,7 +285,7 @@ export default function CloudBillingScreen() {
     }
     Alert.alert(
       'Subscription managed elsewhere',
-      `This subscription is billed through ${subscriptionGuard.sourceLabel}; manage it there to avoid paying twice.`,
+      `This subscription is billed through ${subscriptionGuard.sourceLabel}. Manage it there.`,
       buttons,
     );
   }, [subscriptionGuard]);
@@ -425,7 +425,7 @@ export default function CloudBillingScreen() {
           }
           body={
             isFreeTier
-              ? 'Your Free plan keeps working. Compare plans to see what each one adds.'
+              ? 'Free keeps working. Compare plans to see what each adds.'
               : 'Everything you already pay for keeps working here.'
           }
           icon={ShoppingBag}
@@ -587,7 +587,7 @@ export default function CloudBillingScreen() {
           body={
             managementTarget?.kind === 'external'
               ? `Your plan renews through ${subscriptionGuard.sourceLabel} until you cancel it there. To cancel, tap ${managementTarget.label} above.`
-              : "Your plan renews through the store you bought it from until you cancel it in that store's subscription settings."
+              : 'Your plan renews until you cancel it in the store you bought it from.'
           }
           icon={ShoppingBag}
         />
@@ -604,7 +604,7 @@ export default function CloudBillingScreen() {
       {isAwaitingApproval ? (
         <SettingsInfo
           title="Waiting for the store"
-          body={`It’s added to your account once ${storeName} confirms it, even if the app is closed.`}
+          body={`Added once ${storeName} confirms it, even if the app is closed.`}
           icon={Clock}
         />
       ) : null}
@@ -615,7 +615,7 @@ export default function CloudBillingScreen() {
           body={
             periodEndLabel
               ? `You keep ${tierLabel} until ${periodEndLabel}. ${scheduledTierLabel} starts then.`
-              : `You keep ${tierLabel} until your current period ends. ${scheduledTierLabel} starts then.`
+              : `You keep ${tierLabel} until this period ends. Then ${scheduledTierLabel} starts.`
           }
           icon={Clock}
         />
@@ -640,8 +640,8 @@ export default function CloudBillingScreen() {
               title="Changing your plan"
               body={
                 downgradeWaitsForRenewal
-                  ? `Upgrades start right away; downgrades start at renewal, and you keep ${tierLabel} until then.`
-                  : `A plan change starts right away, and ${storeName} shows the exact charge before you confirm.`
+                  ? `Upgrades start now. Downgrades start at renewal; you keep ${tierLabel} until then.`
+                  : `Changes start now. ${storeName} shows the exact charge first.`
               }
               icon={CreditCard}
             />
@@ -721,7 +721,7 @@ export default function CloudBillingScreen() {
               title="Subscription managed elsewhere"
               body={
                 managedElsewhere
-                  ? `Your plan is managed through ${subscriptionGuard.sourceLabel}, so in-app plans are off.`
+                  ? `You manage your plan through ${subscriptionGuard.sourceLabel}, so in-app plans are off.`
                   : (plansWithheldReason ?? '')
               }
               icon={CreditCard}
@@ -774,7 +774,7 @@ export default function CloudBillingScreen() {
           body={
             nativeIap.error ??
             nativeIap.catalog?.unavailableReason ??
-            'Plans and credits cannot be bought in the app at the moment. Nothing was charged.'
+            "Plans and credits can't be bought in the app right now. Nothing was charged."
           }
           icon={ShoppingBag}
         />
@@ -807,8 +807,8 @@ export default function CloudBillingScreen() {
             nativeIap.lastResult.kind === 'top_up'
               ? `${formatCredits(nativeIap.lastResult.unitsGranted ?? 0)} were added to your account.`
               : nativeIap.lastResult.scheduledPlanTier
-                ? `Your change to ${getBillingPlanPricing(nativeIap.lastResult.scheduledPlanTier).label} is confirmed and starts at your next renewal.`
-                : 'Your subscription was verified and your plan has been refreshed.'
+                ? `You'll switch to ${getBillingPlanPricing(nativeIap.lastResult.scheduledPlanTier).label} at your next renewal.`
+                : 'Subscription verified. Your plan is up to date.'
           }
           icon={Check}
         />
@@ -848,7 +848,7 @@ export default function CloudBillingScreen() {
 
       <SettingsInfo
         title="A purchase that did not arrive"
-        body="Restore purchases re-checks it with the store and never charges you again."
+        body="Checks with the store again. You're never charged twice."
         icon={ShoppingBag}
       />
     </SettingsScreenShell>

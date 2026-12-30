@@ -129,7 +129,7 @@ First run: to confirm
 | 12 | Click "Manage" beside "Read the window for context" (read aloud "Manage answers about reading windows") | A dialog "Reading windows" with "TextEdit" and "App, always read", "Change to Never" and "Remove" | 5 s |
 | 13 | Press Escape | The dialog is gone | 2 s |
 | 14 | Choose "Never" in the list "Read the window for context" | The list shows it, without a question: taking away needs none | 3 s |
-| 15 | Click "Manage" beside it | "TextEdit" with "App, always read", and "Reading windows is set to Never, so these answers are not used." | 5 s |
+| 15 | Click "Manage" beside it | "TextEdit" with "App, always read", and "Reading windows is set to Never, so these aren't used." | 5 s |
 | 16 | Press Escape | The dialog is gone | 2 s |
 | 17 | Choose "Ask for each app and site" in the list "Read the window for context" | A question of the program "Allow this again?" with "It may read windows again, without asking where you chose Always before.", "Cancel" and "Allow" | 5 s |
 | 18 | Click "Allow" | The list shows "Ask for each app and site" | 5 s |
@@ -206,7 +206,7 @@ First run: to confirm
 
 - Start: Set up QW-START, then QW-PAGE.
 - State: "Clean up dictation" is off, no saved word, no app added by you. A person sits at the Mac; the app Passwords is on it.
-- Anchors: in "More" the heading "Apps Quick Write never types into" with "What you say in an app you add is copied, not typed.", "Add app" and "Always included".
+- Anchors: in "More" the heading "Apps Quick Write never types into" with "In these apps, your words are copied, not typed.", "Add app" and "Always included".
 
 ### Steps
 

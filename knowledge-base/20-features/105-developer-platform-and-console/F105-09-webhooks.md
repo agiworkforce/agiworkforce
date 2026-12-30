@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Delivery state text: 'Delivered', 'Failed', 'Queued', or 'Retrying after N attempts' plus the error (WebhooksPanel.tsx:118-125).
 - Empty endpoints: 'No endpoints yet. Add one to receive events without polling.'
-- Empty deliveries: 'Nothing has been sent to this endpoint yet. Send a test event to try it.' (WebhooksPanel.tsx:360-366).
+- Empty deliveries: 'Nothing sent yet. Try a test event.' (WebhooksPanel.tsx:360-366).
 - Errors such as 'Webhook endpoints must use https.' and 'That address is private or does not resolve, so events could not reach it.' (developer-webhook-service.ts:127, :137).
 
 **Settings**

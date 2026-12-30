@@ -113,7 +113,7 @@ function scheduledDeletionResponse(
   const planNotice = plan ? ` ${deletionPlanNotice(plan)}` : '';
   return NextResponse.json(
     {
-      message: `Account deletion ${alreadyScheduled ? 'is already scheduled' : 'scheduled'}. Cancellation deadline: ${scheduledFor}. Sign back in and cancel from Settings > Account before this deadline to keep your account. Erasure is processed after the deadline and may take longer. If you signed in with Apple, also remove this app from Sign in with Apple: on iPhone, open Settings, tap your name, tap Sign in with Apple, choose the app and tap Delete.${planNotice}`,
+      message: `Account deletion ${alreadyScheduled ? 'is already scheduled' : 'scheduled'}. To keep your account, sign in and cancel in Settings > Account before ${scheduledFor}. After that, deletion can't be undone and may take some time. If you signed in with Apple, also remove this app on your iPhone: Settings, your name, Sign in with Apple.${planNotice}`,
       scheduledFor,
       status: outcome.status,
       statusReason: deletionReceiptReason(outcome),
@@ -315,7 +315,7 @@ async function admitPlan(
     return {
       kind: 'refused',
       subscription,
-      message: `A payment for your ${plan} plan is still being collected, so nothing was deleted. Delete your account once it is settled, or email ${CONTACT_EMAIL} for help.`,
+      message: `A payment for your ${plan} plan is still in progress, so nothing was deleted. Try again once it's settled, or email ${CONTACT_EMAIL}.`,
     };
   }
   if (isEndingPaidPlan(subscription))
@@ -341,7 +341,7 @@ async function admitPlan(
   return {
     kind: 'refused',
     subscription,
-    message: `Your ${plan} plan could not be matched to a purchase we can cancel, so nothing was deleted. Email ${CONTACT_EMAIL} to end it, then delete your account.`,
+    message: `We couldn't find the purchase of your ${plan} plan to cancel it, so nothing was deleted. Email ${CONTACT_EMAIL} to end it, then delete your account.`,
   };
 }
 
@@ -483,7 +483,7 @@ async function handleDelete(request: NextRequest) {
     logger.error({ userId, err }, 'Account deletion halted: subscription lookup failed');
     return NextResponse.json(
       {
-        error: `Your billing status could not be verified, so nothing was deleted. Please try again, or contact ${CONTACT_EMAIL} if this persists.`,
+        error: `Couldn't check your billing, so nothing was deleted. Try again, or contact ${CONTACT_EMAIL}.`,
       },
       { status: 503, headers: SECURITY_HEADERS },
     );
@@ -514,7 +514,7 @@ async function handleDelete(request: NextRequest) {
     logger.error({ userId, err }, 'Account deletion halted: workspace ownership lookup failed');
     return NextResponse.json(
       {
-        error: `Your workspace ownership could not be verified, so nothing was deleted. Please try again, or contact ${CONTACT_EMAIL} if this persists.`,
+        error: `Couldn't check your workspaces, so nothing was deleted. Try again, or contact ${CONTACT_EMAIL}.`,
       },
       { status: 503, headers: SECURITY_HEADERS },
     );
@@ -584,7 +584,7 @@ async function handleDelete(request: NextRequest) {
       logger.error({ userId, err }, 'Account deletion halted: plan renewal could not be stopped');
       return NextResponse.json(
         {
-          error: `Your plan's renewal could not be stopped, so nothing was deleted. Please try again, or contact ${CONTACT_EMAIL} if this persists.`,
+          error: `Couldn't stop your plan from renewing, so nothing was deleted. Try again, or contact ${CONTACT_EMAIL}.`,
         },
         { status: 503, headers: SECURITY_HEADERS },
       );
@@ -626,7 +626,7 @@ async function handleDelete(request: NextRequest) {
       await reverseRenewalStop();
       return NextResponse.json(
         {
-          error: `Account deletion could not be scheduled. Nothing was deleted. Please try again, or contact ${CONTACT_EMAIL} if this persists.`,
+          error: `Couldn't schedule the deletion, so nothing was deleted. Try again, or contact ${CONTACT_EMAIL}.`,
         },
         { status: 500, headers: SECURITY_HEADERS },
       );
@@ -655,8 +655,8 @@ async function handleDelete(request: NextRequest) {
           return NextResponse.json(
             {
               error: Number.isFinite(deadlineMs)
-                ? 'Account deletion is already scheduled and its cancellation window has closed. The schedule was not changed. This does not confirm that erasure is complete.'
-                : 'The existing account deletion schedule could not be verified. The schedule was not changed.',
+                ? 'Deletion is already scheduled and can no longer be cancelled. It may not be finished yet.'
+                : "Couldn't check the deletion schedule. Nothing changed.",
             },
             { status: 409, headers: { ...getCorsHeaders(request), ...SECURITY_HEADERS } },
           );
@@ -669,7 +669,7 @@ async function handleDelete(request: NextRequest) {
       logger.error({ userId }, 'Account deletion matched no profiles row; nothing was scheduled');
       return NextResponse.json(
         {
-          error: `Account deletion could not be scheduled because your profile record was not found. Nothing was deleted. Please contact ${CONTACT_EMAIL}.`,
+          error: `Couldn't find your profile, so nothing was deleted. Contact ${CONTACT_EMAIL}.`,
         },
         { status: 500, headers: SECURITY_HEADERS },
       );

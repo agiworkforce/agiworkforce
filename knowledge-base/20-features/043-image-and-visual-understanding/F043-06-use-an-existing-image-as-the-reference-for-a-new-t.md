@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - A toast 'That file could not be attached. Download it and attach it instead.' if staging fails (apps/web/features/library/components/LibraryView.tsx:211-212).
-- 'This file is too large to add from the Library. Download it, then add it from your device.' for an over-limit file (apps/web/features/library/lib/library-chat-handoff.ts:20-21).
+- 'Too large to add from the Library. Upload it from your device.' for an over-limit file (apps/web/features/library/lib/library-chat-handoff.ts:20-21).
 - Error 'Only an image can be remixed.' (library-chat-handoff.ts:77).
 - Mobile blocked-image messages such as 'Attach up to 4 images: the first is edited and the others guide it.' and '<model> cannot edit an attached image. Pick ... as the image model in Add to chat, or remove the attachment.' (resolveMobileImageGenerationRequest.ts:196-199, 224-229).
 - The edited image or the answer in chat.
@@ -140,7 +140,7 @@ From reading the code. Not a test result.
 
 1. From the Library, 'Ask about this file' opens a new chat with that image attached and the question in the composer.
 2. 'Remix' on a saved image opens the composer in image mode with the image attached and its prompt.
-3. An over-limit Library file shows 'This file is too large to add from the Library. Download it, then add it from your device.'
+3. An over-limit Library file shows 'Too large to add from the Library. Upload it from your device.'
 4. In the web composer, an attached image in image mode offers Edit, Variation and, with a second image, Mask edit.
 5. On mobile Cloud, picking a Library image attaches it without a second upload.
 6. On mobile Local, the sheet lists no image files and says on-device models read text, not pictures.
@@ -215,7 +215,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Staging fails | Toast 'That file could not be attached. Download it and attach it instead.' | apps/web/features/library/components/LibraryView.tsx:211-212 |
-| File too large | Error 'This file is too large to add from the Library. Download it, then add it from your device.' | library-chat-handoff.ts:20-21, 28-32 |
+| File too large | Error 'Too large to add from the Library. Upload it from your device.' | library-chat-handoff.ts:20-21, 28-32 |
 | Not an image for Remix | Error 'Only an image can be remixed.' | library-chat-handoff.ts:76-78 |
 | Unsent draft | A parked draft is kept and the new text is added after it. | library-chat-handoff.ts:34-39; library-chat-handoff.test.ts:83 |
 | Rate limited Library read | A 429 carries a limit that the composer shows; details not read. | apps/web/features/chat/components/Composer/library-files.ts:154-170 |

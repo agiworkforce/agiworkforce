@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web composer (apps/web): no Web search row exists in the + menu. The + menu row labels are listed at ComposerPlusMenu.tsx:147-200 and none is Web search; the 'Deep Research' row at ComposerPlusMenu.tsx:1305-1311 is a different feature. Web search is ambient and follows model support [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1690-1698].
-- Slash command /search on the web composer; it says '/search needs a model that can search the web. Switch to Auto or a search-capable model, then try again.' when no search route exists [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3190-3199].
+- Slash command /search on the web composer; it says '/search needs a model with web search. Try Auto.' when no search route exists [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3190-3199].
 - Active tool label 'Web search' shows in the queued follow-up chip and send preview when search is on [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3409].
 - Mobile: a search card (WebSearchToolCard.tsx) and a per-chat webSearch feature switch in the chat view store [apps/mobile/src/features/chat/components/WebSearchToolCard.tsx; apps/mobile/stores/chat/chatExecutionStore.ts:3251-3262].
 - Chrome extension: sends web_search: true in the managed request body [apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1603].

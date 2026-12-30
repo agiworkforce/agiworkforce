@@ -85,7 +85,7 @@ export function useTimeFocusSync(): TimeFocusSync {
       .catch(() => {
         if (ownerRef.current !== owner || !ownerIsCurrent(owner)) return;
         setStatus('error');
-        setError('Could not save time and focus settings. Check your connection and try again.');
+        setError("Couldn't save. Check your connection and try again.");
       });
   }, []);
 
@@ -134,7 +134,7 @@ export function useTimeFocusSync(): TimeFocusSync {
         } catch {
           if (ownerRef.current !== owner || !ownerIsCurrent(owner)) return;
           setStatus('error');
-          setError('Could not load time and focus settings. Check your connection and try again.');
+          setError("Couldn't load. Check your connection and try again.");
         }
       })();
     };

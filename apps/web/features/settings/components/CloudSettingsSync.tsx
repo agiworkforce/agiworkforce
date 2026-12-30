@@ -675,7 +675,7 @@ export function CloudSettingsSync() {
         setStatus(null, null);
         if (notSent.length > 0) {
           toast.info(
-            `Changed more recently on your account, so the change made on this device was not sent: ${[...new Set(notSent)].join(', ')}.`,
+            `A newer change from your account was kept: ${[...new Set(notSent)].join(', ')}.`,
           );
         }
       })

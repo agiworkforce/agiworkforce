@@ -1904,9 +1904,7 @@ describe('POST /api/media/image/generate', () => {
       const data = await response.json();
 
       expect(response.status).toBe(422);
-      expect(data.error).toBe(
-        'The image provider did not respond before the request deadline. Please try again.',
-      );
+      expect(data.error).toBe('The image provider took too long. Try again.');
       expect(mockFetch).toHaveBeenCalledOnce();
     });
   });
@@ -2331,7 +2329,7 @@ describe('POST /api/media/image/generate', () => {
       expect(response.status).toBe(403);
       expect((await response.json()).error).toMatchObject({
         code: 'model_may_train',
-        message: expect.stringContaining('Only use models that do not train on your chats'),
+        message: expect.stringContaining('Only use models that don’t train on your chats'),
       });
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();

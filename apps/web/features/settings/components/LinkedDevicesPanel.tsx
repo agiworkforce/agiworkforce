@@ -525,7 +525,7 @@ export function LinkedDevicesPanel() {
           <SettingName id="linkedDevices" />
         </p>
         <p style={{ margin: '0 0 var(--space-2)', fontSize: 12, color: 'var(--text-3)' }}>
-          Unlinking revokes the device&apos;s credential. It signs out when it next connects.
+          The device signs out when it next connects.
         </p>
         {unlinkingAll || (knowsCurrentDevice && devices.length > 1 && otherDevices.length > 0) ? (
           <button
@@ -533,7 +533,7 @@ export function LinkedDevicesPanel() {
             onClick={() =>
               confirm({
                 title: `Unlink ${otherDevices.length} other ${otherDevices.length === 1 ? 'device' : 'devices'}?`,
-                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.${keptEntryNote}`,
+                description: `Those devices are signed out and must be linked again. ${keptDeviceName} stays signed in.${keptEntryNote}`,
                 confirmLabel: 'Unlink other devices',
                 onConfirm: () => {
                   void handleUnlinkAll();

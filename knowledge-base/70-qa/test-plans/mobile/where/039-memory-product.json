@@ -303,7 +303,7 @@
    },
    {
     "file": "apps/mobile/src/features/settings/data-controls/index.tsx",
-    "text": "Chats, memory, settings and model details, exported on this device."
+    "text": "Chats, memory, settings and model details on this device."
    }
   ],
   "needs": "some saved memories; a way to open a .json file",

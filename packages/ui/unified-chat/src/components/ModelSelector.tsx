@@ -966,7 +966,7 @@ export function ModelSelector({
                   <span className="text-xs text-[var(--chat-text-muted)]">
                     {t(
                       'selector.useYourApiKeyHint',
-                      'Opens a separate chat on your key. This Local chat stays on this device.',
+                      'Starts a new chat on your key. This Local chat stays on this device.',
                     )}
                   </span>
                 </button>

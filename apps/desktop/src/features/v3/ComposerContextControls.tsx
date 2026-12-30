@@ -130,8 +130,8 @@ export function ComposerContextControls({
           onClick={() => setTemporaryChat(!temporaryChat)}
           aria-label={
             temporaryChat
-              ? 'Temporary chat is on. New chats are excluded from history and deleted automatically.'
-              : 'Temporary chat is off. Turn on to keep new chats out of history.'
+              ? "Temporary chat is on. New chats aren't saved to history."
+              : 'Turn on temporary chat to keep new chats out of history.'
           }
           title={
             temporaryChat

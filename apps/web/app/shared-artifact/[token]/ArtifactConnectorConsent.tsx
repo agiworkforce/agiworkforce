@@ -63,12 +63,12 @@ export function ArtifactConnectorConsent({
         {asksForConnectors
           ? t(
               'artifactPublish.runtimeConsentConnectors',
-              "This app wants to use AI with your account and read or change data in {{apps}}. It sees what those apps return, and each request counts toward your plan's usage.",
+              'This app wants to use AI with your account and read or change data in {{apps}}. Requests count toward your usage.',
               { apps: appNames },
             )
           : t(
               'artifactPublish.runtimeConsent',
-              "This app wants to use AI with your account. Each request counts toward your plan's usage.",
+              'This app wants to use AI with your account. Requests count toward your usage.',
             )}
       </p>
 
@@ -117,7 +117,7 @@ export function ArtifactConnectorConsent({
             <p className="text-xs text-muted-foreground">
               {t(
                 'artifactPublish.runtimeConnectorNotConnected',
-                'Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.',
+                'Connect it in Settings, Plugins, Connectors to use this part of the app.',
               )}
             </p>
           )}

@@ -160,7 +160,7 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
   runCommand(command: string): void {
     if (!vscode.workspace.isTrusted) {
       vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: command execution is disabled in untrusted workspaces. Trust the workspace to run terminal commands.`,
+        `${PRODUCT_NAMES.code}: trust this workspace to run terminal commands.`,
       );
       return;
     }
@@ -317,7 +317,7 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
     const cmd = picked._cmd;
 
     const confirmed = await vscode.window.showWarningMessage(
-      `Run the following command in your terminal?\n\n${cmd}\n\nThis command was suggested by AI. Review it carefully before proceeding.`,
+      `Run this command in your terminal? ${cmd} AI suggested it, so check it first.`,
       { modal: true },
       'Run Command',
     );
@@ -450,9 +450,7 @@ export function activateTerminal(
       // The id is validated here because it reaches a shell.
       const providerId = typeof raw === 'string' ? raw.trim() : '';
       if (!/^[A-Za-z0-9_-]{1,64}$/u.test(providerId)) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: no provider was named, so there is nothing to sign in to.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: choose a provider to sign in to.`);
         return;
       }
       const cli = resolveConfiguredCli();

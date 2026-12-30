@@ -37,7 +37,7 @@ export const TOOL_APPROVAL_ACTION_LABELS = Object.freeze({
 export type ToolApprovalActionVerb = keyof typeof TOOL_APPROVAL_ACTION_LABELS;
 
 export const TOOL_APPROVAL_HIGH_RISK_NOTICE =
-  'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.';
+  'This could send private data from this chat outside AGI. Check where it goes first.';
 
 export interface ToolApprovalPolicyOption {
   policy: ToolApprovalPolicy;

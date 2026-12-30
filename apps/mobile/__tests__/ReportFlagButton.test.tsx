@@ -83,9 +83,7 @@ describe('ReportFlagButton', () => {
       expect(getByLabelText(label)).toBeTruthy();
     }
     expect(
-      getByText(
-        'Reports are saved on this device and sent to the AGI safety team for review when you’re online.',
-      ),
+      getByText('Saved on this device and sent to our safety team when you’re online.'),
     ).toBeTruthy();
   });
 
@@ -147,9 +145,7 @@ describe('ReportFlagButton', () => {
     fireEvent.press(getByLabelText('Save report'));
 
     await waitFor(() =>
-      expect(
-        getByText('Report could not be saved on this device. Free up space and try again.'),
-      ).toBeTruthy(),
+      expect(getByText("Couldn't save the report. Free up space and try again.")).toBeTruthy(),
     );
     expect(queryByText(/MMKV private/)).toBeNull();
     expect(queryByText('Send this report to AGI?')).toBeNull();
@@ -233,9 +229,7 @@ describe('ReportFlagButton', () => {
 
     await waitFor(() => expect(getByText('Report submitted for review')).toBeTruthy());
     expect(getByText('Your report was sent to the AGI safety team for review.')).toBeTruthy();
-    expect(
-      getByText('The email could not be opened. No mail app is set up on this device.'),
-    ).toBeTruthy();
+    expect(getByText('No mail app is set up on this device.')).toBeTruthy();
     expect(queryByLabelText('Send')).toBeNull();
   });
 
@@ -254,11 +248,7 @@ describe('ReportFlagButton', () => {
 
     fireEvent.press(getByTestId('report-email-handoff-btn'));
 
-    await waitFor(() =>
-      expect(
-        getByText('The email could not be opened. No mail app is set up on this device.'),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(getByText('No mail app is set up on this device.')).toBeTruthy());
     expect(getByText('Report submitted for review')).toBeTruthy();
     expect(getByText('Your report was sent to the AGI safety team for review.')).toBeTruthy();
     expect(queryByText('Report saved on this device')).toBeNull();
@@ -280,9 +270,7 @@ describe('ReportFlagButton', () => {
     expect(mockSaveContentReport).toHaveBeenCalledWith(
       expect.objectContaining({ sendEmail: true }),
     );
-    expect(
-      getByText('The email could not be opened. No mail app is set up on this device.'),
-    ).toBeTruthy();
+    expect(getByText('No mail app is set up on this device.')).toBeTruthy();
   });
 
   it('says a queued report is saved here and will be sent when emailing it finds no mail app', async () => {
@@ -299,11 +287,7 @@ describe('ReportFlagButton', () => {
 
     fireEvent.press(getByTestId('report-email-handoff-btn'));
 
-    await waitFor(() =>
-      expect(
-        getByText('The email could not be opened. No mail app is set up on this device.'),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(getByText('No mail app is set up on this device.')).toBeTruthy());
     expect(getByText('Report queued')).toBeTruthy();
     expect(getByText('Saved on this device. It sends as soon as it can.')).toBeTruthy();
   });

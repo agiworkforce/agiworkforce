@@ -18,6 +18,6 @@ export const CODE_AGENT_MODE_CYCLE_SHORTCUT = {
 
 export const CODE_AGENT_MODE_CYCLE_ROW = {
   id: 'code-agent-mode-cycle',
-  description: 'In a coding session, switch permissions between Ask, Auto and Plan',
+  description: 'Switch permissions between Ask, Auto and Plan',
   accelerator: 'CommandOrControl+Shift+M',
 } as const;

@@ -537,7 +537,7 @@ export default function PerformanceScreen() {
       setRuntimeState({
         kind: 'failed',
         action: 'unload',
-        message: 'Wait for any active response to finish, then try again.',
+        message: 'Wait for the current reply, then try again.',
       });
     } finally {
       setLoadedModel(loadedLocalModel());
@@ -942,7 +942,7 @@ export default function PerformanceScreen() {
             </Text>
           </View>
           <Text style={{ fontSize: typeScale.footnote, color: c.textMuted, marginBottom: 12 }}>
-            Times a standard prompt on the selected on-device model and saves the result.
+            Times a standard prompt on this model.
           </Text>
           <Pressable
             onPress={handleBenchmark}

@@ -56,7 +56,7 @@ describe('connector disconnect confirmation', () => {
 
     const dialog = screen.getByRole('alertdialog', { name: 'Disconnect GitHub?' });
     expect(dialog.textContent).toContain(
-      'What a Google connector sent to your chats is removed too and cannot be brought back.',
+      "What this Google connector added to your chats is deleted too. This can't be undone.",
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
 

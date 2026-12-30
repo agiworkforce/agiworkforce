@@ -522,7 +522,7 @@ export function ProjectSourcesTab({ projectId, openFileId, openPage }: ProjectSo
 
   const handleAddSources = useCallback(async () => {
     if (target === 'unknown') {
-      Alert.alert('Project unavailable', 'This project is no longer available on this device.');
+      Alert.alert('Project unavailable', 'This project is no longer available.');
       return;
     }
 
@@ -844,10 +844,7 @@ export function ProjectSourcesTab({ projectId, openFileId, openPage }: ProjectSo
       </Modal>
 
       {target === 'unknown' ? (
-        <Notice
-          title="Project unavailable"
-          body="This project is no longer available on this device, so sources cannot be added."
-        />
+        <Notice title="Project unavailable" body="This project is no longer available here." />
       ) : loadError ? (
         <View className="items-center">
           <Notice title="Could not load sources" body={loadError} />
@@ -864,10 +861,7 @@ export function ProjectSourcesTab({ projectId, openFileId, openPage }: ProjectSo
           </PressableBox>
         </View>
       ) : sources.length === 0 ? (
-        <Notice
-          title="No sources added yet"
-          body="Add files or text to give the project more context."
-        />
+        <Notice title="No sources added yet" body="Add files or text for AGI to use." />
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="handled"

@@ -229,7 +229,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Not on Team plan | Card 'Workspace administration requires a Team or Enterprise plan' with 'Choose Team seats'. | TeamSection.tsx:676-693 |
-| No seats | Invite button disabled; text 'No seats are available. Revoke an invitation, remove a member, or buy more seats.' | TeamSection.tsx:1029-1044 |
+| No seats | Invite button disabled; text 'No seats left. Revoke an invitation, remove a member or buy more.' | TeamSection.tsx:1029-1044 |
 | Empty | 'No pending invitations.' | TeamSection.tsx:1155 |
 | Invitations load error / retry | 'Invitations could not be loaded.' with 'Try again'. | TeamSection.tsx:1046-1155 (pending card) |
 | Email not delivered | Private link shown with reason; mobile shows 'Invitation created, email not sent' with Copy and Share. | TeamSection.tsx:1066-1085; WorkspaceAdministration.tsx:71-106 |

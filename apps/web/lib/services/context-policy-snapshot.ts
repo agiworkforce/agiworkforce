@@ -8,7 +8,7 @@ import {
 export const CONTEXT_POLICY_SNAPSHOT_KEY = 'x_context_policy_snapshot';
 export const CONTEXT_POLICY_RESTART_CODE = 'context_policy_restart_required';
 export const CONTEXT_POLICY_RESTART_MESSAGE =
-  'The saved turn cannot be continued under the current context privacy policy. Start a new turn.';
+  "This turn can't continue under your current privacy settings. Start a new one.";
 
 export const ContextPolicySnapshotSchema = z
   .object({

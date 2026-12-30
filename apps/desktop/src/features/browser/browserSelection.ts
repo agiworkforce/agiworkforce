@@ -1,8 +1,7 @@
 import { selectBrowser, type BrowserSelection, type BrowserSessionKind } from '@agiworkforce/types';
 
 export const VIEWER_HOSTS_THE_BUILT_IN_SESSION =
-  'Your Chrome is driven by the AGI extension inside Chrome itself, so this viewer cannot start it. ' +
-  'Pick the built-in browser to run here.';
+  "Your Chrome is controlled by the AGI extension, so it can't be started here. Pick the built-in browser instead.";
 
 /**
  * The desktop drives its own webview and, through the extension, the person's

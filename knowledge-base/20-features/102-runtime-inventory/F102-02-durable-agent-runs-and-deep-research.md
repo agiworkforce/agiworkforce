@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Streamed events including research plan, status, gaps and sources.
 - Header X-AGI-Tool-Loop: durable and X-AGI-Workflow-Run-Id on durable turns (route.ts:983-984).
-- Messages when a run ends abnormally: 'This turn did not finish: the run working on it ended before it could report back.' or 'You stopped this turn, and the run working on it ended before it could report back.' (cloud-agent-run-reaper.ts:~37-40).
+- Messages when a run ends abnormally: 'This reply stopped before it finished.' or 'You stopped this reply.' (cloud-agent-run-reaper.ts:~37-40).
 - Upgrade message: 'Deep Research is available on <plans> plans. Upgrade your plan to use it.' (request-processor.ts:1514).
 
 **Settings**

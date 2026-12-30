@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Alerts 'Set up a device lock first', 'App lock was not turned on', 'Could not update lock' (safety-security/index.tsx:39-56, 69).
+- Alerts 'Set up a device lock first', 'App lock wasn't turned on', 'Could not update lock' (safety-security/index.tsx:39-56, 69).
 - Reset with a device lock set: alert 'Erase AGI data on this device?' with 'Erase and reset'; on failure 'Local data was not erased' (apps/mobile/app/_layout.tsx:617-658).
 - Reset on a device with no lock: alert 'Reset app lock and sign out?' with 'Reset and sign out' (apps/mobile/app/_layout.tsx:594-615).
 

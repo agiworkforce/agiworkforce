@@ -33,8 +33,7 @@ export function CloudReferralsSection() {
       <div className="rounded-lg border border-border bg-card/40 p-5">
         <p className="text-sm text-foreground">Referrals open in your browser</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          Your invite link, the friends who joined with it, the bonus credits you earned and the
-          program rules are in your AGI Workforce account on the web.
+          Your invite link, friends who joined, earned credits and the rules are on the web.
         </p>
         {error ? (
           <p role="alert" className="mt-3 text-xs text-destructive">

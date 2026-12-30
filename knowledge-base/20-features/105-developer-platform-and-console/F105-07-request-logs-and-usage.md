@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Loading: spinner and 'Loading requests…' (RequestLogsPanel.tsx:147-151).
-- Empty: 'No API requests yet. Requests made with your API keys show up here.' (RequestLogsPanel.tsx:152-155).
+- Empty: 'No API requests yet.' (RequestLogsPanel.tsx:152-155).
 - Failure: red alert with the message and 'Try again' (RequestLogsPanel.tsx:138-146).
 - A request with no answer reads 'Outcome unknown' as its status (RequestLogsPanel.tsx:34).
 - Usage empty: 'No settled usage in this period.' (UsageSection.tsx:1130-1132).

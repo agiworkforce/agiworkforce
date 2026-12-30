@@ -70,7 +70,7 @@
     "delete": {
       "action": "Excluir dados de anúncios",
       "confirmTitle": "Excluir seus dados de anúncios?",
-      "confirmBody": "Seu histórico de anúncios, os anúncios ocultos e os temas ocultos serão excluídos permanentemente. Não é possível desfazer.",
+      "confirmBody": "Seu histórico de anúncios, os anúncios e os temas ocultos serão excluídos permanentemente. Não é possível desfazer.",
       "confirmAction": "Excluir dados de anúncios",
       "done": "Seus dados de anúncios foram excluídos."
     },

@@ -10,7 +10,7 @@ export function StorageScopeNotice() {
       testID="storage-scope-notice"
       style={{ color: colors.textSecondary, fontSize: typeScale.caption, lineHeight: 18 }}
     >
-      Totals cover only downloaded models and cache on this device.
+      Counts only downloaded models and cache on this device.
     </Text>
   );
 }

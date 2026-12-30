@@ -10,7 +10,7 @@ import {
 import { NATIVE_PURCHASES_AVAILABLE } from '../src/features/billing/nativePurchaseAvailability';
 
 const PAID_UPGRADE_ACCESS_NOTE =
-  'Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+  "Paid plans add more models and features. If upgrades aren't open to you yet, join the waitlist or use an access code on the pricing page.";
 
 const STEERING_VOCABULARY =
   /upgrade|upgrading|pricing|access code|waitlist|(?:add|buy|purchase|turn on) (?:(?:more|extra|usage) )*credits|top up|contact sales|subscribe|paid plan/i;
@@ -49,9 +49,7 @@ describe('what this app is allowed to say about paying us', () => {
       'Usage budget exhausted for this billing period. See Usage in Settings for when it resets.',
     );
     expect(
-      withoutExternalPurchaseSteering(
-        'This request could not be paid for. Top up credits and try again.',
-      ),
+      withoutExternalPurchaseSteering("You don't have enough credits. Top up and try again."),
     ).toBe('This request could not be paid for. See Usage in Settings for when it resets.');
   });
 
@@ -87,8 +85,7 @@ describe('what this app is allowed to say about paying us', () => {
   });
 
   it('falls back to the app’s own sentence when the message was nothing but a purchase', () => {
-    const steering =
-      'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.';
+    const steering = 'Paid upgrades open in stages. Join the waitlist or enter an access code.';
     expect(purchaseNeutralRemainder(steering)).toBe('');
     expect(withoutExternalPurchaseSteering(steering)).toBe(NOT_INCLUDED_IN_PLAN);
     expect(withoutExternalPurchaseSteering('Upgrading raises this limit.')).toBe(
@@ -113,15 +110,15 @@ describe('what this app is allowed to say about paying us', () => {
   // artifact-completion.ts, mcp-custom-connections.ts and billing-catalog.ts.
   const GATEWAY_MESSAGES: ReadonlyArray<readonly [string, string]> = [
     [
-      `You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. ${PAID_UPGRADE_ACCESS_NOTE}`,
+      `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
       'You have reached the free usage limit on your account. Try again after it resets.',
     ],
     [
-      `No free capacity right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
+      `Free models are full right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
       'No free capacity right now. Try again shortly.',
     ],
     [
-      `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`,
+      `Auto found no model for this on your plan. Pick one yourself. ${PAID_UPGRADE_ACCESS_NOTE}`,
       'Auto could not find a model for this request on your plan. Choose a model from the picker.',
     ],
     [
@@ -149,15 +146,15 @@ describe('what this app is allowed to say about paying us', () => {
       'Your rolling flagship weekly usage limit is reached. Choose a standard model or wait for earlier usage to leave the window.',
     ],
     [
-      'Your plan’s monthly video generation allowance is used up. Wait for the next month or upgrade for more video seconds.',
+      "You've used this month's video allowance. Wait for next month or upgrade.",
       'Your plan’s monthly video generation allowance is used up. Wait for the next month.',
     ],
     [
-      'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+      "You've used this month's voice allowance. Wait for next month or upgrade.",
       'Your plan’s monthly voice allowance is used up. Wait for the next month.',
     ],
     [
-      'Your plan’s monthly computer use allowance is used up. Wait for the next month or upgrade for a higher limit.',
+      "You've used this month's computer use allowance. Wait for next month or upgrade.",
       'Your plan’s monthly computer use allowance is used up. Wait for the next month.',
     ],
     [
@@ -217,7 +214,7 @@ describe('what this app is allowed to say about paying us', () => {
       'Your plan does not include Video generation.',
     ],
     [
-      'This request could not be paid for. Top up credits and try again.',
+      "You don't have enough credits. Top up and try again.",
       'This request could not be paid for. See Usage in Settings for when it resets.',
     ],
     [
@@ -225,11 +222,11 @@ describe('what this app is allowed to say about paying us', () => {
       'Your plan allows 1 response at a time and one is already running. Stop a running response or wait for it to finish, then send this message again.',
     ],
     [
-      'Your plan does not include concurrent managed responses. Upgrade to send this message.',
+      "Your plan can't run this message. Upgrade to send it.",
       'Your plan does not include concurrent managed responses.',
     ],
     [
-      "Voice needs usage your plan doesn't include. Upgrade to talk with voice, or continue in text.",
+      "Your plan doesn't include more voice. Upgrade, or continue in text.",
       "Voice needs usage your plan doesn't include. Continue in text.",
     ],
     [
@@ -241,7 +238,7 @@ describe('what this app is allowed to say about paying us', () => {
       'This plan’s daily AGI Code spending ceiling is reached. Wait for earlier usage to leave the 24-hour window.',
     ],
     [
-      'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window, or upgrade for more models and features.',
+      "You've used your Free sandbox time for now. Try again later, or upgrade.",
       'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window.',
     ],
     [
@@ -364,7 +361,7 @@ describe('a build that sells plans in the app', () => {
       'Model fixture-model is on the PRO plan, not yours. Choose a model your plan includes. Paid upgrades are opening in stages.',
     );
     const freeLimit = filtered(
-      `You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. ${PAID_UPGRADE_ACCESS_NOTE}`,
+      `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
     );
     expect(freeLimit).toBe(
       'You have reached the free usage limit on your account. Try again after it resets. Paid plans add more models and features.',
@@ -415,7 +412,7 @@ describe('the message a Free account reads when its allowance is spent', () => {
   it('reads the wait from the reset time when the refusal carries no seconds', () => {
     const body = {
       error: {
-        message: `You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. ${PAID_UPGRADE_ACCESS_NOTE}`,
+        message: `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
         code: FREE_LIMIT_CODE,
         resets_at: new Date(NOW + 45 * 60 * 1_000).toISOString(),
       },

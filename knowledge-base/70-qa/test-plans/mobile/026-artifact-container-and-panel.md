@@ -126,7 +126,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Wherever an artifact is shown, the user can see whether it is private, published to anyone, or shared with the workspace.
 - **Code:** done. Evidence present: apps/mobile/src/features/chat/components/InlineArtifactCard.tsx:300; apps/mobile/src/features/artifacts/index.tsx:387; apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx:1575
-- **Where to find it:** Chat > an artifact card shows a small chip under its title: 'Published', 'Workspace' or 'Invited'; viewer shows 'Private. Only you can open it until you publish it.' in AGI Cloud mode (labels found in the code)
+- **Where to find it:** Chat > an artifact card shows a small chip under its title: 'Published', 'Workspace' or 'Invited'; viewer shows 'Private. Only you can open it.' in AGI Cloud mode (labels found in the code)
 - **Needs:** an AGI Cloud account; a published or workspace-shared artifact; a private one for the private line
 
 ## S26.35 Runtime error panel.

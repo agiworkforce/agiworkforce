@@ -172,8 +172,8 @@ export function fewerSearchesNotice(limits: HostedToolLimits): { summary: string
     summary: searches > 0 ? 'Fewer web searches this time' : 'No web search this time',
     detail:
       searches > 0
-        ? `What is left of your usage covers ${searches} more web ${searches === 1 ? 'search' : 'searches'} here, so this answer may rest on fewer sources.`
-        : 'What is left of your usage does not cover a web search, so this answer is written without one.',
+        ? `Your remaining usage covers ${searches} more web ${searches === 1 ? 'search' : 'searches'} here, so this answer may use fewer sources.`
+        : "Your remaining usage doesn't cover a web search, so this answer has none.",
   };
 }
 

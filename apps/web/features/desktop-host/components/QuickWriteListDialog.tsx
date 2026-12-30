@@ -22,8 +22,7 @@ import { DESKTOP_SETTINGS_BUTTON_CLASS, DesktopSettingsEmpty } from './DesktopSe
 const OPEN_LABEL = 'Manage';
 const OPEN_ARIA = 'Manage the list of requests';
 const TITLE = 'Quick Write requests';
-const DESCRIPTION =
-  'This list is kept on this computer only, encrypted. It is not in your account’s data export.';
+const DESCRIPTION = 'Kept on this computer only, encrypted. Not in your data export.';
 const LIST_LABEL = 'Saved requests, newest first';
 const LOADING = 'Loading the list';
 const EMPTY = 'Nothing yet. What you dictate and ask for shows here.';
@@ -135,8 +134,7 @@ function SavedList({ quickWrite }: { quickWrite: HostQuickWriteSettings }) {
   const askToDelete = (record: QuickWriteRecord, opener: HTMLElement) => {
     confirm({
       title: 'Delete this request?',
-      description:
-        'It is deleted from this computer and cannot be recovered. Text already in your apps stays.',
+      description: "It's deleted from this computer for good. Text already in your apps stays.",
       confirmLabel: 'Delete',
       destructive: true,
       getRestoreTarget: () => (opener.isConnected ? opener : top.current),
@@ -161,7 +159,7 @@ function SavedList({ quickWrite }: { quickWrite: HostQuickWriteSettings }) {
     confirm({
       title: 'Delete the whole list?',
       description:
-        'Every saved request is deleted from this computer and cannot be recovered. Text already in your apps stays.',
+        'All saved requests are deleted from this computer for good. Text already in your apps stays.',
       confirmLabel: 'Delete all',
       destructive: true,
       getRestoreTarget: () => (opener.isConnected ? opener : top.current),

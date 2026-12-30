@@ -77,7 +77,7 @@ First run: to confirm
 | 24 | Tap "AGI Cloud privacy controls" | The switches "Model training", "Provider location" and "Analytics" take its place: the app is in Cloud mode | 10 s |
 | 25 | Set up PHONE-LINK schedules | "QA pause" is in the list and paused: turning sharing on did not start it again | 15 s |
 | 26 | Set up PHONE-LINK settings/cloud-privacy | "Privacy" | 10 s |
-| 27 | Scroll to "China-headquartered providers" | "Each stays off until you turn it on." and four switches "DeepSeek (China)", "Moonshot AI / Kimi (China)", "Alibaba Qwen (China)", "Zhipu AI / GLM (China)", all off | 3 s |
+| 27 | Scroll to "China-headquartered providers" | "Off until you turn it on." and four switches "DeepSeek (China)", "Moonshot AI / Kimi (China)", "Alibaba Qwen (China)", "Zhipu AI / GLM (China)", all off | 3 s |
 | 28 | Tap the switch "DeepSeek (China)" | A dialog "Enable DeepSeek (China)?" with "is based in China, and what you send its models, including files, goes to it.", "Read Privacy Policy", "Cancel" and "Enable DeepSeek (China)" | 3 s |
 | 29 | Tap "Read Privacy Policy" | The privacy policy of `localhost:3000` in a browser panel | 15 s |
 | 30 | Close the browser panel | The dialog is still open | 3 s |
@@ -91,13 +91,13 @@ First run: to confirm
 | 38 | Tap "Cancel" | The switch is off | 3 s |
 | 39 | Tap the switch "Zhipu AI / GLM (China)" | "Enable Zhipu AI / GLM (China)?" | 3 s |
 | 40 | Tap "Cancel" | The switch is off | 3 s |
-| 41 | Scroll to "Model training" | A switch "Only use models that do not train on your chats" and "Keeps your chats off models whose provider may train on them." Lower, under "Help improve" and the company name, "Use my chats" and "Use my voice", each off, with "Both are off unless you turn them on. Nothing is used for this today." | 10 s |
-| 42 | Tap the switch "Only use models that do not train on your chats" | All three switches of the two parts fade while it saves; then this one is on | 10 s |
+| 41 | Scroll to "Model training" | A switch "Only use models that don’t train on your chats" and "Skips models whose provider may train on your chats." Lower, under "Help improve" and the company name, "Use my chats" and "Use my voice", each off, with "Both are off unless you turn them on. Nothing is used for this today." | 10 s |
+| 42 | Tap the switch "Only use models that don’t train on your chats" | All three switches of the two parts fade while it saves; then this one is on | 10 s |
 | 43 | Tap the switch "Use my chats" | The switch is on | 10 s |
 | 44 | Tap the switch "Use my voice" | The switch is on | 10 s |
-| 45 | Scroll to "Provider location" | "Only use AI providers based in the US" with "Only use models served by US-based providers." under it, and it takes taps | 5 s |
+| 45 | Scroll to "Provider location" | "Only use AI providers based in the US" with "Models without a US provider become unavailable." under it, and it takes taps | 5 s |
 | 46 | Tap the switch "Only use AI providers based in the US" | It fades while it saves, then it is on | 10 s |
-| 47 | Scroll to "Analytics" | "Product analytics" with "Usage events like a stopped response, never your messages or files." | 5 s |
+| 47 | Scroll to "Analytics" | "Product analytics" with "Usage events, never your messages or files." | 5 s |
 | 48 | Tap the switch "Product analytics" | It fades while it saves, then it is on | 10 s |
 | 49 | Scroll to "Learn and act" | A row of cards that begins with "How privacy controls work" ("Privacy") | 3 s |
 | 50 | Tap "How privacy controls work" | Its help article of `localhost:3000` in a browser panel | 15 s |
@@ -204,7 +204,7 @@ First run: to confirm
 | 13 | Tap the back arrow ("Go back") | "Data use & access" | 3 s |
 | 14 | Tap "Submit a privacy request" | The page for privacy requests of `localhost:3000` in a browser panel. Only look | 15 s |
 | 15 | Close the browser panel | "Data use & access" | 3 s |
-| 16 | Scroll to "Where each feature processes your data" | From "Chat in Local Mode" to "Text scanning and translation", 12 parts on iPhone and 11 on Android ("Ask from Siri" is only on iPhone); then "AGI Cloud runs in the US; every provider is listed at agiworkforce.com/subprocessors." | 3 s |
+| 16 | Scroll to "Where your data goes" | From "Chat in Local Mode" to "Text scanning and translation", 12 parts on iPhone and 11 on Android ("Ask from Siri" is only on iPhone); then "AGI Cloud runs in the US. See every provider at agiworkforce.com/subprocessors." | 3 s |
 
 ### Edge cases
 
@@ -276,7 +276,7 @@ First run: to confirm
 | 14 | Tap the back arrow ("Go back") | "Data controls" | 3 s |
 | 15 | Tap "Delete account" | "Account details"; no question and nothing is deleted | 5 s |
 | 16 | Tap the back arrow ("Go back") | "Data controls" | 3 s |
-| 17 | Tap "Archive all chats" (read aloud "Archive all cloud chats") | "Archive all chats?" with "Every AGI Cloud chat moves to Archived chats, where you can restore it.", "Cancel" and "Archive all" | 3 s |
+| 17 | Tap "Archive all chats" (read aloud "Archive all cloud chats") | "Archive all chats?" with "Moves every AGI Cloud chat to Archived chats.", "Cancel" and "Archive all" | 3 s |
 | 18 | Tap "Cancel" | The question closes and the row reads "Archive all chats" | 3 s |
 | 19 | Tap "Archive all chats" | "Archive all chats?" | 3 s |
 | 20 | Tap "Archive all" | "Archive every cloud chat?" with "Cancel" and "Yes, archive all" | 3 s |
@@ -288,12 +288,12 @@ First run: to confirm
 | 26 | Tap "Restore" on the first card (read aloud "Restore" and its title) | "Working…", "Loading your archived chats…", then one card | 15 s |
 | 27 | Tap "Delete" on the other card (read aloud "Delete" and its title) | "Delete this chat?" with its title and "is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good.", "Cancel" and "Delete" | 3 s |
 | 28 | Tap "Cancel" | The question closes and the card is still there | 3 s |
-| 29 | Tap "Delete all archived chats" | "Delete all archived chats?" with "Every archived chat is removed from every device; restore them from Recently deleted on the web. Their share links stop working, and pages published from them are deleted for good.", "Cancel" and "Delete all" | 3 s |
+| 29 | Tap "Delete all archived chats" | "Delete all archived chats?" with "All archived chats are deleted on every device. You can restore them on the web for 30 days. Share links and published pages stop working.", "Cancel" and "Delete all" | 3 s |
 | 30 | Tap "Delete all" | "Archived chats deleted" with "Deleted 1 archived chat." | 20 s |
 | 31 | Tap "OK" | "No archived chats" with "Chats you archive appear here to restore any time." | 5 s |
 | 32 | Tap the back arrow ("Go back") | "Data controls" | 3 s |
-| 33 | Tap "Delete all chats" (read aloud "Delete all cloud chats") | "Delete all chats?" with "Deletes every AGI Cloud chat, archived ones too, on all devices; restorable on the web for 30 days.", "Cancel" and "Delete all" | 3 s |
-| 34 | Tap "Delete all" | "Are you absolutely sure?" with "Your entire AGI Cloud chat history will be deleted.", "Cancel" and "Yes, delete all chats" | 3 s |
+| 33 | Tap "Delete all chats" (read aloud "Delete all cloud chats") | "Delete all chats?" with "Deletes every AGI Cloud chat, archived ones too, on all devices. You can restore them on the web for 30 days.", "Cancel" and "Delete all" | 3 s |
+| 34 | Tap "Delete all" | "Are you absolutely sure?" with "All your AGI Cloud chats are deleted.", "Cancel" and "Yes, delete all chats" | 3 s |
 | 35 | Tap "Yes, delete all chats" | "Deleting…", then "Chats deleted" with "1 chat deleted." | 20 s |
 | 36 | Tap "OK" | "Data controls" | 3 s |
 
@@ -326,7 +326,7 @@ First run: to confirm
 | 59 | Offline | Tap the back arrow ("Go back") | "Data controls" | 3 s |
 | 60 | Offline | Tap "Archive all chats" | "Archive all chats?" | 3 s |
 | 61 | Offline | Tap "Archive all" | "Archive every cloud chat?" | 3 s |
-| 62 | Offline | Tap "Yes, archive all" | "Archiving…", then "Archive outcome unknown" with "The change could not be confirmed. Some chats may already have changed. Check your Cloud chat history before starting another bulk action." | 40 s |
+| 62 | Offline | Tap "Yes, archive all" | "Archiving…", then "Archive outcome unknown" with "We couldn't confirm this. Check your Cloud chats before trying again." | 40 s |
 | 63 | Offline | Tap "OK" | "Data controls" | 3 s |
 | 64 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
 | 65 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |

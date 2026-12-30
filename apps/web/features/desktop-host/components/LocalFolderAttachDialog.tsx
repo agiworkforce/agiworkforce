@@ -23,8 +23,7 @@ import {
 } from '../lib/runtime-client';
 
 const TITLE = 'Attach from a local folder';
-const NO_ROOTS_COPY =
-  'No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside.';
+const NO_ROOTS_COPY = 'No folders approved. Choose one, and Desktop asks before reading it.';
 const EMPTY_FOLDER_COPY = 'Nothing here that can be attached.';
 const LOAD_FAILED = 'That folder could not be read.';
 const READ_FAILED = 'That file could not be read.';

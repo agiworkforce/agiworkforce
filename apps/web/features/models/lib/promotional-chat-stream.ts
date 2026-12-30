@@ -6,38 +6,31 @@ type StreamFailure =
 const FAILURE_COPY: Readonly<Record<StreamFailure, { code: string; message: string }>> = {
   empty: {
     code: 'free_model_empty_response',
-    message:
-      'This free model returned no answer. Try again or choose another free model. No paid model was used.',
+    message: 'No answer. Try again or pick another free model. No paid model was used.',
   },
   interrupted: {
     code: 'free_model_stream_interrupted',
-    message:
-      'This free model stopped before its answer was complete. Try again or choose another free model.',
+    message: 'The answer stopped early. Try again or pick another free model.',
   },
   invalid: {
     code: 'free_model_stream_invalid',
-    message:
-      'This free model returned an unreadable response. Try again or choose another free model.',
+    message: "This answer couldn't be read. Try again or pick another free model.",
   },
   provider: {
     code: 'free_model_stream_failed',
-    message:
-      'The free provider could not complete this answer. Try again or choose another free model.',
+    message: "This answer couldn't be finished. Try again or pick another free model.",
   },
   output_limit: {
     code: 'free_model_output_limit',
-    message:
-      'This free model reached its answer limit. Ask for a shorter response or choose another free model.',
+    message: 'This answer got too long. Ask for a shorter one or pick another free model.',
   },
   filtered: {
     code: 'free_model_content_filtered',
-    message:
-      'This free model could not complete the request under its safety rules. Try rephrasing.',
+    message: 'This model declined the request. Try rephrasing it.',
   },
   unsupported: {
     code: 'free_model_tool_call_unsupported',
-    message:
-      'This promotional model tried to call a tool it cannot use here. Choose Free Auto and try again.',
+    message: "This model tried to use a tool it can't. Choose Free Auto and try again.",
   },
 };
 

@@ -103,7 +103,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/ReflectSection.tsx",
-    "text": "Turn on Memory and Save memories from chats to create a recap."
+    "text": "Turn on Memory and Save memories from chats first."
    },
    {
     "file": "apps/web/features/settings/components/web-settings-navigation.ts",

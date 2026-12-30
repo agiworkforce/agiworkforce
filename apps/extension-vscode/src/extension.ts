@@ -223,9 +223,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const query = typeof argument === 'string' ? argument : '';
         const handoff = parseCloudTaskHandoffQuery(query);
         if (handoff === null) {
-          void vscode.window.showWarningMessage(
-            `${PRODUCT_NAMES.code}: open a cloud task first, this command needs the task it should bring in.`,
-          );
+          void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: open a cloud task first.`);
           return;
         }
         await pullCloudResultIntoCheckout(handoff, await resolveGitCheckoutHost());
@@ -235,7 +233,7 @@ export function activate(context: vscode.ExtensionContext): void {
         async (argument: unknown) => {
           if (typeof argument !== 'string' || argument === '') {
             void vscode.window.showWarningMessage(
-              `${PRODUCT_NAMES.code}: pick an AGI Code session from Sessions, this command needs the session to open.`,
+              `${PRODUCT_NAMES.code}: pick a session from Sessions first.`,
             );
             return;
           }
@@ -255,7 +253,7 @@ export function activate(context: vscode.ExtensionContext): void {
               const target = resolveChatTarget();
               if (target === undefined) {
                 void vscode.window.showWarningMessage(
-                  `${PRODUCT_NAMES.code}: the chat view is not available, so this session was not placed. Reload the window and open it again.`,
+                  `${PRODUCT_NAMES.code}: the chat view isn't available. Reload the window and open the session again.`,
                 );
                 return;
               }
@@ -339,7 +337,7 @@ export function activate(context: vscode.ExtensionContext): void {
         question,
         {
           modal: true,
-          detail: `Restarting stops running local turns in this window and applies the current permission consent. New turns and steering are blocked until the restart finishes. Cancel keeps running turns and their interruption and approval controls available. You can restart later with ${PRODUCT_NAMES.code}: Restart Local Runtime.`,
+          detail: `Restarting stops running replies in this window. Cancel keeps them running. You can restart later with ${PRODUCT_NAMES.code}: Restart Local Runtime.`,
         },
         'Restart Local Runtime',
       );

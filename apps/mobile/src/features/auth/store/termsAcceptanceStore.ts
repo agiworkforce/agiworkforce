@@ -63,12 +63,12 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
           status: 'error',
           error:
             error instanceof CloudCredentialUnavailableError
-              ? 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.'
+              ? "Couldn't verify this session. Try again, or use Local Mode."
               : error instanceof ApiHttpError && error.code === 'PASSKEY_REQUIRED'
-                ? 'Your account asks for a passkey. Retry, then continue in your browser with one of your passkeys or a security key.'
+                ? 'Your account asks for a passkey. Try again, then continue in your browser.'
                 : error instanceof ApiHttpError && error.status === 405
-                  ? 'AGI Cloud needs a service update, so continue in Local Mode for now.'
-                  : 'Could not check your Terms status. Retry to use AGI Cloud.',
+                  ? 'AGI Cloud is being updated. Use Local Mode for now.'
+                  : "Couldn't check your Terms status. Try again.",
         });
       }
     }
@@ -128,7 +128,7 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
       set({
         status: 'error',
         currentVersion: null,
-        error: 'Could not record your agreement. Retry and review the current Terms.',
+        error: "Couldn't save your agreement. Try again.",
       });
     }
   },

@@ -20,8 +20,8 @@ export function ConnectionsTab() {
         <div className="space-y-1">
           <h3 className="text-h5">Control this Mac</h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Pairing uses a short-lived authenticated code. Screen sharing starts only after a device
-            connects, and agent actions still require the approval shown below.
+            Pair with a code that expires soon. Screen sharing starts only when a device connects,
+            and the agent still asks for approval.
           </p>
         </div>
       </div>

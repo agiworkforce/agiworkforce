@@ -72,9 +72,7 @@ function describeFailure(error: unknown): {
   if (error instanceof AuthorizationServerMismatchError) {
     return {
       reason: 'authorization-server-changed',
-      message:
-        'This server now uses a different authorization server than the one your existing ' +
-        'authorization was issued by. Reconnect to authorize against the new one.',
+      message: 'This server changed how it signs you in. Reconnect to continue.',
     };
   }
   if (error instanceof McpPkceUnsupportedError) {
@@ -83,9 +81,7 @@ function describeFailure(error: unknown): {
   if (error instanceof IssuerMismatchError) {
     return {
       reason: 'issuer-mismatch',
-      message:
-        'The authorization response did not come from the authorization server this connection ' +
-        'was started with, so it was discarded. Connect again.',
+      message: "The sign-in response didn't match, so it was discarded. Connect again.",
     };
   }
   if (error instanceof McpOAuthEgressRefusedError) {
@@ -94,9 +90,7 @@ function describeFailure(error: unknown): {
   if (error instanceof RegistrationRejectedError) {
     return {
       reason: 'registration-rejected',
-      message:
-        'The provider refused to register this application. It may require a pre-registered ' +
-        'OAuth app rather than accepting a client that registers itself.',
+      message: 'The provider refused to register this app. It may need its own OAuth client.',
     };
   }
   if (error instanceof OAuthError) {
@@ -158,8 +152,7 @@ async function ceilingScopeFor(
   if (granted.length === 0) {
     return {
       error:
-        'This connector has a documented permission ceiling that matches nothing the provider ' +
-        'offers, so authorization would have to ask for more access than the ceiling allows.',
+        "This connector's allowed permissions don't match what the provider offers, so it can't be connected.",
     };
   }
   return { scope: granted.join(' ') };

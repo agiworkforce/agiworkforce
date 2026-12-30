@@ -141,7 +141,7 @@ describe('Data use & access', () => {
   it('opens in Local Mode without an account and lists where each feature processes data', () => {
     render(<DataUseScreen />);
 
-    expect(screen.getByText('Where each feature processes your data')).toBeTruthy();
+    expect(screen.getByText('Where your data goes')).toBeTruthy();
     expect(screen.getByText('Chat in Local Mode')).toBeTruthy();
     expect(screen.getByText('Read aloud')).toBeTruthy();
     expect(screen.getByLabelText('Export Cloud data. Sign in')).toBeTruthy();
@@ -216,12 +216,9 @@ describe('Data use & access', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(alert).toHaveBeenCalledWith(
-      'Error',
-      'Could not open the link. Please try again.',
-      undefined,
-      { cancelable: true },
-    );
+    expect(alert).toHaveBeenCalledWith('Error', "Couldn't open the link. Try again.", undefined, {
+      cancelable: true,
+    });
     alert.mockRestore();
   });
 });

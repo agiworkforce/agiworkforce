@@ -273,10 +273,7 @@ async function announceEventRunCap(
       cap.window === 'hour'
         ? 'Event-triggered tasks reached the hourly limit'
         : 'Event-triggered tasks reached the daily limit',
-    message:
-      `Your event-triggered tasks started ${cap.limit} runs in ${eventRunCapPeriod(cap)}, ` +
-      'the most allowed. Events that arrive before that count drops are recorded without ' +
-      'starting a run.',
+    message: `Your event-triggered tasks started ${cap.limit} runs in ${eventRunCapPeriod(cap)}, the most allowed. New events are recorded but don't start runs until that drops.`,
     target: { kind: 'schedule', id: trigger.taskId },
     dedupeKey: `event-trigger-cap:${cap.window}:${slot}`,
   });

@@ -65,11 +65,11 @@ import { takeArtifactOpener } from './artifact-panel-focus';
 const PANEL_FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 const ARTIFACT_CONFLICT_NOTICE =
-  'Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back.';
+  'This artifact changed elsewhere, so the newer version is shown. Yours is one version back.';
 const ARTIFACT_CONFLICT_KEEP_MINE = 'Keep my edit';
 const ARTIFACT_CONFLICT_KEEP_THEIRS = 'Keep theirs';
 const ARTIFACT_DELETED_NOTICE =
-  'This artifact was deleted somewhere else while your edit was waiting. Your edit is shown here and nowhere else.';
+  'This artifact was deleted elsewhere. Your unsaved edit is only here.';
 const ARTIFACT_DELETED_KEEP = 'Keep as a new artifact';
 const ARTIFACT_DELETED_LET_GO = 'Let it go';
 
@@ -717,7 +717,7 @@ export function ArtifactsPanel({
             className="shrink-0 border-b border-border px-4 py-1.5 text-caption text-danger"
             title={
               persistenceDegraded
-                ? 'Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed.'
+                ? 'Browser storage is full. Artifacts will be lost when you close this tab.'
                 : (cloudSyncError ?? undefined)
             }
             data-testid="artifact-save-problem"
@@ -753,7 +753,7 @@ export function ArtifactsPanel({
                     ? confirm({
                         title: 'Let this edit go?',
                         description:
-                          'The artifact is already deleted, and this erases your edit of it too. It cannot be brought back.',
+                          "The artifact is already deleted. This deletes your edit too and can't be undone.",
                         confirmLabel: 'Erase my edit',
                         onConfirm: () => resolveArtifactConflict(selectedConflict.id, 'theirs'),
                       })

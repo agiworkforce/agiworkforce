@@ -227,7 +227,7 @@ export function buildCloudCodeSessionItems(
     items.push({
       label: `$(git-branch) ${BRING_CLOUD_BRANCH_IN}`,
       description: detail.session.workingBranch,
-      detail: 'Check out this session’s branch in the folder open in this window',
+      detail: 'Check out this session’s branch in this window',
       action: 'bring-branch-in',
     });
   }

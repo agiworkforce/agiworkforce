@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Select Text sheet: header 'Select Text', a Close button, a multiline text box labelled 'Message text' holding the answer as plain text, a footer line showing the selection in quotes or 'Select part of the message to quote it in your reply.', and a 'Quote in reply' button that stays disabled until text is selected (SelectTextSheet.tsx).
+- Select Text sheet: header 'Select Text', a Close button, a multiline text box labelled 'Message text' holding the answer as plain text, a footer line showing the selection in quotes or 'Select the text to quote.', and a 'Quote in reply' button that stays disabled until text is selected (SelectTextSheet.tsx).
 - Quoted reply bar above the composer, with a dismiss control (apps/mobile/app/(app)/chat/[id].tsx:2638).
 
 **Journey**

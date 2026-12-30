@@ -78,14 +78,13 @@ export function BillingSettings() {
           Billing
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Your plan and subscription. AGI charges nothing for local models or your own key; managed
-          cloud is metered usage.
+          Your plan and subscription. Local models and your own key are free of AGI charges.
         </p>
       </div>
 
       {!hasCloudAccountSession && (
         <p className="text-sm text-muted-foreground">
-          Connect this Desktop to AGI Cloud to see your plan and manage your subscription.
+          Sign in to AGI Cloud to see your plan and manage your subscription.
         </p>
       )}
 

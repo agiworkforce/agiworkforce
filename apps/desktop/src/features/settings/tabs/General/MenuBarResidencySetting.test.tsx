@@ -41,7 +41,7 @@ describe('MenuBarResidencySetting', () => {
     expect(toggle).toBeChecked();
     expect(
       screen.getByText(
-        `Keep ${PRODUCT_NAMES.desktop} in the macOS menu bar or system tray when the main window is closed.`,
+        `Keep ${PRODUCT_NAMES.desktop} in the menu bar or system tray when the window is closed.`,
       ),
     ).toBeVisible();
   });

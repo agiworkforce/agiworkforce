@@ -35,7 +35,7 @@ const SKELETON_ROWS = 3;
 const LOAD_FAILED = 'Could not load suggestions';
 const ADD_FAILED = 'Could not add. Try again.';
 const DEFAULT_BODY = 'Add tools and skills that fit how you work';
-const GATE_BODY = 'Tools and skills run in AGI Cloud; switching won’t upload your local chats.';
+const GATE_BODY = 'Tools and skills run in AGI Cloud. Your local chats aren’t uploaded.';
 
 type RouterPush = ReturnType<typeof useRouter>['push'];
 

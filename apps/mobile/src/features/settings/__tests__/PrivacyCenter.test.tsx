@@ -152,7 +152,7 @@ describe('the Privacy page', () => {
   it('leaves the processing list to Data use & access', () => {
     render(<CloudPrivacyScreen />);
 
-    expect(screen.queryByText('Where each feature processes your data')).toBeNull();
+    expect(screen.queryByText('Where your data goes')).toBeNull();
   });
 
   function approachCards() {
@@ -219,12 +219,9 @@ describe('the Privacy page', () => {
     await screen.findByText('Helpful resources');
     await Promise.resolve();
 
-    expect(alert).toHaveBeenCalledWith(
-      'Error',
-      'Could not open the link. Please try again.',
-      undefined,
-      { cancelable: true },
-    );
+    expect(alert).toHaveBeenCalledWith('Error', "Couldn't open the link. Try again.", undefined, {
+      cancelable: true,
+    });
     alert.mockRestore();
   });
 

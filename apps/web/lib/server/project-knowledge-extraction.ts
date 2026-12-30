@@ -70,8 +70,7 @@ export class ProjectKnowledgeExtractionError extends Error {
   }
 }
 
-const KNOWLEDGE_FILE_REJECTION_MESSAGE =
-  'This file could not be added because its contents failed a safety check.';
+const KNOWLEDGE_FILE_REJECTION_MESSAGE = "This file failed a safety check, so it wasn't added.";
 
 /**
  * What a transcription of a scan needs to be billed and routed. Optional on the

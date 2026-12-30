@@ -146,8 +146,8 @@ export function CloudRunSteerSection({ run }: { run: CloudAgentRun }) {
           />
           <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 17 }}>
             {sent
-              ? 'Sent. The agent reads your message at its next step.'
-              : 'The agent reads your message at its next step and keeps its progress.'}
+              ? 'Sent. The agent reads it at its next step.'
+              : 'The agent reads it at its next step.'}
           </Text>
           {error ? (
             <Text

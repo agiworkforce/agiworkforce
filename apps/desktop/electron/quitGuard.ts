@@ -111,7 +111,7 @@ export function quitPrompt(work: LiveWork): GuardPrompt | null {
     type: 'warning',
     title: `Quit ${PRODUCT_NAMES.desktop}?`,
     message: 'Quitting stops the work running on this computer.',
-    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nAn agent turn stops where it is and has to be asked again.${screenControl}${hosted} Commands are ended without finishing. Your phone loses its connection until you start Remote Control again.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')} Replies in progress stop and must be asked again.${screenControl}${hosted} Running commands end. Your phone disconnects until you start Remote Control again.`,
     buttons: ['Cancel', 'Quit and Stop All'],
     defaultId: 0,
     cancelId: 0,
@@ -142,8 +142,8 @@ export function stopAgentsPrompt(work: LiveWork): GuardPrompt | null {
     message:
       work.hostedTurns === 0
         ? 'This stops every agent working on this computer.'
-        : 'This stops every agent working on this computer, and every chat and task working in its windows.',
-    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nA stopped turn keeps what it already did but does not finish; ask again to continue.${agiCode} Screen control also returns to you, and stays yours until you choose Hand Back Screen Control in the File menu or the menu bar icon.`,
+        : 'Stops every agent, chat and task working on this computer.',
+    detail: `${lines.map((line) => `• ${line}`).join('\n')} Work done so far stays, but stopped replies don't finish; ask again to continue.${agiCode} You get screen control back until you choose Hand Back Screen Control.`,
     buttons: ['Cancel', 'Stop All'],
     defaultId: 0,
     cancelId: 0,
@@ -173,7 +173,7 @@ export function withdrawFolderPrompt(
     type: 'warning',
     title: 'Stop the work in this folder?',
     message: `Withdrawing this stops what is running in ${folder}.`,
-    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nAn agent turn stops where it is and has to be asked again. Commands are ended without finishing. Nothing they already changed is undone, and the next command or coding session in this folder asks for permission first.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')} Replies in progress stop and must be asked again. Running commands end. Changes so far stay, and the next command or session in this folder asks for permission first.`,
     buttons: ['Cancel', 'Withdraw and Stop'],
     defaultId: 0,
     cancelId: 0,
@@ -186,7 +186,7 @@ export function revokeComputerUsePrompt(): GuardPrompt {
     type: 'warning',
     title: 'Stop computer use and revoke access?',
     message: 'Agents lose control of this screen until you allow it again.',
-    detail: `Anything an agent is doing with the mouse or keyboard stops now. The next time an agent needs the screen, ${PRODUCT_NAMES.desktop} asks you first, as it did the first time.`,
+    detail: `Agents stop using the mouse and keyboard now. ${PRODUCT_NAMES.desktop} asks again the next time one needs the screen.`,
     buttons: ['Cancel', 'Stop and Revoke'],
     defaultId: 0,
     cancelId: 0,

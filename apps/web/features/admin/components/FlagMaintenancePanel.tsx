@@ -47,7 +47,7 @@ export default function FlagMaintenancePanel() {
   const cleanUp = () =>
     confirm({
       title: `Archive ${archivable.length} stale flag(s)?`,
-      description: `${archivable.map((flag) => flag.key).join(', ')} stop deciding anything and every account gets the code's own default for them. Kill switches are kept. The definitions are archived, not deleted.`,
+      description: `${archivable.map((flag) => flag.key).join(', ')} are archived, not deleted. Every account gets the code's default. Kill switches are kept.`,
       confirmLabel: 'Archive',
       destructive: true,
       onConfirm: async () => {

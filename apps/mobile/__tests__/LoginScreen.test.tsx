@@ -1594,7 +1594,7 @@ describe('LoginScreen', () => {
       useAdultEligibilityStore.setState({
         userId: ownerId,
         status: 'error',
-        error: 'Could not confirm your age for AGI Cloud. Retry to continue.',
+        error: "Couldn't confirm your age. Try again.",
         verify,
       });
 
@@ -1654,7 +1654,7 @@ describe('LoginScreen', () => {
     useTermsAcceptanceStore.setState({
       userId: 'person-a',
       status: 'error',
-      error: 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.',
+      error: "Couldn't verify this session. Try again, or use Local Mode.",
     });
 
     try {
@@ -1683,7 +1683,7 @@ describe('LoginScreen', () => {
     useTermsAcceptanceStore.setState({
       userId: 'person-a',
       status: 'error',
-      error: 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.',
+      error: "Couldn't verify this session. Try again, or use Local Mode.",
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 

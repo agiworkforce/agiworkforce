@@ -40,8 +40,7 @@ import { TerminalSettings } from './TerminalSettings';
 import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Developer';
-const HEADING_HINT =
-  'MCP servers on this computer, started by the AGI CLI for your coding sessions.';
+const HEADING_HINT = 'MCP servers on this computer for your coding sessions.';
 const ADD_LABEL = 'Add server';
 const EDIT_CONFIG_LABEL = 'Edit config';
 const NO_SERVERS = 'No MCP servers yet. Add one, or edit the config file.';
@@ -57,7 +56,7 @@ const ACTION_FAILED = 'That could not be done.';
 const TEST_LABEL = 'Test';
 const TOOLS_LABEL = 'Tools';
 const REMOVE_LABEL = 'Remove';
-const PROJECT_NOTE = 'From a project. Review it in the Code rail before it can run.';
+const PROJECT_NOTE = 'From a project. Review it in the Code rail first.';
 const FIELD_CLASS =
   'h-8 w-full rounded-md border border-border bg-transparent px-2.5 text-sm text-[var(--text-1)]';
 const AREA_CLASS =
@@ -154,9 +153,7 @@ function AddServerDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{ADD_LABEL}</DialogTitle>
-          <DialogDescription>
-            The app asks once more before the CLI runs anything you add.
-          </DialogDescription>
+          <DialogDescription>You’re asked once more before it runs.</DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
           <label htmlFor={ids.name} className="flex flex-col gap-1 text-sm">
@@ -374,7 +371,7 @@ export function LocalMcpSettings() {
     confirm({
       title: `Remove ${server.name}?`,
       description:
-        'The server is removed from your MCP config and coding sessions stop starting it. Its settings, including any environment values, cannot be recovered here.',
+        "The server and its settings are removed from your MCP config. This can't be undone here.",
       confirmLabel: REMOVE_LABEL,
       destructive: true,
       onConfirm: () =>

@@ -96,7 +96,7 @@ async function handleImageRetry(request: NextRequest): Promise<NextResponse> {
         error: {
           message:
             existing.attempts >= existing.maxAttempts
-              ? 'This image has used every retry included with the original request. Start a new generation.'
+              ? 'This image has no retries left. Start a new one.'
               : 'This image job cannot be retried in its current state.',
           type: 'invalid_request_error',
           code: 'image_job_not_retryable',

@@ -304,7 +304,7 @@ export function SelectedContextReview({ onAccept }: SelectedContextReviewProps) 
               Review browser context
             </h2>
             <p className="mt-1 text-xs text-[var(--chat-text-muted)]">
-              Nothing is inserted or sent until you accept this exact preview. {queueLabel}.
+              Nothing is sent until you accept this preview. {queueLabel} .
             </p>
           </div>
           <Globe2 className="mt-1 shrink-0 text-[var(--chat-text-secondary)]" size={20} />

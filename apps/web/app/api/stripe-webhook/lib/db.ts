@@ -211,8 +211,8 @@ async function settleDuplicateStripeSubscription(
     title: 'We canceled a duplicate subscription',
     message:
       refundedPayments > 0
-        ? 'A second checkout started a subscription this account already has. We canceled it and refunded its payment. Your plan is unchanged.'
-        : 'A second checkout started a subscription this account already has. We canceled it before it charged you. Your plan is unchanged.',
+        ? 'You were charged twice for the same subscription. We canceled the second one and refunded it. Your plan is unchanged.'
+        : 'A second subscription was started by mistake. We canceled it before you were charged. Your plan is unchanged.',
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `duplicate-subscription:${incoming.id}`,
   });

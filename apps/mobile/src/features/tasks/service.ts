@@ -23,7 +23,7 @@ export const CLOUD_RUN_RESUME_ERROR = 'This task could not be resumed';
 const ALREADY_RESUMING_MESSAGE = 'Another device already answered this one';
 const RUN_UNAVAILABLE_MESSAGE = 'This task is no longer available';
 const RUN_UNAVAILABLE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
-const APPROVAL_EXPIRED_MESSAGE = 'This approval expired, so the task cannot continue from it';
+const APPROVAL_EXPIRED_MESSAGE = "This approval expired, so the task can't continue";
 
 export interface CloudRunWithdrawalOptions extends WorkspaceBoundRequest {
   withdrawalControl?: boolean;

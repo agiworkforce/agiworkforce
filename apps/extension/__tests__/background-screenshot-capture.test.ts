@@ -266,9 +266,7 @@ describe('CAPTURE_SCREENSHOT names the tab it captured', () => {
     const response = await fromPage();
 
     expect(response['success']).toBe(false);
-    expect(response['error']).toBe(
-      'The tab is not the one showing in its window, so it cannot be captured.',
-    );
+    expect(response['error']).toBe('Only the tab in front can be captured.');
     expect(response['data']).toBeUndefined();
     expect(harness.captureVisibleTab).not.toHaveBeenCalled();
   });
@@ -279,9 +277,7 @@ describe('CAPTURE_SCREENSHOT names the tab it captured', () => {
     const response = await fromSidePanel({ tabId: SENDER_TAB_ID });
 
     expect(response['success']).toBe(false);
-    expect(response['error']).toBe(
-      'The tab is not the one showing in its window, so it cannot be captured.',
-    );
+    expect(response['error']).toBe('Only the tab in front can be captured.');
     expect(harness.captureVisibleTab).not.toHaveBeenCalled();
   });
 

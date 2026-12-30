@@ -92,8 +92,8 @@ export function StudyDocument({
               ) : null}
               {!lossless ? (
                 <p className="text-sm text-muted-foreground" role="status">
-                  Part of this {quiz ? 'quiz' : 'flashcard set'} is beyond what can be shown or
-                  edited here, so editing is off to keep the original intact.
+                  Part of this {quiz ? 'quiz' : 'flashcard set'} can’t be shown here, so editing is
+                  off.
                 </p>
               ) : null}
               {!isEditing ? (

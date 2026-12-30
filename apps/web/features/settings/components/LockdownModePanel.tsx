@@ -76,12 +76,11 @@ export function LockdownModePanel() {
             Refuse connector tools and web tools
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Turns off connector tools, web search, code execution and Deep Research. Connectors stay
-            connected.
+            Turns off connector tools, web search, code execution and Deep Research.
           </p>
           {enabled ? (
             <p className="mt-2 text-xs font-medium text-foreground">
-              Connector tools and web tools are unavailable in every chat on this account.
+              Connector and web tools are off in every chat.
             </p>
           ) : null}
         </div>

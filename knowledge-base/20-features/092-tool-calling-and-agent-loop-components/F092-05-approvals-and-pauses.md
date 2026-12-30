@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Tool card: 'This tool requires approval before execution.' or the high-risk notice 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' (ToolCallCard.tsx:404-408; tool-approval-policy.ts:34-35).
+- Tool card: 'This tool requires approval before execution.' or the high-risk notice 'This could send private data from this chat outside AGI. Check where it goes first.' (ToolCallCard.tsx:404-408; tool-approval-policy.ts:34-35).
 - Buttons Allow, Allow in this chat, Deny.
 - Account default radio group 'Default approval for tool actions'.
 

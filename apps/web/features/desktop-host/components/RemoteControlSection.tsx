@@ -47,7 +47,7 @@ const PHONE_CAN_RECONNECT =
 const BROWSER_PAIRING =
   'To send tasks from a browser instead, copy a link and open it in a browser signed in to this account. The link works once, like the code.';
 const STOP_FAILED = 'Remote Control could not be stopped.';
-const COPY_LINK_FAILED = 'The link could not be copied. Pair from the phone instead, or try again.';
+const COPY_LINK_FAILED = "Couldn't copy the link. Pair from your phone or try again.";
 const RECONNECTING = 'Connection lost. Reconnecting so your phone can pick up where it left off.';
 const PAID_PLANS_ONLY = 'Remote Control comes with paid plans.';
 const UPGRADE_PLAN = billingPlanCapabilityWireTiers('remote_control')[0];

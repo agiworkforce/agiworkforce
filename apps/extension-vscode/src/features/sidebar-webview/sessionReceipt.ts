@@ -119,13 +119,13 @@ export function buildSessionReceiptItems(receipt: SessionReceipt): ReceiptItem[]
 export async function showSessionReceipt(receipt: SessionReceipt | undefined): Promise<void> {
   if (receipt === undefined) {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: open or start a session first, then its activity can be shown.`,
+      `${PRODUCT_NAMES.code}: open or start a session first.`,
     );
     return;
   }
   const picked = await vscode.window.showQuickPick(buildSessionReceiptItems(receipt), {
     title: `${PRODUCT_NAMES.code}, Session: ${receipt.title}`,
-    placeHolder: 'Details, every file this session wrote and every approval it asked for',
+    placeHolder: 'Details, files written and approvals asked for',
     matchOnDescription: true,
     matchOnDetail: true,
   });

@@ -144,7 +144,7 @@ export function useDesktopArtifactActions(): readonly ArtifactPanelHostAction[] 
         destructive: true,
         confirm: {
           title: 'Delete this artifact?',
-          description: `“${activeArtifact.title ?? 'This artifact'}” and every saved version of it will be permanently removed from this device. The chat message that made it stays. This cannot be undone.`,
+          description: `“${activeArtifact.title ?? 'This artifact'}” and all its versions are deleted from this device. The chat message stays. This can't be undone.`,
           confirmLabel: 'Delete artifact',
         },
         onSelect: async () => {

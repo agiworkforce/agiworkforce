@@ -120,7 +120,7 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 - Start: `http://localhost:3000/models/compare`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: Terminal 1 is visible. Pick only models of OpenAI, Anthropic or Google: the test model does not stand in for every maker.
-- Anchors: a link "Models"; the title "Compare answers" with "Send one prompt to two or three models and read their answers side by side."; two model lists ("Model 1", "Model 2"); "Add a model"; a box "Prompt" with "Ask every model the same thing".
+- Anchors: a link "Models"; the title "Compare answers" with "Send one prompt to two or three models and compare."; two model lists ("Model 1", "Model 2"); "Add a model"; a box "Prompt" with "Ask every model the same thing".
 
 ### Steps
 
@@ -142,7 +142,7 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 | 14 | Go back | "Compare answers" with no answers | 15 s |
 | 15 | Click "Models", top left | The Models page | 10 s |
 
-Under the form: "Each answer counts as a message on your plan. Not saved to chats; memory stays off." A plan that runs fewer answers at once adds a sentence that the rest start as each one finishes. A box may say "Answered by" another model, "This model returned an empty answer." or "Stopped". With fewer than two models in the plan the page shows "Comparing needs two models your plan includes, and yours includes fewer right now." with "See plans"; no seeded plan is in that state.
+Under the form: "Each answer counts as a message on your plan. Not saved to chats; memory stays off." A plan that runs fewer answers at once adds a sentence that the rest start as each one finishes. A box may say "Answered by" another model, "This model returned an empty answer." or "Stopped". With fewer than two models in the plan the page shows "Your plan includes fewer than two models right now." with "See plans"; no seeded plan is in that state.
 
 ### Edge cases
 
@@ -241,7 +241,7 @@ First run: to confirm
 | 23 | Click the plus | The menu | 2 s |
 | 24 | Click "More" | "Style: Sailor" in the menu | 2 s |
 | 25 | Click "Style" | The row reads "Sailor" | 3 s |
-| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.", "Delete style". All of it can be read: the style menu does not lie over the question | 3 s |
+| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This style is deleted on all your devices. This can't be undone.", "Delete style". All of it can be read: the style menu does not lie over the question | 3 s |
 | 27 | Click "Delete style" | "Sailor" is gone; reopened, the menu has "Default" chosen | 5 s |
 
 ### Edge cases

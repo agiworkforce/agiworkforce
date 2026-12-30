@@ -1106,7 +1106,7 @@ function cloudCodeQuotaLockKey(owner: CloudCodeOwner): string {
 }
 
 const SANDBOX_SLOTS_FULL_MESSAGE =
-  "Your plan's cloud sandboxes are all in use. Close a Code session you have finished with, then try again.";
+  "All your cloud sandboxes are in use. Close a Code session you're done with, then try again.";
 
 const SESSION_STATUS_PREDICATES: Record<CloudCodeSessionStatusFilter, string> = {
   all: 'true',
@@ -2217,7 +2217,7 @@ export async function releaseCloudCodeSessionAfterRun(
 }
 
 const COMMAND_OUTPUT_NOT_SAVED_MESSAGE =
-  'The command ran, but its output could not be saved. The session and its files are still here. Check the result before you run the command again.';
+  "The command ran, but its output couldn't be saved. Check the result before you run it again.";
 
 export const runCloudCodeCommand = tracedCodeAction(
   'terminal_command',
@@ -2852,7 +2852,7 @@ export const CLOUD_CODE_UNPUSHED_COMMITS_COMMAND =
   'git rev-list --max-count=1 HEAD --not --remotes';
 
 export const CLOUD_CODE_UNPUSHED_COMMITS_MESSAGE =
-  'This session has commits that are not on GitHub yet. Push or drop them, then try again.';
+  "This session has commits that aren't on GitHub yet. Push or drop them, then try again.";
 
 /**
  * Commits one file exactly as it stands in the working tree and pushes that

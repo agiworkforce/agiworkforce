@@ -426,7 +426,7 @@ export function connectorRefusalNotice(
     };
   }
   return {
-    message: `${name} was not connected. Your workspace's connector rules or an unconfirmed email address can block it.`,
+    message: `${name} wasn't connected. Your workspace rules or an unconfirmed email may block it.`,
     action: {
       label: SEE_WHY_ACTION_LABEL,
       onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors', connectorId)),

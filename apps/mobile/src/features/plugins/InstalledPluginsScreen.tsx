@@ -180,7 +180,7 @@ export function InstalledPluginsScreen() {
       <CloudFeatureGate
         title="Added"
         feature="Plugins"
-        description="Plugins live in AGI Cloud; switching won’t upload your local chats."
+        description="Plugins run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}

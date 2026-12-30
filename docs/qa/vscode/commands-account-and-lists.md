@@ -78,7 +78,7 @@ First run: to confirm
 | 29 | Set up PALETTE `AGI Code: Help` | A list "AGI Code, Help": "Documentation", "Help center", "Keyboard shortcuts", "Service status", "What’s new", "Send feedback", "Export diagnostics" and "Contact support" | 10 s |
 | 30 | Choose "Keyboard shortcuts" | VS Code's own page of keys, filtered to "AGI Code" | 10 s |
 | 31 | Set up PALETTE `AGI Code: Remote Control` | A note "Remote Control is coming soon." | 10 s |
-| 32 | Set up PALETTE `AGI Code: Copy Remote Control Pairing Link` | A note "AGI Code: no pairing is waiting. Start Remote Control to get a new code." | 10 s |
+| 32 | Set up PALETTE `AGI Code: Copy Remote Control Pairing Link` | A note "AGI Code: start Remote Control to get a new code." | 10 s |
 | 33 | Set up PALETTE `AGI Code: Stop Remote Control` | No note and no question, since nothing runs | 5 s |
 | 34 | Set up PALETTE `AGI Code: Sign Out of AGI Cloud` | A note "Signed out of AGI Cloud." and no warning about the CLI | 30 s |
 
@@ -142,8 +142,8 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Set up PALETTE `AGI Code: Memory` | A list "AGI Code, Memory": "Turn account memory off", "Add a memory fact", "List & remove facts", "Never remember…", "Clear account memory", "Add a repository note" and "Open an instruction file" | 10 s |
 | 2 | Press Escape | The list closes | 5 s |
-| 3 | Set up PALETTE `AGI Code: Turn Memory On or Off` | A note "Memory turned off in your user settings, saved facts stay stored but are not sent." | 10 s |
-| 4 | Set up PALETTE `AGI Code: Turn Memory On or Off` | A note "Memory turned on in your user settings, saved facts are included with your turns." | 10 s |
+| 3 | Set up PALETTE `AGI Code: Turn Memory On or Off` | A note "Memory is off. Saved facts are kept but not used." | 10 s |
+| 4 | Set up PALETTE `AGI Code: Turn Memory On or Off` | A note "Memory is on. Saved facts are used in your chats." | 10 s |
 | 5 | Set up PALETTE `AGI Code: Add Memory Fact` | A field "AGI Code, Add Memory Fact" | 20 s |
 | 6 | Type `QA likes tea` | The words are in the field | 5 s |
 | 7 | Press Return | A note "Saved to your account, on every client." | 20 s |

@@ -28,8 +28,7 @@ const PENDING_APPROVAL = {
   runId: 'b1050031-36da-489f-ae19-3e0d3f79be43',
   calls: [{ toolCallId: 'sources-approval-call', name: 'web_search' }],
 };
-const PARTIAL_NOTICE =
-  'Waiting for approval. This response is partial; review the tool request to continue.';
+const PARTIAL_NOTICE = 'Waiting for your approval. Review the request to continue.';
 const MEMORIES = {
   count: 14,
   memories: [{ id: 'mem-1', excerpt: 'You are a solo founder of AGI Workforce' }],

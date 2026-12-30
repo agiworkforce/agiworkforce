@@ -8,7 +8,7 @@ describe('Storage scope notice', () => {
     const screen = render(<StorageScopeNotice />);
 
     expect(
-      screen.getByText('Totals cover only downloaded models and cache on this device.'),
+      screen.getByText('Counts only downloaded models and cache on this device.'),
     ).toBeTruthy();
     expect(screen.queryByText(/not metered/i)).toBeNull();
     expect(screen.queryByText(/AGI Cloud/i)).toBeNull();

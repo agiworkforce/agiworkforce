@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web header switch button (aria-checked, aria-label Personalized).
 - Web + menu Memory row shown unchecked and disabled in temporary chats.
-- Mobile banner Switch with accessibility hint 'Personalized uses your profile, instructions and response style. Unpersonalized leaves them out.'
+- Mobile banner Switch with accessibility hint 'Personalized uses your profile, instructions and response style.'
 
 **Journey**
 

@@ -210,9 +210,9 @@ export default function EconomicsSummaryPanel() {
       {summary ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Subscription revenue basis: {summary.subscriptionRevenueBasis}. Store commission is an
-            estimate from the published Apple and Google rates. Legacy ledger rows without a
-            customer figure: {formatCount(summary.totals.legacyRows)}.
+            Revenue basis: {summary.subscriptionRevenueBasis}. Store commission is estimated from
+            Apple’s and Google’s published rates. Old rows without a customer figure:{' '}
+            {formatCount(summary.totals.legacyRows)}.
           </p>
 
           <div className={TABLE_WRAP_CLASS}>
@@ -286,8 +286,7 @@ export default function EconomicsSummaryPanel() {
               )
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                Provider reports are unavailable: the reconciliation table is not present in this
-                database.
+                Provider reports aren’t available in this database yet.
               </p>
             )}
           </div>

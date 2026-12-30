@@ -349,7 +349,7 @@ First run: to confirm
 | 24 | Click "Temporary chat" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
 | 25 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 26 | Click "More" | "Temporary chat" is among the lines, with a tick | 2 s |
-| 27 | Hover "Add photos & files" in that menu | "Kept out of your Library and deleted with this temporary chat." | 2 s |
+| 27 | Hover "Add photos & files" in that menu | "Not saved to your Library. Deleted with this chat." | 2 s |
 | 28 | Click "Temporary chat" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |

@@ -410,7 +410,7 @@ describe('CloudRunInputForm', () => {
     view.rerender(<CloudRunInputForm pendingInput={FORM_INPUT} busy={false} outcome="sent" />);
 
     expect(
-      screen.getByText('Sent. The reply continues once every request in it is answered.'),
+      screen.getByText('Sent. The reply continues once every question is answered.'),
     ).toBeTruthy();
     const repository = screen.getByLabelText('Repository');
     expect(repository.props.value).toBe('acme/app');
@@ -488,9 +488,7 @@ describe('CloudRunInputForm', () => {
     render(<CloudRunInputForm pendingInput={input} busy={false} onSubmit={jest.fn()} />);
 
     expect(
-      screen.getByText(
-        'This question needs a form this device cannot show. Answer it on the web, or decline it here.',
-      ),
+      screen.getByText("This question can't be shown here. Answer it on the web, or decline it."),
     ).toBeTruthy();
   });
 

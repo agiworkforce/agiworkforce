@@ -247,9 +247,9 @@ interface ResolvedParticipantModel {
   provider?: LocalModelSummary['provider'];
 }
 
-const LOCAL_MODEL_NOT_FOUND_MESSAGE = `The configured model is neither a selectable catalog model nor a CLI-discovered local model. Run \`agi models scan\`, then select an available model in ${PRODUCT_NAMES.code} settings.`;
+const LOCAL_MODEL_NOT_FOUND_MESSAGE = `The chosen model isn't available. Run \`agi models scan\`, then pick one in ${PRODUCT_NAMES.code} settings.`;
 const LOCAL_MODEL_DISCOVERY_FAILED_MESSAGE =
-  'The AGI CLI could not verify the configured local model. Check the AGI CLI path in Settings, run `agi models scan`, then select an available model.';
+  "Couldn't check the local model. Check the AGI CLI path in Settings, run `agi models scan`, then pick a model.";
 
 async function resolveParticipantModel(
   runtime: Pick<LocalRuntimeClient, 'listLocalModels'>,

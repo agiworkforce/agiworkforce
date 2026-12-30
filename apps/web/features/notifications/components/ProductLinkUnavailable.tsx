@@ -33,23 +33,23 @@ export function productLinkUnavailableCopy(
         title: `This ${noun} was deleted`,
         body:
           target === 'file' || target === 'artifact'
-            ? 'It is in Recently deleted in Library, where it can be restored until it is erased for good.'
-            : 'It was deleted, or removed along with the chat it belonged to, and can no longer be opened.',
+            ? "It's in Recently deleted in Library. You can still restore it."
+            : 'It was deleted, or its chat was.',
       };
     case 'expired':
       return {
         title: `This ${noun} has ended`,
-        body: 'It reached its end date and no longer runs. Its past runs are still in Schedules, where you can create a new one.',
+        body: 'It reached its end date. See past runs or create a new one in Schedules.',
       };
     case 'unauthorized':
       return {
         title: 'You don’t have access to this',
-        body: `This ${noun} is not available to the account and workspace you are signed in to. Switch to the workspace the link was meant for, sign in with the account it was shared with, or ask its owner to share it with you.`,
+        body: `This ${noun} isn't available to this account and workspace. Switch account or workspace, or ask its owner to share it.`,
       };
     case 'not_found':
       return {
         title: `This ${noun} isn’t available`,
-        body: 'The link points to something that no longer exists, or never did. It may have been removed for good.',
+        body: "This link doesn't lead anywhere. The item may be deleted.",
       };
   }
 }

@@ -71,7 +71,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Mobile compare: signed in, Cloud mode, a plan with at least two Cloud models ('Your current plan has fewer than two models available for comparison.') (compare/index.tsx:441).
+- Mobile compare: signed in, Cloud mode, a plan with at least two Cloud models ('Your plan doesn't have two models to compare.') (compare/index.tsx:441).
 - Web compare: signed-in web app and at least two selectable models on the plan ('Comparing needs two models your plan includes') (CompareAnswersPage.tsx).
 - CLI: a child has finished and has a result.
 
@@ -89,7 +89,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **What the person sees and gets**
 
-- Mobile: 'Generating...' while streaming; 'No response yet.' when empty; 'Stopped before this answer finished.' after Stop; red error box on failure; a queued note 'Your plan runs one answer at a time, so the second waits for the first.' (compare/index.tsx:92-94, :655-680).
+- Mobile: 'Generating...' while streaming; 'No response yet.' when empty; 'Stopped before this answer finished.' after Stop; red error box on failure; a queued note 'Your plan runs one answer at a time.' (compare/index.tsx:92-94, :655-680).
 - Mobile statistics are estimates: approx tokens = text length / 4 (compare/index.tsx:296).
 - Web: spinner with 'X is answering', 'Waiting for the first words…', 'Stopped' label, 'Answered by <model>' when the server resolved a different model, notes for length limit and safety stop (CompareAnswersPage.tsx).
 - Web footnote: 'Each answer counts as a message on your plan. Not saved to chats; memory stays off.' (CompareAnswersPage.tsx).

@@ -270,7 +270,7 @@ it('hides internal diagnostics when the local wipe fails', async () => {
 
   expect(alertSpy).toHaveBeenCalledWith(
     'Wipe failed',
-    'Could not delete all local data. Try again.',
+    "Couldn't delete all local data. Try again.",
   );
   alertSpy.mockRestore();
 });

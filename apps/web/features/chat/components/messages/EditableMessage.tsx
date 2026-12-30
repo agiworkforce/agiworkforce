@@ -111,14 +111,10 @@ export function EditableMessage({
 
       {tooLong ? (
         <p id={tooLongId} role="alert" className="text-sm text-danger-text">
-          {t(
-            'editMessageTooLong',
-            'Too long by {{over}}. A message can hold {{limit}} characters. Shorten it to save.',
-            {
-              over: overLimit.toLocaleString(),
-              limit: MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString(),
-            },
-          )}
+          {t('editMessageTooLong', 'Too long by {{over}}. The limit is {{limit}} characters.', {
+            over: overLimit.toLocaleString(),
+            limit: MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString(),
+          })}
         </p>
       ) : null}
 

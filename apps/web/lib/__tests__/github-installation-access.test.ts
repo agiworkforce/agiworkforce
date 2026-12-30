@@ -73,7 +73,7 @@ describe('a permission the App or the installation lacks', () => {
     const refusal = describeGitHubInstallationRefusal(refused('app'), 'HxF', 'write');
 
     expect(refusal.message).toBe(
-      "AGI Code can't push or open pull requests right now. Public repositories can still be read.",
+      "AGI Code can't push or open pull requests right now. It can still read public repositories.",
     );
     expect(refusal.reason).toBe(GITHUB_APP_ACCESS_UNAVAILABLE_REASON);
   });

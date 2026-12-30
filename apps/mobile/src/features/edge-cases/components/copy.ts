@@ -1,19 +1,19 @@
 export const EDGE_COPY = {
   fileTooLarge: {
     title: 'File too large',
-    body: 'This file is too large to load on-device. Try a smaller file (≤50MB).',
+    body: 'This file is too large for this device. Use one under 50MB.',
     cta: 'Got it',
   },
 
   fileUnreadable: {
     title: "Can't read this file",
-    body: "We can't read this file. Try PDF, TXT, MD, CSV, DOCX.",
+    body: "Can't read this file. Try PDF, TXT, MD, CSV or DOCX.",
     cta: 'Got it',
   },
 
   imageTooLarge: {
     title: 'Image too large',
-    body: 'This image is too large. Try a smaller image (≤10MB).',
+    body: 'This image is too large. Use one under 10MB.',
     cta: 'Got it',
   },
 
@@ -30,14 +30,14 @@ export const EDGE_COPY = {
 
   storageFull: {
     title: 'Not enough space',
-    body: 'Not enough room. Free up space or pick a smaller model.',
+    body: 'Not enough space. Free some up or pick a smaller model.',
     openSettings: 'Open Storage Settings',
     cancel: 'Cancel',
   },
 
   thermalThrottle: {
     title: 'Running hot',
-    body: 'Your device is running hot. Pausing inference for a bit to cool down.',
+    body: 'Your device is hot. Pausing to cool down.',
     cta: 'Got it',
   },
 
@@ -49,7 +49,7 @@ export const EDGE_COPY = {
   },
 
   contextGettingLong: {
-    label: 'Chat is getting long. Start a fresh chat for faster responses.',
+    label: 'This chat is getting long. A new one is faster.',
     cta: 'New chat',
   },
 
@@ -63,21 +63,21 @@ export const EDGE_COPY = {
 
   modelMissing: {
     title: 'Model not installed',
-    body: 'The selected local model is not downloaded yet. Install it to start chatting on-device.',
+    body: 'Download this model to chat on your device.',
     retry: 'Choose a model',
     cancel: 'Dismiss',
   },
 
   diskFull: {
     title: 'Not enough storage',
-    body: 'There is not enough free space to run this model. Free up space and try again.',
+    body: 'Not enough space for this model. Free some up and try again.',
     retry: 'Try again',
     cancel: 'Dismiss',
   },
 
   networkError: {
     title: "Can't connect",
-    body: 'We could not reach the network. Check your connection and try again.',
+    body: "You're offline. Check your connection and try again.",
     retry: 'Try again',
     cancel: 'Dismiss',
   },

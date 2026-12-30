@@ -392,10 +392,7 @@ export default function SettingsTabScreen() {
     void confirmMobileDiagnosticsShare()
       .then((confirmed) => (confirmed ? shareMobileDiagnostics().then(() => undefined) : undefined))
       .catch(() =>
-        Alert.alert(
-          'Diagnostics export failed',
-          'Could not prepare the diagnostics bundle. Try again.',
-        ),
+        Alert.alert('Diagnostics export failed', "Couldn't prepare diagnostics. Try again."),
       );
   }, []);
 

@@ -22,8 +22,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 
-const FOOTNOTE =
-  'Use passkeys or security keys to sign in. They resist phishing better than passwords.';
+const FOOTNOTE = "Sign in with passkeys or security keys. They're safer than passwords.";
 const PAGE_TITLE = 'Passkeys and security keys';
 
 function kindLabel(key: SignInKey): string {

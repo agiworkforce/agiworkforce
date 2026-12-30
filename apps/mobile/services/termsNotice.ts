@@ -40,7 +40,7 @@ export function surfaceTermsNotice(headers: { get(name: string): string | null }
   if (readSeen(seenKey) === version) return;
   const requiredFrom = Date.parse(headers.get(TERMS_REQUIRED_FROM_HEADER) ?? '');
   const message = Number.isFinite(requiredFrom)
-    ? `Our Terms of Service were updated. Accept them by ${new Date(requiredFrom).toLocaleDateString()} to keep chatting.`
+    ? `Our Terms of Service changed. Accept them by ${new Date(requiredFrom).toLocaleDateString()} to keep chatting.`
     : 'Our Terms of Service were updated. Using AGI Workforce means you accept them.';
 
   presentWhenIdle('terms-notice', () => {

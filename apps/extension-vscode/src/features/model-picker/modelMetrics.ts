@@ -107,7 +107,7 @@ export class ModelMetricsPanel {
       async (msg: { type: string }) => {
         if (msg.type === 'reset') {
           const choice = await vscode.window.showWarningMessage(
-            'Reset the model dashboard? The request counts and average latency recorded for every model are deleted and cannot be recovered.',
+            'Reset the model dashboard? Request counts and latency for every model are deleted for good.',
             { modal: true },
             'Reset',
           );

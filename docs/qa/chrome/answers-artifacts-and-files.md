@@ -401,7 +401,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the plus ("Add attachment") | The menu. "Council" with "Very high cost" may come a moment later, once the account has answered. As `free` it reads "Council (upgrade)" and opens the plans | 10 s |
-| 2 | Click "Council" | A sheet "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply.", "Default Council" ("Ready to go, with models chosen for you.") selected, "Your councils" when you saved some, and "Ready-made" with six | 10 s |
+| 2 | Click "Council" | A sheet "Council" with "Several models work as a team. This uses much more than one reply.", "Default Council" ("Ready to go, with models chosen for you.") selected, "Your councils" when you saved some, and "Ready-made" with six | 10 s |
 | 3 | Look at the end of the sheet | "Who takes part" with each role and its model, "Usually" and "At most, then it stops" with shares of your week, "Use this council" and "Customize Council on the web". No amount of money | 10 s |
 | 4 | Click "Low cost" | It is selected; "Loading…", then smaller figures and fewer names | 10 s |
 | 5 | Click "Use this council" | The sheet closes. A chip "Low cost" with "Very high cost, usually" and a share, "Change" and an x ("Turn off Council") | 3 s |
@@ -411,7 +411,7 @@ First run: to confirm
 | 9 | Press Return | **Uses usage.** Your words once, "Starting the council…", then "Planning" with "Stage 1 of 8", "Agents working now", "Pause", "Stop" and "Open on the web". The chip is gone | 60 s |
 | 10 | Click "Pause" | "Pausing…"; once the answers being written are finished "Council paused", "You paused the council." and "Resume" | 180 s |
 | 11 | Click "Resume" | "Resuming…", then the stage goes on | 30 s |
-| 12 | Click "Stop" | In the block "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
+| 12 | Click "Stop" | In the block "Stop this council?" with "Answers in progress are lost, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
 | 13 | Click "Keep going" | The question is gone and the council goes on | 2 s |
 | 14 | Wait | The answer; above it "Council of 5 agents" and a time, "Finished with gaps." with the test model, and "Report" | 900 s |
 | 15 | Click "Report" | It opens under the line: "Outcome", "Limits of this answer", "Usage" with "of its limit used", and "Full report on the web" | 5 s |

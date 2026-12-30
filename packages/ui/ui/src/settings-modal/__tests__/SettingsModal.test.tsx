@@ -1278,9 +1278,7 @@ describe('Connectors pane (table)', () => {
 describe('Skills pane (table)', () => {
   it('renders a Skill/Author table with honest author labels', () => {
     renderModal({ activeSection: 'skills' });
-    expect(
-      screen.getByText('Instruction sets for focused work. Use one in chat with / or @.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Instructions for specific tasks. Use one with / or @.')).toBeTruthy();
     expect(screen.queryByText(/Desktop app|\.agiworkforce\/skills/)).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Skill' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Author' })).toBeTruthy();

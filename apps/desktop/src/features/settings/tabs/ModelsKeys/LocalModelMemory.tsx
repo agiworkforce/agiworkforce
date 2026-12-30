@@ -293,8 +293,7 @@ export function OllamaMemorySettings({ installedModels }: { installedModels: str
         </ul>
       ) : loaded ? (
         <p className="text-xs text-muted-foreground">
-          No model is in memory. Ollama loads one on the first message that uses it, or you can load
-          one now.
+          No model in memory. Ollama loads one with your first message, or load one now.
         </p>
       ) : null}
 
@@ -341,8 +340,8 @@ export function OllamaMemorySettings({ installedModels }: { installedModels: str
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
-            How long Ollama holds a model after a reply. A longer time answers the next message
-            sooner and keeps the memory in use. Applies from the next message.
+            How long Ollama keeps a model ready after a reply. Longer answers the next message
+            sooner but uses memory.
           </p>
         )}
       </div>

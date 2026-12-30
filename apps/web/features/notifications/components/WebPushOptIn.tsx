@@ -108,8 +108,8 @@ export function WebPushOptIn() {
             <div>
               <p className="text-sm font-medium">Know when a run finishes</p>
               <p className="text-sm text-muted-foreground">
-                Get a notification when an agent run finishes, fails, or needs your approval. No run
-                output ever leaves the app.
+                Get notified when an agent run finishes, fails or needs approval. Notifications
+                never include run output.
               </p>
               {failure ? (
                 <p role="alert" className="mt-2 text-sm text-danger-text">

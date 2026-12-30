@@ -150,8 +150,8 @@ export function HelpSection() {
           <kbd className="rounded-compact border border-[var(--settings-border)] px-1">
             {primaryModifierLabel()}
           </kbd>{' '}
-          + <kbd className="rounded-compact border border-[var(--settings-border)] px-1">/</kbd>{' '}
-          anywhere in chat to see the full list.
+          + <kbd className="rounded-compact border border-[var(--settings-border)] px-1">/</kbd> in
+          chat to see them all.
         </p>
       </div>
     </section>

@@ -76,10 +76,10 @@ export function WorkspaceSkillsNotice({
       <p className="break-all font-mono text-sm text-muted-foreground">{status.skillsDir}</p>
       <p className="text-sm text-muted-foreground">
         {status.consented
-          ? 'Their instructions are given to the model when it asks for them. Stop this if you no longer trust what the project folder contains.'
+          ? 'The model reads their instructions when it needs them. Stop this if you no longer trust the project folder.'
           : status.changedSinceConsent
-            ? `What you allowed is not what the folder holds now, so the instructions of its ${countOf(status.skillCount)} are withheld again. Allow them only if you trust the change. Your system asks you to confirm and lists the skills.`
-            : 'They are listed by name, but their instructions are withheld until you allow them. Instructions in a project you did not write can steer the model, so allow them only for a folder you trust. Your system asks you to confirm and lists the skills.'}
+            ? `The folder changed, so the instructions of its ${countOf(status.skillCount)} are held back again. Allow them only if you trust the change. Your system lists the skills and asks you to confirm.`
+            : 'Their instructions are held back until you allow them. They can steer the model, so allow them only for a folder you trust. Your system lists the skills and asks you to confirm.'}
       </p>
       <Button
         type="button"

@@ -370,7 +370,7 @@ export default function DirectorySyncAdminPage({
     });
     confirm({
       title: `Map ${group.display_name} to ${mappedRole ?? 'member'}?`,
-      description: `This group has ${members}. Their workspace role follows the strongest mapping among their groups, so this can give them administration or take access away.`,
+      description: `This group has ${members}. Members get the strongest role among their groups, so this can give or remove admin access.`,
       confirmLabel: 'Change mapping',
       onConfirm: () => updateGroupRole(group.id, mappedRole),
     });
@@ -414,9 +414,7 @@ export default function DirectorySyncAdminPage({
             <PageTitle>Directory sync (SCIM 2.0)</PageTitle>
           )}
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Provision and deprovision members from your identity provider. Requires an active
-            Enterprise subscription; every request is re-checked against the plan of the admin who
-            created the token.
+            Add and remove members from your identity provider. Needs an Enterprise plan.
           </p>
           {scimBaseUrl ? (
             <p className="mt-4 text-sm text-foreground">
@@ -449,21 +447,20 @@ export default function DirectorySyncAdminPage({
             <div className="flex flex-col gap-1">
               {removalReceipt.outcome === 'unconfirmed' ? (
                 <p>
-                  The connection was removed, but the cleanup report could not be read. Check Team
-                  settings for members this connection provisioned before assuming their access has
-                  ended.
+                  Connection removed, but the cleanup report couldn’t be read. Check Team settings
+                  for members it added.
                 </p>
               ) : (
                 <>
                   <p>
                     Connection removed. Memberships removed: {removalReceipt.memberships}.
-                    Credential cleanup attempted for: {removalReceipt.credentials}. Owners kept:{' '}
+                    Credentials cleaned up: {removalReceipt.credentials}. Owners kept:{' '}
                     {removalReceipt.ownersRetained}.
                   </p>
                   {removalReceipt.warnings > 0 ? (
                     <p className="text-warning-text">
-                      Some credential cleanup could not be confirmed. Check workspace settings for
-                      remaining sessions and keys before assuming all access has ended.
+                      Some cleanup couldn’t be confirmed. Check workspace settings for remaining
+                      sessions and keys.
                     </p>
                   ) : (
                     <p className="text-muted-foreground">No cleanup problems were reported.</p>
@@ -513,7 +510,7 @@ export default function DirectorySyncAdminPage({
                       confirm({
                         title: 'Remove this directory sync connection?',
                         description:
-                          'SCIM provisioning stops immediately and the connection, its tokens and its group mappings are deleted. Members already provisioned keep their accounts, but no further changes sync.',
+                          'Syncing stops now, and the connection, its tokens and mappings are deleted. Existing members keep their accounts.',
                         confirmLabel: 'Remove connection',
                         onConfirm: () => deleteConnection(connection.id),
                       })
@@ -574,8 +571,7 @@ export default function DirectorySyncAdminPage({
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">SCIM tokens</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            A token is shown once, when it is created. Only its hash is stored, so it cannot be
-            recovered, create a new one and revoke the old.
+            Shown only once. If you lose it, create a new one and revoke the old.
           </p>
 
           {freshToken ? (
@@ -616,7 +612,7 @@ export default function DirectorySyncAdminPage({
                         confirm({
                           title: 'Revoke this SCIM token?',
                           description:
-                            'Any identity provider still using this token stops syncing immediately and will start failing its requests. This cannot be undone, issue a new token instead.',
+                            "Anything using this token stops syncing now. This can't be undone; create a new token instead.",
                           confirmLabel: 'Revoke token',
                           onConfirm: () => revokeToken(token.id),
                         })
@@ -671,9 +667,9 @@ export default function DirectorySyncAdminPage({
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Group role mapping</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            A provisioned user gets the strongest role among the groups they belong to. Leave a
-            group unmapped and its members land as{' '}
-            <strong className="text-foreground">member</strong>. A group can never grant ownership.
+            People get the strongest role among their groups. An unmapped group gives{' '}
+            <strong className="text-foreground">member</strong>. A group can’t make someone an
+            owner.
           </p>
           {!canManageRoles ? (
             <p className="mt-2 text-sm text-warning-text">
@@ -736,8 +732,7 @@ export default function DirectorySyncAdminPage({
             <p className="mt-2 text-sm text-muted-foreground">The activity could not be read.</p>
           ) : events.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
-              Nothing yet. If your IdP is configured and this stays empty, it is not reaching this
-              deployment.
+              Nothing yet. If your identity provider is set up, it isn’t reaching us.
             </p>
           ) : (
             <ul className="mt-4 flex flex-col gap-2">

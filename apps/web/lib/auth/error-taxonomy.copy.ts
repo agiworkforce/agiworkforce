@@ -23,33 +23,32 @@ export const AUTH_ERROR_SOURCE_COPY: Readonly<Record<AuthErrorKind, AuthErrorCop
   },
   code_expired: {
     title: 'That code expired',
-    message: 'Codes last a few minutes. Send a fresh one and enter it straight away.',
+    message: 'Codes last a few minutes. Send a new one.',
     action: 'Send a new code',
   },
   code_incorrect: {
     title: 'That code is not right',
-    message: 'Check the last code we emailed you and enter its six digits again.',
+    message: 'Enter the six digits from the latest email.',
     action: 'Try again',
   },
   link_expired: {
     title: 'This link expired',
-    message: 'Sign-in links are single use and short lived. Start again to get a new one.',
+    message: 'Sign-in links work once and expire quickly. Start again for a new one.',
     action: 'Start again',
   },
   link_already_used: {
     title: 'This link was already used',
-    message: 'That sign-in link has been spent. Start again to get a new one.',
+    message: 'That link was already used. Start again for a new one.',
     action: 'Start again',
   },
   account_suspended: {
     title: 'This account is suspended',
-    message:
-      'Sign-in is blocked while the account is suspended. You can appeal, and a person reviews every appeal.',
+    message: 'This account is suspended. You can appeal, and a person reviews every appeal.',
     action: 'Back to sign-in',
   },
   account_locked: {
     title: 'This account is locked',
-    message: 'Too many failed attempts locked the account. It unlocks on its own shortly.',
+    message: 'Too many failed attempts. Your account unlocks by itself shortly.',
     action: 'Try again later',
   },
   credentials_invalid: {
@@ -74,7 +73,7 @@ export const AUTH_ERROR_SOURCE_COPY: Readonly<Record<AuthErrorKind, AuthErrorCop
   },
   provider_outage: {
     title: 'That provider is not responding',
-    message: 'We could not reach the provider. Your account is fine, the provider is not.',
+    message: "Couldn't reach the provider. Your account is fine. Try again.",
     action: 'Try another way',
   },
   passkey_dismissed: {
@@ -84,7 +83,7 @@ export const AUTH_ERROR_SOURCE_COPY: Readonly<Record<AuthErrorKind, AuthErrorCop
   },
   passkey_unrecognized: {
     title: 'That passkey is not registered',
-    message: 'This device has no passkey for an account here. Use your email instead.',
+    message: 'No passkey for this account on this device. Use your email instead.',
     action: 'Use email instead',
   },
   network_unreachable: {
@@ -138,23 +137,23 @@ export const AUTH_ERROR_LOCALIZED_COPY: Readonly<
     },
     code_incorrect: {
       title: 'Ese código no es correcto',
-      message: 'Revisa el último código que te enviamos e introduce sus seis dígitos otra vez.',
+      message: 'Introduce los seis dígitos del último correo.',
       action: 'Inténtalo de nuevo',
     },
     link_expired: {
       title: 'Este enlace caducó',
-      message: 'Los enlaces son de un solo uso y duran poco. Empieza de nuevo para recibir otro.',
+      message:
+        'Los enlaces funcionan una sola vez y caducan pronto. Empieza de nuevo para recibir otro.',
       action: 'Empezar de nuevo',
     },
     link_already_used: {
       title: 'Este enlace ya se usó',
-      message: 'Ese enlace de acceso ya se gastó. Empieza de nuevo para recibir otro.',
+      message: 'Ese enlace ya se usó. Empieza de nuevo para recibir otro.',
       action: 'Empezar de nuevo',
     },
     account_suspended: {
       title: 'Esta cuenta está suspendida',
-      message:
-        'El acceso está bloqueado mientras la cuenta esté suspendida. Puedes apelar y una persona revisa cada apelación.',
+      message: 'Esta cuenta está suspendida. Puedes apelar y una persona revisa cada apelación.',
       action: 'Volver a iniciar sesión',
     },
     account_locked: {
@@ -184,7 +183,7 @@ export const AUTH_ERROR_LOCALIZED_COPY: Readonly<
     },
     provider_outage: {
       title: 'Ese proveedor no responde',
-      message: 'No pudimos contactar con el proveedor. Tu cuenta está bien, el proveedor no.',
+      message: 'No pudimos contactar con el proveedor. Tu cuenta está bien. Inténtalo de nuevo.',
       action: 'Probar otra forma',
     },
     passkey_dismissed: {
@@ -194,13 +193,12 @@ export const AUTH_ERROR_LOCALIZED_COPY: Readonly<
     },
     passkey_unrecognized: {
       title: 'Esa clave de acceso no está registrada',
-      message:
-        'Este dispositivo no tiene una clave de acceso para ninguna cuenta aquí. Usa tu correo.',
+      message: 'Este dispositivo no tiene una clave de acceso para esta cuenta. Usa tu correo.',
       action: 'Usar el correo',
     },
     network_unreachable: {
       title: 'Parece que estás sin conexión',
-      message: 'No pudimos contactar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      message: 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.',
       action: 'Inténtalo de nuevo',
     },
     unexpected: {

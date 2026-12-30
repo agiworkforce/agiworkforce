@@ -116,4 +116,4 @@ export function __resetSameDocumentScriptSupportCache(): void {
 }
 
 export const SCRIPTS_BLOCKED_NOTICE =
-  'Scripts are blocked in this preview by the app’s security policy, so interactive artifacts render without behaviour.';
+  "Scripts are blocked in this preview, so interactive parts won't work.";

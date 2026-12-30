@@ -137,7 +137,7 @@ export function useConversationActions(): ConversationActions {
             cloudStore.removeCloudConversation(conversationId);
             options.onArchived?.();
             let undoConsumed = false;
-            showToast('Chat archived. Find it in Settings, Data controls, Archived chats.', {
+            showToast('Archived. Find it in Settings, Data controls, Archived chats.', {
               label: 'Undo',
               onPress: () => {
                 if (undoConsumed || !isAccountScopedUiStateOwned(ownership)) return;
@@ -168,7 +168,7 @@ export function useConversationActions(): ConversationActions {
                     if (!isAccountScopedUiStateOwned(ownership)) return;
                     Alert.alert(
                       'Could not unarchive',
-                      'Could not confirm the restore. Refresh your chats and Archived chats to check.',
+                      "Couldn't confirm the restore. Refresh your chats to check.",
                     );
                   }
                 })();
@@ -312,8 +312,8 @@ export function useConversationActions(): ConversationActions {
             Alert.alert(
               'Delete chat?',
               isCloudConversation
-                ? `"${title || 'Chat'}" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good. A scheduled task that answers in it is paused.`
-                : `"${title || 'Chat'}" is deleted from this device and cannot be restored.`,
+                ? `"${title || 'Chat'}" is deleted on every device. You can restore it on the web for 30 days. Share links and published pages stop working, and its scheduled tasks pause.`
+                : `"${title || 'Chat'}" is deleted from this device. This can't be undone.`,
               [
                 { text: 'Cancel', style: 'cancel' },
                 {

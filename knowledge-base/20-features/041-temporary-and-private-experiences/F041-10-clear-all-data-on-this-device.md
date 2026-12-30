@@ -68,8 +68,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Alert 1 'Delete all local data?': 'This permanently deletes all conversations, memory, settings, and downloaded models from this device. This action cannot be undone.' Buttons Cancel, 'Delete Everything'.
-- Alert 2 'Are you absolutely sure?': 'All local data will be wiped. You will be signed out and returned to onboarding.' Buttons Cancel, 'Yes, delete everything'.
+- Alert 1 'Delete all local data?': 'All chats, memory, settings and models on this device are deleted. This can't be undone.' Buttons Cancel, 'Delete Everything'.
+- Alert 2 'Are you absolutely sure?': 'All data on this device is deleted and you're signed out.' Buttons Cancel, 'Yes, delete everything'.
 - Overlay text 'Deleting all local data…' with a spinner (apps/mobile/app/(app)/settings/storage.tsx:336).
 
 **Journey**
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Overlay while wiping; on error the alert 'Wipe failed' with 'Could not delete all local data. Try again.' (apps/mobile/src/features/settings/data-controls/useEraseDeviceData.ts:34).
+- Overlay while wiping; on error the alert 'Wipe failed' with 'Couldn't delete all local data. Try again.' (apps/mobile/src/features/settings/data-controls/useEraseDeviceData.ts:34).
 - Success is the return to onboarding; no success alert.
 
 **Settings**

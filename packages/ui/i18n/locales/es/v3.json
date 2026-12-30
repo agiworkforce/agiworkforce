@@ -348,7 +348,7 @@
       "keepAwake": "Mantener este Mac despierto para tareas programadas",
       "keepAwakeDesc": "Cuando está activado, usa caffeinate para prevenir el sueño durante ejecuciones programadas. Conéctalo para tareas largas.",
       "keepAwakeTitle": "Mantener el ordenador despierto",
-      "keepAwakeHint": "Las tareas programadas solo se ejecutan mientras Desktop está abierto. Una ejecución perdida mientras la app estaba cerrada o el ordenador en reposo se ejecuta una vez al volver a abrir la app, si debía ejecutarse en los últimos 7 días.",
+      "keepAwakeHint": "Solo se ejecuta mientras Desktop está abierto. Una ejecución perdida de los últimos 7 días se ejecuta una vez cuando vuelves a abrir la app.",
       "keepAwakeUnavailable": "No disponible: {{reason}}",
       "loading": "Cargando tareas programadas…",
       "nextRun": "Próxima ejecución",

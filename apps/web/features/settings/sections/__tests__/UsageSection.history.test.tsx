@@ -303,9 +303,7 @@ describe('Settings > Usage history', () => {
         'Report filed as “Billing report: Jul 24 to Aug 23”, with the usage record for that period attached.',
       ),
     ).toBeTruthy();
-    expect(
-      screen.getByText('Support can see it now. Replies and status updates appear under Help.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Support can see it now. Replies appear in Help.')).toBeTruthy();
     const [init] = report.mock.calls[0] as [RequestInit];
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('x-agi-surface')).toBe('web');

@@ -21,7 +21,7 @@ export function ProjectChatDefaultsField({
     <div className="space-y-1.5">
       <p className="text-sm font-medium text-foreground">New chats start with</p>
       <p className="text-xs text-muted-foreground">
-        Tools on for every new chat here. You can turn them off in any chat.
+        On in every new chat here. You can turn them off in any chat.
       </p>
       <label className="flex items-start gap-3">
         <input

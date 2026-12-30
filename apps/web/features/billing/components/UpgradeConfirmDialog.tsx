@@ -356,7 +356,7 @@ export function UpgradeConfirmDialog({
                       intervalWord,
                     })
                   : checkoutRequired
-                    ? `Your current plan has no paid Stripe charge to credit, so this is not a prorated upgrade. Starting ${planLabel} costs ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)} today. Your existing AGI usage will carry over after checkout completes.`
+                    ? `${formatMoney(checkoutRequired.cents, checkoutRequired.currency)} for ${planLabel} today. Your current plan has no payment to credit. Your usage carries over.`
                     : amountDue
                       ? amountDue.charge
                         ? 'Review the charge before it goes to your saved card.'

@@ -371,7 +371,7 @@ describe('archive Undo retains the original account intent', () => {
     });
     expect(Alert.alert).toHaveBeenCalledWith(
       'Could not unarchive',
-      'Could not confirm the restore. Refresh your chats and Archived chats to check.',
+      "Couldn't confirm the restore. Refresh your chats to check.",
     );
     act(() => undo());
     expect(api.put).toHaveBeenCalledTimes(2);

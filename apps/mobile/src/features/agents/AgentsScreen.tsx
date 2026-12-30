@@ -495,7 +495,7 @@ export function AgentsScreen() {
       <CloudFeatureGate
         title="Agents"
         feature="Agents"
-        description="Agents run in AGI Cloud; switching won’t upload your local chats."
+        description="Agents run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -588,7 +588,7 @@ export function AgentsScreen() {
               <EmptyState
                 Icon={Bot}
                 title="No agents here yet"
-                body="Create an agent with its own instructions, files, tools and model, then chat with it or share it."
+                body="Give an agent instructions, files, tools and a model, then chat with it or share it."
                 action={
                   <Button
                     title="Create an agent"

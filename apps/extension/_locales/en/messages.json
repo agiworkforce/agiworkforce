@@ -1532,7 +1532,7 @@
     "description": "Ending of a turn whose chat was left before its message was sent, for example while a site access card waited"
   },
   "spReplyEndedAwaitingStep": {
-    "message": "This reply stopped while it waited on a browser step. Retry to run it again.",
+    "message": "This reply stopped at a browser step. Retry to run it again.",
     "description": "Ending of a reply whose run ended on a browser step that never returned, for example while the side panel was closed. Same words as the extension uses when a resumed run ends on such a step"
   },
   "spStoredReplyFailed": {
@@ -2366,7 +2366,7 @@
     "description": "One-line consequence of a temporary chat, shown under the menu item"
   },
   "spTemporaryChatRetention": {
-    "message": "Won't be saved to your history or show up in search, and skips memory. Files you attach stay out of your Library, and a connector asks before every call even where you saved Always allow. A connector call still reaches that service, which keeps its own record.",
+    "message": "Isn't saved to history, search, memory or your Library. Connectors ask before every call, and those services keep their own records.",
     "description": "Full description of what a temporary chat does"
   },
   "spTemporaryChatActive": {
@@ -2564,7 +2564,7 @@
     "description": "Empty option of an optional connector form choice"
   },
   "spConnectorInputPunycode": {
-    "message": "This address uses characters that can imitate another site. Check the domain before you open it.",
+    "message": "This address looks like another site's. Check it before you open it.",
     "description": "Warning under a connector link whose domain uses lookalike characters"
   },
   "spConnectorInputOpenLink": {
@@ -2590,7 +2590,7 @@
     "description": "Continue stays unavailable until the user opens the connector's link"
   },
   "spConnectorInputSent": {
-    "message": "Sent. The reply continues once every request in it is answered.",
+    "message": "Sent. The reply continues once every question is answered.",
     "description": "The user answered this connector request while another in the same reply still waits"
   },
   "spConnectorInputSubmit": {
@@ -3469,7 +3469,7 @@
     "description": "Note when the artifact preview host did not answer"
   },
   "spArtifactRuntimeUnavailable": {
-    "message": "AI and saved data are available once this app is published and opened by a signed-in viewer.",
+    "message": "AI and saved data work once the app is published and you're signed in.",
     "description": "Answer to an artifact that asked for AI or saved data in the side panel preview"
   },
   "spImageCardFileName": {
@@ -6077,7 +6077,7 @@
     "description": "Composer menu item on a plan without Council; opens pricing"
   },
   "spCouncilHint": {
-    "message": "Several models plan, answer, review and decide as a team. This uses much more than one reply.",
+    "message": "Several models work as a team. This uses much more than one reply.",
     "description": "Tooltip of the Council menu item and introduction of its setup sheet"
   },
   "spCouncilClose": {
@@ -6390,7 +6390,7 @@
     "description": "Question before a council is stopped for good"
   },
   "spCouncilStopDetail": {
-    "message": "Answers still being written are lost and no final answer is written. What it already used stays used.",
+    "message": "Answers in progress are lost, and there is no final answer. Usage so far still counts.",
     "description": "Consequence of stopping a council"
   },
   "spCouncilStopConfirm": {
@@ -6410,7 +6410,7 @@
     "description": "Question before a council finishes early"
   },
   "spCouncilFinishDetail": {
-    "message": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.",
+    "message": "No new task starts. The final answer uses what is there.",
     "description": "Consequence of finishing a council early"
   },
   "spCouncilActionFailed": {

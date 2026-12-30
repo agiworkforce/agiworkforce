@@ -129,7 +129,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All enrolment endpoints refuse unless the server switch AGI_AUTHENTICATOR_ENROLLMENT equals '1' (lib/authenticator-enrollment.ts:11-17); the Settings card then says 'Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you.' (TwoFactorEnrollment.tsx:494). Whether it is set in production is unknown.
+- All enrolment endpoints refuse unless the server switch AGI_AUTHENTICATOR_ENROLLMENT equals '1' (lib/authenticator-enrollment.ts:11-17); the Settings card then says 'Authenticator apps are temporarily unavailable. Your other sign-in methods still work.' (TwoFactorEnrollment.tsx:494). Whether it is set in production is unknown.
 - The emailed second factor is off unless AGI_AUTH_MFA_EMAIL_FALLBACK is '1' (authProviderConfig.ts:19-21).
 
 **Not available**

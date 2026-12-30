@@ -367,7 +367,9 @@ describe('GeneralSection composer captions', () => {
       ' + ',
     );
     expect(
-      screen.getByText(`Queue or steer while AGI replies. ${keys} does the opposite once.`),
+      screen.getByText(
+        `What happens when you send while AGI replies. ${keys} does the opposite once.`,
+      ),
     ).toBeVisible();
   });
 

@@ -216,7 +216,7 @@ describe('durable invocation rebuilds the request on the side its reservation ca
       };
     }
     await expect(executeCloudAgentWorkflowInvocation(input)).rejects.toThrow(
-      'The saved turn cannot be continued under the current context privacy policy. Start a new turn.',
+      "This turn can't continue under your current privacy settings. Start a new one.",
     );
     expect(mocks.runToolLoop).not.toHaveBeenCalled();
     expect(mocks.executeOperation).not.toHaveBeenCalled();
@@ -241,7 +241,7 @@ describe('durable invocation rebuilds the request on the side its reservation ca
     const input = makeInput(MANAGED_BILLING);
     input.processed.contextPolicySnapshot = snapshot as ProcessedRequest['contextPolicySnapshot'];
     await expect(executeCloudAgentWorkflowInvocation(input)).rejects.toThrow(
-      'The saved turn cannot be continued under the current context privacy policy. Start a new turn.',
+      "This turn can't continue under your current privacy settings. Start a new one.",
     );
     expect(mocks.runToolLoop).not.toHaveBeenCalled();
     expect(mocks.executeOperation).not.toHaveBeenCalled();
@@ -261,7 +261,7 @@ describe('durable invocation rebuilds the request on the side its reservation ca
       return [];
     });
     await expect(executeCloudAgentWorkflowInvocation(input)).rejects.toThrow(
-      'The saved turn cannot be continued under the current context privacy policy. Start a new turn.',
+      "This turn can't continue under your current privacy settings. Start a new one.",
     );
     // The policy read names the member as well as the workspace: it requires an
     // active membership in the same statement.

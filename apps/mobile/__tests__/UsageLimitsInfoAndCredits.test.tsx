@@ -260,9 +260,7 @@ describe('usage credits card', () => {
 
     await waitFor(() => expect(screen.getByText('Current balance')).toBeTruthy());
     expect(screen.getByText('1,250.50 credits')).toBeTruthy();
-    expect(
-      screen.getByText('Keep going past your plan limits by spending credits you already hold.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Use your credits when you reach a plan limit.')).toBeTruthy();
     expect(screen.queryByText(/\$\d/)).toBeNull();
     expect(screen.queryByText(/buy|purchase|top-up|upgrade/i)).toBeNull();
   });

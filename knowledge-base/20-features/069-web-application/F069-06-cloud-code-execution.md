@@ -82,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- If /code is typed on a model that cannot run code: '/code needs a model that can run code on this deployment. Switch models, then try again.' (ChatComposerNew.tsx:3256-3261).
+- If /code is typed on a model that cannot run code: '/code needs a model that can run code. Switch models.' (ChatComposerNew.tsx:3256-3261).
 - With no text after /code on a free-model hand-over: 'Type what you want after /code, then send. The command applies to that one message.' (ChatComposerNew.tsx:3646-3652).
 - When off, the model is told execution is off and where to turn it on (tool-loop.ts:2829-2833).
 - The code-runs route returns a forbidden error 'Running code is turned off for this account. Turn it on in Settings, Capabilities.' (code-runs/route.ts:106-110).

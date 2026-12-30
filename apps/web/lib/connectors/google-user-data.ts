@@ -31,13 +31,13 @@ export const GOOGLE_USER_DATA_TRIGGER_SOURCES: ReadonlySet<string> = new Set([
 ]);
 
 export const GOOGLE_USER_DATA_MODEL_MAY_TRAIN_MESSAGE =
-  "This chat includes data from your Google account, and that data only goes to models whose provider does not train on it. This model's provider may train on what you send. Choose another model.";
+  "This chat has data from your Google account, which only goes to models that don't train on it. This one may. Choose another model.";
 
 export const GOOGLE_USER_DATA_CONNECTED_MODEL_MAY_TRAIN_MESSAGE =
-  "Your Google connectors are on for this chat, and data from them only goes to models whose provider does not train on it. This model's provider may train on what you send. Choose another model, or turn off your Google connectors for this chat.";
+  "Data from your Google connectors only goes to models that don't train on it. This one may. Choose another model, or turn off Google connectors for this chat.";
 
 export const GOOGLE_USER_DATA_NO_MODEL_MESSAGE =
-  'This chat includes data from your Google account, and no model on your plan that keeps it out of training is available right now. Try again later.';
+  'This chat has data from your Google account, and no model that keeps it out of training is available right now. Try again later.';
 
 export const GOOGLE_USER_DATA_MEMORY_REFUSAL =
   'Not saved. This chat includes data from your Google account, and Memory does not keep facts drawn from Google data.';
@@ -46,13 +46,13 @@ export const GOOGLE_USER_DATA_FILE_HELD_MESSAGE =
   'This file holds data from your Google account, and this turn may reach a model whose provider trains on what it is sent, so it was not opened. The chat now keeps to models that do not train on Google data; ask again to read it.';
 
 export const GOOGLE_USER_DATA_VOICE_MESSAGE =
-  'This chat includes data from your Google account, and live voice runs on a provider that may train on what it is sent, so voice is not available in this chat. Start voice in another chat.';
+  'This chat has data from your Google account. Voice may train on it, so start voice in another chat.';
 
 export const GOOGLE_USER_DATA_UNROUTED_MESSAGE =
   'This Google connector did not run because this run is not limited to models that keep Google data out of training.';
 
 export const GOOGLE_USER_DATA_TOOL_UNRECORDED_MESSAGE =
-  'This Google connector did not run because the chat could not be marked as holding Google data. Try again.';
+  "Couldn't use this Google connector. Try again.";
 
 export function isGoogleUserDataConnector(connectorId: string): boolean {
   return GOOGLE_USER_DATA_CONNECTOR_ID_SET.has(connectorId);

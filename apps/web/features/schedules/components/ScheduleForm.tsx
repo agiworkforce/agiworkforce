@@ -234,10 +234,7 @@ export function ScheduleForm({
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-6 pe-3">
         <div className="space-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <p>
-            Scheduled runs use Cloud and return text, without research or media. Approvals pause a
-            run.
-          </p>
+          <p>Runs in Cloud and returns text. Pauses when it needs approval.</p>
         </div>
 
         {submitError && (
@@ -305,8 +302,7 @@ export function ScheduleForm({
               aria-describedby={describedBy('prompt', errors, 'schedule-prompt-helper')}
             />
             <p id="schedule-prompt-helper" className="text-xs text-muted-foreground">
-              Write it to stand alone. Recent chats are used only when selected below and Search
-              past chats is on in Settings.
+              Write it so it stands alone. Recent chats are used only if you pick them below.
             </p>
             <FieldError field="prompt" errors={errors} />
           </div>
@@ -380,8 +376,7 @@ export function ScheduleForm({
                 </p>
               ) : null}
               <p id="schedule-agent-helper" className="text-xs text-muted-foreground">
-                Each run follows the agent&rsquo;s instructions and files and uses only the tools
-                and connectors it allows.
+                Uses the agent’s instructions, files, tools and connectors.
               </p>
             </div>
           ) : null}
@@ -454,8 +449,7 @@ export function ScheduleForm({
               />
               <FieldError field="intervalValue" errors={errors} />
               <p id="schedule-cadence-helper" className="text-xs text-muted-foreground">
-                Scheduled tasks are swept {sweepCadence.cadence}, so the shortest supported interval
-                is {sweepCadence.minimum}.
+                Checked {sweepCadence.cadence}, so the shortest interval is {sweepCadence.minimum}.
               </p>
             </div>
             <div className="space-y-2">
@@ -572,8 +566,8 @@ export function ScheduleForm({
               aria-describedby={describedBy('cronExpression', errors, 'schedule-cron-helper')}
             />
             <p id="schedule-cron-helper" className="text-xs text-muted-foreground">
-              Minute, hour, day of month, month, day of week. Tasks are swept
-              {` ${sweepCadence.cadence}`}, so faster ones are rejected.
+              Minute, hour, day of month, month, day of week. Checked {sweepCadence.cadence}; faster
+              schedules aren’t accepted.
             </p>
             <FieldError field="cronExpression" errors={errors} />
           </div>
@@ -598,9 +592,8 @@ export function ScheduleForm({
               aria-describedby={describedBy('recurrenceRule', errors, 'schedule-rrule-helper')}
             />
             <p id="schedule-rrule-helper" className="text-xs text-muted-foreground">
-              An iCalendar rule (RFC 5545). FREQ is HOURLY, DAILY, WEEKLY or MONTHLY, with INTERVAL,
-              BYDAY, BYMONTHDAY, BYMONTH, BYHOUR, BYMINUTE, COUNT and UNTIL. A rule without DTSTART
-              starts from now in the time zone below.
+              An iCalendar rule (RFC 5545), such as FREQ=WEEKLY;BYDAY=MO. Without DTSTART it starts
+              now.{' '}
               {draft.recurrenceRule.trim()
                 ? ` Reads as: ${describeRecurrenceRule(draft.recurrenceRule, draft.timezone)}.`
                 : ''}
@@ -656,7 +649,7 @@ export function ScheduleForm({
               aria-describedby={describedBy('expiresLocal', errors, 'schedule-end-date-helper')}
             />
             <p id="schedule-end-date-helper" className="text-xs text-muted-foreground">
-              No run starts after this, in the time zone above. Leave it empty to keep repeating.
+              No run starts after this. Leave empty to keep repeating.
             </p>
             <FieldError field="expiresLocal" errors={errors} />
           </div>
@@ -696,8 +689,7 @@ export function ScheduleForm({
                     )}
                   </select>
                   <p id="schedule-daypart-helper" className="text-xs text-muted-foreground">
-                    An occurrence outside the window is not run late; it moves to the next
-                    occurrence inside it, in the time zone above.
+                    A run outside this window moves to the next one inside it.
                   </p>
                 </div>
               )}
@@ -753,8 +745,7 @@ export function ScheduleForm({
                 </div>
               </div>
               <p id="schedule-retry-helper" className="text-xs text-muted-foreground">
-                A failed or timed-out run is tried again after this wait, doubling each time, before
-                the task moves on to its next time.
+                A failed run is tried again after this wait, which doubles each time.
               </p>
 
               <div className="space-y-2">
@@ -781,8 +772,7 @@ export function ScheduleForm({
                   </option>
                 </select>
                 <p id="schedule-missed-helper" className="text-xs text-muted-foreground">
-                  A missed occurrence is recorded on the run history and written to the audit log
-                  either way.
+                  Missed runs appear in the run history.{' '}
                   {draft.recurrence === 'once' &&
                     ' A one-time task that is more than a day late is paused instead of run.'}
                 </p>
@@ -891,7 +881,7 @@ export function ScheduleForm({
                 aria-describedby={describedBy('creditCap', errors, 'schedule-credit-cap-helper')}
               />
               <p id="schedule-credit-cap-helper" className="text-xs text-muted-foreground">
-                Pauses once runs use this many credits. A run already started finishes.
+                Pauses once runs use this many credits. A run in progress finishes.{' '}
                 {creditsUsed !== null ? ` It has used ${formatCredits(creditsUsed)} so far.` : ''}
               </p>
               <FieldError field="creditCap" errors={errors} />
@@ -904,9 +894,7 @@ export function ScheduleForm({
             <Label htmlFor={fieldId('isActive')} className="cursor-pointer">
               {t('taskForm.activeAfterSave', 'Active after save')}
             </Label>
-            <p className="text-xs text-muted-foreground">
-              Pause it now if you want to review the task before it can run.
-            </p>
+            <p className="text-xs text-muted-foreground">Pause it to review the task first.</p>
           </div>
           <Switch
             id={fieldId('isActive')}

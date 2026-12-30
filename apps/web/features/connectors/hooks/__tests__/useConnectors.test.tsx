@@ -561,8 +561,7 @@ describe('useConnectors, OAuth grants', () => {
         .mockResolvedValueOnce(jsonResponse(200, { connectors: [], available: [] }))
         .mockResolvedValueOnce(
           jsonResponse(501, {
-            error:
-              'Connector authorization is not implemented for this provider. Start the provider-specific OAuth or credential flow instead of marking it active.',
+            error: "This provider can't be connected here. Use its own sign-in or credentials.",
           }),
         ),
     );

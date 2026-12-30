@@ -338,9 +338,7 @@ describe('runToolLoop, a provider stream deadline maps to plain user copy', () =
       }),
     );
 
-    expect(output).toContain(
-      'The model took too long to respond. Try again, or pick a faster model from the model picker.',
-    );
+    expect(output).toContain('This model took too long to answer. Try again or pick a faster one.');
     expect(output).toContain('"code":"provider_timeout"');
     expect(output).not.toContain("ran past this turn's remaining time budget");
   });

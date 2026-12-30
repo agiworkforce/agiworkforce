@@ -546,7 +546,7 @@ async function startPairingBridge(): Promise<void> {
           buttons: ['OK'],
           title: `Pair Chrome with ${PRODUCT_NAMES.desktop}`,
           message: `Pairing code ${shownValue(prompt.code, PAIRING_CODE_SHOWN)}`,
-          detail: `Type this code in ${PRODUCT_NAMES.extension} in Chrome within two minutes. It pairs the extension with the ID below with this app, so the agent can use that browser when you allow it.\n\nExtension ID: ${shownValue(prompt.extensionId, PAIRING_CODE_SHOWN)}`,
+          detail: `Type this code in ${PRODUCT_NAMES.extension} in Chrome within two minutes. Pairing lets the agent use that browser when you allow it. Extension ID: ${shownValue(prompt.extensionId, PAIRING_CODE_SHOWN)}`,
           noLink: true,
         }).catch(() => undefined);
       },
@@ -921,7 +921,7 @@ function openLocalThreadFromLink(link: Extract<LocalThreadLink, { kind: 'open' }
     buttons: ['OK'],
     title: 'Folder not added',
     message: 'Add this folder in AGI Code first, then open the session again.',
-    detail: `The session runs in ${shownValue(link.folder, FOLDER_SHOWN)}, which this app has not been allowed to open. Choose Add a folder in AGI Code.`,
+    detail: `The session runs in ${shownValue(link.folder, FOLDER_SHOWN)}. To open it, choose Add a folder in AGI Code.`,
     noLink: true,
   }).catch(() => undefined);
 }
@@ -1004,7 +1004,7 @@ function configureSession(targetSession: Electron.Session): void {
             title: 'Share a screen or window',
             message: `Choose what to share with ${PRODUCT_NAMES.desktop}`,
             detail:
-              'A window shares only that window, even when something else is in front of it. Sharing stops when you end screen capture in the chat.',
+              'Sharing a window shows only that window. It stops when you end screen capture in the chat.',
             buttons: [...offered.map((source) => visibleInDialog(source.name)), 'Cancel'],
             defaultId: cancelId,
             cancelId,
@@ -1240,7 +1240,7 @@ function leavesUnsavedPage(win: BrowserWindow): boolean {
     type: 'question',
     title: 'Unsaved changes',
     message: 'Discard unsaved changes?',
-    detail: 'Your changes have not been saved. If you leave now, they will be lost.',
+    detail: "Your changes aren't saved. Leaving discards them.",
     buttons: ['Keep editing', 'Discard'],
     defaultId: 0,
     cancelId: 0,
@@ -1913,7 +1913,7 @@ function copyDiagnostics(): void {
   if (!Notification.isSupported()) return;
   createNativeNotification({
     title: 'Diagnostics copied',
-    body: 'A summary of this session is on your clipboard. Paste it into your support message.',
+    body: 'A summary is on your clipboard. Paste it into your support message.',
   }).show();
 }
 
@@ -2544,7 +2544,7 @@ async function confirmLaunchAtLogin(window: BrowserWindow | null): Promise<boole
     title: `Open ${PRODUCT_NAMES.desktop} at login?`,
     message: `Open ${PRODUCT_NAMES.desktop} each time you log in to this computer?`,
     detail:
-      "It starts when you log in and keeps running until you quit it. You can turn this off in Settings, or in your system's login items.",
+      'It starts when you log in and runs until you quit it. You can turn this off in Settings.',
     noLink: true,
   });
 }
@@ -2600,7 +2600,7 @@ async function confirmAgiCode(window: BrowserWindow | null): Promise<boolean> {
     cancelId: 0,
     title: 'Turn on AGI Code?',
     message: `Open AGI Code in ${PRODUCT_NAMES.desktop}?`,
-    detail: `AGI Code works on projects on this computer. It asks before it trusts a folder and before it changes a file or runs a command. Folders you allowed in ${PRODUCT_NAMES.desktop} do not count there, so it asks for each one again. Its threads stay on this computer.`,
+    detail: `AGI Code works on projects on this computer. It asks before it trusts a folder, changes a file or runs a command. Folders you allowed in ${PRODUCT_NAMES.desktop} are asked for again. Its threads stay on this computer.`,
     noLink: true,
   });
 }
@@ -2613,7 +2613,7 @@ async function confirmTurnOffAgiCode(window: BrowserWindow | null): Promise<bool
     cancelId: 0,
     title: 'Turn off AGI Code?',
     message: 'A turn is still running in AGI Code.',
-    detail: 'It stops where it is. Your threads and the changes it already made are kept.',
+    detail: 'It stops now. Your threads and the changes so far are kept.',
     noLink: true,
   });
 }
@@ -2876,7 +2876,7 @@ async function clearCacheAndRestart(): Promise<void> {
       title: 'Clear the cache and restart?',
       message: `${PRODUCT_NAMES.desktop} deletes the files it downloaded, then restarts.`,
       detail:
-        'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
+        'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower.',
       noLink: true,
     });
     return choice.response === 1 && (await mayEndEverything());
@@ -3090,7 +3090,7 @@ function announceKeptOutOfTrash(folder: string): void {
   if (!Notification.isSupported()) return;
   const notification = createNativeNotification({
     title: 'An earlier version is not in the Trash',
-    body: `The Trash did not take it, so ${PRODUCT_NAMES.desktop} keeps it and tries again at its next start. Click to see it.`,
+    body: `Couldn't move it to the Trash. ${PRODUCT_NAMES.desktop} tries again at its next start. Click to see it.`,
   });
   notification.on('click', () => void shell.openPath(folder));
   notification.show();

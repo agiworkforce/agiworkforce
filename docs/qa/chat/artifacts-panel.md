@@ -265,7 +265,7 @@ First run: to confirm
 | 113 | Refresh | Type `t` in the second browser | The letter stands in the text | 3 s |
 | 114 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
 | 115 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
-| 116 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "t" | 150 s |
+| 116 | Refresh | Set up BROWSER-ONLINE | A yellow line "This artifact changed elsewhere, so the newer version is shown. Yours is one version back." with "Keep my edit" and "Keep theirs", and the text with "t" | 150 s |
 | 117 | Refresh | Click "Keep theirs" | The line goes and the text with "t" stays the newest version | 5 s |
 | 118 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
 | 119 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
@@ -277,7 +277,7 @@ First run: to confirm
 | 125 | Refresh | Type `n` in the second browser | The letter stands in the text | 3 s |
 | 126 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
 | 127 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
-| 128 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "n" | 150 s |
+| 128 | Refresh | Set up BROWSER-ONLINE | A yellow line "This artifact changed elsewhere, so the newer version is shown. Yours is one version back." with "Keep my edit" and "Keep theirs", and the text with "n" | 150 s |
 | 129 | Refresh | Click "Keep my edit" | The line goes and the text with "m" is the newest version | 5 s |
 | 130 | Refresh | Wait 40 s in the second browser | The text with "m" is the newest version there too | 60 s |
 | 131 | Refresh | Look for a yellow line that begins "This artifact was deleted somewhere else", with "Keep as a new artifact" and "Let it go" | BLOCKED: it shows only when an artifact was deleted while an edit of it waited, and no screen deletes a single artifact | 5 s |
@@ -314,7 +314,7 @@ First run: to confirm
 | 1 | Click the three-dot button | The list shows "Publish" (read aloud "Publish artifact to a public link"), "Save to Library", "New from template" and "Privacy settings"; no "Save to Google Docs", "Save to Drive" or "Save to OneDrive" | 2 s |
 | 2 | Click "Save to Library" | The list closes, then a toast "Saved to your Library". While it works the line reads "Saving…" and is greyed out | 10 s |
 | 3 | Click the three-dot button | The list holds "Publish" | 5 s |
-| 4 | Click "Publish" | A dialog "Create a public link?": "Anyone with the link can open this artifact without signing in, including anyone they forward it to. You can limit it or withdraw the link later, but a copy someone already saved stays with them.", with "Publish" and "Cancel" | 3 s |
+| 4 | Click "Publish" | A dialog "Create a public link?": "Anyone with the link can open this without signing in. You can remove the link later, but not copies people saved.", with "Publish" and "Cancel" | 3 s |
 | 5 | Click "Publish" in the dialog | A toast "Published. Link copied to clipboard" and a bar with a link that starts "http://localhost", "Copy link" and "Who can open this" | 20 s |
 | 6 | Click "Copy link" | Toast "Link copied" | 5 s |
 | 7 | Look at the box "Who can open this" | It reads "Anyone with the link". Opened it also lists "Only people you invite", and in a workspace "Everyone in this workspace (" a number ")" | 3 s |

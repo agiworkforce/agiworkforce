@@ -28,7 +28,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: `premium` has no schedules.
-- Anchors: the sidebar on the left with a "More" row; after step 2 the title "Scheduled", the line "Run a task once at a future time or on a recurring schedule." and a "New task" button with a small arrow beside it.
+- Anchors: the sidebar on the left with a "More" row; after step 2 the title "Scheduled", the line "Run a task once or on a schedule." and a "New task" button with a small arrow beside it.
 
 ### Steps
 
@@ -36,7 +36,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "More" in the sidebar | The list under "More" shows "Scheduled" with a calendar icon | 2 s |
 | 2 | Click "Scheduled" | The page "Scheduled" with "No scheduled tasks yet", "A task runs in the cloud at the times you choose.", the button "New task" and "Or start from one of these" | 10 s |
-| 3 | Click "New task" in the middle of the page | A dialog "New task" with "An unattended run can fail or be skipped, and behaviour may change." and "Scheduled runs use Cloud and return text, without research or media. Approvals pause a run." | 2 s |
+| 3 | Click "New task" in the middle of the page | A dialog "New task" with "An unattended run can fail or be skipped, and behaviour may change." and "Runs in Cloud and returns text. Pauses when it needs approval." | 2 s |
 | 4 | Click the field "Task instructions" | The cursor is in it. Its grey words were "Describe the text task to run…" | 1 s |
 | 5 | Type `QA short` | The words stand in the field | 1 s |
 | 6 | Scroll to the bottom of the dialog | "Active after save" is on, with "Cancel" and "Create task" under it | 2 s |
@@ -137,7 +137,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the arrow beside "New task" ("More ways to create a task") | "Create from scratch" and "Start from a template" | 2 s |
-| 2 | Click "Create from scratch" | The dialog "New task" with "Task name" (grey words "Daily priorities…"), "Description" (grey words "Why this task runs…", under it "Optional. This is visible only in your list of tasks.") and "Task instructions" (under it "Write it to stand alone. Recent chats are used only when selected below and Search past chats is on in Settings.") | 2 s |
+| 2 | Click "Create from scratch" | The dialog "New task" with "Task name" (grey words "Daily priorities…"), "Description" (grey words "Why this task runs…", under it "Optional. This is visible only in your list of tasks.") and "Task instructions" (under it "Write it so it stands alone. Recent chats are used only if you pick them below.") | 2 s |
 | 3 | Scroll to "Model" | "Auto" is chosen, with "Limited to the models that can run tasks in the cloud." | 2 s |
 | 4 | Click the list "Frequency" | "One time", "Daily", "Weekly", "Monthly", "Interval", "Custom (cron)", "Recurrence rule" and "When an event happens" | 2 s |
 | 5 | Choose "Daily" | A field "Local time" with 09:00, then "Time zone" (grey words "Search by city or region…", under it "Type a city or region. Daylight saving follows the zone you pick.") and "End date (optional)" | 2 s |
@@ -159,7 +159,7 @@ First run: to confirm
 | 21 | Click "When It May Run, And What Happens If It Fails" | "Only run during" with "Any time", "Retries After A Failed Run" with 0, "First Retry After (Minutes)" with 5, "If A Run Is Missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
 | 22 | Click the list "Only run during" | "Any time", "Business hours (Mon to Fri, 09:00 to 17:00)", "Mornings (every day, 06:00 to 12:00)", "Evenings (every day, 18:00 to 23:00)" and "Weekends (Sat and Sun, 09:00 to 21:00)" | 2 s |
 | 23 | Press Escape | The list closes, the dialog stays | 1 s |
-| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task that is more than a day late is paused instead of run." follows | 2 s |
+| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task over a day late is paused." follows | 2 s |
 | 25 | Press Escape | The list closes | 1 s |
 | 26 | Scroll to "Routine notifications" | Switches "When completed", "When failed, skipped or paused", "When approval is needed", "Mobile push" and "Email", all on, under "Push and email also follow your account notification settings." | 2 s |
 | 27 | Click the switch "Email" | It is off | 1 s |
@@ -275,7 +275,7 @@ First run: to confirm
 | 20 | Click the three dots on "QA one" | The menu opens | 2 s |
 | 21 | Click "Share" | After a short turning ring the field "Share link" with the same address, "Copy link", "Stop sharing" and "Update link"; no "Create link" | 5 s |
 | 22 | Click "Update link" | A toast "Link updated", the address does not change | 5 s |
-| 23 | Click "Stop sharing" | A question "Stop sharing this task?" with "The link stops working for everyone who has it. Copies people already made stay theirs. Sharing again creates a new link." | 2 s |
+| 23 | Click "Stop sharing" | A question "Stop sharing this task?" with "The link stops working for everyone. Copies people made stay theirs." | 2 s |
 | 24 | Click "Stop sharing" in the question | A toast "Sharing stopped", the field is gone and the dialog offers "Create link" again | 5 s |
 | 25 | Press Escape | The share dialog closes | 2 s |
 | 26 | Click the three dots on "QA one" | "Run history" is in the menu | 2 s |

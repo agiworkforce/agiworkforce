@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web: summary text; error 'The diagnostics could not be prepared.' on failure (apps/web/features/support/components/SupportTicketsPanel.tsx:91, apps/web/features/support/lib/ticket-client.ts:103,109).
-- Mobile: 'Diagnostics exported' with the summary; failure alert 'Diagnostics export failed' / 'Could not prepare the diagnostics bundle. Try again.' (apps/mobile/src/features/settings/index.tsx:604-609).
+- Mobile: 'Diagnostics exported' with the summary; failure alert 'Diagnostics export failed' / 'Couldn't prepare diagnostics. Try again.' (apps/mobile/src/features/settings/index.tsx:604-609).
 - File name pattern agi-diagnostics-<surface>-<timestamp>.json (apps/web/lib/support/diagnostics/export.ts:19-22).
 
 **Settings**

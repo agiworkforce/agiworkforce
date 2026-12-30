@@ -594,7 +594,7 @@ export async function generateManagedImage(
       {
         error: {
           message:
-            'Image generation is temporarily unavailable because generated images cannot be saved. Please try again later.',
+            "Image generation is unavailable because images can't be saved right now. Try again later.",
           type: 'server_error',
           code: 'media_storage_unavailable',
         },
@@ -655,8 +655,7 @@ export async function generateManagedImage(
       return NextResponse.json(
         {
           success: false,
-          error:
-            'The source image for this edit could not be read. Upload the image again and retry.',
+          error: "Couldn't read the image to edit. Upload it again and retry.",
           images: [],
           provider,
           model: 'unknown',
@@ -713,7 +712,7 @@ export async function generateManagedImage(
         return NextResponse.json(
           {
             error: {
-              message: `Input images must be ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB or smaller. Attach a smaller image and retry.`,
+              message: `Images can be up to ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB. Attach a smaller one.`,
               type: 'invalid_request_error',
               code: 'input_image_too_large',
               param,
@@ -782,7 +781,7 @@ export async function generateManagedImage(
     return NextResponse.json(
       {
         success: false,
-        error: `${catalogModel.name} cannot take a source image. Choose an image model that supports editing.`,
+        error: `${catalogModel.name} can't edit images. Choose a model that can.`,
         images: [],
         provider,
         model: catalogModel.id,

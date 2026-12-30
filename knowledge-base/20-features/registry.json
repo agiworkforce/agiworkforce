@@ -3646,7 +3646,7 @@
    "how_it_should_work": [
     "Upgrade shows only when showUpgrade is true.",
     "The upgrade flow is gated. The billing waitlist stays on unless the environment value AGI_BILLING_WAITLIST_OPEN is 1 (apps/web/lib/server/billing-waitlist-access.ts:28-30) or the run-time flag readBillingUpgradesOpen says open (billing-waitlist-access.ts:39). Otherwise a person needs a redeemed access code (hasBillingWaitlistAccess checks beta_redemptions, billing-waitlist-access.ts:41-53).",
-    "Waiting list message: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:9-10).",
+    "Waiting list message: 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (billing-waitlist-access.ts:9-10).",
     "Mobile upgrade uses a paywall bottom sheet (apps/mobile/src/features/chat/components/PaywallBottomSheet.tsx) and a mobile flag file (apps/mobile/lib/v1FeatureFlags.ts, billing: false)."
    ],
    "on_each_app": "Web, desktop, mobile, CLI and Chrome: profile and help done. Upgrade: partial on web, desktop, mobile, VS Code and Chrome because of the owner-held waitlist; CLI done.",
@@ -32743,7 +32743,7 @@
    ],
    "how_it_should_work": [
     "Attached files in a temporary chat are removed by the purge job 30 days after the chat was created, unless a legal hold keeps them.",
-    "A saved image stays after the chat is gone. The success message is 'Saved to your Library. It stays after this chat is gone.' The failure title is 'Could not save to Library'.",
+    "A saved image stays after the chat is gone. The success message is 'Saved to your Library.' The failure title is 'Could not save to Library'.",
     "An image that cannot be saved (no stored file id) shows 'This image cannot be saved to your Library.'"
    ],
    "on_each_app": "Web: done (attach copy, keep endpoint). Desktop: done (per brief). Mobile: file attach explanation done; generated-image Save to Library IS present in code, which contradicts the brief's 'missing' status for S41.09. CLI, VS Code and Chrome: missing.",
@@ -57126,7 +57126,7 @@
     "The Tasks screen needs the cloudTasks flag, cloud mode and an unlocked account (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:423, 655).",
     "Approve and Deny call the same resolve step with approved or rejected (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:424-437; apps/mobile/src/features/tasks/service.ts:64-70).",
     "Answers: the sheet has a form that submits answers to the run (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:245, 459-460).",
-    "Waiting: a chat turn that is still running shows Waiting for the answer. It appears here when it is ready. After 150 seconds with no progress, it reports that the turn stopped on the server (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:17-22).",
+    "Waiting: a chat turn that is still running shows Waiting for the answer. After 150 seconds with no progress, it reports that the turn stopped on the server (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:17-22).",
     "Notification buttons: the only action is Review, which opens the app (apps/mobile/services/notificationCategories.ts:11-17). The answer is typed in the app, not in the alert.",
     "Remote coding review and remote approval: the code is behind two flags, companion and dispatch, and both are off (apps/mobile/lib/v1FeatureFlags.ts:12, 16; apps/mobile/app/(app)/companion/index.tsx:108-121)."
    ],
@@ -66690,7 +66690,7 @@
    ],
    "use": "A person chooses whether chats may be used to train or improve models, whether crash reports are sent, and (feedback) whether conversation content is shared. Feedback sharing is not applicable anywhere.",
    "how_people_use_it": [
-    "Web: Settings > Privacy toggles: 'Only use models that do not train on your chats', 'Use my chats' to improve models, and 'Share crash and error reports' (apps/web/features/settings/sections/PrivacySection.tsx toggle lists near lines 46-70).",
+    "Web: Settings > Privacy toggles: 'Only use models that don’t train on your chats', 'Use my chats' to improve models, and 'Share crash and error reports' (apps/web/features/settings/sections/PrivacySection.tsx toggle lists near lines 46-70).",
     "Mobile: Cloud privacy screen (apps/mobile/src/features/settings/cloud-privacy/index.tsx:162; ProviderTrainingOptOutGroup.tsx:41).",
     "CLI: diagnostics setting in apps/cli/src/config.rs:1126 and apps/cli/src/tui/tui_app.rs:3864.",
     "VS Code: diagnostics in apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1563."
@@ -81221,7 +81221,7 @@
     "To make a key for a service account, use the workspace API key form (admin-api-keys route)."
    ],
    "how_it_should_work": [
-    "Empty state: 'No service principals yet. One is created with the first workspace API key.' (WorkspaceServicePrincipals.tsx)",
+    "Empty state: 'None yet. The first workspace API key creates one.' (WorkspaceServicePrincipals.tsx)",
     "Each row shows created time and, when disabled, 'Disabled <date>'.",
     "Creating a workspace key for a disabled service account is refused: 'This service principal is disabled. Re-enable it before issuing a key.' (admin-api-keys/route.ts:240).",
     "A key may only be granted scopes the service account is allowed; others are listed as refused (route.ts:247).",

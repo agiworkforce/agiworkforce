@@ -88,7 +88,7 @@ First run: to confirm
 | 28 | Tap "Move to project" | A list titled "Move to project" with "QA phone project" | 3 s |
 | 29 | Tap "QA phone project" | A short message "Moved to QA phone project" | 8 s |
 | 30 | Long-press the copy under the project | The menu | 3 s |
-| 31 | Tap "Archive" | A short message "Chat archived. Find it in Settings, Data controls, Archived chats." with "Undo" | 8 s |
+| 31 | Tap "Archive" | A short message "Archived. Find it in Settings, Data controls, Archived chats." with "Undo" | 8 s |
 | 32 | Tap "Undo" | The chat is listed again | 8 s |
 | 33 | Long-press it | The menu | 3 s |
 | 34 | Tap "Delete" | "Delete chat?" saying the chat is removed from every device and can be restored from Recently deleted on the web, and that a scheduled task that answers in it is paused, with "Cancel" and "Delete" | 3 s |
@@ -137,7 +137,7 @@ First run: to confirm
 | 72 | Error | Tap the menu button | The drawer | 3 s |
 | 73 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
 | 74 | Error | Long-press a chat | The menu | 3 s |
-| 75 | Error | Tap "Pin" | "Could not pin conversation" with "The change has been undone. Check your connection and try again."; the chat is not pinned | 15 s |
+| 75 | Error | Tap "Pin" | "Could not pin conversation" with "Change undone. Check your connection and try again."; the chat is not pinned | 15 s |
 | 76 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 77 | Offline | Tap "OK" | The drawer | 3 s |
 | 78 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
@@ -193,9 +193,9 @@ First run: to confirm
 | 8 | Tap the back arrow | The "Chats" screen | 5 s |
 | 9 | Long-press a chat row | The same menu as in the drawer; a screen reader calls it "More actions" | 3 s |
 | 10 | Tap the search bar | "Recent searches" with "QA" | 5 s |
-| 11 | Tap "Clear" ("Clear recent searches", beside "Close search" at the top) | "Clear recent searches?" with "Your recent searches in this mode will be removed from this device. This cannot be undone.", "Cancel" and "Clear" | 3 s |
+| 11 | Tap "Clear" ("Clear recent searches", beside "Close search" at the top) | "Clear recent searches?" with "Recent searches in this mode are deleted from this device. This can't be undone.", "Cancel" and "Clear" | 3 s |
 | 12 | Tap "Clear" in the question | "Recent searches" is gone | 5 s |
-| 13 | Set up PHONE-LINK search | A screen titled "Search" with "Search your workspace" and "Search chats, projects, files, images and artifacts in this mode." | 8 s |
+| 13 | Set up PHONE-LINK search | A screen titled "Search" with "Search your workspace" and "Search chats, projects, files, images and artifacts." | 8 s |
 
 ### Edge cases
 
@@ -220,12 +220,12 @@ First run: to confirm
 | 30 | Input limits | Paste 1000 characters and `😀<b>مرحبا` into the search bar | "No matches" and no crash | 10 s |
 | 31 | Empty | Type `zzzzqa` in place of the text in the search bar | "No matches" with "Nothing in AGI Cloud matches “zzzzqa”." | 10 s |
 | 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 33 | Error | Type `x` at the end | "Search could not be completed. Check your connection and try again." with "Retry" | 20 s |
+| 33 | Error | Type `x` at the end | "Search didn't finish. Check your connection and try again." with "Retry" | 20 s |
 | 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 35 | Error | Tap "Retry" | The words about the failed search are gone | 15 s |
 | 36 | Offline | Clear the search bar | The empty state | 3 s |
 | 37 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
-| 38 | Offline | Type `QA` in the search bar | "Search could not be completed. Showing matches already on this device." with "Retry" above the matches; "Retry" is read "Retry search" | 20 s |
+| 38 | Offline | Type `QA` in the search bar | "Search didn't finish. Showing matches on this device." with "Retry" above the matches; "Retry" is read "Retry search" | 20 s |
 | 39 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 40 | Offline | Tap "Retry" | The words are gone and the matches stay | 15 s |
 | 41 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
@@ -259,7 +259,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK library | "Library" with a sheet "Reuse files from any chat", "Everything you upload or generate is saved here, ready to attach again.", "Learn more" and a close button | 8 s |
+| 1 | Set up PHONE-LINK library | "Library" with a sheet "Reuse files from any chat", "Everything you upload or create is saved here.", "Learn more" and a close button | 8 s |
 | 2 | Tap the close button | The sheet goes and the picture is listed; while it loads it reads "Loading image…", "Image unavailable" or "Sign in to view" | 3 s |
 | 3 | Tap "Uploads" | "Nothing here yet" with "Files you upload will appear here" | 8 s |
 | 4 | Tap "Library options" | "Upload files", "Select saved files", "Sort saved files" and "Recently deleted" | 3 s |

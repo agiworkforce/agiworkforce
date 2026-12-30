@@ -188,7 +188,7 @@ describe('Unexecuted cloud MemorySection under a workspace policy', () => {
     });
     render(<MemorySection />, { wrapper: cloud.wrapper });
 
-    expect(screen.getByText('Memory in this workspace is off until you turn it on.')).toBeVisible();
+    expect(screen.getByText('Memory is off in this workspace.')).toBeVisible();
     expect(screen.getByLabelText('Persistent memory')).toBeEnabled();
     expect(screen.getByLabelText('Persistent memory')).not.toBeChecked();
   });

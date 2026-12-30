@@ -69,14 +69,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in on web.
 - Managed Code enabled on the deployment and priceable: AGI_E2B_EXECUTION on, a sandbox provider key set and a compute rate present (apps/web/lib/e2b/gate.ts:20-27).
-- Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.' execute/route.ts:52-56).
+- Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'AGI Cloud is temporarily unavailable. Try again shortly, or use a local model or your own key.' execute/route.ts:52-56).
 - A Code session created on the notebook template and in state ready (cloud-code-session-service.ts:1781-1800).
 
 **Screens and controls**
 
 - Toolbar buttons 'Add cell', 'Add markdown', 'Run all', 'Upload file' (NotebookPanel.tsx:145-168).
 - Per-cell 'Run cell N' button and language/kind selectors (NotebookCellView.tsx:132).
-- Status line under the toolbar: 'Cells build on what ran before them. Run all runs every cell from the top.' or 'Ran N cells from the top at <time>, stopped at the first error.' (NotebookPanel.tsx:182-191).
+- Status line under the toolbar: 'Cells build on earlier ones. Run all starts from the top.' or 'Ran N cells from the top at <time>, stopped at the first error.' (NotebookPanel.tsx:182-191).
 - File list with 'Download <name>' buttons (NotebookPanel.tsx:249).
 
 **Journey**

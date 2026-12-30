@@ -229,7 +229,7 @@ export function AgentWebsitesField({
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
       <legend className={HEADING}>Websites</legend>
       <p id={`${id}-help`} className="text-xs text-muted-foreground">
-        Allowed sites become the only ones it reads. Blocked sites are never read.
+        Allowed sites are the only ones it reads. Blocked sites are never read.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -347,7 +347,7 @@ const AGENT_ENVIRONMENT_OPTIONS: readonly {
   {
     value: 'computer',
     label: 'Cloud computer',
-    description: 'Also gets its own computer with a browser you can watch and take over.',
+    description: 'A computer with a browser you can watch and take over.',
   },
 ];
 
@@ -506,7 +506,7 @@ export function AgentConfigForm({
             onChange={(event) => onChange({ outputExamples: event.target.value })}
           />
           <p id={`${id}-examples-help`} className={HELP}>
-            A sample answer or two in the shape you want. The agent follows their format.
+            Show what a good answer looks like.
           </p>
         </div>
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
@@ -548,7 +548,7 @@ export function AgentConfigForm({
             ))}
           </select>
           <p id={`${id}-model-help`} className={HELP}>
-            Used when a chat with this agent is on Auto. A model picked in the chat still wins.
+            Used when a chat with this agent is on Auto.
           </p>
         </div>
         {effortLevels.length > 0 ? (
@@ -657,7 +657,7 @@ export function AgentConfigForm({
             }}
           />
           <p id={`${id}-credits-help`} className={HELP}>
-            The agent stops once it uses this many credits in a calendar month (UTC).
+            The agent stops after this many credits a month (UTC).
           </p>
         </div>
       </section>
@@ -688,8 +688,7 @@ export function AgentConfigForm({
           </select>
           <p id={`${id}-approval-help`} className={HELP}>
             {TOOL_APPROVAL_POLICY_OPTIONS.find((option) => option.policy === draft.approvalPolicy)
-              ?.hint ??
-              'Follows your account. Routines and other work you are not watching ask before changes.'}
+              ?.hint ?? "Follows your account. Work you aren't watching asks before changes."}
           </p>
         </div>
         {showEnvironment ? (

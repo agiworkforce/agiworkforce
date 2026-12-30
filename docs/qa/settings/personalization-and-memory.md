@@ -54,13 +54,13 @@ First run: to confirm
 | 15 | Click "Reset response style" | A toast "Response style is back to the defaults." and every list above is at its default | 5 s |
 | 16 | Click the box under "Instructions for AGI" (grey words "e.g. when learning new concepts, I find analogies particularly helpful") | The cursor is in it, under "AGI keeps these in mind in every chat." | 2 s |
 | 17 | Type `Call every example by the name QA.` | The count at its bottom right says "34 / 2000" and then "Saved" shows | 5 s |
-| 18 | Click the switch "Apply instructions for AGI" | It is off and the line says "Off. Your instructions are kept and not sent to the model." The words stay in the box | 5 s |
+| 18 | Click the switch "Apply instructions for AGI" | It is off and the line says "Off. Your instructions are kept but not used." The words stay in the box | 5 s |
 | 19 | Click the switch "Apply instructions for AGI" | It is on again | 5 s |
 | 20 | Clear the field "What should AGI call you?" | Grey words "Nickname or first name", under "Leave empty to skip names." | 3 s |
 | 21 | Type `Vela` | The word "Saved" under the title | 5 s |
 | 22 | Click the list "What best describes your work?" | "Select a role...", "Software engineering", other roles and "Other" | 3 s |
 | 23 | Choose `Education` | The word "Saved" under the title | 5 s |
-| 24 | Click the box "More about you" (grey words "e.g. I run a small bakery and I am learning to code in the evenings") | The cursor is in it, under "Interests, values or background AGI should keep in mind." | 3 s |
+| 24 | Click the box "More about you" (grey words "e.g. I run a small bakery and am learning to code") | The cursor is in it, under "Interests, values or background AGI should keep in mind." | 3 s |
 | 25 | Type `I test software.` | "16 / 1500" and "Saved" | 5 s |
 
 ### Edge cases
@@ -122,8 +122,8 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Scroll to "Memory" | "Facts saved in your selected Cloud workspace. Device-local and offline memories are separate and are not shown or uploaded here.", "0 saved memories", and greyed out "Export memories", "Manage memories" and "Clear all memories" | 15 s |
-| 2 | Scroll to "Add a new fact" | "Saved to your Cloud account, available on every signed-in device.", grey words "Example: I prefer Python over JavaScript for data work.", "0 / 20000" and "No cloud memory facts yet. Add one above and it will be available to your Cloud conversations." | 10 s |
+| 1 | Scroll to "Memory" | "Saved to this workspace. Memories on your devices are separate and aren't uploaded.", "0 saved memories", and greyed out "Export memories", "Manage memories" and "Clear all memories" | 15 s |
+| 2 | Scroll to "Add a new fact" | "Saved to your Cloud account, available on every signed-in device.", grey words "Example: I prefer Python over JavaScript for data work.", "0 / 20000" and "No memories yet. Add one to use it in your cloud chats." | 10 s |
 | 3 | Type `QA likes green tea.` in "Add a new fact" | The count rises and "Add" can be pressed | 3 s |
 | 4 | Click "Add" | The box empties and a memory "QA likes green tea." with "Added by you, Updated today" | 15 s |
 | 5 | Click the memory's words (read aloud as "Edit memory: QA likes green tea.") | A box holding the words (read aloud as "Editing memory: QA likes green tea.") with "Cancel" and "Save" | 3 s |
@@ -135,7 +135,7 @@ First run: to confirm
 | 11 | Scroll to the top of "Memory" | "1 saved memory" and the three buttons can be pressed | 3 s |
 | 12 | Click "Export memories" | "Exporting…", then a file arrives in the Downloads folder | 20 s |
 | 13 | Click "Manage memories" | The page scrolls to the list of memories | 5 s |
-| 14 | Click the bin on the memory ("Delete memory fact") | A question "Delete this memory?" with "The assistant stops using this fact in future conversations. It cannot be restored, it would have to be saved again." and "Delete memory" | 3 s |
+| 14 | Click the bin on the memory ("Delete memory fact") | A question "Delete this memory?" with "It won't be used in future chats. This can't be undone." and "Delete memory" | 3 s |
 | 15 | Click "Cancel" | The memory stays | 3 s |
 | 16 | Click the switch "Persistent memory" | It is off. The switches "Save memories from chats", "Include sensitive topics in memory" and "Allow memory generation from tool-assisted chats" are off and greyed with "Turn on persistent memory to change this.", and "Start import" is greyed with "Turn on persistent memory to import memories." | 5 s |
 | 17 | Look | "When off, nothing is saved or read. Existing memories stay until you delete them." under "Where a memory applies", which lists "Account", "Workspace" and "Project" | 3 s |
@@ -162,7 +162,7 @@ First run: to confirm
 | 33 | Loading | Reload | "Loading memory from your Cloud account…" and "Cloud memories are not loaded." until the list arrives, never "No cloud memory facts yet" first | 40 s |
 | 34 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 36 | Error | Reload | "Whether memory is allowed here could not be checked, so nothing here can be changed until it can." above "The network gate answered instead of the server." with "Try again"; the switches are greyed out ("Your workspace has memory off" is FAIL on an account of your own); lower down "Cloud memory is unavailable until your account and workspace are ready." with "Try again" | 40 s |
+| 36 | Error | Reload | "We couldn't check if memory is allowed here. Try again." above "The network gate answered instead of the server." with "Try again"; the switches are greyed out ("Your workspace has memory off" is FAIL on an account of your own); lower down "Cloud memory is unavailable until your account and workspace are ready." with "Try again" | 40 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Error | Click "Try again" in the list, if it has not come back by itself | The memories are back | 15 s |
 | 39 | Error | Look above the switches | The red words are gone and the switches can be used, with or without a click on "Try again" | 15 s |
@@ -176,7 +176,7 @@ First run: to confirm
 | 47 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
 | 48 | Offline | Click "Try again" | The red box is gone | 15 s |
 | 49 | Session ends mid-action | Type `QA kept?` in "Add a new fact" | The words stand in the field | 3 s |
-| 50 | Session ends mid-action | Click "General" in the list at the left | A question "Discard unsaved changes?" with "A memory you were writing has not been saved. If you leave now, it will be lost." | 3 s |
+| 50 | Session ends mid-action | Click "General" in the list at the left | A question "Discard unsaved changes?" with "Your memory hasn't been saved. Leaving discards it." | 3 s |
 | 51 | Session ends mid-action | Click "Keep editing" | The words are still in the box | 3 s |
 | 52 | Session ends mid-action | Set up SESSION-REVOKED | The first browser still shows the box | 5 s |
 | 53 | Session ends mid-action | Click "Add" | A red line "Your session has expired. Sign in again to continue." with the link "Sign in again", the words stay, no new memory | 15 s |
@@ -217,8 +217,8 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Scroll to "What AGI knows about you" | "A summary only. Edit or delete memories below to change it." and "Nothing is saved yet, so there is nothing to summarise." | 15 s |
-| 2 | Scroll to "Never remember" | "New memories with these terms are discarded. Existing memories stay until you delete them.", a box "Term to never remember" (grey words "e.g. my home address"), a greyed out "Add" and "No exclusions yet. Everything the assistant learns is eligible to be remembered." | 5 s |
+| 1 | Scroll to "What AGI knows about you" | "Edit or delete memories below to change this." and "Nothing is saved yet, so there is nothing to summarise." | 15 s |
+| 2 | Scroll to "Never remember" | "New memories with these terms aren't saved. Existing ones stay.", a box "Term to never remember" (grey words "e.g. my home address"), a greyed out "Add" and "No exclusions yet." | 5 s |
 | 3 | Type `Purple Kite` | "Add" can be pressed | 3 s |
 | 4 | Press Return | The box empties and a small pill "purple kite", in small letters, with an x | 10 s |
 | 5 | Click the x (read aloud as "Stop excluding purple kite") | The pill is gone | 10 s |
@@ -286,7 +286,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Start import" | A dialog "Import memory from other AI providers" with "Send the prompt below to your other assistant, then paste its reply to review before saving.", a link "Learn more", "Prompt for your other assistant", "Source", "Paste memories", "Cancel" and a greyed out "Preview" | 5 s |
+| 1 | Click "Start import" | A dialog "Import memory from other AI providers" with "Send this prompt to your other assistant, then paste its reply here.", a link "Learn more", "Prompt for your other assistant", "Source", "Paste memories", "Cancel" and a greyed out "Preview" | 5 s |
 | 2 | Click "Copy prompt" | The button says "Copied" | 3 s |
 | 3 | Click the list "Source" | "ChatGPT" (chosen), "Claude", "Gemini", "Copilot" and "Other" | 3 s |
 | 4 | Choose `Other` | A field "Assistant name" (read aloud as "Custom source name") | 3 s |
@@ -357,6 +357,6 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | "Summarize my memories", "Update summary", "About you", "Your preferences", "Updated" and a date | A written summary needs a model that answers in the product's form; the test model does not. Press "Summarize my memories" once when there is time and write the words |
 | "Use the replaced one instead", "Switching…", "Using:" and "Replaced:" | Needs two memories that the server judged to disagree. BLOCKED |
 | "Forget everything" under the list of memories, "Other" group, "Learned from" "a chat", "Imported", "Only in" a project, "Not saved to your account. Delete it or add it again.", "Unsaved memory edit", "Discard edit" | The first is hidden in Settings (the button above the list does it). The others need a second device, a project or a learned memory. BLOCKED |
-| "Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.", "Memory in this workspace is off until you turn it on." | Needs a workspace with memory off; see the workspace files |
+| "Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.", "Memory is off in this workspace." | Needs a workspace with memory off; see the workspace files |
 | "Couldn’t refresh your Cloud memory. The loaded list may be out of date. Device-local memory was not used." with "Reload memories" | Needs a server that answers for the workspace and fails for the list; the gate fails both. When it shows, click "Reload memories": the memories are back |
 | "Only the first 500 memories are shown" | Paste more than 500 lines when there is time |

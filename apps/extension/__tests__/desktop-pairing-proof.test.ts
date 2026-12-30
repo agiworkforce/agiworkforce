@@ -1263,9 +1263,7 @@ describe('an unpair Desktop could not hear is finished later', () => {
     const receipt = await dispatch({ type: 'UNPAIR_NATIVE' });
     set.mockImplementation(store);
 
-    expect(receipt['error']).toBe(
-      'Desktop has not removed the pairing, so it was kept. Try again.',
-    );
+    expect(receipt['error']).toBe("Desktop hasn't removed the pairing. Try again.");
     expect(harness.localStore['agi_paired_desktop']).toBeDefined();
   });
 

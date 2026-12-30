@@ -440,7 +440,7 @@ describe('Shared conversation links identity lifetime (UNRUN source fixtures)', 
     await confirmRevoke();
     const retry = await screen.findByRole('button', { name: 'Retry' });
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Could not confirm whether the link was revoked. Reload the list to check.',
+      "We couldn't confirm the link was revoked. Reload to check.",
     );
     expect(boundary.fetch).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -555,7 +555,7 @@ describe('Shared conversation links identity lifetime (UNRUN source fixtures)', 
       await show();
       await confirmRevoke();
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Could not confirm whether the link was revoked. Reload the list to check.',
+        "We couldn't confirm the link was revoked. Reload to check.",
       );
       expect(screen.getByText('Owner A planning')).toBeInTheDocument();
       expect(screen.queryByText(/Revoked the link/)).toBeNull();

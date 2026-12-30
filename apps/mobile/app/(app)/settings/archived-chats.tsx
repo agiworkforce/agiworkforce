@@ -295,8 +295,8 @@ export default function ArchivedChatsScreen() {
             Alert.alert(
               kind === 'restore' ? 'Could not restore' : 'Could not delete',
               kind === 'restore'
-                ? 'Could not confirm the restore. Refresh archived chats before trying again.'
-                : 'Could not confirm the deletion. Refresh archived chats before trying again.',
+                ? "Couldn't confirm the restore. Refresh and check."
+                : "Couldn't confirm the deletion. Refresh and check.",
             );
           }
         } finally {
@@ -335,7 +335,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete this chat?',
-        `"${conversation.title}" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good.`,
+        `"${conversation.title}" is deleted on every device. You can restore it on the web for 30 days. Share links and published pages stop working.`,
         [
           {
             text: 'Cancel',
@@ -365,7 +365,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete all archived chats?',
-        'Every archived chat is removed from every device; restore them from Recently deleted on the web. Their share links stop working, and pages published from them are deleted for good.',
+        'All archived chats are deleted on every device. You can restore them on the web for 30 days. Share links and published pages stop working.',
         [
           {
             text: 'Cancel',

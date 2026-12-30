@@ -123,8 +123,8 @@ export function ChangePasswordModal({
             </Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
               {hasPassword
-                ? 'Your other signed-in sessions are signed out when the password changes.'
-                : 'You sign in without a password now. Confirm it’s you to set one.'}
+                ? 'Your other devices are signed out when the password changes.'
+                : 'You sign in without a password. Confirm it’s you to set one.'}
             </Text>
             {hasPassword
               ? field(

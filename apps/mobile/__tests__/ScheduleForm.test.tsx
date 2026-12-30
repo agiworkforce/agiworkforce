@@ -76,7 +76,7 @@ describe('Mobile schedule form', () => {
     expect(screen.getByLabelText('Schedules use saved prompt text only')).toBeTruthy();
     expect(
       screen.getByText(
-        'Camera, Photos, Files, and chat attachments are not saved or reused when this schedule runs. Put essential context in the prompt.',
+        "Photos, files and chat attachments aren't used in scheduled runs. Put what matters in the prompt.",
       ),
     ).toBeTruthy();
 

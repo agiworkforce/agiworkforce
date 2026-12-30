@@ -75,7 +75,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/skills/SkillsScreen.tsx",
-    "text": "Install a Skill to use it in your AGI Cloud messages."
+    "text": "Install a skill to use it in Cloud chats."
    },
    {
     "file": "apps/mobile/src/features/skills/SkillsScreen.tsx",

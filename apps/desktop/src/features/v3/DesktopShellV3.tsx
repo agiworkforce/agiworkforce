@@ -262,7 +262,7 @@ export function DesktopShellV3({
   const agiWorkUnavailableReason = canUseAgiWork
     ? undefined
     : isManagedCloud
-      ? 'Multi-step tasks are not included in this account plan. Project chat still works.'
+      ? "Your plan doesn't include multi-step tasks. Project chat still works."
       : localAgiTaskEligibility.reason;
   const [composerEditorMode] = useState(resolveComposerEditorMode);
   const matchLocalSkillsForMessage = useSkillMarketplaceStore((state) => state.matchForMessage);
@@ -639,9 +639,7 @@ export function DesktopShellV3({
       }
       if (view === 'design') {
         if (privacyMode !== 'local') {
-          toast.info(
-            'The design board keeps sketches on this device and is available in Local mode.',
-          );
+          toast.info("The design board keeps sketches on this device. It's in Local mode.");
           return;
         }
         setActivePanel('design');

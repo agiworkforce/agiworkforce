@@ -53,7 +53,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-SCHEDULES | Grey blocks, then "No Schedules", "Tasks that AGI Cloud runs at the times you choose. It looks for due runs every 15 minutes.", "How schedules work", "Try a template" and a button "Create Schedule" above a bar with "Schedule a task" | 15 s |
 | 2 | Tap "Create Schedule" | "New Schedule" with "Schedule Name" ("e.g., Daily news summary"), "Prompt" ("What should the AI do?") and a box "Prompt-only context" about files not being reused | 8 s |
-| 3 | Look further down | "Model", "Recurrence" with "Once", "Daily", "Weekly", "Monthly", the note "Schedules are checked every 15 minutes, so a run can start later in the 15-minute Cloud window.", "Preferred time", "Agent" with "Run this schedule as one of your agents, with its instructions and tools." and "No agent", "Time zone", "Create Schedule" and "Cancel". No "Connectors" part | 8 s |
+| 3 | Look further down | "Model", "Recurrence" with "Once", "Daily", "Weekly", "Monthly", the note "Schedules are checked every 15 minutes, so a run can start later in the 15-minute Cloud window.", "Preferred time", "Agent" with "Run this as one of your agents." and "No agent", "Time zone", "Create Schedule" and "Cancel". No "Connectors" part | 8 s |
 | 4 | Type `QA daily` in "Schedule Name" | The words are in the field | 3 s |
 | 5 | Type `QA short` in "Prompt" | The words are in the field | 3 s |
 | 6 | Tap the model row (read as "Model:" and its name) | The model sheet opens | 8 s |
@@ -144,7 +144,7 @@ First run: to confirm
 | 86 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
 | 87 | Offline | Tap the three dots on "QA daily" | The sheet | 5 s |
 | 88 | Offline | Tap "Run now" | A red line on the card: "Could not reach the server. Check your connection and try again." | 30 s |
-| 89 | Offline | Swipe from the top of the list downward | A red bar "Could not load scheduled tasks. Check your connection and retry." with "Dismiss", and the card stays | 30 s |
+| 89 | Offline | Swipe from the top of the list downward | A red bar "Couldn't load scheduled tasks. Check your connection and try again." with "Dismiss", and the card stays | 30 s |
 | 90 | Offline | Tap "Dismiss" | The bar is gone | 3 s |
 | 91 | Offline | Set up PHONE-OFFLINE | The phone shows that it has no network; BLOCKED for an agent on the iPhone simulator | 20 s |
 | 92 | Offline | Tap the switch on "QA daily" | It turns off, then on again, with a red bar "Could not change this task. Check your connection and retry."; BLOCKED where the row above is | 30 s |
@@ -193,7 +193,7 @@ First run: to confirm
 | 6 | Tap the x in the first field ("Clear") | The field is empty | 3 s |
 | 7 | Tap "Every Monday at 10am" | The line reads "Every Mon at 10:00" | 3 s |
 | 8 | Tap "Create Schedule" | The sheet closes, the bar is empty and a new card "QA short" shows with "Every Mon at 10:00 AM" | 20 s |
-| 9 | Scroll to "Try a template" | "Pick a starting point, then confirm the prompt, time, and model." and the cards "Meeting prep", "Inbox triage", "Content ideas", "Daily briefing", "Monitor a topic", "Weekly review" | 5 s |
+| 9 | Scroll to "Try a template" | "Pick one, then check the prompt, time and model." and the cards "Meeting prep", "Inbox triage", "Content ideas", "Daily briefing", "Monitor a topic", "Weekly review" | 5 s |
 | 10 | Tap "Daily briefing" (read as "Use Daily briefing template") | "New Schedule" with "Daily briefing" as the name, and its prompt and time filled | 8 s |
 | 11 | Tap "Go back" | The list, with no question and no new card | 5 s |
 | 12 | Tap "Filter schedules: Paused" | "No paused schedules." | 5 s |
@@ -252,9 +252,9 @@ First run: to confirm
 | 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
 | 61 | Error | Set up PHONE-RESTART | The app opens | 15 s |
 | 62 | Error | Set up PHONE-LINK schedules/runs | "Scheduled runs could not be loaded", "Could not load scheduled runs. Check your connection and retry." and "Try Again" ("Retry loading scheduled runs") | 30 s |
-| 63 | Error | Set up PHONE-LINK schedules/create?id=nothing | "Schedule could not be loaded" with "The schedule could not be loaded. Check your connection and try again." and "Try Again" ("Retry loading schedule"); "Loading schedule…" can stand there first | 30 s |
+| 63 | Error | Set up PHONE-LINK schedules/create?id=nothing | "Schedule could not be loaded" with "Couldn't load the schedule. Check your connection and try again." and "Try Again" ("Retry loading schedule"); "Loading schedule…" can stand there first | 30 s |
 | 64 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 65 | Error | Tap "Try Again" | "Schedule not found" with "It may have been deleted, or this account may not have access to it." | 20 s |
+| 65 | Error | Tap "Try Again" | "Schedule not found" with "It may be deleted, or this account has no access." | 20 s |
 | 66 | Error | Tap "Go back" | The screen before | 5 s |
 | 67 | Error | Set up PHONE-SCHEDULES | "QA short" and "QA twice" | 15 s |
 | 68 | Error | Tap the three dots on "QA twice" | The sheet | 5 s |
@@ -268,7 +268,7 @@ First run: to confirm
 | 76 | Refresh | Set up PHONE-SCHEDULES | "QA short" and "QA twice" are there, "QA daily 2" is not, and "Sort schedules" has "Next run" chosen | 15 s |
 | 77 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 78 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 79 | Refresh | Set up PHONE-LINK schedules | "Schedules run in AGI Cloud" with "Schedules run in AGI Cloud; only the ones you create here are sent." and "Switch to AGI Cloud" | 10 s |
+| 79 | Refresh | Set up PHONE-LINK schedules | "Schedules run in AGI Cloud" with "Schedules run in AGI Cloud. Only the ones you create here are sent." and "Switch to AGI Cloud" | 10 s |
 | 80 | Refresh | Tap "Switch to AGI Cloud" | The list of schedules | 10 s |
 
 ### Pass
@@ -299,7 +299,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK reminder-review?title=QA%20reminder | "Review Reminder", "Create an Apple Reminder", "Nothing is created until you review these details and tap Create Reminder.", "Reminder" holding "QA reminder" (empty it shows "What should you be reminded about?"), "Date (optional)" ("YYYY-MM-DD"), "Time (optional)" ("HH:mm"), a box of notes and "Create Reminder" | 10 s |
+| 1 | Set up PHONE-LINK reminder-review?title=QA%20reminder | "Review Reminder", "Create an Apple Reminder", "Nothing is created until you tap Create Reminder.", "Reminder" holding "QA reminder" (empty it shows "What should you be reminded about?"), "Date (optional)" ("YYYY-MM-DD"), "Time (optional)" ("HH:mm"), a box of notes and "Create Reminder" | 10 s |
 | 2 | Look at the box | It says that a date without a time creates an all-day reminder, both blank an undated one, and that only this reminder is written and no model sees it | 3 s |
 | 3 | Tap "Create Reminder" | iPhone: the phone asks for Reminders access. Android: a red box "Apple Reminders integration is available only on iOS." and nothing is made | 8 s |
 | 4 | Tap "Allow Full Access" (iPhone only; BLOCKED on Android) | "Creating…", then "Reminder Created" with "The reviewed reminder was added without a due date." and "Done" | 10 s |
@@ -377,11 +377,11 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look for "Connectors" in the form; BLOCKED while connectors are not released | "Runs can use tools only from the connectors turned on here.", a switch "Every connected connector", "Loading…", the connector names or "No connectors are connected." | 10 s |
+| 1 | Look for "Connectors" in the form; BLOCKED while connectors are not released | "Runs use only the connectors turned on here.", a switch "Every connected connector", "Loading…", the connector names or "No connectors are connected." | 10 s |
 | 2 | Look at a card after a run that stopped for approval; BLOCKED without a tool that asks | "Paused for your approval, so approve or deny it in History. If it has triggers, new events still start runs until the request expires." (on an event schedule "A run needs your approval. Approve or deny it in the run history. New events still start runs until the request expires; after that they are skipped until you resume the schedule. To stop them now, turn off its triggers."), and in History "Needs approval" with "Approve" and "Deny" (read "Approve the step this run is waiting on") | 30 s |
 | 3 | Look at a failed history load; BLOCKED when it cannot be made | "Run history unavailable. Try again." (read "Retry run history") when no run was shown yet; with runs on screen they stay under a red "Could not load run history. Check your connection and retry." | 30 s |
-| 4 | Look at a schedule made on the web with a cron or hourly time; BLOCKED without one | "Edit this cadence on Web, or switch to Once, Daily, Weekly or Monthly." | 10 s |
-| 5 | Look on a build that sells plans; BLOCKED on this build | "View Plans" (read "View plans for scheduled tasks") and "Upgrade to run unattended Cloud work. You can still pause or delete tasks." | 10 s |
+| 4 | Look at a schedule made on the web with a cron or hourly time; BLOCKED without one | "Edit this on the web, or pick Once, Daily, Weekly or Monthly." | 10 s |
+| 5 | Look on a build that sells plans; BLOCKED on this build | "View Plans" (read "View plans for scheduled tasks") and "Upgrade to run scheduled tasks. You can still pause or delete them." | 10 s |
 | 6 | Scroll the runs page past 20 runs; BLOCKED with fewer | Older rows arrive; a failure reads "Could not load more runs. Check your connection and retry." (read "Retry loading more scheduled runs") | 30 s |
 | 7 | Set up PHONE-LINK schedules while logged out; BLOCKED after sign-in until you log out | "Schedules run in AGI Cloud" with "Sign in to AGI Cloud", which opens "Log in or sign up" | 15 s |
 | 8 | Press "Run now" after the answer to an earlier press was lost; BLOCKED unless the network failed while "Starting…" showed | "No new run started, because your earlier Run now already ran. Press Run now again to start another." on the card, and no new run in History | 120 s |

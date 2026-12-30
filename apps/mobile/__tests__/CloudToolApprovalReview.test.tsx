@@ -111,7 +111,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     const view = renderControls({ review: undefined });
     expect(view.getByText('Check it carefully')).toBeTruthy();
     expect(
-      view.getByText('This tool can change or delete data, and its effect may not be reversible.'),
+      view.getByText('This tool can change or delete data, and you may not be able to undo it.'),
     ).toBeTruthy();
     expect(view.getByLabelText('Allow once: Create Issue')).toBeTruthy();
     expect(view.queryByLabelText('Allow in this chat: Create Issue')).toBeNull();

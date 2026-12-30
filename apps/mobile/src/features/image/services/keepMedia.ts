@@ -6,7 +6,7 @@ import { api } from '@/services/api';
 import { resolveGeneratedImageUri } from './imagegen';
 
 export const KEEP_IMAGE_LABEL = 'Save to Library';
-export const KEPT_IMAGE_MESSAGE = 'Saved to your Library. It stays after this chat is gone.';
+export const KEPT_IMAGE_MESSAGE = 'Saved to your Library.';
 export const KEEP_IMAGE_FAILURE_TITLE = 'Could not save to Library';
 export const KEEP_IMAGE_UNAVAILABLE = 'This image cannot be saved to your Library.';
 

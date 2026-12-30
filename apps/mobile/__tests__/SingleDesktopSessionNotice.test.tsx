@@ -15,9 +15,7 @@ describe('Single Desktop session notice', () => {
 
     expect(screen.getByLabelText('One active Desktop per pairing session')).toBeTruthy();
     expect(
-      screen.getByText(
-        'Pairing codes and session keys are short-lived and are not saved as reusable device access.',
-      ),
+      screen.getByText('Pairing codes and session keys are short-lived and never saved.'),
     ).toBeTruthy();
   });
 });

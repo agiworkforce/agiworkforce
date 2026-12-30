@@ -289,7 +289,7 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
       billingInterval,
       seats: requestedSeats,
       message:
-        'Your current plan has no paid Stripe subscription to credit. Starting a paid plan requires full-price checkout.',
+        'Your current plan has no payment to credit, so a new plan is charged at full price.',
     });
   }
 
@@ -312,9 +312,7 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
     return NextResponse.json(
       {
         error: {
-          message:
-            'This plan is scheduled to end and cannot be changed while a cancellation is pending. ' +
-            'Resume the subscription from billing, then change plans.',
+          message: 'This plan is set to end. Resume it in billing, then change plans.',
           type: 'invalid_request_error',
           code: PLAN_ENDING_CODE,
           ...(subscriptionEndsAt ? { ends_at: subscriptionEndsAt } : {}),

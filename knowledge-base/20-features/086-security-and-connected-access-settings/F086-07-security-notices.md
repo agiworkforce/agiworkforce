@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Notifications settings page, heading 'Notifications'; row heading 'Security alerts', helper 'Always shown in-app, including quiet hours.', expandable 'Delivery details' text 'Sign-in, password, email, two-factor and device changes. Advanced Account Security needs email.' (NotificationsSection.tsx:66-72).
+- Notifications settings page, heading 'Notifications'; row heading 'Security alerts', helper 'Always shown in-app, including quiet hours.', expandable 'Delivery details' text 'Sign-in, password, email and device changes. Advanced Account Security needs email.' (NotificationsSection.tsx:66-72).
 - One select per row with options Off and Email (NotificationsSection.tsx:98-115).
 - Status line shows 'Loading account settings...', 'Saving...', 'Saved' or an error, and a 'Retry loading' button after a load failure (NotificationsSection.tsx).
 

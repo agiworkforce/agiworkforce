@@ -162,7 +162,7 @@ export function mayUninstallGitHubApp(row: InstallationAuthorityRow): boolean {
 }
 
 export const GITHUB_UNLINKED_NOTICE =
-  'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+  'GitHub is disconnected from AGI. The GitHub App stays installed until an owner or admin removes it on GitHub.';
 
 export function isGitHubAppConfigured(): boolean {
   return Boolean(GITHUB_APP_ID && GITHUB_APP_PRIVATE_KEY_BASE64);
@@ -840,7 +840,7 @@ export function describeGitHubTokenFailure(
     return {
       kind: 'refused',
       refusal: {
-        message: `The GitHub connection for ${repository} is no longer linked to this account. Reconnect GitHub to continue.`,
+        message: `GitHub is no longer connected for ${repository}. Reconnect it to continue.`,
         reason: GITHUB_RECONNECT_REQUIRED_REASON,
       },
     };

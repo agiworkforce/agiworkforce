@@ -134,8 +134,7 @@ function SiteViewersSession({ token }: { token: string }) {
         publish(lane, {
           status: 'error',
           viewers: null,
-          error:
-            'The sharing change could not be confirmed. Access may have changed. Retry loading the list before making more changes.',
+          error: "We couldn't confirm the change. Reload the list before making more.",
         });
     } finally {
       if (lane.request === operation) lane.request = null;

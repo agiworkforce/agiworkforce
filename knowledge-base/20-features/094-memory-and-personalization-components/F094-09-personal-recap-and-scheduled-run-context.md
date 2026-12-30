@@ -91,10 +91,10 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Loading: 'Building your recap...' (ReflectSection.tsx:127-130).
-- Memory off: 'Memory is off. Turn on Memory and Save memories from chats to create a recap.' (ReflectSection.tsx:138-142).
+- Memory off: 'Memory is off. Turn on Memory and Save memories from chats first.' (ReflectSection.tsx:138-142).
 - Empty: 'No conversation activity yet' / 'There are no eligible conversations in your <range>.' (reflect-service.ts:196-205).
 - Summary body ends 'This recap describes patterns without scoring them.' (reflect-service.ts:250).
-- Mobile error: 'Reflect could not load. Check your connection and try again.' (apps/mobile/app/(app)/settings/reflect.tsx:104).
+- Mobile error: 'Couldn't load Reflect. Check your connection and try again.' (apps/mobile/app/(app)/settings/reflect.tsx:104).
 - Scheduled run notices given to the model: 'The user had no chats in the last 24 hours...' or 'The user’s recent chats were not available to this run...' (apps/web/lib/services/past-chat-context-service.ts:51-55).
 
 **Settings**

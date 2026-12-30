@@ -107,7 +107,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx",
-    "text": "Kept out of your Library and deleted with this temporary chat."
+    "text": "Not saved to your Library. Deleted with this chat."
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
@@ -166,7 +166,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Only use models that do not train on your chats"
+    "text": "Only use models that don’t train on your chats"
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
@@ -176,7 +176,7 @@
   "needs": "a signed-in account",
   "note": "The earlier check marked the privacy controls as UI-only, and the retention text is inside expandable sections.",
   "reachable": "yes",
-  "where": "Settings > Privacy (Start new chats as temporary, How we protect your data, How we use your data, and the Only use models that do not train on your chats switch)."
+  "where": "Settings > Privacy (Start new chats as temporary, How we protect your data, How we use your data, and the Only use models that don’t train on your chats switch)."
  },
  "S41.19": {
   "labels": [
@@ -186,7 +186,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Not saved to history or search, and deleted after 30 days. Project chats are saved."
+    "text": "Not in your history or search. Deleted after 30 days."
    }
   ],
   "needs": "a signed-in account",
@@ -198,7 +198,7 @@
   "labels": [
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Where each feature processes your data"
+    "text": "Where your data goes"
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
@@ -208,6 +208,6 @@
   "needs": "a signed-in account",
   "note": "none",
   "reachable": "yes",
-  "where": "Settings > Privacy > Where each feature processes your data."
+  "where": "Settings > Privacy > Where your data goes."
  }
 }

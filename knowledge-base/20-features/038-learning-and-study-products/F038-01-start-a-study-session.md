@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web Study page: heading 'Study'; 'What are you studying?' text box (200 characters, placeholder 'e.g. eigenvalues, the Krebs cycle, German dative case'); 'How' radio group with 'Learn it', 'Practise it', 'Revise it' and a one-line description each; 'Where you are with it' menu with 'New to it', 'Some background', 'Know it well'; button 'Start studying' (StudyPage.tsx:187-290).
 - Web 'Your sessions' list: each row shows topic, mode and level, ' · running' while open, a 'Leave study mode' or 'Resume study mode' button and a delete (trash) button with a confirm dialog (StudyPage.tsx:301-365).
-- In the chat, the Study mode indicator: 'Studying: <topic> · <mode>' with 'Leave study mode', or 'Study mode is off. This chat and its messages stay.' with 'Turn study mode back on' (apps/web/features/study/components/StudyModeIndicator.tsx:36-77), mounted by WebChatPage (apps/web/features/chat/pages/WebChatPage.tsx, found by search, not read).
+- In the chat, the Study mode indicator: 'Studying: <topic> · <mode>' with 'Leave study mode', or 'Study mode is off. This chat stays.' with 'Turn study mode back on' (apps/web/features/study/components/StudyModeIndicator.tsx:36-77), mounted by WebChatPage (apps/web/features/chat/pages/WebChatPage.tsx, found by search, not read).
 - Mobile screen: sections TOPIC, HOW, YOUR LEVEL, button 'Start studying', RECENT list of up to 10 sessions, 'Try again' retry for history (StudyScreen.tsx:208-380). Mobile chat shows StudyModeBanner with 'Leave study mode' / 'Turn back on' (StudyModeBanner.tsx:93-103; apps/mobile/app/(app)/chat/[id].tsx:2520).
 
 **Journey**

@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: 'Billed through' row; store link buttons; copy for blocked plan change: 'Change or cancel this subscription with Apple before starting web billing.' (Google equivalent) (BillingSection.tsx:431-450).
 - Mobile alert text: 'This subscription is billed through <source>; manage it there to avoid paying twice.' with buttons OK and the manage action (cloud-billing/index.tsx:300-305).
 - Mobile restore outcomes: 'No purchases to restore', 'Purchases already restored', 'Restore purchases needs the store' (index.tsx:102-117).
-- Mobile text: 'Restore purchases re-checks it with the store and never charges you again.' (index.tsx:869).
+- Mobile text: 'Checks with the store again. You're never charged twice.' (index.tsx:869).
 
 **Journey**
 
@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Checkout 409 messages: 'This subscription is billed by Apple. Manage or cancel it with Apple before starting web billing.' (Google, organization and unverified variants) (subscription-billing-owner.ts:121-160).
-- 409 for a live provider subscription: 'This account already has an active subscription with our payment provider. Open Billing to manage it, or contact support if your plan is not showing yet.' (apps/web/app/api/checkout/route.ts:70-71).
+- 409 for a live provider subscription: 'This account already has a subscription. Open Billing to manage it, or contact support if your plan isn't showing.' (apps/web/app/api/checkout/route.ts:70-71).
 - Mobile portal error title 'Billing managed elsewhere' on a 409 (index.tsx:76).
 
 **Settings**

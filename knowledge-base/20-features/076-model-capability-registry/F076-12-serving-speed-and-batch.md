@@ -85,9 +85,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Refusal 422 'Fast mode is not available for <model>. Turn it off or choose a model that offers it.' (request-processor.ts:1884-1888).
-- 403 'Fast mode is available on paid plans and is billed to usage credits.' (1889-1893).
+- 403 'Fast mode needs a paid plan and uses credits.' (1889-1893).
 - 403 'Fast mode has been disabled by your organization.' (1900-1903).
-- 402 'Fast mode is billed to usage credits. Turn them on in Settings > Billing.' code extra_usage_required (5806-5822).
+- 402 'Fast mode uses credits. Turn them on in Settings > Billing.' code extra_usage_required (5806-5822).
 - Helper text with the price multiplier on Mobile.
 
 **Settings**

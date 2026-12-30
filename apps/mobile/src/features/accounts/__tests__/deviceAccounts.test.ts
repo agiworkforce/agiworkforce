@@ -97,7 +97,7 @@ describe('device accounts', () => {
 
   it('says what is known about a log out that nobody could confirm', () => {
     expect(deviceAccountErrorMessage(new SessionNotEndedError('unknown'), 'sign-out')).toBe(
-      'There was no answer, so nothing on this device has changed. If the log out did go through, the app follows by itself once it is online. You can also try again.',
+      'No answer, so nothing on this device changed. Try again.',
     );
     expect(deviceAccountErrorMessage(new SessionNotEndedError('alive'), 'sign-out')).toBe(
       'Could not log out of this account. Try again.',

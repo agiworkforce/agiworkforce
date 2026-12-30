@@ -47,7 +47,7 @@ type Stage =
 
 const BACKUP_CODES_PRINT_TITLE = 'AGI backup codes';
 const BACKUP_CODES_PRINT_NOTE =
-  'Each code works once, in place of a code from your authenticator app. Keep this page somewhere safe.';
+  'Each code works once instead of an authenticator code. Keep them safe.';
 const BACKUP_CODES_PRINT_FAILED =
   'The codes could not be sent to the printer. Download or copy the codes instead.';
 const PRINT_FRAME_CLASS = 'pointer-events-none fixed bottom-0 right-0 h-0 w-0 border-0';
@@ -381,12 +381,12 @@ function OwnedTwoFactorEnrollment({
               : 'Replace your backup codes?',
         description:
           action === 'verify'
-            ? 'Sign-in will require your authenticator or a backup code. Save the backup codes shown next; they cannot be recovered if lost. This security change may also sign out sessions and revoke linked-device credentials.'
+            ? "Sign-in will need your authenticator or a backup code. Save the backup codes shown next; they can't be recovered. Other sessions and linked devices may be signed out."
             : action === 'disable'
               ? earlier
-                ? 'Protected changes will no longer ask for this authenticator or its backup codes. They will ask for your password, a passkey or an email code instead. This security change may also sign out sessions and revoke linked-device credentials.'
-                : 'Your authenticator and backup codes will stop protecting sign-in. You will need a new setup to enable them again. This security change may also sign out sessions and revoke linked-device credentials.'
-              : 'Every previous backup code will stop working. The new codes are shown only once and cannot be recovered if lost. This security change may also sign out sessions and revoke linked-device credentials.',
+                ? 'Protected changes will ask for your password, a passkey or an email code instead. Other sessions and linked devices may be signed out.'
+                : 'Your authenticator and backup codes stop protecting sign-in. Other sessions and linked devices may be signed out.'
+              : 'Your old backup codes stop working. The new ones are shown only once. Other sessions and linked devices may be signed out.',
         confirmLabel:
           action === 'verify'
             ? 'Enable two-factor'
@@ -485,7 +485,7 @@ function OwnedTwoFactorEnrollment({
         >
           I understand; allow another action
         </Button>
-        <p>This only clears the local warning. It does not confirm recovery or undo a change.</p>
+        <p>This only hides the warning here. It changes nothing on your account.</p>
       </Alert>
     );
   return (
@@ -503,12 +503,12 @@ function OwnedTwoFactorEnrollment({
           {status === null
             ? 'Your current authenticator status has not been confirmed.'
             : enabled
-              ? 'On. Sign-in, turning it off and new backup codes need an authenticator code.'
+              ? 'On. Sign-in needs an authenticator code.'
               : earlier
-                ? 'Set up before our sign-in changed. Sign-in does not ask for its code, but protected changes do. Turn it off with that code or a backup code to use your password, a passkey or an email code instead.'
+                ? 'Set up before our sign-in changed, so only protected changes ask for its code. Turn it off to use your password, a passkey or an email code instead.'
                 : enrollmentAvailable
-                  ? 'Add codes from an authenticator app. Every sign-in then asks for one.'
-                  : 'Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you.'}
+                  ? 'Ask for an authenticator code at every sign-in.'
+                  : 'Authenticator apps are temporarily unavailable. Your other sign-in methods still work.'}
         </CardDescription>
       </CardHeader>
 
@@ -546,8 +546,7 @@ function OwnedTwoFactorEnrollment({
             <div>
               <h4 className="font-medium text-foreground">Save your backup codes</h4>
               <p className="text-sm text-muted-foreground">
-                These are shown once. Each code works a single time, and any of them can be used in
-                place of an authenticator code.
+                Shown only once. Each code works one time.
               </p>
             </div>
             <ul
@@ -628,12 +627,12 @@ function OwnedTwoFactorEnrollment({
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                The QR image could not be drawn. Add the account manually with the setup key below.
+                The QR code couldn’t be shown. Use the setup key below.
               </p>
             )}
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">
-                Or enter this setup key manually (type: time-based, 6 digits, 30 seconds):
+                Or enter this key yourself (time-based, 6 digits, 30 seconds):
               </p>
               <div className="flex items-center gap-2">
                 <code
@@ -678,7 +677,7 @@ function OwnedTwoFactorEnrollment({
                 className="max-w-[10rem] border-border bg-background font-mono text-foreground"
               />
               <p className="text-xs text-muted-foreground">
-                Two-factor is not switched on until this code is accepted by the server.
+                Two-factor turns on once this code is accepted.
               </p>
             </div>
             <div className="flex gap-2">
@@ -708,15 +707,14 @@ function OwnedTwoFactorEnrollment({
             {enabled ? (
               status?.backupCodesReady ? (
                 <p className="text-sm text-muted-foreground">
-                  Backup codes are set. Each one works once, at sign-in or when you confirm it is
-                  you.
+                  Backup codes are set. Each one works once.
                 </p>
               ) : (
                 <Alert variant="warning">
                   <AlertDescription>
                     {enrollmentAvailable
-                      ? 'You have no backup codes. Generate a set so you can still sign in if you lose your authenticator app.'
-                      : 'You have no backup codes, and new ones are temporarily unavailable, so keep your authenticator app safe.'}
+                      ? 'You have no backup codes. Create some in case you lose your authenticator app.'
+                      : "You have no backup codes and can't create them right now. Keep your authenticator app safe."}
                   </AlertDescription>
                 </Alert>
               )

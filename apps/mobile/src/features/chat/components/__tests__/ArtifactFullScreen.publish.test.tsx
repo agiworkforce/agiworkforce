@@ -72,7 +72,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useChatAppModeStore } from '../../store/appModeStore';
 
-const privateLabel = 'Private. Only you can open it until you publish it.';
+const privateLabel = 'Private. Only you can open it.';
 const publishedUrl = `https://example.com/shared-artifact/${'a'.repeat(24)}`;
 const publishReceipt = {
   artifactId: 'artifact-1',
@@ -95,10 +95,9 @@ const audienceReceipt = {
   organizationId: 'org-1',
   updatedAt: '2026-11-07T00:00:00Z',
 };
-const noLinkLabel =
-  'The last check found no published link. Publish again, or check once more in a moment.';
+const noLinkLabel = 'No published link found. Publish again, or check once more in a moment.';
 const uncertainLabel =
-  'A publish is unconfirmed. Any link shown is the last known publication and may contain an earlier version. No automatic retry was made.';
+  "We couldn't confirm the publish. The link shown may open an earlier version.";
 
 function lookupReply(artifactId = 'artifact-1') {
   return {
@@ -450,7 +449,7 @@ describe('ArtifactFullScreen publish-to-link', () => {
     await checkStatus();
     expect(
       await view.findByText(
-        'The last check found the earlier publication, not the new version. Publish again, or check once more in a moment.',
+        'Only the earlier version is published. Publish again, or check once more in a moment.',
       ),
     ).toBeTruthy();
 

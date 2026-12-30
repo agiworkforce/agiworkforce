@@ -538,7 +538,7 @@ export function ResearchReportView({
           data-testid="research-report-saved-to-library"
           className="border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
         >
-          Saved to your library. It is a file of its own now, and it outlives this conversation.
+          Saved to your library. It stays even if you delete this chat.
         </p>
       )}
 
@@ -546,7 +546,7 @@ export function ResearchReportView({
         <p className="flex items-center gap-2 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {isPausedResearchReport(report)
-            ? `This research is paused. Resume it from its card in the chat to continue from where it stopped.`
+            ? 'This research is paused. Resume it from its card in the chat.'
             : `This report is ${report.status}${report.error ? `: ${report.error}` : '.'}`}
         </p>
       )}
@@ -656,9 +656,9 @@ export function ResearchReportView({
                 data-testid="research-report-uncaptured-sources"
               >
                 {translateUiPlural('chat', 'counts.uncapturedSources', uncapturedSources.length, {
-                  one: "This report refers to {{count}} numbered source, but the run recorded no links for them. The references in the text above are the report's own and cannot be opened from here.",
+                  one: "This report refers to {{count}} source without a link, so it can't be opened here.",
                   other:
-                    "This report refers to {{count}} numbered sources, but the run recorded no links for them. The references in the text above are the report's own and cannot be opened from here.",
+                    "This report refers to {{count}} sources without links, so they can't be opened here.",
                 })}
               </p>
             </section>

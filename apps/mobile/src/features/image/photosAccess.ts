@@ -3,7 +3,7 @@ import { Alert, Linking } from 'react-native';
 
 const PHOTOS_PERMISSION_ERROR_NAME = 'PhotosPermissionError';
 const PHOTOS_ACCESS_TITLE = 'Allow Photos access';
-const PHOTOS_ACCESS_MESSAGE = `Allow ${COMPANY_SITE_NAME} to add photos in Settings to save images.`;
+const PHOTOS_ACCESS_MESSAGE = `Allow ${COMPANY_SITE_NAME} to add photos in Settings.`;
 
 export function isPhotosPermissionDenied(error: unknown): error is Error {
   return error instanceof Error && error.name === PHOTOS_PERMISSION_ERROR_NAME;

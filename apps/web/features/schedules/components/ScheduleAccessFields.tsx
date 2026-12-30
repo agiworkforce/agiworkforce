@@ -169,8 +169,7 @@ function ConnectorChoices({
   return (
     <>
       <p className="text-xs text-muted-foreground">
-        A run can use tools only from the connectors checked here. A tool that needs your approval
-        still pauses the run until you approve or deny it.
+        Runs use only the connectors checked here. Tools that need approval pause the run.
       </p>
       {loading ? (
         <div className="flex items-center gap-2">
@@ -222,7 +221,7 @@ function ConnectorChoices({
         </p>
       ) : connectors !== null && connected.length > 0 ? (
         <p className="text-xs text-muted-foreground">
-          A connector you connect later is not added until you check it here.
+          Connectors you add later aren’t used until you check them here.
         </p>
       ) : null}
     </>

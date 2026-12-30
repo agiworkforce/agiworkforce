@@ -9,8 +9,7 @@ import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 const PROMO_STORE_NAME = 'library-feature-promo';
 
 export const LIBRARY_PROMO_TITLE = 'Reuse files from any chat';
-export const LIBRARY_PROMO_BODY =
-  'Everything you upload or generate is saved here, ready to attach again.';
+export const LIBRARY_PROMO_BODY = 'Everything you upload or create is saved here.';
 
 interface LibraryPromoState {
   hydrated: boolean;

@@ -66,7 +66,7 @@ export default function MemorySummaryScreen() {
           <Text
             style={{ color: colors.agentWarning, fontSize: typeScale.footnote, lineHeight: 18 }}
           >
-            Memory is off, so none of these are used in new chats.
+            Memory is off. New chats don’t use these.
           </Text>
         </View>
       ) : null}

@@ -203,7 +203,7 @@ describe('startImageCreation', () => {
 
     expect(result).toEqual({
       status: 'blocked',
-      message: 'Image generation needs AGI Cloud. Connect to the internet and try again.',
+      message: "You're offline. Connect to create images.",
     });
     expect(mockCreateConversation).not.toHaveBeenCalled();
     expect(useChatViewStore.getState().mediaMode).toBe('text');

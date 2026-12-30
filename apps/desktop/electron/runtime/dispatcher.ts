@@ -1352,7 +1352,7 @@ async function confirmClearRefusal(
     title: 'Clear this refusal?',
     message: `Let ${PRODUCT_NAMES.desktop} ask again to ${describePermissionDecision(refusal)}?`,
     detail:
-      'You refused this earlier. Clearing the refusal allows nothing by itself: the next time it is needed you are asked again, and can refuse again.',
+      "You refused this earlier. Clearing that allows nothing by itself; you're asked again next time.",
     noLink: true,
   });
   if (!cleared) throw new Cancelled('The refusal was kept.');
@@ -1402,11 +1402,7 @@ async function writeShellPolicyWithConsent(
         added.length === 1
           ? `Let ${added[0]} run without asking each time?`
           : `Let these ${added.length} programs run without asking each time?`,
-      detail: `${added.join('\n')}\n\nCommands that start ${
-        added.length === 1 ? 'this program' : 'these programs'
-      } in an approved folder will run in the sandbox without a prompt. ${EARLIER_VERSIONS_RULE} Where this computer has no sandbox you are still asked every time. You can take ${
-        added.length === 1 ? 'it' : 'them'
-      } off the allowed list in Settings.`,
+      detail: `${added.join('\n')} Commands that start ${added.length === 1 ? 'this program' : 'these programs'} in an approved folder run in the sandbox without asking. ${EARLIER_VERSIONS_RULE} Without a sandbox you're still asked. Remove ${added.length === 1 ? 'it' : 'them'} from the allowed list in Settings.`,
       noLink: true,
     };
     const subject = {
@@ -1543,7 +1539,7 @@ async function confirmMcpServerEnable(window: BrowserWindow | null, name: string
       title: 'Turn on this MCP server?',
       message: `Turn on ${visibleInDialog(name)}?`,
       detail:
-        'Coding sessions will start it again with your account, so it can read and change files and reach the network.',
+        'Coding sessions start it with your account, so it can read and change files and reach the network.',
       noLink: true,
     },
   );
@@ -1638,7 +1634,7 @@ async function deleteOldArchivedSessions(
           ? 'Delete 1 coding session archived more than a month ago?'
           : `Delete ${due.length} coding sessions archived more than a month ago?`,
       detail:
-        'Their conversations and checkpoints are removed from this computer and cannot be brought back. Worktree archives they kept stay in git, and files in your folders stay as they are.',
+        "Their conversations and checkpoints are deleted from this computer for good. Worktree archives stay in git, and your files don't change.",
       noLink: true,
     },
   );
@@ -1737,7 +1733,7 @@ async function confirmAlwaysAllow(
     cancelId: 0,
     title: 'Always allow this command?',
     message: `Always allow commands that start with "${quoted}"?`,
-    detail: `From now on the agent runs any command that starts with\n\n${quoted}\n\nwithout asking, in every folder on this computer and in every coding session. The rule is saved in the AGI CLI on this computer and stays until you remove it there.`,
+    detail: `The agent runs any command that starts with ${quoted} without asking, in every folder and coding session on this computer. Remove the rule in the AGI CLI.`,
     noLink: true,
   });
   if (!allowed) throw new Cancelled('The command was not added to the always-allowed list.');
@@ -1874,7 +1870,7 @@ async function confirmSetupScript(
       cancelId: 0,
       title: "Run this repository's setup script?",
       message: `Run the setup script in ${script.worktree}?`,
-      detail: `${script.path}\nSHA-256 ${sha256}\n\nThis is a program the repository carries. It runs with your account in the worktree, outside any sandbox: it can change or delete files anywhere you can, start other programs and reach the network, and nothing it does is undone for you. Run it only if you have read this exact file. If the file changes before it starts, it is not run.`,
+      detail: `${script.path} SHA-256 ${sha256} This program comes from the repository. It runs with your account, outside any sandbox, so it can change or delete any file you can, start other programs and reach the network. Nothing it does can be undone here. Run it only if you've read this exact file.`,
       noLink: true,
     },
   );
@@ -1969,7 +1965,7 @@ async function confirmBypassTurn(
       cancelId: 0,
       title: 'Let the agent act without asking?',
       message: `Run this session in ${visibleInDialog(root.name)} with Bypass permissions?`,
-      detail: `${visibleInDialog(root.path)}\n\nUntil you quit the app, turns in this session that use Bypass permissions run any command with your account, change or delete files in this folder and anywhere else your account can write, and reach the network, all without asking you first. Nothing the agent does is undone for you.`,
+      detail: `${visibleInDialog(root.path)} Until you quit the app, Bypass permissions runs any command with your account without asking. It can change or delete files anywhere you can, and reach the network. Nothing the agent does can be undone here.`,
       noLink: true,
     },
   );
@@ -2018,7 +2014,7 @@ async function confirmThreadDelete(
           cancelId: 0,
           title: 'Delete the kept worktree archives?',
           message: `Delete ${named} and the worktree archives it kept in ${visibleInDialog(root.name)}?`,
-          detail: `${visibleInDialog(root.path)}\n\nThe archives hold work the agent left uncommitted in this session's worktrees. Once they are deleted that work cannot be recovered, from this app or from git. The session's conversation and checkpoints are removed too.`,
+          detail: `${visibleInDialog(root.path)} The archives hold uncommitted work from this session's worktrees. Deleting them, the conversation and the checkpoints can't be undone.`,
           noLink: true,
         }
       : {
@@ -2028,7 +2024,7 @@ async function confirmThreadDelete(
           cancelId: 0,
           title: 'Delete this coding session?',
           message: `Delete ${named} in ${visibleInDialog(root.name)}?`,
-          detail: `${visibleInDialog(root.path)}\n\nIts conversation and its checkpoints are removed from this computer and cannot be brought back, so its turns can no longer be rewound to. Files in this folder stay as they are.`,
+          detail: `${visibleInDialog(root.path)} Its conversation and checkpoints are deleted from this computer for good, so you can't rewind it. Files in this folder don't change.`,
           noLink: true,
         },
   );
@@ -2080,7 +2076,7 @@ async function confirmComputerRun(
         cancelId: 0,
         title: 'Let the agent use your screen?',
         message: 'Let the agent control your screen for this task?',
-        detail: `${COMPUTER_USE_REASON}\n\nThis covers the task the agent is working on now. It ends when the task is stopped, or after ${minutes} minutes without a step, and the next task asks again. Stop Agents takes the screen back at any time.`,
+        detail: `${COMPUTER_USE_REASON} This covers the current task only. It ends when the task stops, or after ${minutes} minutes without a step. Stop Agents takes the screen back at any time.`,
         noLink: true,
       },
     );
@@ -2148,7 +2144,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run a local command?',
         message: `Run ${program} in this folder?`,
-        detail: `This starts a real program with your account, inside a sandbox that lets it change files only in this folder. ${earlierVersionsSentence(named)} The sandbox also blocks the network unless you allow it below; with it allowed, the command can send anything it can read to a server elsewhere. ${whyAsked}\n\n${asked}`,
+        detail: `This runs a program with your account in a sandbox that can change files only in this folder. ${earlierVersionsSentence(named)} The sandbox blocks the network unless you allow it below. With network access, the command can send anything it can read elsewhere. ${whyAsked} ${asked}`,
         checkboxLabel: ALLOW_NETWORK_LABEL,
         checkboxChecked: false,
         noLink: true,
@@ -2160,7 +2156,7 @@ export function shellApprovalDialog({
         cancelId: 0,
         title: 'Run without a sandbox?',
         message: `Run ${program} in this folder with no sandbox?`,
-        detail: `This computer has no sandbox for local commands, so ${program} would run with your full account. It can read, change or delete any file you can reach, including files outside this folder, and send data over the network. ${earlierVersionsSentence(named)} You are asked every time, even for allowed programs.\n\n${asked}`,
+        detail: `This computer has no sandbox, so ${program} runs with your full account. It can read, change or delete any file you can reach, and send data over the network. ${earlierVersionsSentence(named)} You're asked every time, even for allowed programs. ${asked}`,
         noLink: true,
       };
 }
@@ -2194,7 +2190,7 @@ async function approveShellInput(
       cancelId: 0,
       title: `Type into ${shownProgram}?`,
       message: `Let AGI type this into ${shownProgram}?`,
-      detail: `${shownValue(input, SHELL_INPUT_SHOWN)}\n\n${shownProgram} is running in a terminal on this Mac, and whatever it is waiting for receives this text as if you typed it.`,
+      detail: `${shownValue(input, SHELL_INPUT_SHOWN)} ${shownProgram} is running in a terminal on this Mac and gets this text as if you typed it.`,
       noLink: true,
     },
   );

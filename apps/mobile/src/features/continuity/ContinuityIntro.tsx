@@ -100,7 +100,7 @@ export function ContinuityIntro() {
       <IntroRow
         icon={MonitorSmartphone}
         title="Open it anywhere"
-        text="See the same task on the web and on desktop."
+        text="See the same task on web and desktop."
       />
     </IntroSheet>
   );

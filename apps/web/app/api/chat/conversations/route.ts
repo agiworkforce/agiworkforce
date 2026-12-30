@@ -246,7 +246,7 @@ async function handleCreateConversation(request: NextRequest) {
         error: {
           code: 'workspace_changed',
           message:
-            'Your workspace changed after this page was opened, so this chat was not started. Reload this page, then send it again.',
+            "Your workspace changed, so this chat wasn't started. Reload the page and send it again.",
         },
       },
       { status: 409 },

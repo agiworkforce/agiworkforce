@@ -283,8 +283,7 @@ export default function SecurityOperationsPanel() {
           <h3 className="text-h5 text-foreground">Account control</h3>
         </div>
         <p className="mt-2 text-sm leading-5 text-muted-foreground">
-          Every action is authenticated, CSRF-protected, and written to the security audit log. Your
-          own account cannot be modified here.
+          Every action goes to the security audit log. You can’t change your own account here.
         </p>
         <div className="mt-4 grid gap-3 lg:grid-cols-[190px_minmax(220px,1fr)_minmax(280px,2fr)_auto]">
           <label className="space-y-1 text-sm text-muted-foreground">

@@ -38,7 +38,7 @@ describe('what the composer says a free model will not use', () => {
 
     expect(note).toEqual({
       id: 'project',
-      text: "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
+      text: "Free models can use this project's instructions and files. They use its other chats only if Search past chats is on.",
     });
     expect(note!.text).not.toMatch(/instructions only|other chats are not sent/);
   });
@@ -56,7 +56,7 @@ describe('what the composer says a free model will not use', () => {
     expect(freeModelTurnNotes({ ...quiet, connectorsOn: true })).toEqual([
       {
         id: 'connectors',
-        text: 'Free models do not use connected apps, so the ones switched on here are not used for this message.',
+        text: "Free models don't use connected apps.",
       },
     ]);
   });

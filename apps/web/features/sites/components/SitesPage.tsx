@@ -265,7 +265,7 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
             {state.pageError && (
               <div className="flex items-center gap-3">
                 <p role="alert" className="text-sm">
-                  {state.pageError} The previous page is still shown and may be out of date.
+                  {state.pageError} This page may be out of date.
                 </p>
                 <Button
                   variant="outline"

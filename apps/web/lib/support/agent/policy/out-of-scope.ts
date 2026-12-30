@@ -324,4 +324,4 @@ export function classifyOutOfScope(text: string): OutOfScopeCategory | null {
 }
 
 export const OUT_OF_SCOPE_COPY =
-  "I can only help with product support: your account, plans, features, and troubleshooting. I can't write code, complete other tasks, or chat about unrelated topics here.";
+  'I can only help with product support: your account, plans, features and troubleshooting.';

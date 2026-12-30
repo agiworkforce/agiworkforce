@@ -152,8 +152,7 @@ export function PluginSourcesScreen() {
     async (source: PluginMarketplaceSourceSummary) => {
       const confirmed = await confirmIrreversible({
         title: `Remove ${source.name}?`,
-        consequence:
-          'Its plugins leave your directory. Plugins you already installed from it stay installed.',
+        consequence: 'Its plugins leave your directory. Installed ones stay.',
         actionLabel: 'Remove',
       });
       if (confirmed) {
@@ -171,7 +170,7 @@ export function PluginSourcesScreen() {
     async (entry: PluginMarketplaceEntry, installation: PluginMarketplaceInstallation) => {
       const confirmed = await confirmIrreversible({
         title: `Remove ${entry.name}?`,
-        consequence: 'Its skills stop loading in your Cloud chats and its settings are cleared.',
+        consequence: 'Its skills stop loading in Cloud chats and its settings are deleted.',
         actionLabel: 'Remove',
       });
       if (confirmed) {
@@ -190,7 +189,7 @@ export function PluginSourcesScreen() {
       <CloudFeatureGate
         title="Plugin sources"
         feature="Plugins"
-        description="Plugin sources live in AGI Cloud; switching won’t upload your local chats."
+        description="Plugin sources are in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -268,7 +267,7 @@ export function PluginSourcesScreen() {
           {FEATURES.pluginMarketplaceAdmin ? (
             <SectionCard
               title="Add a marketplace"
-              description="Sync a plugin marketplace from a GitHub repository or git URL."
+              description="Sync plugins from a GitHub repository or git URL."
             >
               <TextField
                 label="Repository URL"
@@ -418,14 +417,14 @@ export function PluginSourcesScreen() {
             <EmptyState
               Icon={Blocks}
               title="No plugin sources yet"
-              body="A plugin source is where plugins come from, such as your workspace or a marketplace. None has been added."
+              body="Add a source, such as your workspace or a marketplace, to get plugins."
             />
           ) : null}
 
           {state.submissions.length > 0 ? (
             <SectionCard
               title="Your submissions"
-              description="Plugins you sent to the public directory and where each review stands."
+              description="Plugins you submitted and their review status."
             >
               {state.submissions.map((submission) => (
                 <View key={submission.id} style={{ gap: 4 }}>

@@ -71,7 +71,7 @@ export interface TranscribeScannedPagesInput {
 export type ScanWithheldReason = 'google_user_data' | 'training_opt_out';
 
 export const SCAN_WITHHELD_TRAINING_OPT_OUT_MESSAGE =
-  'This file has scanned pages. Your privacy settings keep your files away from models whose provider may train on them, and none that can read scanned pages is available right now, so their text was not extracted. The file is still in the project.';
+  "Couldn't read this file's scanned pages: no model that keeps your files out of training can do it right now. The file is still in the project.";
 
 /**
  * No route that keeps inputs out of training can read a scan that must stay on

@@ -10,14 +10,13 @@ export type VoiceFailureKind =
   | 'aborted'
   | 'other';
 
-export const VOICE_INPUT_DISABLED_MESSAGE =
-  'Voice Input is off. Turn it on in Settings, Voice to use the microphone.';
+export const VOICE_INPUT_DISABLED_MESSAGE = 'Voice Input is off. Turn it on in Settings, Voice.';
 export const VOICE_PERMISSION_MESSAGE =
-  'Microphone access is off. Turn on the microphone for AGI Mobile in Settings to use voice.';
+  'Microphone access is off. Turn it on for AGI Mobile in Settings.';
 export const VOICE_SPEECH_PERMISSION_MESSAGE =
-  'Speech Recognition is off. Turn on Speech Recognition for AGI Mobile in Settings to use voice.';
+  'Speech Recognition is off. Turn it on for AGI Mobile in Settings.';
 export const VOICE_UNAVAILABLE_MESSAGE =
-  "Speech recognition isn't available on this device or for this language. You can type instead.";
+  "Speech recognition isn't available for this device or language.";
 export const VOICE_NO_SPEECH_MESSAGE = "Didn't catch that. Say it again.";
 export const VOICE_BUSY_MESSAGE = 'Voice capture is already running.';
 export const VOICE_STOPPED_MESSAGE = 'Voice input stopped. Try again, or type instead.';

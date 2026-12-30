@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Fork errors: 'This shared conversation could not be found.' (for an expired, revoked or missing link alike) and 'The shared messages could not be copied, so no new conversation was kept.' (apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx).
+- Fork errors: 'This shared conversation could not be found.' (for an expired, revoked or missing link alike) and 'Couldn't copy the messages. No new chat was made.' (apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx).
 - Copy errors: 'A chat was created, but saving this copy could not be confirmed...' (PublishedArtifactView.tsx:187-196).
 - History errors: 'Failed to load the publish history' and the unconfirmed put-live message (PublishedArtifactsSection.tsx:375-380, 425-430).
 - Audit event share_link_updated with status version_restored (versions/[version]/route.ts:110-118).
@@ -236,7 +236,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading history | 'Loading the publish history...' | PublishedArtifactsSection.tsx:659 |
 | History fails | 'Failed to load the publish history' | PublishedArtifactsSection.tsx:375-380 |
-| Put live unconfirmed | 'Could not confirm whether that version was put live. Reload the list and history to check.' | PublishedArtifactsSection.tsx:425-430 |
+| Put live unconfirmed | 'We couldn't confirm that version is live. Reload to check.' | PublishedArtifactsSection.tsx:425-430 |
 | Publication gone before restore | Conflict 'This publication is no longer available to restore.' | versions/[version]/route.ts:101-103 |
 | Quota or policy refusal | Conflict or validation errors mapped from service errors. | versions/[version]/route.ts:88-100 |
 | Unpublish | Dialog then deletion; 'cannot be undone'. | PublishedArtifactsSection.tsx:94-100 |

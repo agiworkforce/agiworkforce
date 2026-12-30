@@ -234,17 +234,9 @@ describe('PluginDetailView installed controls', () => {
   it('opens the Skills tab first and carries the leader copy on both', () => {
     renderDetail({ installed: true }, { settings });
     expect(screen.getByRole('tab', { name: 'Skills' }).getAttribute('data-state')).toBe('active');
-    expect(
-      screen.getByText(
-        'Invoke by typing / in chat, or let AGI use them automatically for relevant tasks.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Type / in chat, or let AGI use them when they fit.')).toBeTruthy();
     selectTab('Connectors');
-    expect(
-      screen.getByText(
-        'Tools and data sources this plugin connects to. Connect each one so AGI can use it.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Connect each one so AGI can use it.')).toBeTruthy();
   });
 
   it('writes each skill as a slash command with its description', () => {

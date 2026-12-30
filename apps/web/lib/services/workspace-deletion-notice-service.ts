@@ -126,7 +126,7 @@ function noticeCopy(
   if (notice.phase === 'cancelled') {
     return {
       title: `${name} will not be deleted`,
-      message: `The deletion of the workspace ${name} was cancelled. Nothing in it was erased, and you can keep working as before.`,
+      message: `The workspace ${name} won't be deleted. Nothing in it was erased.`,
     };
   }
   const date = notice.at.toLocaleDateString('en-US', {
@@ -140,11 +140,7 @@ function noticeCopy(
       notice.phase === 'reminder'
         ? `${name} will be deleted on ${date}`
         : `${name} is scheduled for deletion`,
-    message:
-      `The owner of the workspace ${name} asked us to delete it on ${date}. Your chats, projects, ` +
-      'files, memories, schedules, connections and API keys in it will be erased and cannot be ' +
-      'restored. To keep a copy, export your data in Settings > Privacy before that date. The ' +
-      'owner can cancel the deletion until then.',
+    message: `The owner of the workspace ${name} asked us to delete it on ${date}. Your chats, projects, files, memories, schedules, connections and API keys in it are deleted for good. To keep a copy, export your data in Settings > Privacy before then. The owner can cancel until that date.`,
   };
 }
 

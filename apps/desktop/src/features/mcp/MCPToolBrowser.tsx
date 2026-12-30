@@ -85,8 +85,8 @@ function ToolTestPanel({ tool, callTool }: { tool: McpToolInfo; callTool: CallTo
         onChange={(event) => setArgumentsText(event.target.value)}
       />
       <p id={`${baseId}-hint`} className="text-sm text-muted-foreground">
-        This runs the tool for real on {tool.server}. You are asked to approve the call first,
-        unless you have set this tool to always allow.
+        Runs the tool for real on {tool.server} . You approve it first, unless this tool is set to
+        always allow.
       </p>
       <Button type="submit" variant="outline" size="sm" disabled={running}>
         {running ? (

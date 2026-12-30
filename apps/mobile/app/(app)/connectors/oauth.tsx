@@ -21,10 +21,7 @@ function announceReturnOutcome(outcome: ConnectorOAuthCallbackStatus | 'error'):
     Alert.alert('Not connected', 'The authorization was declined. Nothing was connected.');
     return;
   }
-  Alert.alert(
-    'Could not finish connecting',
-    'The authorization did not finish. Nothing was connected. Try again in a moment.',
-  );
+  Alert.alert('Could not finish connecting', "Couldn't connect. Try again in a moment.");
 }
 
 export default function ConnectorOAuthReturnRoute() {

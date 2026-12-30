@@ -37,7 +37,7 @@ type ImportSourcePreset = (typeof IMPORT_SOURCE_PRESETS)[number];
 
 const EXPORT_PROMPT =
   'List every memory you have stored about me and the lasting context you have learned from our past conversations: my preferences, details about me, my work and projects, and instructions I have given you. Write one fact per line, starting each line with a dash, and add nothing else.';
-const COPY_FAILED_MESSAGE = 'The prompt was not copied. Select it and copy it yourself.';
+const COPY_FAILED_MESSAGE = "Couldn't copy the prompt. Select it and copy it yourself.";
 
 type DialogStep = 'compose' | 'preview' | 'done';
 type PromptCopyState = 'idle' | 'copied' | 'failed';
@@ -304,8 +304,8 @@ function OwnedImportMemoryDialog({
     const count = commitResult?.excludedCount ?? 0;
     if (count === 0) return null;
     return translateUiPlural('settings', 'counts.excludedMemories', count, {
-      one: '{{count}} memory matched a term on your never remember list and was not saved.',
-      other: '{{count}} memories matched a term on your never remember list and were not saved.',
+      one: "{{count}} memory matched your never remember list and wasn't saved.",
+      other: "{{count}} memories matched your never remember list and weren't saved.",
     });
   }, [commitResult]);
 
@@ -333,8 +333,7 @@ function OwnedImportMemoryDialog({
         <DialogHeader>
           <DialogTitle>Import memory from other AI providers</DialogTitle>
           <DialogDescription>
-            Send the prompt below to your other assistant, then paste its reply to review before
-            saving.
+            Send this prompt to your other assistant, then paste its reply here.
           </DialogDescription>
           <div>
             <HelpArticleLink docId="memory" label="Learn more" />
@@ -485,8 +484,8 @@ function OwnedImportMemoryDialog({
 
             {preview.itemsTruncated && (
               <p className="text-xs text-muted-foreground">
-                Only the first {MAX_IMPORT_ITEMS.toLocaleString()} memories are shown, out of{' '}
-                {preview.totalCandidates.toLocaleString()} found.
+                Showing the first {MAX_IMPORT_ITEMS.toLocaleString()} of{' '}
+                {preview.totalCandidates.toLocaleString()} memories.
               </p>
             )}
 
@@ -531,8 +530,7 @@ function OwnedImportMemoryDialog({
             <p className="text-sm text-foreground">{doneSummary}</p>
             {commitResult.skippedDuplicateCount > 0 && (
               <p className="text-xs text-muted-foreground">
-                {commitResult.skippedDuplicateCount} already matched a memory just imported from
-                this source and were not duplicated.
+                {commitResult.skippedDuplicateCount} were already saved and skipped.
               </p>
             )}
             {excludedSummary && <p className="text-xs text-muted-foreground">{excludedSummary}</p>}

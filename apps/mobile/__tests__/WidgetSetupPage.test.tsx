@@ -70,9 +70,7 @@ describe('Quick Access screen, describes only real integrations', () => {
       expect(getByText(label)).toBeTruthy();
     }
 
-    expect(
-      getByText('Hear an answer without opening the app, once Ask from Siri is on'),
-    ).toBeTruthy();
+    expect(getByText('Hear answers without opening the app. Needs Ask from Siri')).toBeTruthy();
     expect(queryByText(/Dictate a question, review it in chat/)).toBeNull();
 
     expect(getByText('Share Sheet')).toBeTruthy();

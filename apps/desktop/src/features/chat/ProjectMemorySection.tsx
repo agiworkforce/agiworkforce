@@ -104,7 +104,7 @@ export function ProjectMemorySection({ projectFolder }: { projectFolder: string 
     const { title } = describeProjectMemory(memory);
     confirm({
       title: 'Delete this folder memory?',
-      description: `“${title}” will be removed from this device. Chats in ${folderLabel} stop recalling it, and it cannot be recovered.`,
+      description: `“${title}” is deleted from this device, and chats in ${folderLabel} no longer use it. This can't be undone.`,
       confirmLabel: 'Delete memory',
       destructive: true,
       onConfirm: async () => {
@@ -124,12 +124,11 @@ export function ProjectMemorySection({ projectFolder }: { projectFolder: string 
           Folder memory
         </Label>
         <p className="text-sm leading-6 text-muted-foreground">
-          Chats that work in{' '}
+          Used by chats in{' '}
           <span className="break-all text-foreground" title={projectFolder}>
             {folderLabel}
           </span>{' '}
-          recall these while memories are turned on in Settings → Memory. They are saved on this
-          device for this folder only.
+          when memory is on. Saved on this device, for this folder only.
         </p>
       </div>
 

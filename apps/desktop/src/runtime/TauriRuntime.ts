@@ -636,7 +636,7 @@ export class TauriRuntime implements ChatRuntime {
       void invoke('chat_pin_conversation', { conversationId: dbId, userId, pinned: true }).catch(
         (error: unknown) => {
           console.error('[TauriRuntime] Failed to save a pin made before the first send:', error);
-          toast.error('This chat was saved, but its pin was not. Pin it again from the sidebar.');
+          toast.error('Chat saved, but not pinned. Pin it again from the sidebar.');
         },
       );
     }
@@ -848,8 +848,7 @@ export class TauriRuntime implements ChatRuntime {
       stopWatchdog = setTimeout(() => {
         push({
           type: 'error',
-          content:
-            'Stopping generation timed out before the native runtime could finalize the response and its artifacts.',
+          content: 'Stopping took too long, so the reply and its artifacts may not be saved.',
         });
         push(null);
       }, 10_000);
@@ -971,9 +970,7 @@ export class TauriRuntime implements ChatRuntime {
           if (!response.success) {
             push({
               type: 'error',
-              content:
-                response.error ??
-                'The response completed, but its artifacts could not be saved to conversation history.',
+              content: response.error ?? "The reply finished, but its artifacts couldn't be saved.",
             });
             push(null);
             return;
@@ -998,7 +995,7 @@ export class TauriRuntime implements ChatRuntime {
           content:
             error instanceof Error
               ? error.message
-              : 'The response completed, but its artifacts could not be saved to conversation history.',
+              : "The reply finished, but its artifacts couldn't be saved.",
         });
         push(null);
       });
@@ -1527,7 +1524,7 @@ export class TauriRuntime implements ChatRuntime {
     }
     if (failures.length > 0) {
       toast.error(
-        'The replaced messages could not all be removed from this chat. They may reappear when you reopen it.',
+        "Some replaced messages couldn't be removed. They may be back when you open the chat again.",
         { description: failures[0] },
       );
       throw new Error(failures[0]);
@@ -1558,7 +1555,7 @@ export class TauriRuntime implements ChatRuntime {
     } catch (error) {
       console.error('[TauriRuntime] Failed to save turn detail:', error);
       toast.error(
-        'This reply was saved without its tool steps, reasoning, sources or attachment list. They will be missing when you reopen the chat.',
+        'This reply was saved without its tool steps, reasoning, sources and attachments.',
       );
     }
   }

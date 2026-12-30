@@ -24,10 +24,7 @@ export function DiagramSourceControls({ source, color, iconSize }: DiagramSource
   const CopyIcon = status === 'copied' ? Check : status === 'failed' ? TriangleAlert : Copy;
   const share = () => {
     void Share.share({ message: source }).catch(() => {
-      Alert.alert(
-        'Could not share',
-        'Sharing is not available right now. Try again, or copy this.',
-      );
+      Alert.alert('Could not share', "Couldn't share. Try again, or copy this.");
     });
   };
 

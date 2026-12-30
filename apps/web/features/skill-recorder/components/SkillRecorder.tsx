@@ -52,7 +52,7 @@ import {
 } from '../lib/recording-files';
 
 export const RECORD_SKILL_TITLE = 'Record a skill';
-export const SKILL_CAPTURE_CONSENT_TEXT = `${PRODUCT_NAMES.desktop} takes a screenshot every few seconds until you stop. Clicks, typing and audio are not recorded. Screenshots stay on this device until you save or discard the recording.`;
+export const SKILL_CAPTURE_CONSENT_TEXT = `${PRODUCT_NAMES.desktop} takes a screenshot every few seconds until you stop. Clicks, typing and audio aren't recorded. Screenshots stay on this device until you save or discard them.`;
 const LIMITS_NOTE = `Recording stops after ${SKILL_CAPTURE_LIMITS.maxDurationMs / 60_000} minutes or ${SKILL_CAPTURE_LIMITS.maxFrames} screenshots.`;
 const START_LABEL = 'Start recording';
 const STARTING_LABEL = 'Waiting for your answer';
@@ -540,7 +540,7 @@ function ReviewDialog({
         <DialogHeader>
           <DialogTitle>{REVIEW_TITLE}</DialogTitle>
           <DialogDescription id={hintId}>
-            {`Pick up to ${limit}. They are attached to your message and sent only when you send it.`}
+            Pick up to {limit}. They’re sent only when you send your message.
           </DialogDescription>
         </DialogHeader>
         <ul

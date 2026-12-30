@@ -44,7 +44,7 @@ const TAB_LABEL = 'Tab';
 const ACTIVE_TAB_LABEL = 'The tab open now';
 const CHOOSE_TAB_LABEL = 'Choose a tab';
 const CHOOSE_TAB_HINT =
-  'Reads the tab open now. To pick another, list the open tabs; the desktop asks first, and their titles and addresses are shown only here.';
+  'Reads the open tab. To pick another, list your tabs; the desktop asks first and only you see them.';
 const ACTIVITY_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 const BUTTON_CLASS =

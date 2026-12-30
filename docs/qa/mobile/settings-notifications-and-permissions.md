@@ -47,11 +47,11 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/notifications | "Notifications" with "Recent notifications" (and a count such as "2 unread" when there are any), then under "Device permission" a card "Turn on notifications" with "Get alerts when an agent needs approval, finishes or fails." and a button with the same words | 10 s |
+| 1 | Set up PHONE-LINK settings/notifications | "Notifications" with "Recent notifications" (and a count such as "2 unread" when there are any), then under "Device permission" a card "Turn on notifications" with "When an agent needs approval, finishes or fails." and a button with the same words | 10 s |
 | 2 | Tap "Recent notifications" | The page "Notifications" with the list of alerts, or "No notifications yet." with "Agent alerts, approvals, and task updates will appear here." when the account has none | 10 s |
 | 3 | Tap the back arrow ("Go back") | "Notifications" with "Device permission" | 3 s |
 | 4 | Tap the button "Turn on notifications" | The phone's own question: iPhone "Would Like to Send You Notifications", Android "Allow" and "Don't allow" | 5 s |
-| 5 | Tap the button that refuses it | "Your device is blocking notifications", "Nothing below can reach you until notifications are allowed in Settings." and "Open Settings"; every type says "Blocked" and is faded | 5 s |
+| 5 | Tap the button that refuses it | "Your device is blocking notifications", "Notifications are off. Allow them in Settings." and "Open Settings"; every type says "Blocked" and is faded | 5 s |
 | 6 | Tap "Open Settings" | The phone's own settings page for AGI | 5 s |
 | 7 | Tap the switch that allows notifications there | The phone's switch is on | 5 s |
 | 8 | Switch to AGI Mobile | The card "AGI Cloud alerts cannot reach this device" with "This device couldn't get a push address." and "Try again", because a simulator has no push address; on a real phone "Your device is delivering notifications" with "Choose below which ones AGI sends.". The types below read "Push" or "Off" and take taps | 15 s |
@@ -67,7 +67,7 @@ First run: to confirm
 | 18 | Tap the back arrow ("Go back") | "Notifications" | 3 s |
 | 19 | Scroll to "Agent runs" | The switch "Agent Run Push", on, with "Approvals, questions, and finished or failed runs"; under it "Applies on every device on this account." | 5 s |
 | 20 | Tap the switch "Agent Run Push" | "Saving to your account…", then off and "Applies on every device on this account." | 15 s |
-| 21 | Scroll to "Reminders" | "Usage limit resets" with "When you can send messages again after reaching a limit" and a switch; under it "Daily brief" with "A short morning summary of your calendar, email and recent chats." when this account can have it | 5 s |
+| 21 | Scroll to "Reminders" | "Usage limit resets" with "When you can send messages again" and a switch; under it "Daily brief" with "A morning summary of your calendar, email and recent chats." when this account can have it | 5 s |
 | 22 | Tap the switch "Usage limit resets" | It fades while it saves, then stands in the other place | 15 s |
 | 23 | Tap the switch "Daily brief" (BLOCKED when the row is absent) | A dialog "Daily Brief Time" with a field that reads "08:00", the times "07:00", "08:00" (marked) and "09:00", "Set Time" and "Cancel"; the switch is still off | 5 s |
 | 24 | Tap "Cancel" | The dialog closes and the switch is off | 3 s |
@@ -200,9 +200,9 @@ First run: to confirm
 | 43 | Input limits | Tap "Set Time" | In red "That is not a time. Type hours and minutes from 00:00 to 23:59."; the dialog stays | 3 s |
 | 44 | Input limits | Tap the dimmed area beside the dialog | The dialog closes and "Start time" reads "07:05" | 3 s |
 | 45 | Empty | Tap the first circle ("Sunday quiet hours") | The first S is empty and only Saturday is filled | 10 s |
-| 46 | Empty | Tap the seventh circle ("Saturday quiet hours") | No circle is filled, and "Pick at least one day, or quiet hours stay off." shows under them | 10 s |
+| 46 | Empty | Tap the seventh circle ("Saturday quiet hours") | No circle is filled, and "Pick at least one day." shows under them | 10 s |
 | 47 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 48 | Error | Tap the first circle | It is filled at once; under the box, in red, "Could not save time and focus settings. Check your connection and try again." | 30 s |
+| 48 | Error | Tap the first circle | It is filled at once; under the box, in red, "Couldn't save. Check your connection and try again." | 30 s |
 | 49 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 50 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 51 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
@@ -242,7 +242,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-LINK settings/permissions | "Permissions" with "App Permissions": "Microphone", "Camera", "Notifications" and "Calendar", and on iPhone "Speech Recognition", "Reminders" and "Face ID" | 10 s |
-| 2 | Look | Each row has a line about its use and the word "Ask" at the right; below, "AGI asks only when a feature you started needs access." and "Get help with permissions" | 3 s |
+| 2 | Look | Each row has a line about its use and the word "Ask" at the right; below, "AGI asks only when a feature needs access." and "Get help with permissions" | 3 s |
 | 3 | Tap "Camera" (read aloud "Camera permission. Access level: Ask. Tap to manage.") | The page "Camera" with "Not Requested", "Used for photo capture and document scanning.", "Nothing is accessed until you allow it." and "Allow Camera" | 5 s |
 | 4 | Tap "Allow Camera" | The phone's own question about the camera, with the app's reason | 5 s |
 | 5 | Tap the button that allows it | "Access Granted", "You can revoke this in Settings any time." and the button "Open Settings" | 10 s |
@@ -334,7 +334,7 @@ First run: to confirm
 | 7 | Tap the switch "High" (read aloud "High vibration") | It stands in the other place | 3 s |
 | 8 | Tap the switch "Normal" (read aloud "Normal vibration") | It stands in the other place | 3 s |
 | 9 | Tap the switch "Low" (read aloud "Low vibration") | It stands in the other place | 3 s |
-| 10 | Look at the switches after turning a vibration off in Android's own settings for AGI | Under them "Device settings turned vibration off for a channel, overriding these switches." | 5 s |
+| 10 | Look at the switches after turning a vibration off in Android's own settings for AGI | Under them "Vibration is off for a channel in your device settings." | 5 s |
 | 11 | Tap "Try again" on a phone that could not register | The card changes to "Your device is delivering notifications" | 30 s |
 | 12 | Tap the camera button of a chat for the first time after an install | The phone's question about the camera, the same as on the Permissions page | 10 s |
 

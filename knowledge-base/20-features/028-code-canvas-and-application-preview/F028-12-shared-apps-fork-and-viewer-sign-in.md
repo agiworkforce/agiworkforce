@@ -78,7 +78,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **What the person sees and gets**
 
-- Copy error: 'This copy could not be confirmed. Check your chats before trying again.' or 'A chat was created, but saving this copy could not be confirmed. Check your chats before trying again.' (PublishedArtifactView.tsx:184-194).
+- Copy error: 'This copy could not be confirmed. Check your chats before trying again.' or 'We couldn't confirm this copy was saved. Check your chats before trying again.' (PublishedArtifactView.tsx:184-194).
 - Connector refusals: 'Connectors are coming soon.'; 'This app uses <names>. Connect them in Settings, Plugins, Connectors, and let their tools run without asking, to use this part of the app.' (packages/contracts/types/src/connector-release.ts:37; artifact-completion.ts:264-268).
 
 **Settings**

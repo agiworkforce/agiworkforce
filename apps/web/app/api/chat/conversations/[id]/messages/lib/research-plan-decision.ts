@@ -110,15 +110,14 @@ export interface ResearchPlanRefusal {
 
 const REPLACED: ResearchPlanRefusal = {
   code: RESEARCH_PLAN_REPLACED_CODE,
-  message: 'This research plan was already started or replaced, so it was not started again.',
+  message: 'This research plan was already started or replaced.',
 };
 
 // An older app sends the same for its countdown and for the person's Start again, so it is told
 // what works in any version.
 const CANCELLED: ResearchPlanRefusal = {
   code: RESEARCH_PLAN_CANCELLED_CODE,
-  message:
-    'This research plan was cancelled, so it was not started. To research it after all, send your question again, or reload or update the app and start the plan again.',
+  message: 'This research plan was cancelled. Send your question again to start over.',
 };
 
 /**

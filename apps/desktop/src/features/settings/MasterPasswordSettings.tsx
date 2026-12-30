@@ -75,7 +75,7 @@ export function MasterPasswordSettings() {
     return (
       <div role="alert" className="rounded-lg border border-border bg-card p-6 space-y-3">
         <p className="text-sm text-foreground">
-          Whether a master password protects your saved keys could not be read. {loadError}
+          Couldn’t check whether a master password protects your saved keys. {loadError}
         </p>
         <Button size="sm" variant="outline" onClick={() => void loadStatus()}>
           Try again
@@ -234,8 +234,8 @@ function StatusView({
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
               {isUnlocked
-                ? 'Some provider API keys were saved before your master password protected them, and can still be used while locked. Re-encrypt them with your master password.'
-                : 'Some provider API keys were saved before your master password protected them, and can still be used while locked. Unlock to re-encrypt them.'}
+                ? 'Some keys were saved before you set a master password and still work while locked. Re-encrypt them with it.'
+                : 'Some keys were saved before you set a master password and still work while locked. Unlock to re-encrypt them.'}
             </p>
           </div>
           <Button
@@ -305,7 +305,7 @@ function SetupView({ policy, onDone, onCancel }: SetupViewProps) {
         {policy
           ? describePasswordPolicy(policy)
           : 'Choose a password you do not use anywhere else.'}{' '}
-        It seals your saved provider API keys using Argon2id with OWASP-recommended parameters.
+        It encrypts your saved provider API keys (Argon2id).
       </p>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
@@ -481,9 +481,8 @@ function RemoveView({ onDone, onCancel }: RemoveViewProps) {
         <h4 className="font-semibold">Remove Master Password</h4>
       </div>
       <p className="text-xs text-muted-foreground">
-        Your saved provider API keys go back to being protected by this device&apos;s key alone, so
-        anyone using this account on this computer can use them without a password. Nothing is
-        deleted, and you can set a master password again later.
+        Anyone using this account on this computer can use your saved API keys without a password.
+        Nothing is deleted, and you can set one again later.
       </p>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
@@ -664,7 +663,7 @@ function MigrationView({ onDone, onCancel }: MigrationViewProps) {
       const migrated = report.api_keys_migrated;
       if (report.rows_skipped_undecryptable > 0) {
         toast.warning(`Re-encrypted ${migrated} saved keys`, {
-          description: `${report.rows_skipped_undecryptable} could not be read and were left as they were. Save those keys again to protect them.`,
+          description: `Couldn't read ${report.rows_skipped_undecryptable}, so nothing changed for them. Save those keys again to protect them.`,
         });
       } else {
         toast.success(`Re-encrypted ${migrated} saved keys with your master password`);
@@ -684,10 +683,8 @@ function MigrationView({ onDone, onCancel }: MigrationViewProps) {
         <h4 className="font-semibold">Protect Saved Keys</h4>
       </div>
       <p className="text-xs text-muted-foreground">
-        This re-encrypts your saved provider API keys with your master password (Argon2id +
-        HKDF-SHA256), after which they can only be used while unlocked. {MASTER_PASSWORD_SCOPE} Each
-        key is read back before it replaces the old copy, and removing the master password later
-        moves them back.
+        Encrypts your saved API keys with your master password (Argon2id), so they only work while
+        unlocked. {MASTER_PASSWORD_SCOPE}
       </p>
 
       {error && (

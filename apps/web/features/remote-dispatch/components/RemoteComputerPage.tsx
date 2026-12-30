@@ -57,7 +57,7 @@ const AWAY = 'Your computer went offline. This page reconnects when it is back.'
 const DISCONNECT_LABEL = 'Disconnect';
 const DISCONNECT_TITLE = 'Disconnect from your computer?';
 const DISCONNECT_DESCRIPTION =
-  'This ends the pairing, so this link stops working. To connect again, copy a new link from Desktop on that computer. Tasks sent from here stop reporting their status.';
+  'This link stops working, and tasks sent from here stop reporting. To reconnect, copy a new link from Desktop on that computer.';
 const TASK_LABEL = 'Task';
 const TASK_PLACEHOLDER = 'Describe what AGI should do on your computer';
 const SEND_LABEL = 'Send to computer';

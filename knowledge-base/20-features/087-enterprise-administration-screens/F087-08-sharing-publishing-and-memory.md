@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Public sharing off text: 'Off. No new public links. Existing links stay up until revoked.' (WorkspacePolicySection.tsx:461).
+- Public sharing off text: 'Off. Existing links work until revoked.' (WorkspacePolicySection.tsx:461).
 - Refusal reason: 'Your workspace administrator has turned off public sharing. Links already created are unaffected.' (organization-policy-evaluator.ts:386).
 - Memory off text: 'Off for every member, whatever their personal setting.' (WorkspacePolicySection.tsx:478).
 - Audit rows project_shared, project_unshared, project_member_access_changed (shared/projects/[projectId]/route.ts:67-215).

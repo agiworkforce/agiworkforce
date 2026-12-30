@@ -1350,7 +1350,7 @@ describe('ChatComposerNew', () => {
         fireEvent.change(textbox, { target: { value: 'What does section 2 say?' } });
 
         expect(screen.getByTestId('free-model-turn-note-attachments')).toHaveTextContent(
-          `Free models do not read the files or images on earlier messages in this chat. Attach one again with your message, or choose ${freeAutoName} to keep working with them.`,
+          `Free models can't read files from earlier messages. Attach them again or choose ${freeAutoName}.`,
         );
 
         fireEvent.change(textbox, { target: { value: '/code Count the rows in it.' } });
@@ -1380,7 +1380,7 @@ describe('ChatComposerNew', () => {
       });
 
       expect(screen.getByTestId('free-model-turn-note-project')).toHaveTextContent(
-        "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
+        "Free models can use this project's instructions and files. They use its other chats only if Search past chats is on.",
       );
     });
 
@@ -1390,7 +1390,7 @@ describe('ChatComposerNew', () => {
       const { unmount } = renderFreeModel();
 
       expect(screen.getByTestId('free-model-turn-note-connectors')).toHaveTextContent(
-        'Free models do not use connected apps, so the ones switched on here are not used for this message.',
+        "Free models don't use connected apps.",
       );
       unmount();
 

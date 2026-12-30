@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Upload dialog: 'Choose a zip of your plugin. It needs a skills folder, and may carry a plugin manifest folder.' accepting .zip (constants.ts:403-405).
 - Submit confirmation: 'Every submission is reviewed before it is listed...' with 'Submit for review' (constants.ts:464-466).
-- Withdraw confirmation: 'If it is listed, it leaves the directory and everyone who installed it loses it. You can submit it again later.' with 'Withdraw it' (constants.ts:468-471).
+- Withdraw confirmation: 'If it's listed, it leaves the directory and everyone who installed it loses it. You can submit it again.' with 'Withdraw it' (constants.ts:468-471).
 - Moderation list: filter 'Show' with Waiting for review, Listed, Not approved, Withdrawn, Suspended (PluginModerationPage.tsx:584-592); a reviewer note label 'Reviewer note' (constants.ts:472).
 
 **Journey**

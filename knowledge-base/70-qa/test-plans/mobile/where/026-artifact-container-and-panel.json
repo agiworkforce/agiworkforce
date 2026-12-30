@@ -238,13 +238,13 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx",
-    "text": "Private. Only you can open it until you publish it."
+    "text": "Private. Only you can open it."
    }
   ],
   "needs": "an AGI Cloud account; a published or workspace-shared artifact; a private one for the private line",
   "note": "A private artifact shows no card chip; the private line appears only in cloud mode under the publish condition in ArtifactFullScreen.tsx.",
   "reachable": "yes",
-  "where": "Chat > an artifact card shows a small chip under its title: 'Published', 'Workspace' or 'Invited'; viewer shows 'Private. Only you can open it until you publish it.' in AGI Cloud mode"
+  "where": "Chat > an artifact card shows a small chip under its title: 'Published', 'Workspace' or 'Invited'; viewer shows 'Private. Only you can open it.' in AGI Cloud mode"
  },
  "S26.35": {
   "labels": [

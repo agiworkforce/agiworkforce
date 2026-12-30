@@ -99,7 +99,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Toasts: 'Published · link copied to clipboard', 'Published. Copy the link from the bar below.', 'Link copied', 'Could not change who can open this', 'Failed to publish artifact' (ArtifactPreview.tsx:1243-1265, :1297).
 - Mobile alerts: 'Artifact published', 'Publish not confirmed', 'Publish failed', 'Switch to AGI Cloud to publish', 'Sign in to AGI Cloud to publish' (ArtifactFullScreen.tsx:299-306, :776-790).
 - The viewer of a link sees the shared page, or an 'unavailable' page when the link is withdrawn or never existed (apps/web/app/shared-artifact/[token]/page.tsx:69-79).
-- Private state: mobile shows 'Private. Only you can open it until you publish it.' in Cloud mode (ArtifactFullScreen.tsx:1573). Web shows no 'private' label; private is the absence of the link bar [searched ArtifactPreview, InlineArtifactCards, ArtifactCard and GalleryClient for a private label; none found].
+- Private state: mobile shows 'Private. Only you can open it.' in Cloud mode (ArtifactFullScreen.tsx:1573). Web shows no 'private' label; private is the absence of the link bar [searched ArtifactPreview, InlineArtifactCards, ArtifactCard and GalleryClient for a private label; none found].
 
 **Settings**
 

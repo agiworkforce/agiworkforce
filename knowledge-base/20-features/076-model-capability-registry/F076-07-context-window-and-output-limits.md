@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 3. 3. The person sends a message; the app sends the history to the server (Cloud) or to the local runtime.
 4. 4. On Cloud the server estimates tokens, compacts or trims history to the budget, and refuses only if the latest message alone cannot fit (request-processor.ts:6702-6752).
 5. 5. The model replies up to the output cap chosen for the turn (request-processor.ts:5879-5882).
-6. 6. If refused, the person sees 'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.' (request-processor.ts:3313-3320).
+6. 6. If refused, the person sees 'This message is too long for this model. Shorten it, split it or pick a model with more context.' (request-processor.ts:3313-3320).
 
 **What the person sees and gets**
 

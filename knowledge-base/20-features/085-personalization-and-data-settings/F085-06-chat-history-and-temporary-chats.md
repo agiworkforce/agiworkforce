@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web Privacy switch with text 'Not saved to history or search, and deleted after 30 days. Project chats are saved.' (PrivacySection.tsx:717-722).
+- Web Privacy switch with text 'Not in your history or search. Deleted after 30 days.' (PrivacySection.tsx:717-722).
 - Web end action 'End temporary chat' with confirm 'End and discard' (temporary-chat-policy.ts:40-51).
 - Mobile alert 'Turn on temporary chat?' with Cancel and 'Turn on' (TemporaryChatToggle.tsx:29-32).
 - Chrome notice with 'Turn off', 'End temporary chat', 'End and discard', 'Keep chatting' (_locales/en/messages.json lines 2230-2263).

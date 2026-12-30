@@ -174,7 +174,7 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
     speechRecognition: {
       kind: 'speechRecognition',
       label: 'Speech Recognition',
-      description: 'Used to turn your voice input into text on this device.',
+      description: 'Turns your voice into text on this device.',
       icon: AudioLines,
       applicableLevels: ['denied', 'allow_while_using'],
       getStatus: getSpeechRecognitionStatus,
@@ -192,7 +192,7 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
     photos: {
       kind: 'photos',
       label: 'Photos',
-      description: 'Used only to save images you choose to your photo library.',
+      description: 'Saves images you choose to your photos.',
       icon: Image,
       applicableLevels: ['denied', 'allow_while_using', 'allow_always'],
       getStatus: getPhotosStatus,
@@ -222,7 +222,7 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
     reminders: {
       kind: 'reminders',
       label: 'Reminders',
-      description: 'Used only to add reminders you create or confirm; never read.',
+      description: 'Adds reminders you create or confirm. Never reads them.',
       icon: ListChecks,
       applicableLevels: ['denied', 'allow_always'],
       levelLabels: { allow_always: 'Full access' },
@@ -232,7 +232,7 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
     faceId: {
       kind: 'faceId',
       label: 'Face ID',
-      description: 'Used only to unlock the app when App Lock is on.',
+      description: 'Unlocks the app when App Lock is on.',
       icon: ScanFace,
       applicableLevels: ['denied', 'allow_while_using'],
       levelLabels: { allow_while_using: 'Allowed' },
@@ -242,7 +242,7 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
       },
       request: {
         label: 'Check Face ID',
-        hint: 'Your device asks first if you have not decided yet.',
+        hint: 'Your device asks you first.',
       },
       isAvailable: isFaceIdDevice,
       getStatus: getFaceIdStatus,

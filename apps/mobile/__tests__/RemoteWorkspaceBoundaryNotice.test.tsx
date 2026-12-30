@@ -16,7 +16,7 @@ describe('Remote workspace boundary notice', () => {
     expect(screen.getByLabelText('Desktop folders stay Desktop-controlled')).toBeTruthy();
     expect(
       screen.getByText(
-        'Pairing does not let this phone browse files or projects. Choose allowed folders and start path-scoped work on Desktop.',
+        "This phone can't browse the files on your computer. Choose allowed folders on Desktop.",
       ),
     ).toBeTruthy();
   });

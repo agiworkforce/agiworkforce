@@ -133,9 +133,7 @@ describe('Action approvals settings screen', () => {
 
     fireEvent.press(getByLabelText(rowLabel(AUTONOMOUS)));
 
-    expect(
-      getByText(`${ASK.label} is the safest setting. Your account is set to ${AUTONOMOUS.label}.`),
-    ).toBeTruthy();
+    expect(getByText(`${ASK.label} is the safest. Yours is ${AUTONOMOUS.label}.`)).toBeTruthy();
     expect(queryByText(/Current setting/)).toBeNull();
   });
 
@@ -190,11 +188,7 @@ describe('Action approvals settings screen', () => {
     });
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          'Your approval default could not be saved. The server may have received the change. Retry to reload it.',
-        ),
-      ).toBeTruthy(),
+      expect(screen.getByText("We couldn't confirm this was saved. Reload to check.")).toBeTruthy(),
     );
     expect(screen.queryByText('Preference service unavailable')).toBeNull();
     expect(getToolApprovalPolicySnapshot()).toMatchObject({

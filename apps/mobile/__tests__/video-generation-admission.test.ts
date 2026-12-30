@@ -172,7 +172,7 @@ describe('resolveMobileVideoGenerationRequest', () => {
       if (decision.status !== 'blocked') return;
       expect(decision.code).toBe('route_unavailable');
       expect(decision.alert.message).toBe(
-        'No eligible video model is available right now. Try again later.',
+        'No video model is available right now. Try again later.',
       );
     });
 

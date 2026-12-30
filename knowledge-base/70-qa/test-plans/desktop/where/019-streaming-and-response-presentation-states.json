@@ -90,7 +90,7 @@
    },
    {
     "file": "apps/web/features/chat/components/messages/MessageBubble.tsx",
-    "text": "Waiting for approval. This response is partial; review the tool request to continue."
+    "text": "Waiting for your approval. Review the request to continue."
    }
   ],
   "needs": "a request that needs tool approval",
@@ -240,7 +240,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/lib/turn-error-notice.ts",
-    "text": "This model is receiving too many requests right now. Wait a moment and retry, or switch to another model if your plan has one."
+    "text": "This model is busy. Try again in a moment or switch models."
    }
   ],
   "needs": "a condition that causes a rate limit",
@@ -252,7 +252,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/lib/turn-error-notice.ts",
-    "text": "You have reached a usage limit on your account. Open Usage to see when it resets, then retry."
+    "text": "You've reached a usage limit. Open Usage to see when it resets."
    }
   ],
   "needs": "a Free account that has reached its limit",
@@ -288,7 +288,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/lib/turn-error-notice.ts",
-    "text": "The model provider is temporarily unreachable. Retry, or switch to another model if your plan has one."
+    "text": "This model can't be reached right now. Try again or switch models."
    }
   ],
   "needs": "a provider outage (hard to trigger on demand)",
@@ -300,11 +300,11 @@
   "labels": [
    {
     "file": "apps/web/features/chat/lib/turn-error-notice.ts",
-    "text": "This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window."
+    "text": "This message is too long for this model. Shorten it, split it or pick a model with more context."
    },
    {
     "file": "apps/web/features/chat/lib/turn-error-notice.ts",
-    "text": "This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file."
+    "text": "This model couldn't read an attachment. Remove it or pick another model."
    }
   ],
   "needs": "a file to upload that the model cannot read, or a very long message",

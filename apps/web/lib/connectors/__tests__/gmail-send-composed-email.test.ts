@@ -304,8 +304,7 @@ describe('Gmail send_composed_email', () => {
     const result = await send({ ...ARGS, draft_id: 'draft-1' });
 
     expect(result).toEqual({
-      content:
-        'The Gmail draft could not be checked against the email you approved, so nothing was sent.',
+      content: "The draft couldn't be checked against the email you approved, so nothing was sent.",
       isError: true,
     });
     expect(serverCalls().map(([tool]) => tool)).toEqual(['get_draft', 'update_draft', 'get_draft']);

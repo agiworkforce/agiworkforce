@@ -80,13 +80,13 @@ const POST_PROCESSING_OPTIONS: Array<{
     value: 'ai',
     label: 'AI Cleanup',
     description:
-      'Uses the current model to remove filler words, fix course corrections and add punctuation. Adds ~1s.',
+      'Uses the current model to remove filler words, fix corrections and add punctuation. Adds ~1s.',
     Icon: Sparkles,
   },
   {
     value: 'basic',
     label: 'Basic Cleanup',
-    description: 'Fast regex-based filler word removal (um, uh, like, you know…). No LLM call.',
+    description: 'Quickly removes filler words (um, uh, like, you know…) without a model.',
     Icon: Zap,
   },
   {
@@ -296,8 +296,7 @@ export function VoiceSettings() {
       <div>
         <h3 className="text-lg font-semibold mb-1">Voice Dictation</h3>
         <p className="text-sm text-muted-foreground mb-6">
-          Hold a hotkey anywhere in the app to dictate text. The transcription is automatically
-          inserted into the chat composer.
+          Hold a hotkey to dictate into the message box.
         </p>
 
         <div className="rounded-lg border border-border bg-card p-6 space-y-5">
@@ -341,8 +340,7 @@ export function VoiceSettings() {
             </Select>
             {provider === 'local_whisper' && !localWhisperAvailable && (
               <p className="text-xs text-destructive">
-                Local Whisper is not compiled into this build. Choose OpenAI Whisper (your key) or
-                AGI Cloud, or dictation will fail.
+                Local Whisper isn’t in this version. Choose OpenAI Whisper (your key) or AGI Cloud.
               </p>
             )}
           </div>
@@ -379,7 +377,7 @@ export function VoiceSettings() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              If the selected microphone is unplugged, recording falls back to the system default.
+              If this microphone is unplugged, the system default is used.
             </p>
           </div>
 
@@ -404,8 +402,7 @@ export function VoiceSettings() {
           <div className="space-y-2 pt-2 border-t border-border">
             <Label>Test Microphone</Label>
             <p className="text-xs text-muted-foreground">
-              Click to start a 5-second test recording. Check your microphone permissions if it
-              fails.
+              Records a 5-second test. If it fails, check microphone access.
             </p>
             <button
               type="button"
@@ -455,7 +452,7 @@ export function VoiceSettings() {
       <div>
         <h3 className="text-lg font-semibold mb-1">Post-Processing</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Choose how the raw transcript is cleaned up before it is inserted into the composer.
+          How dictated text is cleaned up before it’s added.
         </p>
 
         <div className="rounded-lg border border-border bg-card p-6 space-y-4">
@@ -516,8 +513,7 @@ export function VoiceSettings() {
             <div className="mt-1 flex items-start gap-2 rounded-md bg-muted/40 border border-border px-3 py-2">
               <Sparkles size={14} className="text-muted-foreground mt-0.5 flex-shrink-0" />
               <p className="text-xs text-muted-foreground leading-snug">
-                AI cleanup uses the model currently selected in the model picker. Switching to a
-                faster catalog model reduces the added latency.
+                Uses the model selected in the model picker. A faster model adds less delay.
               </p>
             </div>
           )}
@@ -526,10 +522,8 @@ export function VoiceSettings() {
           <div className="pt-3 border-t border-border">
             <p className="text-xs font-medium text-foreground mb-1">Voice Command Mode</p>
             <p className="text-xs text-muted-foreground leading-snug">
-              Phrases like &quot;make this more formal&quot; or &quot;translate to Spanish&quot; are
-              automatically detected as{' '}
-              <span className="font-medium text-foreground">commands</span>. Instead of appending
-              new text, they edit the current content in the composer.
+              Say &quot;make this more formal&quot; or &quot;translate to Spanish&quot; to edit the
+              text in the message box.
             </p>
           </div>
         </div>
@@ -544,8 +538,8 @@ export function VoiceSettings() {
         <div className="rounded-lg border border-border bg-card p-6 space-y-5">
           {capabilitiesError && (
             <p role="alert" className="text-xs text-destructive">
-              What this device supports could not be checked, so these features may show as
-              unavailable. {capabilitiesError}
+              Couldn’t check what this device supports, so some features may show as unavailable.{' '}
+              {capabilitiesError}
             </p>
           )}
           {/* Capabilities status */}
@@ -591,7 +585,7 @@ export function VoiceSettings() {
                 <p id="voiceWakeWordHint" className="text-xs text-muted-foreground mt-0.5">
                   {wakeWordAvailable
                     ? 'Say a wake phrase to activate voice input hands-free.'
-                    : 'Not available in this build. The detector cannot recognise a wake phrase yet, so dictation starts from the hotkey above.'}
+                    : 'Not available in this version. Use the hotkey above to dictate.'}
                 </p>
               </div>
               <button
@@ -634,7 +628,7 @@ export function VoiceSettings() {
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {systemDictationAvailable
                     ? `Press ${DEFAULT_GLOBAL_VOICE_ACCELERATOR} anywhere to record and insert text.`
-                    : 'Not available in this build. Dictation works inside the AGI window using the hotkey above.'}
+                    : 'Not available in this version. Use the hotkey above in the AGI window.'}
                 </p>
               </div>
               <button
@@ -674,8 +668,8 @@ export function VoiceSettings() {
                 <Label>Speak Assistant Replies</Label>
                 <p id="voiceSpokenRepliesHint" className="text-xs text-muted-foreground mt-0.5">
                   {spokenRepliesAvailable
-                    ? 'Read each finished reply aloud in the active chat, using the voice persona below.'
-                    : 'No voice can speak on this device yet. Download a Piper voice below to turn on spoken replies.'}
+                    ? 'Reads each finished reply aloud in the voice below.'
+                    : 'No voice on this device yet. Download a Piper voice below to turn this on.'}
                 </p>
               </div>
               <button
@@ -715,7 +709,7 @@ export function VoiceSettings() {
                   {bargeInAvailable
                     ? 'Interrupt a spoken reply by talking.'
                     : capabilities?.vadAvailable
-                      ? 'Not available yet. Interruption needs the system voice or a downloaded Piper voice.'
+                      ? 'Not available yet. It needs the system voice or a Piper voice.'
                       : 'Not available in this build. Voice activity detection is not included.'}
                 </p>
               </div>
@@ -755,7 +749,7 @@ export function VoiceSettings() {
       <div>
         <h3 className="text-lg font-semibold mb-1">Voice Persona</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Choose a speaking style for AI voice responses. Preview each persona before selecting.
+          How the AI sounds. Preview a voice before you choose it.
         </p>
 
         <div className="rounded-lg border border-border bg-card p-6">
@@ -776,8 +770,8 @@ export function VoiceSettings() {
             <Label>Whisper STT Models</Label>
             {!localWhisperAvailable ? (
               <p className="text-sm text-muted-foreground">
-                This build does not include on-device Whisper, so a downloaded model would never be
-                used. Dictation runs through AGI Cloud or OpenAI Whisper with your key.
+                This version doesn’t include Whisper on this device. Dictation uses AGI Cloud or
+                OpenAI Whisper with your key.
               </p>
             ) : (
               <div className="space-y-2">

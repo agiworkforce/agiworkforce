@@ -656,7 +656,7 @@ describe('VS Code AGI Cloud credential storage', () => {
 
     await expect(signedIn).resolves.toBe(false);
     expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-      'AGI Cloud sent a sign-in answer the editor could not read. Start the sign-in again.',
+      "Couldn't read the sign-in answer. Start again.",
     );
     expect(secrets.entries.size).toBe(0);
   });

@@ -108,8 +108,7 @@ describe('generateImage, idempotency', () => {
   it('hands back the sentence and the retry answer of a job the server refused', async () => {
     jest.useFakeTimers();
     const jobId = '0190a000-0000-4000-8000-000000000001';
-    const sentence =
-      'Your prompt was flagged by our content safety filters. Please try a different prompt.';
+    const sentence = 'Your prompt was blocked by our safety filters. Try a different one.';
     mockPost.mockResolvedValue({ success: true, job_id: jobId, status: 'queued', images: [] });
     mockGet.mockResolvedValueOnce({
       success: false,

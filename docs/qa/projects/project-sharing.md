@@ -60,7 +60,7 @@ First run: to confirm
 | 28 | Switch to the owner window | That window is in front | 5 s |
 | 29 | Choose "Everyone in the workspace can view" in "Who can open it" | "Project shared with your workspace", a row for the member with "Can view" and "Everyone else in the workspace can view this project." | 15 s |
 | 30 | Choose "No access" in the member's row | "Access updated" and the row stays, reading "No access" | 10 s |
-| 31 | Click "Stop sharing" | A dialog "Stop sharing QA Shared?" with "Everyone you shared it with loses access to its instructions and files. You keep the project and can share it again.", "Cancel" and "Stop sharing" | 3 s |
+| 31 | Click "Stop sharing" | A dialog "Stop sharing QA Shared?" with "Everyone else loses access to its instructions and files. You can share it again.", "Cancel" and "Stop sharing" | 3 s |
 | 32 | Click "Cancel" | The dialog closes; still shared | 3 s |
 | 33 | Click "Stop sharing" | The same dialog | 3 s |
 | 34 | Click "Stop sharing" in the dialog | The notice "Project is no longer shared" and the window shows the list box and "Share" again | 15 s |

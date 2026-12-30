@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web connecting state is announced as 'Connecting to voice' (voice-announcements.ts:4-12).
 - Web microphone refusal: 'Microphone access was denied. Allow the microphone to use voice mode.' and the app retries by itself once the browser permission is granted (live-voice-session.ts:61-77; use-voice-session.ts:880-905).
-- Web no plan access: 'Voice needs usage your plan doesn't include. Upgrade to talk with voice, or continue in text.' with Upgrade and Continue in text buttons (voice-session-budget.ts:40-44; VoiceModeSurface.tsx:314-336).
+- Web no plan access: 'Your plan doesn't include more voice. Upgrade, or continue in text.' with Upgrade and Continue in text buttons (voice-session-budget.ts:40-44; VoiceModeSurface.tsx:314-336).
 - Mobile reasons shown when live is unavailable: 'Live voice runs in AGI Cloud, so Local Mode stays turn based.' and 'Sign in to use live voice; this chat stays turn based.' (liveVoiceAvailability.ts:17-19).
 - CLI prints which backend transcribes, then 'Press SPACE to talk, ESC to exit voice mode.' (voice.rs:105-176).
 

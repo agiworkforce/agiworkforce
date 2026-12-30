@@ -10,7 +10,7 @@ import { useConnectionStore } from '@/stores/connectionStore';
 import { useThemeColors } from '@/src/ui/theme';
 
 export const EMERGENCY_STOP_OFFLINE_NOTICE =
-  'Your computer is not connected. A stop cannot reach it from here, so stop the tasks on the computer itself.';
+  "Your computer isn't connected. Stop the tasks on the computer itself.";
 
 export function EmergencyStopButton() {
   const colors = useThemeColors();
@@ -20,7 +20,7 @@ export function EmergencyStopButton() {
   const handlePress = useCallback(() => {
     Alert.alert(
       'Emergency Stop',
-      'This will immediately cancel ALL running tasks on the desktop. This cannot be undone.',
+      "All running tasks on the desktop are cancelled now. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {

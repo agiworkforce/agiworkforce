@@ -73,8 +73,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web: painting canvas with aria-label 'Paint over the area to change', a fixed round brush of 5 percent of image width (minimum 8 pixels), tint at 50 percent opacity (RegionSelector.tsx:5, 37, 110-111).
-- Web: hint text 'Paint over the part to change, then describe the change. The area guides the edit, so nearby content may change too. Check the rest of the image.' (ImageGenerationCard.tsx:730).
-- Web: 'Add mask' file input aria-label 'Mask image'; tooltip 'Attach a PNG the same size as this image, transparent where the model should redraw' (ImageGenerationCard.tsx:795-818).
+- Web: hint text 'Paint over the part to change, then describe the change. Nearby areas may change too.' (ImageGenerationCard.tsx:730).
+- Web: 'Add mask' file input aria-label 'Mask image'; tooltip 'Attach a PNG of the same size, transparent where the image should change' (ImageGenerationCard.tsx:795-818).
 - Mobile: slider range 2 to 15 percent of width, default 5 percent (ImageAreaEditor.tsx:35-37).
 
 **Journey**

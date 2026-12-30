@@ -133,7 +133,7 @@ export default function ScanScreen() {
       if (!photo?.uri) return;
       await scanImage(photo.uri);
     } catch {
-      Alert.alert('Capture failed', 'The camera could not capture the image. Please try again.');
+      Alert.alert('Capture failed', "Couldn't take the photo. Try again.");
     } finally {
       setIsCapturing(false);
     }
@@ -184,10 +184,7 @@ export default function ScanScreen() {
 
     const content = promptText.trim();
     if (!content) {
-      Alert.alert(
-        'No text to send',
-        'AGI could not extract text from this image. Retake the scan or type the text you want to use.',
-      );
+      Alert.alert('No text to send', 'No text found. Scan again or type it.');
       return;
     }
 
@@ -219,7 +216,7 @@ export default function ScanScreen() {
         Alert.alert(
           'Send failed',
           useUploadLifecycleStore.getState().uploads[attachment.id]?.error ??
-            'The scan could not be sent. Check your model and try again.',
+            "Couldn't send the scan. Check your model and try again.",
         );
         setIsSending(false);
         return;
@@ -229,8 +226,7 @@ export default function ScanScreen() {
       if (!isCurrentScan()) return;
       Alert.alert(
         'Send failed',
-        planLimitMessage(error) ??
-          'The scan could not be sent. Check your connection and try again.',
+        planLimitMessage(error) ?? "Couldn't send the scan. Check your connection and try again.",
       );
       setIsSending(false);
     }

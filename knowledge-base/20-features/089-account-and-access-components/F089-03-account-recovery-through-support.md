@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Requester: 202 {received:true} for any input that passes validation.
-- Form errors: 'Fill in every field so a person can verify the account is yours.', 'Too many requests from this network. Wait a while and try again.', 'Your request was not sent. Check the email addresses and try again.' (AccountRecoveryForm.tsx:57-85).
+- Form errors: 'Fill in every field so we can check the account is yours.', 'Too many requests from this network. Wait a while and try again.', 'Your request was not sent. Check the email addresses and try again.' (AccountRecoveryForm.tsx:57-85).
 - Receipt email: 'We received your account recovery request. A person checks that the account is yours before restoring access, and replies to this address.' (recovery.ts:88-92).
 - Staff: {sessionsEnded} on success; validation messages such as 'This recovery request is closed.' or 'Enter the new sign-in email address.'; 404 'No such ticket'.
 

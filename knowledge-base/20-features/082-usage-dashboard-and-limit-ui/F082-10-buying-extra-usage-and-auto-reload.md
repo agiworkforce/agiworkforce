@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Errors such as 'Top-ups are available on active paid plans. Start or restore your plan first.' (top-up/route.ts:163-165) and 'You can add up to <credits> a day...' (route.ts:203-205).
+- Errors such as 'Top-ups need an active paid plan. Start or restore your plan first.' (top-up/route.ts:163-165) and 'You can add up to <credits> a day...' (route.ts:203-205).
 - 'Add a card before turning on auto-reload.' and 'Add a card in Settings > Billing before turning on auto-reload.' (AutoReloadPanel.tsx:193; auto-reload route.ts:62).
 - Failure line 'The last reload on <date> did not go through: <reason>. Auto-reload stays off until you turn it on again.' (AutoReloadPanel.tsx:318-323).
 - In-app notification and email on a failed reload (auto-reload-service.ts:650-668).

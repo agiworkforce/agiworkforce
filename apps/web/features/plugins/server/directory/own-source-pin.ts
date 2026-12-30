@@ -83,7 +83,7 @@ export async function pinOwnSourceSkills(
   if (!commitSha) {
     return {
       status: 'refused',
-      message: `The repository for ${target.pluginKey} could not be read right now, so it was not installed. Try again.`,
+      message: `Couldn't read the repository for ${target.pluginKey}. Try again.`,
     };
   }
   const { skills, refused } = await fetchPluginSkillFiles(
@@ -95,7 +95,7 @@ export async function pinOwnSourceSkills(
   if (skills.length === 0) {
     return {
       status: 'refused',
-      message: `None of the skills of ${target.pluginKey} could be fetched from its repository right now, so it was not installed.`,
+      message: `Couldn't download the skills of ${target.pluginKey}. Try again later.`,
     };
   }
   const pin = { commitSha, skillsContentHash: skillsContentHash(skills) };

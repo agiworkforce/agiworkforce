@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Share dialog: audience select, 'Share' button ('Sharing…' while saving), member list with an access select per person labelled 'Access for <name>', add-people picker, 'Stop sharing', 'Copy link' (ProjectShareDialog.tsx:99-141, 161-164; ProjectSharingControls.tsx:196-200).
 - Note text 'Instructions and files are shared. Each person's chats stay private.' (ProjectShareDialog.tsx:96-98).
-- Access labels: Can view, Can edit, No access; viewer note 'Viewers can only get Can view. Change their role to Member to let them edit.' (ProjectSharingControls.tsx:40-48).
+- Access labels: Can view, Can edit, No access; viewer note 'Viewers can't edit. Change their role to Member first.' (ProjectSharingControls.tsx:40-48).
 - Confirm dialog 'Stop sharing <project>?' with the consequence text (ProjectShareDialog.tsx:129-136).
 - Mobile members section: owner row, per-member 'Change access', share buttons, alert 'Stop sharing' (ProjectMembersSection.tsx:199-284).
 

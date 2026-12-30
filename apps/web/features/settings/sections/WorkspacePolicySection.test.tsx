@@ -297,7 +297,7 @@ describe('WorkspacePolicySection security controls', () => {
     renderSection();
 
     expect(
-      screen.getByText('Your role can see these but not change them. Ask an owner or admin.'),
+      screen.getByText('View only. Ask an owner or admin to change these.'),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Anyone whose role includes the audit trail can download it/),
@@ -327,11 +327,7 @@ describe('WorkspacePolicySection with no saved policy', () => {
     expect(screen.getByText(/No policy yet, so nothing is restricted/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Allow Cloud compute')).toBeChecked();
     expect(screen.getByLabelText('Allow memory')).toBeChecked();
-    expect(
-      screen.getByText(
-        'Members may use memory here. Each member turns it on for this workspace in their own settings.',
-      ),
-    ).toBeVisible();
+    expect(screen.getByText('Each member turns memory on in their own settings.')).toBeVisible();
     expect(screen.queryByText(/personal settings/i)).toBeNull();
     expect(screen.getByRole('checkbox', { name: /^Cloud/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^Your own keys/ })).toBeChecked();

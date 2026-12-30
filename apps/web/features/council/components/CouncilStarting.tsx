@@ -14,14 +14,8 @@ export function CouncilStarting({ start }: { start: CouncilStart }) {
       data-testid="council-starting"
     >
       {start.stopped
-        ? t(
-            'council.starting.stopping',
-            'If the council has started, it is stopped as soon as it answers.',
-          )
-        : t(
-            'council.starting.unknown',
-            'No answer came back, so it is not known yet whether the council started. Asking again…',
-          )}
+        ? t('council.starting.stopping', 'If the council started, it stops as soon as it answers.')
+        : t('council.starting.unknown', 'No answer yet. Asking again…')}
     </p>
   );
 }

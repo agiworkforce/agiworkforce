@@ -79,7 +79,7 @@ First run: to confirm
 | 39 | Input limits | Choose "is one of" in the comparison list | The value box has the grey words "first, second" | 2 s |
 | 40 | Input limits | Rapid-click "Add condition" | Five more rows | 3 s |
 | 41 | Input limits | Rapid-click "Add condition" | Ten rows, not more, and in place of the button "A trigger holds up to 10 conditions." | 3 s |
-| 42 | Input limits | Choose "Slack" in "Source" | All conditions are gone, a field "Workspace (team) id" with grey words "T0123ABCD", and "Post the verification code shown after saving in that workspace to prove it is yours." | 2 s |
+| 42 | Input limits | Choose "Slack" in "Source" | All conditions are gone, a field "Workspace (team) id" with grey words "T0123ABCD", and "Post the code shown after saving in that workspace." | 2 s |
 | 43 | Input limits | Click "Add trigger" at the bottom of the form | A red line "Slack triggers need a workspace (team) id" | 5 s |
 | 44 | Input limits | Choose "GitHub" in "Source" | The field "Repository" with grey words "owner/name" | 2 s |
 | 45 | Input limits | Click "Add trigger" at the bottom of the form | "GitHub triggers need a repository as owner/name" | 5 s |
@@ -154,7 +154,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open the copied link in the private window | "Shared schedule", the title "QA shared", "QA about", "Runs" with "Every day at 09:00", "Instructions" with "QA short", and "Adding it makes your own copy to review first. It runs on your account." | 10 s |
+| 1 | Open the copied link in the private window | "Shared schedule", the title "QA shared", "QA about", "Runs" with "Every day at 09:00", "Instructions" with "QA short", and "Adds your own copy to review. It runs on your account." | 10 s |
 | 2 | Click "Add to my tasks" | The sign-in page | 10 s |
 | 3 | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
 | 4 | Type the address of `premium` on the sign-in page | The words stand in the field | 3 s |
@@ -171,7 +171,7 @@ First run: to confirm
 | 10 | Refresh | Reload | The dialog opens again filled in, because the address still names the shared link | 15 s |
 | 11 | Repeated press | Rapid-click "Create task" | The list holds two cards "QA shared", the first one and one new, not more | 15 s |
 | 12 | Refresh | Reload | The "Scheduled" page with no dialog: the shared link left the address when the schedule was saved | 15 s |
-| 13 | Input limits | Open the link with its last letter removed | "Shared schedule unavailable", "This link may have been revoked or entered incorrectly. Ask the sender for a new link." and the button "Open chat" | 10 s |
+| 13 | Input limits | Open the link with its last letter removed | "Shared schedule unavailable", "This link may be revoked or mistyped. Ask the sender for a new one." and the button "Open chat" | 10 s |
 | 14 | Input limits | Click "Open chat" | The chat page | 10 s |
 | 15 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 16 | Loading | Open the copied link | The old page or a blank one with the browser loading, then the shared page; never "Shared schedule unavailable" first | 30 s |
@@ -224,14 +224,14 @@ First run: to confirm
 
 - Start: AGI Desktop against the local stack, signed in as `lane-desktop`, on the "Scheduled" page. The test model server is running.
 - State: no local routines. An empty folder `agi-qa-files/routine` exists.
-- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. After the app restarts, allow the agent in the folder again. The model may still run in the cloud." and the button "New local routine".
+- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. After a restart, allow the agent in the folder again. The model may run in the cloud." and the button "New local routine".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | "No local routines on this device." | 10 s |
-| 2 | Click "New local routine" | A dialog "New local routine" with "Tool approvals stay on, and it never falls back to a cloud routine.", "Project folder" with "Choose an approved folder", "Model" with "Choose a model" and a greyed out "Allow and create routine". If a folder was approved before, the lists are already filled | 3 s |
+| 2 | Click "New local routine" | A dialog "New local routine" with "Tool approvals stay on. It never moves to the cloud.", "Project folder" with "Choose an approved folder", "Model" with "Choose a model" and a greyed out "Allow and create routine". If a folder was approved before, the lists are already filled | 3 s |
 | 3 | Type `QA local` in "Name" | The words stand in the field | 2 s |
 | 4 | Click "Choose folder" | The Mac's window for choosing a folder | 5 s |
 | 5 | Choose `agi-qa-files/routine` | "Project folder" shows the folder's name | 5 s |
@@ -274,7 +274,7 @@ First run: to confirm
 | 37 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
 | 38 | Input limits | Type `60` in "Minutes" | The field shows 60 | 2 s |
 | 39 | Repeated press | Rapid-click "Allow and create routine" | One row "QA <b>😀 سلام" only, its name shown as text | 15 s |
-| 40 | Empty | Click "Remove" on that row | A question Remove QA <b>😀 سلام? with "The active run will be stopped. Its coding session remains available in Code." and "Remove routine" | 3 s |
+| 40 | Empty | Click "Remove" on that row | A question Remove QA <b>😀 سلام? with "The active run stops. Its session stays in Code." and "Remove routine" | 3 s |
 | 41 | Empty | Click "Remove routine" | The row is gone | 5 s |
 | 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 43 | Error | Click "Pause" on "QA local" | The row says "Paused" with no red line, because the routine is kept on this computer | 10 s |

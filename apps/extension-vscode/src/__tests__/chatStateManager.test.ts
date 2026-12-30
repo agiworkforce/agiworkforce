@@ -4841,8 +4841,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'conversationBoundaryChanged',
       payload: {
-        message:
-          'Provider boundary changed. AGI started a new developer session; earlier transcript context was not forwarded.',
+        message: 'The provider changed. AGI started a new session without the earlier messages.',
         clientMessageId: expect.any(String),
         text: 'Continue with another provider',
       },
@@ -9675,8 +9674,7 @@ describe('ChatStateManager side questions', () => {
       type: 'sideQuestionAnswer',
       payload: {
         requestId: 'side-2',
-        error:
-          'A side question is answered from this session, so send a first message before asking one.',
+        error: 'Send a first message before asking a side question.',
       },
     });
   });
@@ -11183,7 +11181,7 @@ describe('ChatStateManager first-run journey', () => {
 
     const groups = pickerGroups(harness);
     expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
-      'Sign in to AGI or add a provider key to use Auto',
+      'Sign in or add a provider key to use Auto',
     );
     expect(groups.some((group) => group.label.startsWith('Your providers, '))).toBe(false);
   });

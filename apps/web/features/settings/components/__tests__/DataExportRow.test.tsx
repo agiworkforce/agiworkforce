@@ -193,7 +193,7 @@ describe('DataExportRow states', () => {
     render(<DataExportRow />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your export finished without any files to download. Request a new export.',
+      'Your export had no files. Request a new one.',
     );
     expect(screen.queryByText('Your export is ready.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Export data' })).toBeEnabled();
@@ -208,7 +208,7 @@ describe('DataExportRow states', () => {
     render(<DataExportRow />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "We couldn't check for an earlier export. Reload this page to try again.",
+      "We couldn't check for an earlier export. Reload this page.",
     );
     expect(screen.getByRole('button', { name: 'Export data' })).toBeEnabled();
   });

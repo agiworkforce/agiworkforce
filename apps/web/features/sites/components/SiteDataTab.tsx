@@ -241,7 +241,7 @@ function DataSession({ site }: { site: PublishedSite }) {
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-medium text-[var(--chat-text-primary)]">Shared data</h2>
             <p className="text-sm text-[var(--chat-text-secondary)]">
-              Saved by the app for every visitor to see.{' '}
+              Saved by the app and visible to every visitor.{' '}
               <span data-testid="site-data-summary">
                 {entriesLabel(shared.entryCount)}, {formatBytes(shared.totalBytes)} of{' '}
                 {formatBytes(shared.limitBytes)}
@@ -323,8 +323,8 @@ function DataSession({ site }: { site: PublishedSite }) {
       <section className="flex flex-col gap-1 border-t border-[var(--chat-border-subtle)] pt-6">
         <h2 className="text-base font-medium text-[var(--chat-text-primary)]">Personal data</h2>
         <p data-testid="site-data-personal" className="text-sm text-[var(--chat-text-secondary)]">
-          Each signed-in visitor&rsquo;s own data stays private to them and is not shown here. You
-          have {entriesLabel(data.ownPersonalEntryCount)} of your own in this site.
+          Visitors’ own data stays private and isn’t shown here. You have{' '}
+          {entriesLabel(data.ownPersonalEntryCount)} of your own.
         </p>
       </section>
       {dialog}

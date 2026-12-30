@@ -474,7 +474,7 @@
    },
    {
     "file": "packages/ui/ui/src/directory/constants.ts",
-    "text": "Not scanned. Scans run on plugins you upload or create and on registry versions."
+    "text": "Not scanned."
    }
   ],
   "needs": "none; a plugin with a scan result (check which plugins show a verdict)",

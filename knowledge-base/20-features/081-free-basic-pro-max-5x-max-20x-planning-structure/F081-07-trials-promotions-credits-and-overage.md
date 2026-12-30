@@ -97,8 +97,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Trial period row reads 'Trial ends on' with the date; status badge 'Free trial' (BillingSection.tsx:68,150).
-- Switch error: 'Could not update the setting.'. When the balance could not be read: 'Your credit balance could not be read. What you bought has not changed.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).
-- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).
+- Switch error: 'Could not update the setting.'. When the balance could not be read: 'We couldn't load your credit balance. Nothing you bought is lost.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).
+- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups need an active paid plan. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).
 - Promotion errors: 'That promotion code is not valid.', 'has ended', 'has expired', 'has been fully redeemed', 'only for a first purchase' (stripe-upgrade-subscription.ts:179,206-217).
 - Usage > Credit balances shows balances and when bought credits expire: 12 months after a purchase on the web, 6 in Japan; credits bought in the app do not (apps/web/features/settings/sections/UsageSection.tsx).
 

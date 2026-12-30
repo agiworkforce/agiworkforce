@@ -53,7 +53,7 @@ First run: to confirm
 | 20 | Click the button for a temporary chat at the top of an empty chat, after "New chat" at the top of the sidebar | A temporary chat | 5 s |
 | 21 | Set up MAKE-IMAGE `QA keep` in this chat | A blue square | 60 s |
 | 22 | Click the three dots ("More actions") | The list now holds "Save to Library" | 3 s |
-| 23 | Choose "Save to Library" | A toast "Saved to your Library. It stays after this chat is gone." | 15 s |
+| 23 | Choose "Save to Library" | A toast "Saved to your Library." | 15 s |
 
 ### Edge cases
 
@@ -61,9 +61,9 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 24 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 25 | Loading | Reload | A ring where the picture will be ("Loading image"), then the picture; no broken-picture icon | 40 s |
-| 26 | Loading | Set up MAKE-IMAGE `QA slow` | The waiting words and the square stay the whole time, past a minute too, then the picture. After about six minutes without one: "This image is still being made. It will appear in your Library when it is ready. Use Try again to show it here." with "Try again" | 120 s |
+| 26 | Loading | Set up MAKE-IMAGE `QA slow` | The waiting words and the square stay the whole time, past a minute too, then the picture. After about six minutes without one: "This image is still in progress. It will appear in your Library." with "Try again" | 120 s |
 | 27 | Loading | Set up MAKE-IMAGE `QA stop` | The waiting words and the square button | 30 s |
-| 28 | Loading | Click the square ("Stop generation") while it works. A video has its own "Stop generating" button, which then reads "Stopping…"; under the video it says "Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit." (Enterprise has no monthly limit, so it reads only "Cancelled. You are not charged and the video will not be delivered."), or "Cancelled before the video was started. You are not charged and no video seconds were used." | "Image generation stopped before a result was received." with "Try again" | 30 s |
+| 28 | Loading | Click the square ("Stop generation") while it works. A video has its own "Stop generating" button, which then reads "Stopping…"; under the video it says "Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit." (Enterprise has no monthly limit, so it reads only "Cancelled. You are not charged and the video will not be delivered."), or "Cancelled before it started. You aren't charged." | "Image generation stopped before a result was received." with "Try again" | 30 s |
 | 29 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 30 | Repeated press | Type `QA once` in a new chat in picture mode | The typed words stand in the field | 5 s |
 | 31 | Repeated press | Rapid-click "Send message" | The first press sends and the button becomes the square, so a later press stops it: one request, and either one picture or "Image generation stopped before a result was received.". Never two pictures | 60 s |
@@ -88,7 +88,7 @@ First run: to confirm
 | 50 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 51 | Error | Click "Try again" | A blue square, once | 60 s |
 | 52 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 53 | Offline | Set up MAKE-IMAGE `QA unreachable` | Within about half a minute, words that the picture could not be made, with "Try again". If the picture itself lost its connection: "The connection was lost, so this image may not have started. Check your Library before you try again." | 60 s |
+| 53 | Offline | Set up MAKE-IMAGE `QA unreachable` | Within about half a minute, words that the picture could not be made, with "Try again". If the picture itself lost its connection: "Connection lost, so this image may not have started. Check your Library before you try again." | 60 s |
 | 54 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 55 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 56 | Offline | Click the three dots, then nothing else | The list opens without a connection | 5 s |
@@ -128,7 +128,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "New version" on the picture (tip "Revise this image") | A panel "Revise this image" with the picture, a box "Describe a change to this image..." (or "Describe a change to generate a new version..." when the model cannot edit) and an x ("Close") | 5 s |
-| 2 | Look at the line under the picture | With an editing model "Describing a change edits the image above. Select an area to focus the change on part of it, or pick a new shape to extend it.", otherwise "Describing a change generates a new image from the updated description. The image above is not modified." | 3 s |
+| 2 | Look at the line under the picture | With an editing model "Describe a change, select an area, or pick a new shape.", otherwise "Describe a change to make a new image. This one stays as it is." | 3 s |
 | 3 | Click the button "Aspect ratio" at the top (it shows the shape, or "Aspect") | A list of shapes with the current one marked; the button's tip is "Generate this image with a different aspect ratio" | 3 s |
 | 4 | Press Escape | The list closes | 3 s |
 | 5 | Look at "Variation" | Its tip says "A new take on the image above" or "This image model cannot revise an existing image", and it matches what the button allows | 3 s |

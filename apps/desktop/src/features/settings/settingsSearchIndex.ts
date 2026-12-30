@@ -143,7 +143,7 @@ export const DESKTOP_SETTINGS_SEARCH_INDEX: DesktopSettingSearchEntry[] = [
     id: 'assistant-tools',
     tab: 'capabilities',
     label: 'Tools the assistant may use',
-    description: 'Turn kinds of tools on or off for every chat and task on this device.',
+    description: 'Turn tools on or off for every chat and task on this device.',
     keywords: ['tools', 'capabilities', 'permissions', 'disable'],
   },
   {

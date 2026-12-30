@@ -142,8 +142,7 @@ export function DesktopScheduleAccessFields({
           Connectors
         </legend>
         <p className="text-xs text-[var(--chat-text-muted)]">
-          A run can use tools only from the connectors checked here. A tool that needs your approval
-          still pauses the run until you approve or deny it.
+          Runs use only the connectors checked here. Tools that need approval pause the run.
         </p>
         {status === 'loading' ? (
           <p className="flex items-center gap-2 text-sm text-[var(--chat-text-muted)]">
@@ -165,7 +164,7 @@ export function DesktopScheduleAccessFields({
           </div>
         ) : connected.length === 0 ? (
           <p className="text-sm text-[var(--chat-text-muted)]">
-            No connectors are connected. Connect one in Settings to let runs use it.
+            No connectors yet. Connect one in Settings to use it here.
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -187,8 +186,8 @@ export function DesktopScheduleAccessFields({
         {status === 'ready' && connected.length > 0 ? (
           <p className="text-xs text-[var(--chat-text-muted)]">
             {connectors === null
-              ? 'Every connector is included, including ones you connect later. Uncheck one to choose exactly which the schedule uses.'
-              : 'A connector you connect later is not added until you check it here.'}
+              ? 'Uses every connector, including ones you add later. Uncheck one to choose.'
+              : "Connectors you add later aren't used until you check them here."}
           </p>
         ) : null}
       </fieldset>

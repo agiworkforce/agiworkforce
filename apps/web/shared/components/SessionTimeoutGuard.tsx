@@ -33,12 +33,9 @@ export function SessionTimeoutGuard() {
     onWarning: () => {
       if (!pageIsShown() || warnedRef.current) return;
       warnedRef.current = true;
-      toast.warning(
-        "You'll be signed out soon due to inactivity. Move the mouse to stay signed in.",
-        {
-          duration: 12_000,
-        },
-      );
+      toast.warning("You'll be signed out soon for inactivity. Move the mouse to stay signed in.", {
+        duration: 12_000,
+      });
     },
     onSessionExtended: () => {
       warnedRef.current = false;

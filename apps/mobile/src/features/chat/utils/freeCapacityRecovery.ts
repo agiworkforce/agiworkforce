@@ -4,8 +4,7 @@ const MS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;
 const MAX_COUNTDOWN_MS = 10 * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
-export const FREE_CAPACITY_BUSY_MESSAGE =
-  'Free capacity is busy right now. Please try again shortly.';
+export const FREE_CAPACITY_BUSY_MESSAGE = 'Free is busy right now. Try again soon.';
 
 export interface FreeCapacityErrorState {
   retryAtMs: number | null;

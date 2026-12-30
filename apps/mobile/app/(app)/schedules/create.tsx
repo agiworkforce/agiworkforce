@@ -228,7 +228,7 @@ export default function CreateScheduleScreen() {
           </Text>
           <Text className="mt-2 text-center text-sm leading-5 text-white/50">
             {NATIVE_PURCHASES_AVAILABLE
-              ? 'Upgrade to create tasks that AGI Cloud runs at the times you choose.'
+              ? 'Upgrade to run tasks at the times you choose.'
               : 'Free Cloud chat remains available.'}
           </Text>
           {NATIVE_PURCHASES_AVAILABLE ? (
@@ -283,8 +283,8 @@ export default function CreateScheduleScreen() {
           </Text>
           <Text className="mt-2 text-center text-sm leading-5 text-white/50">
             {error
-              ? 'The schedule could not be loaded. Check your connection and try again.'
-              : 'It may have been deleted, or this account may not have access to it.'}
+              ? "Couldn't load the schedule. Check your connection and try again."
+              : 'It may be deleted, or this account has no access.'}
           </Text>
           {error ? (
             <Button

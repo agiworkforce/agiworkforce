@@ -263,7 +263,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     await waitFor(() => expect(getByText('Purchased credits')).toBeTruthy());
     expect(queryByText('Included in your plan')).toBeNull();
     expect(
-      getByText('Past a plan limit, bonus credits go first, soonest expiring, then purchased.'),
+      getByText('Past your plan limit, bonus credits are used first, then bought ones.'),
     ).toBeTruthy();
     expect(getByText('Bonus credits')).toBeTruthy();
     expect(getByText('Purchased credits')).toBeTruthy();
@@ -294,18 +294,12 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
       .mockResolvedValueOnce(snap({ usagePercentage: 12 }));
 
     const screen = render(<CloudUsageScreen />);
-    await waitFor(() =>
-      expect(
-        screen.getByText('Could not load usage. Retry to see your current plan and limits.'),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("Couldn't load usage. Try again.")).toBeTruthy());
     expect(screen.queryByText(/private usage route/)).toBeNull();
 
     fireEvent.press(screen.getByLabelText('Retry loading usage'));
     await waitFor(() => expect(screen.getByText('12% used')).toBeTruthy());
-    expect(
-      screen.queryByText('Could not load usage. Retry to see your current plan and limits.'),
-    ).toBeNull();
+    expect(screen.queryByText("Couldn't load usage. Try again.")).toBeNull();
   });
 
   it('does not render an account-A usage response after switching to account B', async () => {

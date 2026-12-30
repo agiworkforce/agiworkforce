@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web, Desktop, Mobile, Chrome: nothing to press; search is automatic when available. The composer shows 'Web search' among active tools (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3409).
-- Mobile: Settings > capabilities, group 'AGI Cloud', row 'Web search' with a switch and the text 'Let Cloud models search the web for current information.' (apps/mobile/src/features/settings/capabilities/index.tsx:211-218).
+- Mobile: Settings > capabilities, group 'AGI Cloud', row 'Web search' with a switch and the text 'Lets Cloud models search the web.' (apps/mobile/src/features/settings/capabilities/index.tsx:211-218).
 - CLI: '/search <question>' (apps/cli/src/tui/tui_app.rs:6418; apps/cli/src/repl/slash_commands.rs:352); key saved with 'agi login brave' or 'agi login tavily' (apps/cli/src/features/exec/tools/web/mod.rs:432).
 - VS Code: the plus menu item 'Set up web search' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3274).
 - Web Deep Research plan card: 'Only this site' and 'Never this site' (apps/web/features/chat/components/research/ResearchActivity.tsx:198-203).

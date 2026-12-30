@@ -91,7 +91,7 @@ function UnpublishConfirmation({
   useLayoutEffect(() => {
     confirm({
       title: 'Unpublish this artifact?',
-      description: `Anyone using the link for “${intent.artifact.title || intent.artifact.artifactId}” will immediately lose access, and any data the site saved for its visitors is deleted. This cannot be undone.`,
+      description: `The link for “${intent.artifact.title || intent.artifact.artifactId}” stops working now, and data the site saved for visitors is deleted. This can't be undone.`,
       confirmLabel: 'Unpublish artifact',
       destructive: true,
       onConfirm: () => run(intent),
@@ -284,7 +284,7 @@ export function PublishedArtifactsSection() {
             actionToken: null,
             ...(dispatched ? { inventory: null, history: null } : {}),
             error: dispatched
-              ? 'Could not confirm whether the artifact was unpublished. Reload the list to check.'
+              ? "We couldn't confirm it was unpublished. Reload the list."
               : toUserMessage(
                   caught,
                   'Could not start unpublishing the artifact. Please try again.',
@@ -314,7 +314,7 @@ export function PublishedArtifactsSection() {
       publish(lane, {
         notice: null,
         failedCursor: null,
-        error: 'Clipboard access is unavailable. Open the link and copy it from the address bar.',
+        error: "Couldn't copy. Open the link and copy it from the address bar.",
       });
       return;
     }
@@ -338,7 +338,7 @@ export function PublishedArtifactsSection() {
         lane.operation = null;
         publish(lane, {
           busy: false,
-          error: 'Could not copy the link. Open it and copy from the address bar.',
+          error: "Couldn't copy. Open the link and copy it from the address bar.",
         });
       }
     } finally {
@@ -424,7 +424,7 @@ export function PublishedArtifactsSection() {
           actionToken: null,
           ...(dispatched ? { inventory: null, history: null } : {}),
           error: dispatched
-            ? 'Could not confirm whether that version was put live. Reload the list and history to check.'
+            ? "We couldn't confirm that version is live. Reload to check."
             : toUserMessage(caught, 'Could not start putting that version live. Please try again.'),
         });
       }
@@ -450,8 +450,7 @@ export function PublishedArtifactsSection() {
           Published artifacts
         </h2>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-          Public pages open for anyone with the link, workspace pages for members. They stay up
-          until unpublished.
+          Anyone with the link can open public pages. Workspace pages are for members.
         </p>
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
@@ -494,15 +493,12 @@ export function PublishedArtifactsSection() {
       </div>
       {view?.loading && view.inventory ? (
         <p role="status" style={{ margin: 0, color: 'var(--text-3)', fontSize: 13 }}>
-          Loading published artifacts… The previously loaded page may be out of date.
+          Loading… This list may be out of date.
         </p>
       ) : null}
       {view?.error ? (
         <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
-          {view.error}{' '}
-          {view.inventory
-            ? 'The previously loaded page is still shown and may be out of date. '
-            : null}
+          {view.error} {view.inventory ? 'This list may be out of date.' : null}
           <button
             type="button"
             disabled={busy}
@@ -535,7 +531,7 @@ export function PublishedArtifactsSection() {
           </p>
         ) : !view.inventory ? (
           <p style={{ margin: 0, padding: 'var(--space-5)', color: 'var(--text-2)', fontSize: 13 }}>
-            Published artifacts are not confirmed. Retry above to reload the list.
+            Published artifacts couldn’t be loaded. Try again above.
           </p>
         ) : view.inventory.length === 0 ? (
           <EmptyState
@@ -547,7 +543,7 @@ export function PublishedArtifactsSection() {
             description={
               view.cursor === null && view.nextCursor === null
                 ? 'Publish an artifact from a chat and it appears here.'
-                : 'Use Older or Back to newest to see the other pages.'
+                : 'Use Older or Back to newest for other pages.'
             }
           />
         ) : (

@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Heading 'Computer use' with hint 'Let AGI see your screen and use the mouse and keyboard in apps you allow.' (ComputerUseSettings.tsx:34-35).
+- Heading 'Computer use' with hint 'Let AGI see your screen and use apps you allow.' (ComputerUseSettings.tsx:34-35).
 - Group 'Control': switch 'Any app' with the hint that AGI asks before it controls each app and Escape stops it at any time, plus a 'Learn more' link to the computer-use help article (ComputerUseSettings.tsx:76-79,171-196).
 - Under the switch, a note shows the unavailable reason when the platform or a permission blocks it (ComputerUseSettings.tsx:174-176).
 - Row 'Chrome' with a status note ('Connected', 'Paired, but Chrome is not connected right now', 'not paired', 'Chrome cannot reach this app') and a 'Manage' link (ComputerUseSettings.tsx:37-45,198-212).

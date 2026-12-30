@@ -51,7 +51,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "Voice on this device" with "Choose how AGI listens and speaks on this device.", and "Voice stops when AGI leaves the screen or the device locks." | 5 s |
+| 1 | Look | "Voice on this device" with "Choose how AGI listens and speaks on this device.", and "Voice stops when you leave AGI or lock the device." | 5 s |
 | 2 | Tap the "Voice Input" switch | It turns off | 3 s |
 | 3 | Tap the "Voice Input" switch again | It turns on; under it "Use the microphone for dictation and voice conversations." | 3 s |
 | 4 | Tap the "Auto-listen" switch | It changes position; under it "Start listening again after AGI finishes speaking." | 3 s |
@@ -141,7 +141,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Tap the microphone beside the box ("Tap to record, hold for push-to-talk") | "Dictation" with "Speak instead of typing. Your words appear as text in your message.", "Continue" ("Continue to dictation") and a close button ("Close dictation introduction") | 8 s |
+| 1 | Tap the microphone beside the box ("Tap to record, hold for push-to-talk") | "Dictation" with "Speak instead of typing.", "Continue" ("Continue to dictation") and a close button ("Close dictation introduction") | 8 s |
 | 2 | Tap "Continue" | The phone asks for the microphone | 8 s |
 | 3 | Tap the phone's allow button for the microphone, and for speech recognition if asked | A recording bar with a wave, "Cancel recording", "Stop recording" and "Send recording" | 10 s |
 | 4 | Say `what is five plus six` | The words appear as you speak and the wave moves | 5 s |
@@ -196,7 +196,7 @@ First run: to confirm
 | 48 | Empty | Tap "Settings" | The "Settings" screen | 3 s |
 | 49 | Empty | Tap "Voice" | The "Voice" screen | 5 s |
 | 50 | Empty | Tap the "Voice Input" switch off | The switch is off | 3 s |
-| 51 | Empty | Tap "Open Voice Companion" | "Voice Input is off" and "Turn Voice Input on in Settings, Voice to speak to AGI." | 8 s |
+| 51 | Empty | Tap "Open Voice Companion" | "Voice Input is off" and "Turn on Voice Input in Settings, Voice." | 8 s |
 | 52 | Empty | Tap the x ("Close voice companion") | The "Voice" screen | 5 s |
 | 53 | Empty | Tap the "Voice Input" switch on | The switch is on | 3 s |
 | 54 | Error | Set up PHONE-LINK voice | The voice screen with the orb | 10 s |

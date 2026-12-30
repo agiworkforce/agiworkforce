@@ -544,7 +544,7 @@ export function ReportsScreen() {
         setState('loaded');
       } catch (loadError) {
         if (signal?.aborted || (keepShown && shownRef.current)) return;
-        setError('Could not load reports. Check your connection and try again.');
+        setError("Couldn't load reports. Check your connection and try again.");
         setState('error');
       }
     },
@@ -599,7 +599,7 @@ export function ReportsScreen() {
       <CloudFeatureGate
         title="Reports"
         feature="Reports"
-        description="Reports live in AGI Cloud; switching won’t upload your local chats."
+        description="Reports are in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={handleBack}
         onContinue={access.continueToCloud}

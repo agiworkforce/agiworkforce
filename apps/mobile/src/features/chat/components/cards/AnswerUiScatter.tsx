@@ -18,8 +18,7 @@ import {
   type AnswerUiScatterSeries,
 } from './answer-ui';
 
-export const ANSWER_UI_SCATTER_FAILED_LABEL =
-  'This chart could not be drawn. The data table below has its values.';
+export const ANSWER_UI_SCATTER_FAILED_LABEL = "Couldn't draw this chart. See the table below.";
 export const ANSWER_UI_SCATTER_SHOW_DATA = 'Show data';
 export const ANSWER_UI_SCATTER_HIDE_DATA = 'Hide data';
 

@@ -46,21 +46,21 @@ export function customizeDestinations(features: { skills: boolean }): CustomizeD
     {
       key: 'plugins',
       title: 'Plugins',
-      body: 'Bundles of skills, connectors and agents from AGI, partners and marketplaces.',
+      body: 'Bundles of skills, connectors and agents.',
       route: '/(app)/plugins',
       Icon: Blocks,
     },
     {
       key: 'skills',
       title: 'Skills',
-      body: 'Instructions and files the assistant loads when a task needs them.',
+      body: 'Instructions and files for specific tasks.',
       route: '/(app)/skills',
       Icon: Sparkles,
     },
     {
       key: 'connectors',
       title: 'Connectors',
-      body: 'Apps and data sources the assistant can read from and act in.',
+      body: 'Apps and data the assistant can use.',
       route: '/(app)/connectors',
       Icon: Plug,
     },
@@ -149,11 +149,7 @@ export function CustomizeScreen() {
         <View style={{ gap: 10, display: showResults ? 'none' : 'flex' }}>
           <CustomizeSettingsRows isCloud={isCloud} />
           {isCloud ? <DiscoverSection /> : null}
-          {isCloud ? (
-            <MetaText>
-              Everything that shapes what the assistant can do for you, in one place.
-            </MetaText>
-          ) : null}
+          {isCloud ? <MetaText>What the assistant can do for you.</MetaText> : null}
           {(isCloud ? destinations : []).map(({ key, title, body, route, Icon }) => {
             const meta = key === 'plugins' ? addedPluginsCountLabel(pluginsAdded) : null;
             return (

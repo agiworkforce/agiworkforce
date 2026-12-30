@@ -252,7 +252,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Toasts (transient, non-blocking notifications that dismiss themselves) are used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/src/shared/components/Toast.tsx:14
-- **Where to find it:** Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Data controls, Archived chats. with Undo (labels found in the code)
+- **Where to find it:** Open menu > long-press a chat > Archive > look at the bar at the bottom: Archived. Find it in Settings, Data controls, Archived chats. with Undo (labels found in the code)
 - **Needs:** an AGI Cloud chat (signed in)
 
 ## S8.46 Inline alerts.

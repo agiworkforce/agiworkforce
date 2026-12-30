@@ -336,7 +336,7 @@ function OwnedEmailAddressChange({
     setStage({ name: 'confirmed', ...address });
     confirm({
       title: 'Use this email address?',
-      description: `Password resets and security notices will go to ${address.emailAddress}. Your previous email address may be removed from this account.`,
+      description: `Password resets and security notices will go to ${address.emailAddress}. Your old address may be removed.`,
       confirmLabel: 'Change address',
       destructive: false,
       onCancel: () => {
@@ -439,7 +439,7 @@ function OwnedEmailAddressChange({
             <DialogDescription className="text-sm text-muted-foreground">
               {stage.name === 'done'
                 ? `Your account now uses ${stage.emailAddress}.`
-                : `Password resets and security notices go to the new address. Current address: ${currentEmail ?? 'none'}.`}
+                : `Password resets and security notices go to the new address. Current: ${currentEmail ?? 'none'}.`}
             </DialogDescription>
           </DialogHeader>
           {notice ? (
@@ -461,8 +461,7 @@ function OwnedEmailAddressChange({
             <>
               {!stage.previousAddressRemoved ? (
                 <p className="text-sm text-foreground">
-                  The server reported that your previous address was kept. Check your sign-in
-                  methods before removing it.
+                  Your old address was kept. Check your sign-in methods before removing it.
                 </p>
               ) : null}
               {stage.refreshing ? (
@@ -472,14 +471,13 @@ function OwnedEmailAddressChange({
               ) : null}
               {stage.refreshFailed ? (
                 <p role="status" className="text-sm text-foreground">
-                  Your email was changed, but account details could not refresh. Reload Settings to
-                  see the latest details.
+                  Email changed. Reload Settings to see it.
                 </p>
               ) : null}
             </>
           ) : stage.name === 'confirmed' ? (
             <p className="text-sm text-foreground">
-              {stage.emailAddress} is ready for confirmation. Change address to start using it.
+              {stage.emailAddress} is confirmed. Choose Change address to use it.
             </p>
           ) : (
             <div className="space-y-2">
@@ -736,9 +734,7 @@ export function EmailAddressChange({
             <DialogTitle>Change email address</DialogTitle>
             <DialogDescription>
               {owner?.admissionError ??
-                (owner
-                  ? 'Confirming your signed-in account…'
-                  : 'Your account must finish loading before you can change your email address.')}
+                (owner ? 'Confirming your signed-in account…' : 'Your account is still loading.')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

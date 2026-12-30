@@ -833,8 +833,7 @@ export function SchedulesPage({
   const stopSharing = (schedule: ScheduleTask) => {
     confirmAction({
       title: 'Stop sharing this task?',
-      description:
-        'The link stops working for everyone who has it. Copies people already made stay theirs. Sharing again creates a new link.',
+      description: 'The link stops working for everyone. Copies people made stay theirs.',
       confirmLabel: 'Stop sharing',
       onConfirm: async () => {
         try {
@@ -1104,7 +1103,7 @@ export function SchedulesPage({
         ) : (
           <PageHeader
             title="Scheduled"
-            description="Run a task once at a future time or on a recurring schedule."
+            description="Run a task once or on a schedule."
             actions={actions}
           />
         )}
@@ -1439,7 +1438,7 @@ export function SchedulesPage({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete task?</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete “{deleteTarget?.name}”, its run history and event triggers. This action cannot
+              “{deleteTarget?.name}”, its run history and its event triggers are deleted. This can’t
               be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1470,7 +1469,7 @@ export function SchedulesPage({
           <AlertDialogHeader>
             <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your changes to this task have not been saved. Closing now discards them.
+              Your changes aren’t saved. Closing discards them.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1562,9 +1561,8 @@ export function SchedulesPage({
           <DialogHeader>
             <DialogTitle>Share “{shareTarget?.name}”</DialogTitle>
             <DialogDescription>
-              Anyone with the link can see this schedule&apos;s name, instructions and timing as
-              they are now, and add a copy to their own tasks. Run history, results and connectors
-              stay private, and later edits stay private until you share again.
+              Anyone with the link can see this schedule’s name, instructions and timing, and add a
+              copy. Results and connectors stay private.
             </DialogDescription>
           </DialogHeader>
           {shareUrl ? (

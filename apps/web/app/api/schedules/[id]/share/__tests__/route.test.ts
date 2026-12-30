@@ -66,7 +66,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/security/outbound-content-inspection', () => ({
   OUTBOUND_BLOCKED_MESSAGE:
-    'This was not sent because it appears to contain sensitive data, such as an API key or access token. Remove it and try again.',
+    "This looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.",
   registerOutboundContentScanner: vi.fn(),
   secretPatternScanner: vi.fn(),
   inspectOutboundContent: mocks.inspectOutboundContent,

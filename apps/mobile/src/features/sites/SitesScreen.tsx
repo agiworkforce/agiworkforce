@@ -48,7 +48,7 @@ type SitesTab = 'yours' | 'shared';
 
 const NOTHING_PUBLISHED = {
   title: 'Nothing published',
-  body: 'Tap + to build a site, or publish an artifact from a Cloud chat.',
+  body: 'Tap + to build a site, or publish an artifact from a chat.',
 };
 const NO_NEWER_SITES = {
   title: 'No newer sites',
@@ -56,7 +56,7 @@ const NO_NEWER_SITES = {
 };
 const NO_MORE_SITES = {
   title: 'No more sites',
-  body: 'Go back to the first page to see your newest sites.',
+  body: 'Go to the first page to see your newest sites.',
 };
 
 function sitesEmptyCopy(page: SitesListState['page']): { title: string; body: string } {
@@ -184,7 +184,7 @@ export function SitesScreen() {
       <CloudFeatureGate
         title="Sites"
         feature="Sites"
-        description="Sites live in AGI Cloud; switching won’t upload your local chats."
+        description="Sites are in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}

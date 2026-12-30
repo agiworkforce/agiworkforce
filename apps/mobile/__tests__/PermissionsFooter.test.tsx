@@ -33,7 +33,7 @@ describe('Permissions list footer', () => {
   it('keeps one short sentence and the help link below the permission list', () => {
     const { getByText } = render(<PermissionsScreen />);
 
-    expect(getByText('AGI asks only when a feature you started needs access.')).toBeTruthy();
+    expect(getByText('AGI asks only when a feature needs access.')).toBeTruthy();
     expect(getByText('Get help with permissions')).toBeTruthy();
   });
 

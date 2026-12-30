@@ -260,8 +260,8 @@ export function ScheduleForm({
           >
             <Text className="text-sm font-semibold text-white">Prompt-only context</Text>
             <Text className="mt-1 text-sm leading-5 text-white/50">
-              Camera, Photos, Files, and chat attachments are not saved or reused when this schedule
-              runs. Put essential context in the prompt.
+              Photos, files and chat attachments aren’t used in scheduled runs. Put what matters in
+              the prompt.
             </Text>
           </View>
         </View>

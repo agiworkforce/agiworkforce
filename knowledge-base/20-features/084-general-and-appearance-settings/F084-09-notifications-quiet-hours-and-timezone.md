@@ -246,7 +246,7 @@ From reading the code. Not a test result.
 | Saved quiet hours unreadable on the server | The notice is held; the schedule email is dropped on the final retry with reason quiet_hours_unreadable_expired. | job-handlers.ts:171-190; quiet-hours-service.ts:20-41 |
 | Session storage unavailable | The nudge shows once for that mount. | TimeFocusReminder.tsx:164-168 |
 | Push permission denied (mobile) | Categories show 'Blocked' and cannot be opened. | index.tsx:411-420 |
-| Offline, reconnect | Mobile sync shows status 'error' with 'Could not save time and focus settings. Check your connection and try again.'; automatic retry not confirmed. | useTimeFocusSync.ts:76-80 |
+| Offline, reconnect | Mobile sync shows status 'error' with 'Couldn't save. Check your connection and try again.'; automatic retry not confirmed. | useTimeFocusSync.ts:76-80 |
 | Accessibility | Day buttons use aria-pressed with full day names; switch labelled; mobile status is a polite live region. | TimeFocusSection.tsx:285-300; TimeFocusScreen.tsx:60-90 |
 
 ## 9. Verification

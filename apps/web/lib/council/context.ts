@@ -24,7 +24,7 @@ const MOST_HISTORY_CHARS = 80_000;
 const MOST_PROJECT_CHARS = 60_000;
 
 const PROJECT_UNAVAILABLE =
-  'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.';
+  'This project is archived, deleted or unavailable. Restore it or move this chat out of it.';
 
 interface MessageRow {
   role: string;

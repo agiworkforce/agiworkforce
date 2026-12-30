@@ -202,7 +202,7 @@ function LocalRuntimeCard({ runtime }: { runtime: RuntimeConfig }) {
       await reregister();
     } catch (err) {
       toast.error(
-        `The ${runtime.label} key was saved, but ${runtime.label} was not connected with it: ${err instanceof Error ? err.message : String(err)}`,
+        `${runtime.label} key saved, but ${runtime.label} couldn't connect: ${err instanceof Error ? err.message : String(err)}`,
       );
     } finally {
       setSavingKey(false);
@@ -212,7 +212,7 @@ function LocalRuntimeCard({ runtime }: { runtime: RuntimeConfig }) {
   const requestRemoveKey = () => {
     confirm({
       title: `Remove the ${runtime.label} server key?`,
-      description: `The key is deleted from this device. If your ${runtime.label} server was started with an API key, ${PRODUCT_NAMES.desktop} can no longer use it until you save the key again.`,
+      description: `The key is deleted from this device. If your ${runtime.label} server needs one, ${PRODUCT_NAMES.desktop} can't use it until you save the key again.`,
       confirmLabel: 'Remove key',
       onConfirm: async () => {
         try {
@@ -258,8 +258,8 @@ function LocalRuntimeCard({ runtime }: { runtime: RuntimeConfig }) {
           <div className="flex-1 min-w-0">
             <h4 className="font-semibold mb-2">{runtime.label} (Local Runtime)</h4>
             <p className="text-sm text-muted-foreground mb-3">
-              OpenAI-compatible server on this computer, or on a computer you own on your private
-              network when that setting is on. Requests never go to the public internet.
+              An OpenAI-compatible server on this computer or, if allowed, on your private network.
+              Requests never go to the public internet.
             </p>
 
             <div className="flex flex-col gap-1.5 mb-3">
@@ -345,16 +345,15 @@ function LocalRuntimeCard({ runtime }: { runtime: RuntimeConfig }) {
                   />
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Loading and unloading models from here is not offered for {runtime.label}.
-                    Manage them on the server.
+                    Models for {runtime.label} are loaded and unloaded on the server.
                   </p>
                 )}
               </div>
             ) : awaitingHost ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                 <span className="min-w-0 flex-1">
-                  {runtime.label} is not connected. Reconnect to confirm sending your saved key to{' '}
-                  {awaitingHost}.
+                  {runtime.label} isn’t connected. Reconnect to send your saved key to{' '}
+                  {awaitingHost} .
                 </span>
                 <button
                   type="button"

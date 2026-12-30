@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Camera: buttons labelled 'Take photo', 'Send to AI', 'Allow camera access', 'Open device settings', 'Switch to front camera' / 'Switch to rear camera', 'Turn flash on' / 'Turn flash off', 'Turn torch on' / 'Turn torch off'; text field 'Image prompt' (camera.tsx:217-377).
 - Remote control settings: 'Connection' group, device row, rows 'Pair a computer' or 'Open Remote', 'Reconnect', 'Disconnect'; follow-up choice 'Queue' or 'Steer'; status words 'Connected', 'Connecting…', 'Reconnecting…', 'Session expired', 'Connection error', 'Not connected' (remote-control.tsx:36-38, 91-108, 181-250).
-- Disconnect asks: 'Disconnect from <name>?' with 'This ends the pairing. To connect again, scan a new QR code on the computer.' (remote-control.tsx:166-173).
+- Disconnect asks: 'Disconnect from <name>?' with 'To connect again, scan a new QR code on the computer.' (remote-control.tsx:166-173).
 
 **Journey**
 

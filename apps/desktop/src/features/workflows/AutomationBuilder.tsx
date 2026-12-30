@@ -357,8 +357,7 @@ function TriggerCard({
           </p>
           {trigger.runLive && (
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              A run of this trigger is going or waiting in background agents. Firings that arrive
-              before it ends are counted, not started.
+              This trigger is already running or waiting. New events are counted, not started.
             </p>
           )}
         </div>
@@ -383,8 +382,7 @@ function TriggerCard({
 
       {needsToken && (
         <p className="mt-2 text-xs text-foreground">
-          This webhook is off because it has no token, so anything on this computer could have
-          started it. Generate a token, then turn it back on.
+          This webhook is off because it has no token. Create one, then turn it on again.
         </p>
       )}
 
@@ -512,8 +510,8 @@ function WebhookTokenDialog({
         <DialogHeader>
           <DialogTitle>Copy the webhook token now</DialogTitle>
           <DialogDescription>
-            This is the only time the token for "{shown?.triggerName}" is shown. Requests must send
-            it as an Authorization header, or they are refused. If you lose it, regenerate it.
+            The token for " {shown?.triggerName} " is shown only once. Requests must send it as an
+            Authorization header. If you lose it, create a new one.
           </DialogDescription>
         </DialogHeader>
 
@@ -569,12 +567,11 @@ function WebhookTokenDialog({
               {engineInfo && (
                 <p className="text-xs text-muted-foreground">
                   The body can be up to {Math.floor(engineInfo.maxWebhookBodyBytes / 1024)} KB and
-                  must come with a Content-Length header. To make a retry safe, add an
-                  Idempotency-Key header: a repeat of the same key within{' '}
-                  {minutesOf(engineInfo.idempotencyWindowSecs)} is answered without starting another
-                  run. A request that arrives while a run is going, or within{' '}
-                  {secondsOf(engineInfo.minStartIntervalSecs)} of the last start, is answered 429
-                  with a Retry-After header and does not run: send it again after that time.
+                  needs a Content-Length header. For safe retries, add an Idempotency-Key header:
+                  the same key within {minutesOf(engineInfo.idempotencyWindowSecs)} doesn’t start
+                  another run. A request during a run, or within{' '}
+                  {secondsOf(engineInfo.minStartIntervalSecs)} of the last start, gets 429 with
+                  Retry-After.
                 </p>
               )}
             </div>
@@ -739,7 +736,7 @@ function TriggerForm({
             </Select>
             {editId && (
               <p className="text-xs text-muted-foreground">
-                The kind of trigger cannot be changed. Delete it and create a new one.
+                The kind of trigger can’t be changed. Delete it and create a new one.
               </p>
             )}
           </div>
@@ -778,8 +775,8 @@ function TriggerForm({
                 className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
               <p className="text-xs text-muted-foreground">
-                minute hour day month weekday. Weekdays are 0 to 7, where 0 and 7 are Sunday, so 1-5
-                is Monday to Friday and 6-7 is the weekend.
+                minute hour day month weekday. Weekdays are 0 to 7; 0 and 7 are Sunday. 1-5 is
+                Monday to Friday.
               </p>
               <label className="text-xs font-medium text-foreground" htmlFor="trigger-time-zone">
                 Time zone
@@ -798,13 +795,12 @@ function TriggerForm({
                 className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
               <p className="text-xs text-muted-foreground">
-                This schedule is read in {cronTimeZone(cfg as CronConfig)}. Use a zone name such as
-                Europe/Berlin, or leave it blank to follow this computer's time zone.
+                Times are in {cronTimeZone(cfg as CronConfig)} . Use a zone name such as
+                Europe/Berlin, or leave it blank for this computer’s time zone.
               </p>
               <p className="text-xs text-muted-foreground">
-                If the app is closed or asleep when a run is due, the trigger runs once when the app
-                is back, and a notification says how many runs were missed. Turning the trigger on
-                or changing its schedule never runs a time that has already passed.
+                If a run is missed while the app is closed or asleep, it runs once when the app is
+                back, and you get a notification.
               </p>
             </div>
           )}
@@ -830,7 +826,7 @@ function TriggerForm({
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Each webhook needs its own path. A path another trigger already uses is refused.
+                Each webhook needs its own path.{' '}
                 {engineInfo && (
                   <>
                     {' '}
@@ -846,7 +842,7 @@ function TriggerForm({
               <p className="text-xs text-muted-foreground">
                 {editId
                   ? "Requests must send this webhook's token. Regenerate it from the trigger list."
-                  : 'A token is generated when you create this trigger and shown once. Requests without it are refused.'}
+                  : "You get a token when you create this trigger. It's shown once, and requests without it are refused."}
               </p>
               {engineInfo?.webhookProblem && (
                 <p role="status" className="text-xs text-[var(--chat-destructive-text)]">
@@ -884,9 +880,8 @@ function TriggerForm({
                   </button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A trigger watches only a folder you choose with Browse, or one already granted to
-                  the agent. Links that lead out of the folder are not followed, and files the app
-                  writes itself never start a run.
+                  Watches a folder you choose with Browse or already gave the agent. Links out of
+                  the folder aren’t followed, and files the app writes don’t start a run.
                 </p>
               </div>
 
@@ -938,8 +933,7 @@ function TriggerForm({
           )}
 
           <p className="text-xs text-muted-foreground">
-            One run at a time: a firing that arrives while this trigger's run is still going is
-            counted on the trigger, not started.
+            One run at a time. Events during a run are counted, not started.{' '}
             {engineInfo &&
               form.type !== 'cron' &&
               ` Starts are at least ${secondsOf(engineInfo.minStartIntervalSecs)} apart, and a firing inside that time is counted the same way.`}
@@ -972,8 +966,8 @@ function TriggerForm({
               <div>
                 <p className="text-xs font-medium text-foreground">Require approval</p>
                 <p className="text-xs text-muted-foreground">
-                  A run starts paused and waits until you resume it from background agents. While
-                  one is waiting, later firings are counted on the trigger, not started.
+                  Each run waits until you resume it in background agents. Later events are counted,
+                  not started.
                 </p>
               </div>
               <Switch
@@ -1171,7 +1165,7 @@ export function AutomationBuilder() {
       }
       confirm({
         title: 'Regenerate this webhook token?',
-        description: `The current token for "${trigger.name}" stops working at once and cannot be recovered. Anything that calls this webhook is refused until you give it the new token.`,
+        description: `The token for "${trigger.name}" stops working now. Give the new one to anything that uses this webhook. This can't be undone.`,
         confirmLabel: 'Regenerate token',
         destructive: true,
         onConfirm: generate,
@@ -1272,7 +1266,7 @@ export function AutomationBuilder() {
           <EmptyState
             icon={Zap}
             title="No automation triggers"
-            description="Create a trigger to run agent tasks automatically on a schedule, webhook, or file change."
+            description="Start agent tasks on a schedule, from a webhook or when a file changes."
             action={{ label: 'Create first trigger', onClick: handleOpenCreate }}
           />
         )}

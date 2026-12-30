@@ -41,13 +41,13 @@ const HEADING = 'Local access';
 const FOLDERS_HEADING = 'Folders';
 const COMMANDS_HEADING = 'Commands';
 const COMMANDS_INTRO = `Programs ${PRODUCT_NAMES.desktop} may start inside an approved folder. Anything not listed asks you every time it runs, quoting the exact command first. A command can change or remove files without an earlier version in the Trash.`;
-const COMMANDS_FOOTNOTE = `${ALWAYS_REFUSED_PROGRAMS.join(', ')} are never available here, whatever this list says: changing which account a command runs as is not something approving a folder can cover.`;
+const COMMANDS_FOOTNOTE = `${ALWAYS_REFUSED_PROGRAMS.join(', ')} are never available here, even in an approved folder.`;
 const POLICY_LOAD_FAILED = 'The command list could not be read.';
 const POLICY_SAVE_FAILED = 'The command list was not saved.';
 const ALLOWED_EMPTY = 'Nothing runs without asking.';
 const BLOCKED_EMPTY = 'Nothing is blocked outright.';
 const INTRO = `Folders on this Mac that ${PRODUCT_NAMES.desktop} may open. Files you attach from one are uploaded to your account the same way any attachment is.`;
-const EMPTY_COPY = 'No folders approved yet. AGI reads an approved folder only when you ask.';
+const EMPTY_COPY = 'No folders yet. AGI reads an approved folder only when you ask.';
 const LOAD_FAILED = 'Approved folders could not be read.';
 const ADD_FAILED = 'That folder was not approved.';
 const REVOKE_FAILED = 'That folder was not removed.';
@@ -127,8 +127,7 @@ const MODELS_ALLOWED_TEXT = 'Allowed. The composer lists them under "On this dev
 const MODELS_NOT_RUNNING = 'Not running';
 const MODELS_RUNNING = 'Running';
 const MODELS_URL_LABEL = 'Address';
-const MODELS_URL_FOOTNOTE =
-  'Only a localhost address is accepted. A model reached over the network would not be local, so the Local label would be untrue.';
+const MODELS_URL_FOOTNOTE = "Use a localhost address. Models on a network aren't local.";
 const MODELS_URL_SAVE_FAILED = 'That address was not saved.';
 const MODEL_URL_FIELD_CLASS =
   'min-h-[32px] w-56 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground';
@@ -406,7 +405,7 @@ export function LocalAccessSection() {
     (root: WorkspaceRoot) => {
       confirm({
         title: `Remove access to ${root.name}?`,
-        description: `AGI stops being able to read or write anything under ${root.path}, and the folder leaves the composer's attach menu. Nothing on disk changes, and you can approve the folder again whenever you want.`,
+        description: `AGI can no longer read or change anything in ${root.path}. Your files don't change.`,
         confirmLabel: 'Remove access',
         destructive: true,
         onConfirm: async () => {

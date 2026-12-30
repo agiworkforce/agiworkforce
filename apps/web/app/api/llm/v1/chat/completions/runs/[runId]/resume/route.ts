@@ -52,7 +52,7 @@ type RouteContext = { params: Promise<{ runId: string }> };
 const RunIdSchema = z.string().uuid();
 
 const SECRET_IN_GUIDANCE_MESSAGE =
-  'This guidance was blocked because it appears to contain a secret, such as an API key or access token. Remove it and try again.';
+  "This looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.";
 
 function jsonError(message: string, status: number, code = 'paused_run_resume_invalid') {
   return NextResponse.json(

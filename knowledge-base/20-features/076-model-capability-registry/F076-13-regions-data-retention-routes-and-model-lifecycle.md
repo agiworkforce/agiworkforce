@@ -2,7 +2,7 @@
 id: "F076-13"
 type: "feature"
 title: "Regions, data retention, routes and model lifecycle"
-aliases: ["Regional route availability (S76.34)", "Retention and data-use constraints (S76.35)", "Model lifecycle and retirement (S76.37)", "Route-specific differences (S76.38)", "data residency admission", "zero data retention routing", "no-training admission", "keepOutOfProviderTraining", "Only use models that do not train on your chats", "Zero data retention only", "retiredModelKeys", "temporarilyUnavailable"]
+aliases: ["Regional route availability (S76.34)", "Retention and data-use constraints (S76.35)", "Model lifecycle and retirement (S76.37)", "Route-specific differences (S76.38)", "data residency admission", "zero data retention routing", "no-training admission", "keepOutOfProviderTraining", "Only use models that don’t train on your chats", "Zero data retention only", "retiredModelKeys", "temporarilyUnavailable"]
 area: "76 Model-capability registry"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A Free user turns on 'Only use models that do not train on your chats'. The web catalogue then lists only Auto and models whose provider keeps inputs out of training. (apps/web/app/api/models/catalogue/route.ts:81-86)
+- A Free user turns on 'Only use models that don’t train on your chats'. The web catalogue then lists only Auto and models whose provider keeps inputs out of training. (apps/web/app/api/models/catalogue/route.ts:81-86)
 - An admin requires zero data retention. Routes that are not zero-retention are refused. (packages/ai/routing/src/auto.ts:1099-1111)
 - A workspace pins its data to a region and a route that does not publish it is not used. (packages/ai/routing/src/auto.ts:1063-1070)
 - A model nears retirement and the picker shows when it leaves. (apps/web/features/models/lib/model-presentation.ts:43-58; apps/mobile/src/features/model-picker/retirement.ts:18-28)
@@ -61,10 +61,10 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- surface:web: Settings > Privacy, toggle 'Only use models that do not train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:62-66).
+- surface:web: Settings > Privacy, toggle 'Only use models that don’t train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:62-66).
 - surface:web: workspace policy section, control 'Zero data retention only' with toggle 'Require zero data retention providers' (apps/web/features/settings/sections/WorkspacePolicySection.tsx:664-670).
 - surface:web: model picker (ModelCatalogue) tags 'Temporarily unavailable' and a Coming soon status (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:564-566; apps/web/features/models/lib/model-presentation.ts:30-33); a 'Leaving on <date>' notice within 30 days (apps/web/features/chat/components/Composer/ComposerFooter.tsx:314-327); 'Retiring'/'Retired' text on the models page card (apps/web/features/models/lib/model-presentation.ts:43-58).
-- surface:mobile: privacy setting with the same label 'Only use models that do not train on your chats' (apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroups.tsx:49); picker row shows 'Retires <date>' within 30 days; a chat on a retired model shows a notice (apps/mobile/src/features/model-picker/retirement.ts:18-42; apps/mobile/app/(app)/chat/[id].tsx:1362).
+- surface:mobile: privacy setting with the same label 'Only use models that don’t train on your chats' (apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroups.tsx:49); picker row shows 'Retires <date>' within 30 days; a chat on a retired model shows a notice (apps/mobile/src/features/model-picker/retirement.ts:18-42; apps/mobile/app/(app)/chat/[id].tsx:1362).
 - surface:cli: model list prints 'deprecated, leaves the catalog <date>' (apps/cli/src/provider.rs:221-224); the model picker shows 'deprecated, leaves <date>' (apps/cli/src/tui/widgets/model_picker.rs:462-466).
 - surface:chrome: privacy text tells the person to turn on the training setting in account privacy settings (apps/extension/src/features/privacy/dataHandling.ts:46).
 - surface:desktop: the public Desktop shows the hosted web app, so it shows the web screens (doc: AGENTS.md section 5).
@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Refusal text: 'This model's provider may train on what you send. Choose another model, or turn off Only use models that do not train on your chats in Settings > Privacy.' (apps/web/lib/server/provider-training-opt-out.ts:15-16).
+- Refusal text: 'This model's provider may train on what you send. Choose another model, or turn off Only use models that don’t train on your chats in Settings > Privacy.' (apps/web/lib/server/provider-training-opt-out.ts:15-16).
 - Refusal for media and voice with the same setting (apps/web/lib/server/provider-training-opt-out.ts:18-22).
 - Picker tags: 'Temporarily unavailable', 'Coming soon', 'Retiring <date>', 'Retired <date>' (apps/web/features/models/lib/model-presentation.ts:30-33, 55-57).
 
@@ -277,7 +277,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Training setting filters the web catalogue**
   1. On localhost, sign in on web.
-  2. Turn on 'Only use models that do not train on your chats'.
+  2. Turn on 'Only use models that don’t train on your chats'.
   3. Open the model picker.
   - Expected: Only Auto and models whose provider keeps inputs out of training are listed; with the setting off, more models appear.
 - **Training setting refuses a may-train model**

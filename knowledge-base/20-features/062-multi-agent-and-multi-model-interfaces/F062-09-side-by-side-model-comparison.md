@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Queued note: 'Your plan runs N answer(s) at a time, so the rest start as each one finishes.' (web) and 'Your plan runs one answer at a time, so the second waits for the first.' (mobile) (apps/web/features/models/components/CompareAnswersPage.tsx:107-112; apps/mobile/src/features/compare/index.tsx:84-85).
+- Queued note: 'Your plan runs N answer(s) at a time, so the rest start as each one finishes.' (web) and 'Your plan runs one answer at a time.' (mobile) (apps/web/features/models/components/CompareAnswersPage.tsx:107-112; apps/mobile/src/features/compare/index.tsx:84-85).
 - 'Answered by <model>' when the server resolved a different model (apps/web/features/models/components/CompareAnswersPage.tsx:383-385).
 - Notes for 'length' and 'content_filter' finish reasons (web).
 - Mobile 'Faster' badge and trophy on the quicker answer, 'tie' when equal.

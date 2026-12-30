@@ -31,7 +31,7 @@ export function adultEligibilityReviewUrl(origin: string, returnTo: string): str
 }
 
 export const ADULT_ELIGIBILITY_UNAVAILABLE_MESSAGE =
-  'Your account could not be checked just now. Try again in a moment.';
+  "Couldn't check your account. Try again in a moment.";
 
 /**
  * The state a gate acts on. A decision that cannot be read is its own answer,

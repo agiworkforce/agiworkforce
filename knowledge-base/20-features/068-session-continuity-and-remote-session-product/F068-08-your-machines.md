@@ -87,9 +87,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Empty web list: 'No app is linked to this account.' [LinkedDevicesPanel.tsx:424].
-- Empty phone list: 'No computer is signed in to this account yet. Install AGI Desktop on a computer and sign in there.' [AccountComputersCard.tsx:192-195].
+- Empty phone list: 'Install AGI Desktop on a computer and sign in to see it here.' [AccountComputersCard.tsx:192-195].
 - Empty command line: 'No devices are registered to your account yet. Each AGI app you sign in to appears here.' [devices.rs:81-86].
-- Load failure: web 'Unable to load linked devices.' with 'Try again'; phone 'Your computers could not be loaded.' or 'Could not refresh. This is the list from your last successful load.' [LinkedDevicesPanel.tsx:156-160; AccountComputersCard.tsx:178-203].
+- Load failure: web 'Unable to load linked devices.' with 'Try again'; phone 'Your computers could not be loaded.' or 'Couldn't refresh. This list may be out of date.' [LinkedDevicesPanel.tsx:156-160; AccountComputersCard.tsx:178-203].
 - Offline explanation: web page 'Your computer went offline. This page reconnects when it is back.' (only after a connection was made) [RemoteComputerPage.tsx:46]; phone session screen 'Remote access stops while the computer is asleep, offline, or has AGI Desktop closed...' [apps/mobile/app/(app)/companion/code/[threadId].tsx:19-20]. The cards themselves show only the word Offline.
 
 **Settings**

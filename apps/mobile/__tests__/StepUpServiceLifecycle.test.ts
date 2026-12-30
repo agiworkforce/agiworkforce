@@ -113,7 +113,7 @@ test('a 401 cannot become a grant or verification challenge from its body', asyn
     requestStepUpGrant('password.change', null, 'fixture-original-bearer', options),
   ).resolves.toEqual({
     kind: 'failed',
-    message: 'Your session could not be confirmed. Sign in again to continue.',
+    message: "Couldn't confirm your session. Sign in again.",
   });
 });
 

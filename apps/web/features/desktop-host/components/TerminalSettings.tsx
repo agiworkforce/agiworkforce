@@ -15,7 +15,7 @@ import { DesktopSettingsGroup, DesktopSettingsRow } from './DesktopSettingsRow';
 
 const HEADING = 'Terminal';
 const HEADING_HINT =
-  "The terminal in coding sessions. It has the same limits as the agent's commands in its folder, including no network while they are on. Changes apply to terminals you open next.";
+  'The terminal in coding sessions, with the same limits as the agent. Changes apply to new terminals.';
 const CURSOR_LABEL = 'Cursor';
 const CURSOR_HINT = 'How the cursor is drawn.';
 const CURSOR_NAMES: Record<TerminalCursorStyle, string> = {

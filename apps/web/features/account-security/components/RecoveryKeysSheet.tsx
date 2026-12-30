@@ -56,8 +56,8 @@ export function RecoveryKeysSheet({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        These keys are shown once. Each one works a single time. Store them somewhere safe that you
-        can reach without this account, such as a password manager or a printed copy.
+        Shown only once. Each key works one time. Keep them somewhere you can reach without this
+        account.
       </p>
       <ul
         aria-label="Recovery keys"

@@ -78,13 +78,13 @@ describe('canonical connector input form', () => {
         },
       },
     });
-    await screen.findByText('Sent. The reply continues once every request in it is answered.');
+    await screen.findByText('Sent. The reply continues once every question is answered.');
   });
   it.each(['Decline', 'Cancel'])('passes %s explicitly without content', async (label) => {
     const respond = renderForm(FORM);
     fireEvent.click(screen.getByRole('button', { name: label }));
     expect(respond).toHaveBeenCalledExactlyOnceWith({ details: { action: label.toLowerCase() } });
-    await screen.findByText('Sent. The reply continues once every request in it is answered.');
+    await screen.findByText('Sent. The reply continues once every question is answered.');
   });
   it('requires a deliberate safe link opening before acknowledging it', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);

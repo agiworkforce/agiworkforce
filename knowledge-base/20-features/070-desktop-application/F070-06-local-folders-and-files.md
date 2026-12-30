@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - 'That folder was not approved.' 'That folder was not removed.' 'Approved folders could not be read.' (LocalAccessSection.tsx:51-53).
-- 'No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside.' (LocalFolderAttachDialog.tsx:26-27).
+- 'No folders approved. Choose one, and Desktop asks before reading it.' (LocalFolderAttachDialog.tsx:26-27).
 - Refusal text for a banned location (workspaceStore.ts:153-155).
 - 'That workspace is no longer approved. Choose the folder again.' (dispatcher.ts:632).
 - 'Workspace <name> is no longer reachable.' when the folder is gone (pathGuard.ts:119-121).

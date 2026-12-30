@@ -88,7 +88,7 @@ First run: to confirm
 | 18 | Set up PHONE-ACTIONS on the answer | The list has "Remove Bad Response" | 3 s |
 | 19 | Tap "Remove Bad Response" | "Rating removed" | 5 s |
 | 20 | Set up PHONE-ACTIONS on the answer | The list | 3 s |
-| 21 | Tap "Select Text" | A sheet "Select Text" with the message ("Message text"), "Select part of the message to quote it in your reply." and "Close" | 3 s |
+| 21 | Tap "Select Text" | A sheet "Select Text" with the message ("Message text"), "Select the text to quote." and "Close" | 3 s |
 | 22 | Long-press a word | The phone's selection handles stand around the word | 3 s |
 | 23 | Tap "Quote in reply" | A bar with the word stands above the message box | 3 s |
 | 24 | Tap the x on the bar ("Dismiss reply") | The bar is gone | 3 s |
@@ -96,7 +96,7 @@ First run: to confirm
 | 26 | Scroll up until the first message is visible | A round down arrow appears above the message box | 3 s |
 | 27 | Tap it ("Scroll to bottom") | The newest line is visible | 3 s |
 | 28 | Set up PHONE-ACTIONS on the answer to `QA short` | The list | 3 s |
-| 29 | Tap "Delete Message" | "Delete message?" with "This message is removed from this conversation. It cannot be recovered.", "Cancel" and "Delete" | 3 s |
+| 29 | Tap "Delete Message" | "Delete message?" with "This message is deleted. This can't be undone.", "Cancel" and "Delete" | 3 s |
 | 30 | Tap "Cancel" | The answer stays | 3 s |
 | 31 | Set up PHONE-ACTION "Delete Message" on the same answer | "Delete message?" | 3 s |
 | 32 | Tap "Delete" | The answer is gone at once | 5 s |
@@ -214,7 +214,7 @@ First run: to confirm
 | 41 | Input limits | Clear the field | The field is empty | 3 s |
 | 42 | Input limits | Type `QA echo 😀 <b>x</b>` | The words are in the field | 3 s |
 | 43 | Input limits | Tap "Send" | The answer is "😀 <b>x</b>" with the tags as text | 20 s |
-| 44 | Input limits | Set up PHONE-ACTION "Edit Message" on a message with a file | The file with an x ("Remove notes.txt") and "Files you keep stay attached when you send the edit." (or "These stay attached when you send the edit." with no x) | 8 s |
+| 44 | Input limits | Set up PHONE-ACTION "Edit Message" on a message with a file | The file with an x ("Remove notes.txt") and "Files you keep stay attached." (or "These stay attached when you send the edit." with no x) | 8 s |
 | 45 | Input limits | Tap "Cancel" | The box closes and the file stays | 3 s |
 | 46 | Empty | Set up PHONE-SEND `QA empty` | An answer with no words; write which way to try again it offers | 30 s |
 | 47 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
@@ -326,7 +326,7 @@ First run: to confirm
 | 60 | Input limits | Tap "Rename" | The header shows those characters | 8 s |
 | 61 | Empty | Tap "New chat" | The new chat page has no chat menu, so there is nothing to export or share | 5 s |
 | 62 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
-| 63 | Error | Open a chat not yet opened on this phone | "Messages could not be loaded. Check your connection and retry." with "Retry" | 20 s |
+| 63 | Error | Open a chat not yet opened on this phone | "Couldn't load messages. Check your connection and try again." with "Retry" | 20 s |
 | 64 | Error | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
 | 65 | Error | Tap "Retry" | The messages come | 15 s |
 | 66 | Offline | Set up GATE-OFFLINE | The gate’s page says "Network gate: No connection" | 10 s |
@@ -378,7 +378,7 @@ First run: to confirm
 | 12 | Tap the three dots on a row ("Report or hide" and the title) | A question with the title, "Report", "Hide" and the owner's name, and "Cancel" | 5 s |
 | 13 | Tap "Report" | "Report this item" | 5 s |
 | 14 | Tap "Cancel" | The page as before | 5 s |
-| 15 | Tap the three dots, then "Hide" with the owner's name | "Hide (name)?" with "Nothing they share will show. Unhide in Shared with you.", "Cancel" and "Hide" | 5 s |
+| 15 | Tap the three dots, then "Hide" with the owner's name | "Hide (name)?" with "You won't see what they share. Unhide them in Shared with you.", "Cancel" and "Hide" | 5 s |
 | 16 | Tap "Hide" | Their rows are gone and the name is listed with "Unhide" | 8 s |
 | 17 | Tap "Unhide" ("Unhide" and the name) | Their rows are back | 8 s |
 
@@ -408,7 +408,7 @@ First run: to confirm
 | 37 | Input limits | Clear the field | The field is empty | 3 s |
 | 38 | Input limits | Type `😀<b>مرحبا` | The characters show as typed | 3 s |
 | 39 | Input limits | Tap "Cancel" | The chat; nothing was saved | 3 s |
-| 40 | Empty | Run the `shared` command as an account nothing was shared with | "Nothing shared with you yet" with "What people in your workspace share with you appears here." | 10 s |
+| 40 | Empty | Run the `shared` command as an account nothing was shared with | "Nothing shared with you yet" with "What your workspace shares with you appears here." | 10 s |
 | 41 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
 | 42 | Error | Set up PHONE-REPORT-SAVE | "Report queued" with "Saved on this device. It sends as soon as it can." | 20 s |
 | 43 | Error | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
@@ -450,7 +450,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Choose a China-based provider's free model | A banner with "Review" ("Review" the maker "provider consent") and "Leave" the maker "turned off" | 8 s |
 | 2 | Look at an answer that needs a connected app | A card that offers to connect, "Connecting…" while it opens, and "Retry this turn" | 8 s |
-| 3 | Tap the memory chip (read as "Used" saved memories ". Show which") | "Memory" with "These saved memories were part of what this answer was based on.", "Manage memory" and "Close" | 8 s |
+| 3 | Tap the memory chip (read as "Used" saved memories ". Show which") | "Memory" with "Memories used in this answer.", "Manage memory" and "Close" | 8 s |
 | 4 | Tap "Manage memory" | The memory settings | 8 s |
 
 ### Edge cases
@@ -464,10 +464,10 @@ First run: to confirm
 | 9 | Input limits | Tap a format under "Export" of a saved chat that holds no message | "Nothing to Export" with "This conversation has no messages yet." | 8 s |
 | 10 | Empty | Open a chat that no longer exists | "This chat is not available" | 10 s |
 | 11 | Error | Look for "Switch model" or "Dismiss" after the server changes models | A notice with "Dismiss model substitution notice", or a line with those of "Retry Open that chat Switch model" that help; a chat with no model offers "Choose model" ("Choose a model") and "Dismiss" | 8 s |
-| 12 | Error | Look for failed media: a picture or video that could not be made or saved | "Generated image was not saved. Retry image generation.", "Retry video generation" a card ending "Tap to try again." or "Image shown for this session only. It was not saved to your library." | 10 s |
+| 12 | Error | Look for failed media: a picture or video that could not be made or saved | "Generated image was not saved. Retry image generation.", "Retry video generation" a card ending "Tap to try again." or "Shown for this session only. Not saved to your library." | 10 s |
 | 13 | Offline | Set up PHONE-SEND `QA short` with the whole network off on a real phone | "You're offline, viewing cached conversations" at the top; the message is marked "queued" ("Message queued offline"), and if it can never go "failed to send" ("Message failed to send") with "Retry" ("Retry sending this message") | 30 s |
 | 14 | Offline | Look at a sent picture that was removed from the Library | The picture is read "Attached image:" its name ", unavailable"; a tool row is read "View details:" and its name | 10 s |
-| 15 | Refresh | Set up PHONE-CHOOSE "Share link" in a temporary chat | "Save this chat to share it?" with "Saving moves it into your history like any other chat.", "Cancel" and "Save chat"; then "Chat saved" | 15 s |
+| 15 | Refresh | Set up PHONE-CHOOSE "Share link" in a temporary chat | "Save this chat to share it?" with "Saves it to your history like any other chat.", "Cancel" and "Save chat"; then "Chat saved" | 15 s |
 
 ### Pass
 

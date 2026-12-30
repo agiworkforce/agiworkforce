@@ -46,15 +46,15 @@ First run: to confirm
 | 5 | Tap "Cancel" | The question closes and the card is still there | 3 s |
 | 6 | Tap "Revoke" | "Revoke this link?" | 3 s |
 | 7 | Tap "Revoke" in the question | "Revoking…", then the card is gone | 15 s |
-| 8 | Look | "No shared links yet" with "Links you share appear here so you can revoke them." | 3 s |
+| 8 | Look | "No shared links yet" with "Links you share appear here." | 3 s |
 | 9 | Tap "How shared links work" | Its help article of `localhost:3000` in a browser panel | 15 s |
 | 10 | Close the browser panel | "Shared Links" | 3 s |
 | 11 | Set up PHONE-LINK settings/storage | "Measuring…", then "AGI uses", a size, "of", the phone's size and "on this device" with a bar under it; a card "On this device" with "Downloaded models (estimated)", "Cache" and "Free space", each with a size | 20 s |
 | 12 | Look | No "Unavailable" and no "Try again" (read aloud "Try reading storage again"): both show only when the phone cannot be read | 3 s |
 | 13 | Scroll to "Download over cellular" | A switch with "Off waits for Wi-Fi. Models are several gigabytes.", off | 3 s |
 | 14 | Tap the switch "Download over cellular" (read aloud "Download models over cellular") | The switch is on | 3 s |
-| 15 | Scroll to "Downloaded models" | "No models downloaded. Get one in Settings → General → Models." | 3 s |
-| 16 | Tap "Clear cache" | "Clear cache?" with "This removes temporary files. Your conversations and downloaded models are not affected.", "Cancel" and "Clear" | 3 s |
+| 15 | Scroll to "Downloaded models" | "No models yet. Get one in Settings → General → Models." | 3 s |
+| 16 | Tap "Clear cache" | "Clear cache?" with "Your chats and downloaded models stay.", "Cancel" and "Clear" | 3 s |
 | 17 | Tap "Cancel" | The question closes; "Clear cache" still shows "Removes temp files ·" and the same size | 3 s |
 | 18 | Tap "Clear cache" | "Clear cache?" | 3 s |
 | 19 | Tap "Clear" | "Clear cache" shows "Removes temp files · 0 B" | 10 s |
@@ -119,19 +119,19 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/data-controls | "Privacy" alone in the first card, "Export Local Data", and "Local chats" with "Deletes chats on this device only. AGI Cloud is untouched." and "Delete all chats"; no "Chat history" | 10 s |
+| 1 | Set up PHONE-LINK settings/data-controls | "Privacy" alone in the first card, "Export Local Data", and "Local chats" with "Only on this device. AGI Cloud doesn't change." and "Delete all chats"; no "Chat history" | 10 s |
 | 2 | Scroll to the bottom | "Sync Local Chats to Cloud" with "Requires AGI Cloud sign-in"; "Export Cloud data" and "Delete account" with "Sign in required" | 3 s |
-| 3 | Tap "Sync Local Chats to Cloud" | "AGI Cloud required" with "Sign in to AGI Cloud to copy local chats to the cloud." | 3 s |
+| 3 | Tap "Sync Local Chats to Cloud" | "AGI Cloud required" with "Sign in to AGI Cloud to copy your local chats." | 3 s |
 | 4 | Tap "OK" | The message closes | 3 s |
 | 5 | Tap "Delete account" (read aloud "Delete account. Sign in required") | "Log in or sign up"; nothing is deleted | 5 s |
 | 6 | Set up PHONE-LINK settings/data-controls | "Data controls" | 10 s |
-| 7 | Tap "Delete all chats" (read aloud "Delete all local chats") | "No local chats" with "There are no chats stored on this device." With chats on the phone the question "Delete all local chats?" shows instead, with "Cancel" and "Delete all" | 3 s |
+| 7 | Tap "Delete all chats" (read aloud "Delete all local chats") | "No local chats" with "No chats on this device." With chats on the phone the question "Delete all local chats?" shows instead, with "Cancel" and "Delete all" | 3 s |
 | 8 | Tap "OK" ("Cancel" on the question) | The message closes and the chats, if any, are still there | 3 s |
 | 9 | Set up PHONE-LINK settings/storage | "Storage" | 15 s |
-| 10 | Tap "Delete everything" at the bottom (read aloud "Delete all local data") | "Delete all local data?" with "This permanently deletes all conversations, memory, settings, and downloaded models from this device. This action cannot be undone.", "Cancel" and "Delete Everything" | 3 s |
+| 10 | Tap "Delete everything" at the bottom (read aloud "Delete all local data") | "Delete all local data?" with "All chats, memory, settings and models on this device are deleted. This can't be undone.", "Cancel" and "Delete Everything" | 3 s |
 | 11 | Tap "Cancel" | The question closes and "Storage" shows as before | 3 s |
 | 12 | Tap "Delete everything" | "Delete all local data?" | 3 s |
-| 13 | Tap "Delete Everything" | "Are you absolutely sure?" with "All local data will be wiped. You will be signed out and returned to onboarding.", "Cancel" and "Yes, delete everything" | 3 s |
+| 13 | Tap "Delete Everything" | "Are you absolutely sure?" with "All data on this device is deleted and you're signed out.", "Cancel" and "Yes, delete everything" | 3 s |
 | 14 | Tap "Cancel" | The question closes and nothing was erased | 3 s |
 | 15 | Tap "Delete everything" | "Delete all local data?" | 3 s |
 | 16 | Tap "Delete Everything" | "Are you absolutely sure?" | 3 s |
@@ -186,7 +186,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Tap the red bin of a model on Storage (read aloud "Delete" and its name) | "Delete" and its name with "This removes the downloaded model files. You can re-download the model later.", "Cancel" and "Delete" | 3 s |
+| 1 | Tap the red bin of a model on Storage (read aloud "Delete" and its name) | "Delete" and its name with "You can download the model again later.", "Cancel" and "Delete" | 3 s |
 | 2 | Tap "Delete" | The row is gone and "Downloaded models (estimated)" is smaller. A model that is answering stays, with "Model removal failed" | 30 s |
 | 3 | Tap "Sync Local Chats to Cloud" on Data controls, in Cloud mode | "Sync Local Chats to AGI Cloud?" with the number of chats and messages, "Cancel" and "Sync to Cloud" | 5 s |
 | 4 | Tap "Sync to Cloud" | "Syncing...", then "Selected text copied" with the number of chats and messages and "Local originals are unchanged." | 120 s |

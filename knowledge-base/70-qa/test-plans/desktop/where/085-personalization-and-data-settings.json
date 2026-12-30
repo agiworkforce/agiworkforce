@@ -150,7 +150,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Only use models that do not train on your chats"
+    "text": "Only use models that don’t train on your chats"
    }
   ],
   "needs": "none",

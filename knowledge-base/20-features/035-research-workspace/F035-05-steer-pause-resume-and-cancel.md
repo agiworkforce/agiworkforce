@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Steer form: text box 'Add a focus, a question or a source to cover' and Send; after sending 'Your guidance is applied when the current step finishes, and the plan updates to follow it.' [ResearchActivity.tsx:589,614].
+- Steer form: text box 'Add a focus, a question or a source to cover' and Send; after sending 'Applied when the current step finishes.' [ResearchActivity.tsx:589,614].
 - If the run ended before reading the note: 'Not read before the task finished' with 'Send as new message' [ResearchActivity.tsx:628].
 - Pause label turns into 'Pausing…'; aria label 'Pause this research after the current step' [ResearchActivity.tsx:531].
 - Resume guidance box 'Add guidance for the rest of the research (optional)' [ResearchActivity.tsx:662].

@@ -161,7 +161,7 @@ export function AddCustomConnectorModal({
             Add custom MCP connector
           </Text>
           <Text style={{ fontSize: typeScale.footnote, color: colors.textMuted }}>
-            Add a remote MCP server by its HTTPS URL to use its tools in chat.
+            Add a remote MCP server by its HTTPS URL.
           </Text>
 
           <TextInput

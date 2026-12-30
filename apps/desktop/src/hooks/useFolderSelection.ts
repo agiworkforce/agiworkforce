@@ -99,7 +99,7 @@ export function useFolderSelection(mode: FolderSelectionMode = 'local'): UseFold
           toast.success(`Project folder set: ${formatFolderPath(folder)}`);
           if (folder !== selected) {
             toast.warning(
-              `${formatFolderPath(selected)} goes through a link, so the project uses its real folder ${formatFolderPath(folder)}`,
+              `${formatFolderPath(selected)} is a link, so the project uses the real folder ${formatFolderPath(folder)}`,
             );
           }
         } else {

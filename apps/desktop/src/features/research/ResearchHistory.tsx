@@ -111,8 +111,7 @@ export const ResearchHistory = memo(function ResearchHistory({
             <AlertDialogHeader>
               <AlertDialogTitle>Clear Research History?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will permanently delete all {history.length} research entries. This action
-                cannot be undone.
+                All {history.length} research entries are deleted. This can’t be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

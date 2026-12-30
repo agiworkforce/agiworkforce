@@ -37,7 +37,7 @@ export const MANAGED_CLOUD_TRIGGER_SOURCE_OPTIONS: readonly ManagedCloudTriggerS
     accountLabel: 'Workspace (team) id',
     accountPlaceholder: 'T0123ABCD',
     eventTypes: null,
-    note: 'Post the verification code shown after saving in that workspace to prove it is yours.',
+    note: 'Post the code shown after saving in that workspace.',
   },
   {
     value: 'gmail',
@@ -45,7 +45,7 @@ export const MANAGED_CLOUD_TRIGGER_SOURCE_OPTIONS: readonly ManagedCloudTriggerS
     accountLabel: 'Mailbox address',
     accountPlaceholder: 'you@example.com',
     eventTypes: MANAGED_CLOUD_GMAIL_TRIGGER_EVENT_TYPES,
-    note: 'Runs once for each new email in this inbox. Use the address of the Gmail account connected in Connectors.',
+    note: 'Runs once for each new email in this inbox. Use the Gmail address connected in Connectors.',
   },
   {
     value: 'google_calendar',
@@ -53,7 +53,7 @@ export const MANAGED_CLOUD_TRIGGER_SOURCE_OPTIONS: readonly ManagedCloudTriggerS
     accountLabel: null,
     accountPlaceholder: '',
     eventTypes: MANAGED_CLOUD_GOOGLE_CALENDAR_TRIGGER_EVENT_TYPES,
-    note: 'Addressed by its own channel. Waits until the calendar watch is registered for it.',
+    note: 'Waits until the calendar is connected.',
   },
   {
     value: 'connector',

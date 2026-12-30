@@ -64,7 +64,7 @@ First run: to confirm
 
 - Start: A freshly installed app (Set up FRESH-APP), nobody signed in, phone upright.
 - State: Gate on Normal. No local model is downloaded.
-- Anchors: the AGI mark at the top left on paper with a faint grid; a white card with the heading "Welcome to AGI"; "This service is for adults. You must be at least 18 years old to use it."; the field "Your age"; a greyed out "Continue"; "AGI keeps only whether you meet the age, not your age."
+- Anchors: the AGI mark at the top left on paper with a faint grid; a white card with the heading "Welcome to AGI"; "This service is for adults. You must be at least 18 years old to use it."; the field "Your age"; a greyed out "Continue"; "AGI saves only whether you're old enough, not your age."
 
 ### Steps
 
@@ -74,12 +74,12 @@ First run: to confirm
 | 2 | Tap the field "Your age" ("Enter your age in years") | A number keypad comes up and the card stays above it. On an iPad the full keyboard opens on its digits, no bubble, and later one touch on "Continue" is enough | 2 s |
 | 3 | Type `30` | "30" in the field and "Continue" is blue | 2 s |
 | 4 | Tap "Continue" | The welcome page: "Stop switching AI apps", "Your models and chats in one place.", a blue button "Continue with AGI Cloud" with "On all your devices. Messages go to AGI Cloud and the AI provider that answers." | 5 s |
-| 5 | Look at the rest of the page | A second button, "Chat on this device" with "No account needed. Chats stay here, encrypted.". On a phone where no local model runs it is "Continue without an account" with "You can look around, but no AI model runs on this device."; write which, it depends on the phone. Under the line "You are chatting with an AI, and it can make mistakes.", "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy." and "Your data and this notice" with an arrow | 5 s |
+| 5 | Look at the rest of the page | A second button, "Chat on this device" with "No account needed. Chats stay here, encrypted.". On a phone where no local model runs it is "Continue without an account" with "This device can't run an AI model, but you can look around."; write which, it depends on the phone. Under the line "You are chatting with an AI, and it can make mistakes.", "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy." and "Your data and this notice" with an arrow | 5 s |
 | 6 | Tap "Your data and this notice" | "On this device", "AGI Cloud", "No tracking" and "Why we show this" with a line each, a web address and "India DPDP notice" open under it; the arrow points up | 2 s |
 | 7 | Tap "Terms of Use" ("Read the terms of use") | Nothing opens and the page stays (local address). On a build with an https address the page opens in a browser sheet | 5 s |
 | 8 | Tap "Privacy Policy" ("Read the privacy policy") | Nothing opens and the page stays | 5 s |
 | 9 | Tap "India DPDP notice" ("Read the India DPDP notice") | Nothing opens and the page stays | 5 s |
-| 10 | Tap "Chat on this device" ("Continue without an account" when that is its name) | A model already on the phone, or none that runs here: a new chat with the message box at the bottom, no sign-in was asked; go to the edge cases. A model to download: "Download a model" with "Chats on this device need one model stored here. You download it once.", the model's name, its size with "Wi-Fi recommended", "Change", a switch "Download over cellular too", a blue button "Download" with the model's name, and "Skip for now" | 10 s |
+| 10 | Tap "Chat on this device" ("Continue without an account" when that is its name) | A model already on the phone, or none that runs here: a new chat with the message box at the bottom, no sign-in was asked; go to the edge cases. A model to download: "Download a model" with "Download one model to chat on this device.", the model's name, its size with "Wi-Fi recommended", "Change", a switch "Download over cellular too", a blue button "Download" with the model's name, and "Skip for now" | 10 s |
 | 11 | Tap "Change" ("Choose another model") | A sheet of local models slides up | 3 s |
 | 12 | Swipe the sheet from its handle to the bottom edge | The sheet closes and the same card is shown. A model already on the phone changes the button to "Start chatting" | 2 s |
 | 13 | Tap the arrow at the top left ("Back"); on Android the phone's back key does the same | The welcome page | 3 s |
@@ -94,7 +94,7 @@ First run: to confirm
 | 17 | Loading | Type `30` | "30" is in the field | 2 s |
 | 18 | Loading | Tap "Continue" | The welcome page | 5 s |
 | 19 | Loading | Tap "Chat on this device" | A ring in the button while the phone is checked, then "Download a model"; the chat when no download is needed | 10 s |
-| 20 | Loading | Tap the button that starts "Download"; BLOCKED when the model is built in | "Downloading" with the model's name, "It stays on this device. The download goes on if you leave this page.", a blue bar with a percentage, the size and the time left | 30 s |
+| 20 | Loading | Tap the button that starts "Download"; BLOCKED when the model is built in | "Downloading" with the model's name, "The download continues if you leave this page.", a blue bar with a percentage, the size and the time left | 30 s |
 | 21 | Loading | Tap "Continue to chat" | A new chat opens while the download goes on; when it is done the downloaded model is the one selected, unless another was chosen meanwhile | 5 s |
 | 22 | Repeated press | Set up FRESH-APP | "Welcome to AGI" with an empty field | 30 s |
 | 23 | Repeated press | Type `30` | "30" is in the field | 2 s |
@@ -199,7 +199,7 @@ First run: to confirm
 | 33 | Error | Type `424242` | "Create a password" or "Review the Terms for AGI Cloud"; if a password is asked, type `Qa-test-74!` and tap "Continue" to reach the Terms | 20 s |
 | 34 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
 | 35 | Error | Tap the checkbox | It is ticked | 2 s |
-| 36 | Error | Tap "Agree and continue" | "AGI Cloud sign-in could not finish", "Could not record your agreement. Retry and review the current Terms.", "Try again", "Continue in Local Mode" and "Log out" | 20 s |
+| 36 | Error | Tap "Agree and continue" | "AGI Cloud sign-in could not finish", "Couldn't save your agreement. Try again.", "Try again", "Continue in Local Mode" and "Log out" | 20 s |
 | 37 | Error | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
 | 38 | Error | Tap "Try again" | "Review the Terms for AGI Cloud" with the box empty again | 15 s |
 | 39 | Session ends while idle | Set up SESSION-REVOKED in a second browser signed in as the new2 address | The second browser has logged the account out everywhere | 60 s |
@@ -217,7 +217,7 @@ First run: to confirm
 | 51 | Input limits | Type `مرحبا😀<b>` after the spaces | The characters show as typed | 3 s |
 | 52 | Input limits | Tap "Continue" | "Enter a valid email address." | 5 s |
 | 53 | Offline | Set up GATE-OFFLINE | The gate’s page says "Network gate: No connection" | 10 s |
-| 54 | Offline | Set up PHONE-SIGN-IN new with the gate still offline | The code is accepted, then "AGI Cloud sign-in could not finish", "Could not confirm your age for AGI Cloud. Retry to continue.", "Try again", "Continue in Local Mode" and "Log out" | 90 s |
+| 54 | Offline | Set up PHONE-SIGN-IN new with the gate still offline | The code is accepted, then "AGI Cloud sign-in could not finish", "Couldn't confirm your age. Try again.", "Try again", "Continue in Local Mode" and "Log out" | 90 s |
 | 55 | Offline | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
 | 56 | Offline | Tap "Try again" | The chat screen, or the Terms question if this account never agreed | 20 s |
 | 57 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 10 s |
@@ -317,7 +317,7 @@ First run: to confirm
 | 58 | Input limits | Tap "Continue" | "The email and password do not match. Try again." | 10 s |
 | 59 | Error | Tap "Use an email code instead" | "Check your email" | 10 s |
 | 60 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
-| 61 | Error | Type `424242` | "AGI Cloud sign-in could not finish", "Could not confirm your age for AGI Cloud. Retry to continue.", "Try again", "Continue in Local Mode", "Log out" | 30 s |
+| 61 | Error | Type `424242` | "AGI Cloud sign-in could not finish", "Couldn't confirm your age. Try again.", "Try again", "Continue in Local Mode", "Log out" | 30 s |
 | 62 | Offline | Set up GATE-OFFLINE | The gate’s page says "Network gate: No connection" | 10 s |
 | 63 | Offline | Tap "Try again" | The same screen and sentence. A phone with no network at all also shows "You're offline. Local chats still work on this device."; BLOCKED here, never turn Wi-Fi off | 20 s |
 | 64 | Offline | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
@@ -367,7 +367,7 @@ First run: to confirm
 | 8 | Set up PHONE-BACKGROUND | The phone’s home screen | 5 s |
 | 9 | Tap the AGI icon | The phone asks to authenticate | 5 s |
 | 10 | Tap "Cancel" on the phone's question | "Locked", "Authenticate to continue", "Unlock" and "Can’t unlock? Reset app lock" | 5 s |
-| 11 | Tap "Can’t unlock? Reset app lock" ("Reset app lock") | "Erase AGI data on this device?" with "Local chats, memory, settings and downloaded models are deleted and you are signed out. Cloud chats stay in your account.", "Cancel" and "Erase and reset" | 5 s |
+| 11 | Tap "Can’t unlock? Reset app lock" ("Reset app lock") | "Erase AGI data on this device?" with "Local chats, memory, settings and models are deleted and you're signed out. Cloud chats stay in your account.", "Cancel" and "Erase and reset" | 5 s |
 | 12 | Tap "Cancel" | "Locked" again | 3 s |
 | 13 | Tap "Unlock" | The phone asks to authenticate | 5 s |
 | 14 | Choose a matching face or finger | The app is back | 10 s |
@@ -409,7 +409,7 @@ First run: to confirm
 | 45 | Empty | Tap the AGI icon | The phone asks to authenticate | 5 s |
 | 46 | Empty | Tap "Cancel" on the phone's question | Only the fingerprint, "Locked", "Authenticate to continue", "Unlock" and the reset words; nothing of the app shows behind | 10 s |
 | 47 | Error | Look for "Something went wrong", "Sign-in could not continue" or "Setup could not continue" after a crash | BLOCKED: nothing makes the app crash on purpose. Each has "Try Again" ("Retry", or "Try again" on the first) and "Go Back" ("Go back") | 5 s |
-| 48 | Error | Look for "Secure storage unavailable" or "The app is taking longer to open" at start | BLOCKED on a simulator. The first says "Nothing has been deleted; unlock this device and try again.", the second "Try again to restart the app."; both have "Try again", which reads "Restarting" while it restarts | 5 s |
+| 48 | Error | Look for "Secure storage unavailable" or "The app is taking longer to open" at start | BLOCKED on a simulator. The first says "Nothing was deleted. Unlock this device and try again.", the second "Try again to restart the app."; both have "Try again", which reads "Restarting" while it restarts | 5 s |
 | 49 | Offline | Set up GATE-OFFLINE | The gate’s page says "Network gate: No connection" | 10 s |
 | 50 | Offline | Set up PHONE-BACKGROUND | The phone’s home screen | 5 s |
 | 51 | Offline | Tap the AGI icon | The phone asks to authenticate | 5 s |
@@ -453,7 +453,7 @@ First run: to confirm
 | 1 | Tap "Continue as" for an account a person has deleted | "No account uses this email." with "Create an account instead" | 15 s |
 | 2 | Tap "Create an account instead" | "Create an account" | 5 s |
 | 3 | Type the address of a suspended account | The address is in the field | 3 s |
-| 4 | Tap "Continue" | "This account is suspended. You can appeal if you think this is a mistake." with "Appeal this suspension" | 15 s |
+| 4 | Tap "Continue" | "This account is suspended. You can appeal." with "Appeal this suspension" | 15 s |
 
 ### Edge cases
 
@@ -464,7 +464,7 @@ First run: to confirm
 | 7 | Session ends while idle | Set up PHONE-SIGN-IN with a suspended account | A full screen "This account is suspended" with the server's reason, "Appeal this suspension", "When accounts are suspended" and "Sign out" | 30 s |
 | 8 | Session ends mid-action | Tap "Sign out" on that screen | Signed out | 15 s |
 | 9 | Input limits | Set up PHONE-SIGN-IN with an account that gave an age under 18 on the web | "Age requirement", "This account gave an age under 18, so AGI Cloud stays closed to it.", "Log out", "Account data and deletion" and "Continue in Local Mode" | 30 s |
-| 10 | Empty | Look at the welcome page on a phone that can run no local model | "Continue without an account" with "You can look around, but no AI model runs on this device."; a tap opens a chat with "No compatible local models" and "Tap to use AGI Cloud instead." | 10 s |
+| 10 | Empty | Look at the welcome page on a phone that can run no local model | "Continue without an account" with "This device can't run an AI model, but you can look around."; a tap opens a chat with "No compatible local models" and "Tap to use AGI Cloud instead." | 10 s |
 | 11 | Error | Look for a failed model download | Red words, "Try again" ("Try download again") and "Continue to chat"; "Try again" starts the download again | 30 s |
 | 12 | Error | Look for "Confirm it is you" after a protected action in Settings, "Security and login" | A field with "Cancel" and "Confirm"; as the account allows, "Email me a code instead", "Use a backup code instead", "Use your authenticator app instead", "Send code", "Sign in again" or "Try again" | 30 s |
 | 13 | Offline | Tap "Continue" on sign-in with the whole network off on a real phone | "Could not reach the server. Check your connection and try again." | 20 s |

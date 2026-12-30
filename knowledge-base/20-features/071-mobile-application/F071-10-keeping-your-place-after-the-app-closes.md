@@ -81,8 +81,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'Waiting for the answer. It appears here when it is ready.' (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:20-21).
-- 'This turn stopped running on the server and will not finish. Send it again to retry.' (inFlightTurnRecovery.ts:19-20).
+- 'Waiting for the answer.' (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:20-21).
+- 'This turn stopped. Send it again.' (inFlightTurnRecovery.ts:19-20).
 
 **Settings**
 

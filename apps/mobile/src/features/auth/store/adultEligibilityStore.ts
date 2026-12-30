@@ -25,8 +25,7 @@ interface AdultEligibilityState {
   reset: () => void;
 }
 
-export const ADULT_ELIGIBILITY_CHECK_FAILED_MESSAGE =
-  'Could not confirm your age for AGI Cloud. Retry to continue.';
+export const ADULT_ELIGIBILITY_CHECK_FAILED_MESSAGE = "Couldn't confirm your age. Try again.";
 
 export function isAdultEligibilityAnswerPending(
   eligibility: Pick<AdultEligibilityState, 'userId' | 'status'>,

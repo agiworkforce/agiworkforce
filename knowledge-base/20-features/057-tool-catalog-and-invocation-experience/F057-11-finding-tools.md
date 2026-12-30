@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Tool access options: Auto 'AGI chooses for you', On demand 'Load tools when needed. More steps, lower accuracy', Always available 'Ready from the start. Fewer messages, better accuracy' (CapabilitiesSection.tsx:22-33).
+- Tool access options: Auto 'AGI chooses for you', On demand 'Loads tools when needed. Slower, less accurate', Always available 'Always ready. Fewer messages, more accurate' (CapabilitiesSection.tsx:22-33).
 
 **Journey**
 

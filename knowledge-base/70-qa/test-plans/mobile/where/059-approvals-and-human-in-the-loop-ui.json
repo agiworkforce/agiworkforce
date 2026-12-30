@@ -339,7 +339,7 @@
    },
    {
     "file": "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts",
-    "text": "This tool can change or delete data, and its effect may not be reversible."
+    "text": "This tool can change or delete data, and you may not be able to undo it."
    },
    {
     "file": "apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx",

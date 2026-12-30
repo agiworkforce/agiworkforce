@@ -166,7 +166,7 @@ function OwnedMemorySummaryCard({
           {settingsRowName('memorySummary')}
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 'var(--space-1) 0 0' }}>
-          A summary only. Edit or delete memories below to change it.
+          Edit or delete memories below to change this.
         </p>
       </div>
 

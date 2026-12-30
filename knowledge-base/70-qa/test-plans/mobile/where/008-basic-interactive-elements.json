@@ -522,7 +522,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/conversation-actions/useConversationActions.ts",
-    "text": "Chat archived. Find it in Settings, Data controls, Archived chats."
+    "text": "Archived. Find it in Settings, Data controls, Archived chats."
    },
    {
     "file": "apps/mobile/src/features/conversation-actions/useConversationActions.ts",
@@ -532,7 +532,7 @@
   "needs": "an AGI Cloud chat (signed in)",
   "note": "Durations come from TOAST_DURATION_MS (5 seconds) and TOAST_ACTION_DURATION_MS (8 seconds) in apps/mobile/src/shared/components/Toast.tsx.",
   "reachable": "yes",
-  "where": "Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Data controls, Archived chats. with Undo"
+  "where": "Open menu > long-press a chat > Archive > look at the bar at the bottom: Archived. Find it in Settings, Data controls, Archived chats. with Undo"
  },
  "S8.46": {
   "labels": [

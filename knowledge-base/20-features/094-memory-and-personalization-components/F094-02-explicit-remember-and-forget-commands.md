@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Cloud mode and a signed-in session with the cloud memory controller ready; otherwise the toast 'Cloud memory is unavailable until your account and workspace are ready. This command was not sent to memory.' appears (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:121-128).
+- Cloud mode and a signed-in session with the cloud memory controller ready; otherwise the toast 'Memory isn't ready yet. Try again in a moment.' appears (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:121-128).
 - Not a temporary chat and not a local-model turn on Web (apps/web/features/chat/pages/WebChatPage.tsx:2628-2630).
 - Memory on for a remember to be stored (refusal reason memory_disabled otherwise) (apps/web/lib/services/memory-commands.ts:81-88).
 
@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Toast text comes from the server message first, else from fixed receipts: 'Saved to memory.', 'Already in memory, so nothing changed.', 'Not saved: a pinned memory on the same topic takes priority.', 'Not saved: memory is off, or this is something memory does not keep.', 'Deleted the matching memories.', 'No saved memory matched, so nothing was deleted.', 'Waiting for your confirmation before anything is deleted.' (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:25-33,105-113).
 - Success toasts for stored, already_known, forgotten; neutral toast for others (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:34,105-113).
-- Failure toast 'Memory did not answer, so it is unknown whether anything was saved or deleted. Check Memory in Settings.' (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:23).
+- Failure toast 'Memory didn't respond. Check Memory in Settings to see what changed.' (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:23).
 
 **Settings**
 

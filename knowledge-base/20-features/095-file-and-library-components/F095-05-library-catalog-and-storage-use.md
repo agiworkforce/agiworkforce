@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Items with thumbnails, size, source, conversation link.
-- Delete confirmation: 'It moves to Recently deleted, where it stays restorable for 30 days before it is removed for good.' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:736).
+- Delete confirmation: 'It moves to Recently deleted for 30 days.' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:736).
 - Over-limit upload message names the plan and limit (apps/web/lib/services/free-plan-entitlements.ts:37-46).
 
 **Settings**

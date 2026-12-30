@@ -390,7 +390,7 @@ export default function VoiceSettingsScreen() {
       />
       <SettingsInfo
         title="Foreground conversations only"
-        body="Voice stops when AGI leaves the screen or the device locks."
+        body="Voice stops when you leave AGI or lock the device."
         icon={Lock}
       />
 
@@ -443,7 +443,7 @@ export default function VoiceSettingsScreen() {
             is stated here as a caption instead of offered as a choice. */}
         <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
           <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 16 }}>
-            Replies use the current chat model; in Cloud Mode, your transcript goes to AGI Cloud.
+            In Cloud Mode, your transcript goes to AGI Cloud.
           </Text>
         </View>
       </SettingsGroup>
@@ -470,8 +470,8 @@ export default function VoiceSettingsScreen() {
         />
         <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
           <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 16 }}>
-            Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch
-            applies to read aloud and on-device voice; live voice keeps its natural pitch.
+            Speed applies to spoken replies, and to live voice from the next call. Pitch doesn’t
+            change live voice.
           </Text>
         </View>
       </SettingsGroup>

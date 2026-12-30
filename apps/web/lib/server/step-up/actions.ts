@@ -14,17 +14,17 @@ export const STEP_UP_ACTIONS = {
   'organization.transfer_ownership': {
     freshnessSeconds: 300,
     consequence:
-      'Ownership of this workspace moves to another member. You cannot take it back yourself.',
+      "Another member becomes the owner of this workspace. You can't take it back yourself.",
   },
   'organization.member_role_change': {
     freshnessSeconds: 300,
     consequence:
-      'This member gains or loses administrative access to this workspace, including its members, billing and settings.',
+      'This member gains or loses admin access to this workspace, including members, billing and settings.',
   },
   'organization.admin_access_change': {
     freshnessSeconds: 300,
     consequence:
-      'People who hold this role, group or mapping gain or lose administrative access to this workspace, including its members, billing and settings.',
+      'People with this role, group or mapping gain or lose admin access to this workspace, including members, billing and settings.',
   },
   'account.delete': {
     freshnessSeconds: 300,
@@ -32,7 +32,7 @@ export const STEP_UP_ACTIONS = {
   },
   'two_factor.enable': {
     freshnessSeconds: 300,
-    consequence: 'Every sign-in to your account also asks for a code from your authenticator app.',
+    consequence: 'Every sign-in also asks for a code from your authenticator app.',
   },
   'two_factor.disable': {
     freshnessSeconds: 300,
@@ -52,8 +52,7 @@ export const STEP_UP_ACTIONS = {
   },
   'password.change': {
     freshnessSeconds: 300,
-    consequence:
-      'Your account gets a new password, and every other device signed in to it is signed out.',
+    consequence: 'Your password changes, and your other devices are signed out.',
   },
   'api_credential.reveal': {
     freshnessSeconds: 120,
@@ -62,11 +61,11 @@ export const STEP_UP_ACTIONS = {
   'account_security.enroll': {
     freshnessSeconds: 300,
     consequence:
-      'Every sign-in to your account will need one of your passkeys or security keys, and your other devices are signed out.',
+      'Every sign-in needs a passkey or security key, and your other devices are signed out.',
   },
   'account_security.change': {
     freshnessSeconds: 300,
-    consequence: 'The passkeys, security keys or recovery keys that can reach your account change.',
+    consequence: 'The passkeys, security keys or recovery keys of your account change.',
   },
   'session.revoke_all': {
     freshnessSeconds: 300,
@@ -75,36 +74,34 @@ export const STEP_UP_ACTIONS = {
   'security.compromise_resolve': {
     freshnessSeconds: 300,
     consequence:
-      'The hold on your account is lifted and you are no longer asked to reset your password.',
+      'The hold on your account is lifted, and you no longer need to reset your password.',
   },
   'encryption_key.rotate': {
     freshnessSeconds: 300,
-    consequence:
-      'This workspace starts sealing new data under a new key version. The old version stays readable until a rewrap retires it.',
+    consequence: 'New data uses a new version of the key. Older data stays readable.',
   },
   'encryption_key.replace': {
     freshnessSeconds: 300,
     consequence:
-      'This workspace moves to a different key, and with it a different vendor and region. The previous version stays in the ring until a rewrap retires it.',
+      'This workspace moves to a different key, which may be with another vendor and region. The old version stays until data is re-sealed.',
   },
   'encryption_key.revoke': {
     freshnessSeconds: 300,
     consequence:
-      'Everything this workspace has sealed stops opening, including backups. Restoring the key in your own KMS is the only way back.',
+      'Everything sealed in this workspace stops opening, including backups. Only restoring the key in your own KMS brings it back.',
   },
   'encryption_key.retire': {
     freshnessSeconds: 300,
     consequence:
-      'The old key version is dropped for good. Anything still sealed under it could never be opened again, which is why this only runs after a rewrap has covered every store.',
+      'The old key version is deleted for good. Anything still sealed with it can never be opened again.',
   },
   'admin.usage_reset': {
     freshnessSeconds: 300,
-    consequence:
-      'Usage windows are reset for one account or for everyone, and the used amount cannot be restored.',
+    consequence: "Usage limits reset for one account or everyone. This can't be undone.",
   },
   'admin.credit_grant': {
     freshnessSeconds: 300,
-    consequence: 'Credits are added to an account at our cost and cannot be taken back.',
+    consequence: "Adds credits at our cost. They can't be taken back.",
   },
   'admin.refund': {
     freshnessSeconds: 300,
@@ -116,12 +113,11 @@ export const STEP_UP_ACTIONS = {
   },
   'admin.flag_change': {
     freshnessSeconds: 300,
-    consequence: 'A feature switches on or off for the people this rule reaches, immediately.',
+    consequence: 'A feature turns on or off now for the people this rule reaches.',
   },
   'admin.kill_switch': {
     freshnessSeconds: 300,
-    consequence:
-      'A capability, model, route or provider stops serving, or resumes serving, for everyone it targets.',
+    consequence: 'A capability, model, route or provider stops or starts for everyone it targets.',
   },
   'admin.platform_lever': {
     freshnessSeconds: 300,
@@ -129,8 +125,7 @@ export const STEP_UP_ACTIONS = {
   },
   'admin.routing_change': {
     freshnessSeconds: 300,
-    consequence:
-      'The provider or route that serves a model changes for the users this rollout reaches.',
+    consequence: 'The provider or route of a model changes for the users in this rollout.',
   },
   'admin.test_account_change': {
     freshnessSeconds: 300,
@@ -139,7 +134,7 @@ export const STEP_UP_ACTIONS = {
   'admin.account_recovery': {
     freshnessSeconds: 300,
     consequence:
-      'The named account loses its second factor or gets a new sign-in email, and every signed-in session ends.',
+      'This account loses its second factor or gets a new sign-in email. Every session ends.',
   },
   'admin.staff_access_change': {
     freshnessSeconds: 300,
@@ -147,8 +142,7 @@ export const STEP_UP_ACTIONS = {
   },
   'admin.settings_change': {
     freshnessSeconds: 300,
-    consequence:
-      'A tunable value of the platform, such as a limit, a threshold or a retention period, changes immediately for everyone it governs.',
+    consequence: 'A platform value, such as a limit or retention period, changes now for everyone.',
   },
   'admin.limits_change': {
     freshnessSeconds: 300,
@@ -156,23 +150,21 @@ export const STEP_UP_ACTIONS = {
   },
   'admin.account_status': {
     freshnessSeconds: 300,
-    consequence:
-      'The named account is suspended, banned or restored: it loses or regains the use of every app.',
+    consequence: 'This account is suspended, banned or restored on every app.',
   },
   'admin.improvement_approval': {
     freshnessSeconds: 300,
-    consequence:
-      'An agent’s change is allowed to start, to merge into the product, or to go live for every customer.',
+    consequence: 'An agent’s change can start, merge or go live for every customer.',
   },
   'admin.improvement_agent': {
     freshnessSeconds: 300,
     consequence:
-      'What an AI employee may do or spend changes, or autonomous work resumes in an area where it was stopped.',
+      "An AI employee's permissions or spending change, or work resumes in a stopped area.",
   },
   'admin.support_access': {
     freshnessSeconds: 300,
     consequence:
-      "Support can read the named workspace's data for as long as the grant lasts, and every read is written to that workspace's audit trail.",
+      "Support can read this workspace's data until the grant ends. Every read is written to its audit trail.",
   },
 } as const satisfies Record<string, StepUpActionSpec>;
 

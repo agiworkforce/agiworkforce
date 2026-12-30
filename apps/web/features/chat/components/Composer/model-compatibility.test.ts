@@ -83,8 +83,7 @@ describe('evaluateModelCompatibility', () => {
     ).toEqual([
       {
         code: 'no_attachments',
-        message:
-          'This free model reads text only. Free Auto answers a message that carries attached files.',
+        message: 'This model reads text only. Use Free Auto for files.',
       },
       {
         code: 'no_tools',
@@ -113,8 +112,7 @@ describe('evaluateModelCompatibility', () => {
     ).toEqual([
       {
         code: 'no_attachments',
-        message:
-          'This free model reads images only. Free Auto answers a message that carries other files.',
+        message: 'This model reads images only. Use Free Auto for other files.',
       },
     ]);
   });
@@ -221,7 +219,7 @@ describe('evaluateModelCompatibility on a plan whose chats differ by model', () 
     expect(result.findings).toEqual([
       {
         code: 'context_overflow',
-        message: `This chat is too long for ${name} on your plan. It would be full there.`,
+        message: `This chat is too long for ${name} on your plan.`,
       },
     ]);
     expect(result.budgetTokens).toBe(budgets[smaller]);

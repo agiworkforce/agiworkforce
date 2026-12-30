@@ -131,7 +131,7 @@ const CONTENT_SAFETY_UNAVAILABLE =
   'Your content safety preference could not be verified, so nothing was sent to a model. Try again in a moment.';
 
 const NO_TRAINING_MODEL_MESSAGE =
-  'No model on your plan keeps your chats out of training right now, so this message was not answered.';
+  "No model on your plan keeps your chats out of training right now, so this wasn't answered.";
 
 export interface SlackTurnObserver {
   routed(route: ScheduledRunRoute): Promise<void>;

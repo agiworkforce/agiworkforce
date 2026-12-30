@@ -245,8 +245,8 @@ export default function MemoryImportScreen() {
       if (isMemoryImportOperationCurrent(operation)) {
         setError(
           reading
-            ? 'Could not read that file. Choose another file or paste the text.'
-            : 'The file picker could not open. Paste the text instead.',
+            ? "Couldn't read that file. Choose another or paste the text."
+            : "Couldn't open the file picker. Paste the text instead.",
         );
       }
     } finally {
@@ -263,7 +263,7 @@ export default function MemoryImportScreen() {
       const next = await previewMemoryImport(trimmed, source, operation);
       if (!isMemoryImportOperationCurrent(operation)) return;
       if (next.items.length === 0) {
-        setError('No memories were found in that text. Put one memory on each line.');
+        setError('No memories found. Put one on each line.');
         return;
       }
       previewRevisionRef.current = revisionRef.current;
@@ -275,7 +275,7 @@ export default function MemoryImportScreen() {
       if (isMemoryImportOperationCurrent(operation)) {
         setError(
           previewError instanceof ImportTextTooLargeError
-            ? 'That text is too long to import at once. Split it and import each part.'
+            ? 'Too long to import at once. Split it into parts.'
             : toUserMessage(previewError, 'Could not read that text. Try again.'),
         );
       }
@@ -405,7 +405,7 @@ export default function MemoryImportScreen() {
 
         {suspended && (
           <Text style={{ fontSize: typeScale.body, color: colors.textSecondary }}>
-            Switch back to the original mode to continue this import.
+            Switch back to the mode you started in to continue.
           </Text>
         )}
         {!suspended && !destinationAvailable && (
@@ -417,7 +417,7 @@ export default function MemoryImportScreen() {
         {!suspended && step === 'compose' && (
           <View>
             <Text style={{ fontSize: typeScale.subhead, color: colors.textSecondary }}>
-              Paste what your other assistant remembers about you, one per line.
+              Paste what your other assistant knows about you, one per line.
             </Text>
 
             <Text

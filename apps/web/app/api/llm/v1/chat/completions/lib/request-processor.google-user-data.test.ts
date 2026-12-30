@@ -343,7 +343,7 @@ describe('Google user data only reaches providers that keep inputs out of traini
     expect(body.error).toMatchObject({
       code: 'no_training_model_available',
       message:
-        'This chat includes data from your Google account, and no model on your plan that keeps it out of training is available right now. Try again later.',
+        'This chat has data from your Google account, and no model that keeps it out of training is available right now. Try again later.',
     });
   });
 });

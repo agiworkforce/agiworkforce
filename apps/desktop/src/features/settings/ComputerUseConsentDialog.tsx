@@ -39,8 +39,8 @@ export function ComputerUseConsentDialog({
 
         <div className="space-y-4 py-2">
           <p className="text-sm text-muted-foreground text-center">
-            {PRODUCT_NAMES.desktop} will take screenshots of your screen and control your mouse and
-            keyboard. You&apos;ll approve each app, but not confirm each step it performs.
+            {PRODUCT_NAMES.desktop} takes screenshots and controls your mouse and keyboard. You
+            approve each app, not each step.
           </p>
 
           <div className="space-y-3">
@@ -53,7 +53,7 @@ export function ComputerUseConsentDialog({
           </div>
 
           <div className="rounded-md border border-border/70 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-            This is a research preview. Start with tasks where mistakes are easy to fix.
+            Research preview. Start with tasks where mistakes are easy to fix.
           </div>
         </div>
 

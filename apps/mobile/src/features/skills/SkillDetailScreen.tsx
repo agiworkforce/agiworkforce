@@ -166,7 +166,7 @@ export function SkillDetailScreen() {
     const confirmed = await confirmIrreversible({
       title: `Delete ${detail.skill.name}?`,
       consequence:
-        'The skill and its instructions are deleted from your account and stop loading in every chat. This cannot be undone.',
+        "The skill is deleted from your account and stops loading. This can't be undone.",
       actionLabel: 'Delete',
     });
     if (!confirmed) return;
@@ -215,7 +215,7 @@ export function SkillDetailScreen() {
       <CloudFeatureGate
         title="Skill"
         feature="Skills"
-        description="Skills run in AGI Cloud; switching won’t upload your local chats."
+        description="Skills run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -267,7 +267,7 @@ export function SkillDetailScreen() {
             {skill.lifecycle === 'included' && !authored && !pluginOwned ? (
               <ToggleRow
                 label="Turned on"
-                description="Turned-on skills load in your Cloud chats when a task needs them."
+                description="Loads in your Cloud chats when a task needs it."
                 value={detail.installed}
                 disabled={busy}
                 onValueChange={(enable) => void toggle(enable)}
@@ -317,10 +317,7 @@ export function SkillDetailScreen() {
           ) : null}
 
           {detail.files.length > 0 ? (
-            <SectionCard
-              title="Files"
-              description="The instructions and the reference files and scripts bundled with them."
-            >
+            <SectionCard title="Files" description="Its instructions, reference files and scripts.">
               {detail.files.map((file) => {
                 const previewable = isTextSkillFile(file.path);
                 return (

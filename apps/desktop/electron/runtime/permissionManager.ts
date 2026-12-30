@@ -339,7 +339,7 @@ async function tellAnswerNotSaved(
       type: 'error',
       title: 'Not saved',
       message: 'Your answer could not be saved on this computer.',
-      detail: `It holds until you quit ${APP_NAME}. After that you may be asked again.`,
+      detail: `Lasts until you quit ${APP_NAME}. After that you may be asked again.`,
       buttons: ['OK'],
       noLink: true,
       ...(signal ? { signal } : {}),
@@ -403,7 +403,7 @@ async function ask(
         : shownValue(question.objectPhrase, TARGET_SHOWN)
     }?`,
     detail: highRisk
-      ? `${reason}\n\nThis is a high-impact permission. It lasts until you quit the app; there is no permanent grant from this prompt.`
+      ? `${reason} This is a powerful permission. It lasts until you quit the app.`
       : reason,
     noLink: true,
   };

@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Admin page: list 'Workspace plugins' with a per-plugin selector 'Setting for <plugin>' (Required, Installed by default, Available to install, Not available), group overrides 'Group settings for <plugin>' with 'Group to set <plugin> for' and 'Setting for that group', Retire (confirm title 'Retire <plugin>?', button 'Retire for everyone', 'Keep it published'), and 'Publish a plugin or a skill' with button 'Upload a plugin or skill' (apps/web/features/workspace-console/components/WorkspacePlugins.tsx:33-55, 240-300, 391-396, 545-580).
-- Member: toggles to install and turn on or off, with notes 'Your workspace requires this plugin, so it stays on with all its skills.' and 'Your workspace offers this plugin to its members.' (apps/web/features/directory/constants.ts:27-31).
+- Member: toggles to install and turn on or off, with notes 'Your workspace requires this plugin, so it stays on.' and 'Your workspace offers this plugin to its members.' (apps/web/features/directory/constants.ts:27-31).
 
 **Journey**
 
@@ -227,7 +227,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | member lacks policy.manage | Refusal with role message; list shows canManage false. | apps/web/app/api/settings/organization/plugins/route.ts:70-74, 53 |
 | no active workspace | Member endpoint returns organizationId null and an empty list. | apps/web/app/api/plugins/organization/route.ts:24-26 |
-| required plugin turn-off | 403 'Your workspace requires this plugin, so it stays on with all its skills.' | apps/web/lib/services/organization-plugin-service.ts:418-421 |
+| required plugin turn-off | 403 'Your workspace requires this plugin, so it stays on.' | apps/web/lib/services/organization-plugin-service.ts:418-421 |
 | policy blocks or does not approve a plugin | 403 PLUGIN_NOT_PERMITTED with the administrator message; a dependency problem names the dependent plugin. | apps/web/features/plugins/server/directory/install-gate.ts:40-84; packages/client/client-runtime/src/connectors/policy.ts:112-126 |
 | group not in this workspace | Validation error 'One of those groups is not in this workspace.' | apps/web/lib/services/organization-plugin-service.ts:299-302 |
 | plugin not published by this workspace | 404. | apps/web/app/api/settings/organization/plugins/route.ts:131-133 |

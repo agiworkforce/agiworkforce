@@ -211,7 +211,7 @@ From reading the code. Not a test result.
 | Model override fails | 'Agent `x` model override ignored: <error>' on stderr; other fields still apply. | apps/cli/src/agents.rs:99-107 |
 | Empty instructions | No system message is added. | apps/cli/src/agents.rs:134-143 |
 | Listed skill not installed | Skipped silently at run time. | apps/cli/src/agents.rs:67-85 |
-| Agent deleted or unshared during a Cloud chat | Turn refused: 'The agent this chat runs as is no longer shared with you or was deleted. Start a new chat to continue.' | apps/web/lib/agents/agent-turn-config.ts:62-72 |
+| Agent deleted or unshared during a Cloud chat | Turn refused: 'This agent was deleted or is no longer shared with you. Start a new chat to continue.' | apps/web/lib/agents/agent-turn-config.ts:62-72 |
 | Paused or retired | Turn refused with agent_paused or agent_retired. | apps/web/lib/agents/agent-turn-config.ts:17-22, 74-83 |
 | Cancel or timeout | not handled by this feature; turn cancel belongs to the chat pipeline. | not found in the agent files |
 | Terminal text injection in names | CLI sanitizes names in messages with sanitize_terminal_text. | apps/cli/src/agents.rs:101-103 |

@@ -429,7 +429,7 @@ describe('Shared links screen', () => {
     });
     expect(alerts).toHaveBeenLastCalledWith(
       'Could not revoke',
-      'Could not confirm whether the link was revoked. Refresh the list before trying again.',
+      "Couldn't confirm the link was revoked. Refresh and check.",
     );
     expect(screen.queryByText('No shared links yet')).toBeNull();
   });
@@ -459,7 +459,7 @@ describe('Shared links screen', () => {
     });
     expect(alerts).toHaveBeenLastCalledWith(
       'Could not revoke',
-      'Could not confirm whether the link was revoked. Refresh the list before trying again.',
+      "Couldn't confirm the link was revoked. Refresh and check.",
     );
     expect(screen.queryByLabelText(`Revoke link to ${share.title}`)).toBeNull();
   });

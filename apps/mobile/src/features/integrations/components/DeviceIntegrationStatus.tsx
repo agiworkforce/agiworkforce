@@ -326,7 +326,7 @@ export function DeviceIntegrationStatus({
       if (integration.status === 'needs-permission') {
         Alert.alert(
           `Enable ${integration.name}`,
-          `${integration.name} access was denied. Please enable it in your device Settings.`,
+          `${integration.name} access is off. Turn it on in Settings.`,
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Open Settings', onPress: openSettings },

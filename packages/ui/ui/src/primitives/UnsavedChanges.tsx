@@ -126,10 +126,7 @@ export function useUnsavedChangesGuard({
   const resolvedTitle = title ?? t('unsavedChanges.title', 'Discard unsaved changes?');
   const resolvedDescription =
     description ??
-    t(
-      'unsavedChanges.description',
-      'Your changes have not been saved. If you leave now, they will be lost.',
-    );
+    t('unsavedChanges.description', "Your changes aren't saved. Leaving discards them.");
   const discardLabel = t('unsavedChanges.discard', 'Discard');
   const keepEditingLabel = t('unsavedChanges.keepEditing', 'Keep editing');
 

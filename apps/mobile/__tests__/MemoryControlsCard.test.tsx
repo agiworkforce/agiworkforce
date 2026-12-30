@@ -56,7 +56,7 @@ describe('MemoryControlsCard', () => {
     expect(screen.getByText('Memory')).toBeTruthy();
     expect(screen.getByText('Search and reference chats')).toBeTruthy();
     expect(screen.getByText('Generate memory from chat history')).toBeTruthy();
-    expect(screen.getByText('Search your other chats on this device when answering.')).toBeTruthy();
+    expect(screen.getByText('Use your other chats on this device in answers.')).toBeTruthy();
 
     const switches = screen.UNSAFE_getAllByType(NativeSwitch);
     expect(switches).toHaveLength(4);

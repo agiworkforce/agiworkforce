@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: select with first option 'No default, use the model you last picked'; help text 'New chats in this project start on this model. You can still switch in any chat.' A saved value that is no longer allowed appears as '<name> (not available on your plan)' (ProjectDefaultModelField.tsx:55-78).
+- Web: select with first option 'No default, use the model you last picked'; help text 'New chats here start on this model. You can switch in any chat.' A saved value that is no longer allowed appears as '<name> (not available on your plan)' (ProjectDefaultModelField.tsx:55-78).
 
 **Journey**
 

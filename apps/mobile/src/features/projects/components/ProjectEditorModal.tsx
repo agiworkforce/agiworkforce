@@ -176,7 +176,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                   }}
                 >
                   {isCloud
-                    ? 'Keep related chats, files, and instructions together in one place.'
+                    ? 'Keep chats, files and instructions together.'
                     : 'Keep related chats and instructions together in one place.'}
                 </Text>
               ) : null}
@@ -291,7 +291,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                   Custom Instructions
                 </Text>
                 <Text className="text-sm mb-2" style={{ color: colors.textMuted }}>
-                  These instructions will be included as system context when this project is active.
+                  AGI follows these in this project’s chats.
                 </Text>
                 <TextInput
                   accessibilityLabel="Project instructions"

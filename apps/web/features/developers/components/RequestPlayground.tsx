@@ -242,9 +242,8 @@ export function RequestPlayground() {
       <CardHeader>
         <CardTitle className="text-foreground">Try a request</CardTitle>
         <CardDescription>
-          Sends one chat completion to the gateway with your signed-in session in place of an API
-          key. It answers as an API key would, without your memory or custom instructions, uses your
-          plan&apos;s usage like any chat, and saves nothing to your chats.
+          Sends one request as an API key would, without your memory or custom instructions. Uses
+          your plan and saves nothing to your chats.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -349,8 +348,7 @@ export function RequestPlayground() {
               placeholder='[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object","properties":{"city":{"type":"string"}}}}}]'
             />
             <p id={`${fieldId}-tools-help`} className="text-xs text-muted-foreground">
-              {toolsProblem ??
-                'Optional. A JSON array of function tools; the calls the model makes are shown with their arguments.'}
+              {toolsProblem ?? 'Optional. A JSON array of function tools.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

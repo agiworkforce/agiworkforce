@@ -1645,7 +1645,7 @@ describe('what a failed provisioning leaves on the session', () => {
 
     expect(failure).toBeInstanceOf(CloudCodeLimitError);
     expect((failure as Error).message).toBe(
-      "Your plan's cloud sandboxes are all in use. Close a Code session you have finished with, then try again.",
+      "All your cloud sandboxes are in use. Close a Code session you're done with, then try again.",
     );
   });
 
@@ -2395,7 +2395,7 @@ describe('what a failed run leaves on the session', () => {
     expect(failure).toMatchObject({
       userSafe: true,
       message:
-        'The command ran, but its output could not be saved. The session and its files are still here. Check the result before you run the command again.',
+        "The command ran, but its output couldn't be saved. Check the result before you run it again.",
     });
     expect(row(db, sessionId).state).toBe('ready');
 

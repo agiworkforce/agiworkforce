@@ -104,7 +104,7 @@ function awaitingConsumption(
 
 const PURCHASE_REFUSAL_STATUSES: ReadonlySet<number> = new Set([403, 409]);
 const UNVERIFIED_PURCHASE_MESSAGE =
-  'The purchase could not be verified yet. It has not been discarded. Try Restore purchases shortly.';
+  "Couldn't verify the purchase yet. It isn't lost. Try Restore purchases soon.";
 
 // A refusal the server explains, such as a plan another channel already bills or
 // a test purchase on an account not set up for one, is shown as the server put it.
@@ -217,7 +217,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
       const account = captureCloudAccountEpoch();
       if (!account) {
         releasePurchase(purchase.productId, account);
-        setError('Sign in to the Cloud account used for this purchase before restoring it.');
+        setError('Sign in with the account you used for this purchase.');
         return;
       }
       if (purchase.purchaseState === 'pending') {
@@ -225,7 +225,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
         noteAwaitingApproval(pendingKey);
         releasePurchase(purchase.productId, account);
         if (!pendingKey) {
-          setError('Payment is pending in the store. Access will update after payment completes.');
+          setError('Payment is pending. Your plan updates once it completes.');
         }
         return;
       }
@@ -233,7 +233,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
       const platform = Platform.OS;
       if ((platform !== 'ios' && platform !== 'android') || !token || !purchase.productId) {
         releasePurchase(purchase.productId || undefined, account);
-        setError('The store returned a purchase that AGI could not safely match.');
+        setError("We couldn't match this purchase to your account.");
         return;
       }
       if (processingTokens.current.has(token)) return;
@@ -276,7 +276,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
           settledByServer ||
           (await acknowledgeOnce(token, purchase, kind === 'top_up', finishTransaction));
         if (!acknowledged) {
-          setError('The store has not confirmed this purchase yet. AGI will confirm it again.');
+          setError("The store hasn't confirmed this purchase yet. We'll check again.");
           return;
         }
         if (!isCloudAccountEpochCurrent(account)) return;
@@ -287,9 +287,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
           refreshed = false;
         }
         if (!refreshed && isCloudAccountEpochCurrent(account)) {
-          setError(
-            'Purchase confirmed. Your updated plan is taking longer to load. Reopen Billing to refresh it.',
-          );
+          setError('Purchase confirmed. Reopen Billing to see your new plan.');
         }
       } catch (verificationError) {
         if (!isCloudAccountEpochCurrent(account)) return;
@@ -314,7 +312,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
       const finishTransaction = finishTransactionRef.current;
       if (!finishTransaction) {
         releasePurchase(purchase.productId);
-        setError('The native store connection is not ready to finish this purchase.');
+        setError("The store isn't ready to finish this purchase.");
         return;
       }
       void processPurchase(purchase, finishTransaction);
@@ -374,7 +372,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
       setCatalog(null);
       catalogRef.current = null;
       catalogAccountRef.current = null;
-      setError('Native purchases are unavailable right now. Please try again shortly.');
+      setError('Purchases are unavailable right now. Try again soon.');
     } finally {
       if (request === catalogRequestRef.current) setCatalogLoading(false);
     }
@@ -502,7 +500,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
         !catalogRef.current?.enabled ||
         !isCloudAccountEpochCurrent(account)
       ) {
-        setError('This native store product is not available in the current build.');
+        setError("This plan isn't available in this version.");
         return;
       }
       const ageGate = canPurchase();
@@ -620,7 +618,7 @@ function useStoreMobileIap({ enabled }: { enabled: boolean }): MobileIapState {
         setError(
           requestError instanceof PurchasePreflightError
             ? requestError.userMessage
-            : 'The store could not start this purchase. Please try again.',
+            : "Couldn't start the purchase. Try again.",
         );
       }
     },

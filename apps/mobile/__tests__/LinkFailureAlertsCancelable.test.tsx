@@ -27,7 +27,7 @@ jest.mock('@/components/ui/Text', () => {
 import AboutScreen from '../app/(app)/about';
 import { PairingRiskDisclosure } from '../src/features/companion/components/PairingRiskDisclosure';
 
-const LINK_FAILURE_MESSAGE = 'Could not open the link. Please try again.';
+const LINK_FAILURE_MESSAGE = "Couldn't open the link. Try again.";
 
 describe('the link failure alert closes with the Android Back button', () => {
   beforeEach(() => {

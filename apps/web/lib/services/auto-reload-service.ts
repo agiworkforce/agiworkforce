@@ -650,7 +650,7 @@ async function failReload(db: DatabaseAdapter, failure: ReloadFailure): Promise<
     category: 'billing',
     severity: 'error',
     title: FAILURE_SUBJECT,
-    message: `${headline} Turn auto-reload back on in Settings > Billing once your card is ready.`,
+    message: `${headline} Turn auto-reload on again in Settings > Billing when your card is ready.`,
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `auto-reload-failed:${failure.attemptId}`,
   });

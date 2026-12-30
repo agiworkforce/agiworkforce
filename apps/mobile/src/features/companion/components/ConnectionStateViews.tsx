@@ -35,7 +35,7 @@ export function SessionExpiredView({ onRePair }: { onRePair: () => void }) {
         Session Expired
       </Text>
       <Text className="text-white/50 text-center text-sm mb-6 leading-5">
-        Your pairing session has expired. Scan a new QR code from the desktop app to reconnect.
+        Your pairing expired. Scan a new QR code from the desktop app.
       </Text>
 
       <Button
@@ -129,13 +129,13 @@ export function DisconnectedView({
             Pair with Desktop
           </Text>
           <Text className="text-white/50 text-center text-sm mb-6 leading-5">
-            Scan the QR code shown in AGI Desktop to connect and control your agents remotely.
+            Scan the QR code in AGI Desktop to control your agents from here.
           </Text>
         </View>
 
         <View
           accessibilityRole="text"
-          accessibilityLabel="Desktop setup requirement. Sign in on Desktop and switch to Managed Cloud before generating a code. The short-lived pairing code authorizes this phone; accounts are not compared."
+          accessibilityLabel="Desktop setup. Sign in on Desktop and switch to Managed Cloud before you create a code. The code lets this phone control that computer, whichever account it uses."
           className="w-full rounded-xl border px-4 py-3 mb-5"
           style={{ borderColor: colors.accentBorder, backgroundColor: colors.accentSurface }}
         >
@@ -144,8 +144,8 @@ export function DisconnectedView({
             <Text className="text-sm font-semibold text-white">Desktop setup required</Text>
           </View>
           <Text className="text-sm text-white/60 leading-5">
-            Sign in on Desktop and switch to Managed Cloud before generating a code. The short-lived
-            QR or pairing code authorizes this phone; the apps do not compare account identities.
+            Sign in on Desktop and switch to Managed Cloud before you create a code. The code lets
+            this phone control that computer, whichever account it uses.
           </Text>
         </View>
 
@@ -231,7 +231,7 @@ export function ConnectingView({ onCancel }: { onCancel: () => void }) {
         Connecting to Desktop...
       </Text>
       <Text className="text-white/50 text-center text-sm mb-6">
-        Keep both apps open and online. They can connect across different networks.
+        Keep both apps open and online.
       </Text>
       <LoadingIndicator size="small" />
 

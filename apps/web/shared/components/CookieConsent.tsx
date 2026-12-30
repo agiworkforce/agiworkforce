@@ -163,7 +163,7 @@ export const CookieConsent = () => {
         >
           <div className="pointer-events-auto flex w-full max-w-[32rem] flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4 text-base text-card-foreground shadow-e3">
             <p className="min-w-0 flex-1 leading-6">
-              Your cookie choice applies to this page but could not be saved on this device.
+              Your choice applies here but couldn’t be saved on this device.
             </p>
             <Button
               variant="outline"
@@ -256,7 +256,7 @@ export const CookieConsent = () => {
           <DialogHeader>
             <DialogTitle>{COOKIE_PREFERENCES_LABEL}</DialogTitle>
             <DialogDescription>
-              These are the only cookie categories this site uses. See the{' '}
+              See the{' '}
               <PageLink
                 href="/cookies"
                 target="_blank"
@@ -275,8 +275,7 @@ export const CookieConsent = () => {
               <div className="flex-1">
                 <Label className="font-medium">Necessary</Label>
                 <p className="text-sm text-muted-foreground">
-                  Sign-in session, a request-integrity marker for signed-out browsers, and your
-                  language. Required for the site to work, so this cannot be switched off.
+                  Sign-in, security and language. Always on.
                 </p>
               </div>
               <Switch checked disabled aria-label="Necessary cookies (always on)" />
@@ -288,11 +287,10 @@ export const CookieConsent = () => {
                   Analytics
                 </Label>
                 <p className="text-sm text-muted-foreground" id="cookie-analytics-description">
-                  Aggregated page views (Google Analytics 4) and, when you are signed in, product
-                  usage events from the AGI apps recorded against your account, such as a stopped
-                  response. Never your messages or files. Off by default.
+                  Page views (Google Analytics 4) and, when you’re signed in, product usage tied to
+                  your account. Never your messages or files.{' '}
                   {optedOutBySignal
-                    ? ' Your browser is sending Global Privacy Control, so this stays off here and the switch cannot be turned on.'
+                    ? ' Your browser sends Global Privacy Control, so this stays off.'
                     : ''}
                 </p>
               </div>

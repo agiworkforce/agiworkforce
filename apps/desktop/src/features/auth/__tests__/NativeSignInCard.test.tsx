@@ -292,7 +292,7 @@ describe('NativeSignInCard', () => {
     clerk.attemptPassword.mockRejectedValue(
       new ClerkAuthError(
         'email_unverified',
-        'This email address has not been verified yet. Use "Email me a sign-in code" to verify it and sign in.',
+        'This email isn\'t verified yet. Use "Email me a sign-in code" to verify it and sign in.',
         { status: 422, clerkCode: 'identifier_not_verified' },
       ),
     );

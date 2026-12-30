@@ -57,8 +57,8 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-TASKS | "Loading Cloud tasks…" with a ring, then "Ask for a task in a chat", "It keeps running when you close the app." and one button "New chat"; no second "New chat" floats at the bottom right. No "Connect email and calendar" and no "A task can read your email and calendar when you connect them": connectors are not released | 15 s |
-| 2 | Look under the pills | A box with a crossed-out bell: "Approval alerts are off. Paused tasks wait silently while the app is closed." and "Turn on" | 5 s |
+| 1 | Set up PHONE-TASKS | "Loading Cloud tasks…" with a ring, then "Ask for a task in a chat", "It keeps running when you close the app." and one button "New chat"; no second "New chat" floats at the bottom right. No "Connect email and calendar" and no "Tasks can read your email and calendar once you connect them": connectors are not released | 15 s |
+| 2 | Look under the pills | A box with a crossed-out bell: "Approval alerts are off. Paused tasks wait without telling you." and "Turn on" | 5 s |
 | 3 | Tap that box (read "Open notification settings") | The notification settings, with "Turn on notifications" | 8 s |
 | 4 | Tap "Go back" | The Tasks screen | 5 s |
 | 5 | Tap "New chat" in the middle of the screen | An empty chat | 5 s |
@@ -67,11 +67,11 @@ First run: to confirm
 | 8 | Set up PHONE-TASKS | "New chat" with a pencil floats at the bottom right, and under "Today" one card: a title, "Mobile" and "Task", "Updated" and a time, and "Running" for as long as the lines arrive | 15 s |
 | 9 | Tap the card (read as "Open", the title, the state and "Started on Mobile") | A sheet slides up with the title, a flag ("Report this task") once there is text, and an x ("Close task") | 10 s |
 | 10 | Look | A coloured dot with "Running" and "· Following live", the rows "Started on" with "Mobile", "Mode" with "Task", "Model" and "Activity", then "Latest output" with the numbered lines. No row "Cost" | 10 s |
-| 11 | Scroll to "Message the agent" while the task is running | A field with grey words "Add instructions or change course", the line "The agent reads your message at its next step and keeps its progress.", and "Send to the agent" faded. When the task ended before you got here this part is not there: start step 6 again | 5 s |
+| 11 | Scroll to "Message the agent" while the task is running | A field with grey words "Add instructions or change course", the line "The agent reads it at its next step.", and "Send to the agent" faded. When the task ended before you got here this part is not there: start step 6 again | 5 s |
 | 12 | Type `shorter please` in the field ("Message for the agent") | "Send to the agent" is no longer greyed out | 3 s |
-| 13 | Tap "Send to the agent" ("Send this message to the agent") | The button says "Loading...", then the field is empty over "Sent. The agent reads your message at its next step." | 15 s |
+| 13 | Tap "Send to the agent" ("Send this message to the agent") | The button says "Loading...", then the field is empty over "Sent. The agent reads it at its next step." | 15 s |
 | 14 | Look under "Send to the agent" | "Open conversation", "Pause this task" and, in red, "Stop this task" | 5 s |
-| 15 | Tap "Stop this task" | A question "Stop this task?" with "AGI stops working on it now and this run cannot be resumed. You can run it again from the start.", "Keep it running" and "Stop task" | 3 s |
+| 15 | Tap "Stop this task" | A question "Stop this task?" with "AGI stops now and can't resume this run. You can start it again.", "Keep it running" and "Stop task" | 3 s |
 | 16 | Tap "Stop task" | The state says "Cancelled" and "Stop this task" and "Pause this task" are gone | 15 s |
 | 17 | Look at the end of the sheet | "Run again" and "Share task"; no "Make it a routine", which only a finished task has | 5 s |
 | 18 | Tap "Close task" | The list; the card says "Cancelled" | 10 s |
@@ -120,7 +120,7 @@ First run: to confirm
 | 56 | Input limits | Paste a text of 4001 characters | The field holds 4000 characters | 5 s |
 | 57 | Input limits | Clear the field | The field is empty | 3 s |
 | 58 | Input limits | Type `😀 <b>bold</b> مرحبا` | The words are in the field with the tags as text | 3 s |
-| 59 | Input limits | Tap "Send to the agent" | The field empties over "Sent. The agent reads your message at its next step." | 15 s |
+| 59 | Input limits | Tap "Send to the agent" | The field empties over "Sent. The agent reads it at its next step." | 15 s |
 | 60 | Empty | Set up PHONE-LOG-OUT | Settings without the account rows | 20 s |
 | 61 | Empty | Set up PHONE-SIGN-IN free | The chat screen of the free account | 90 s |
 | 62 | Empty | Tap the menu button | No "Tasks" in the list, also under "More" | 5 s |
@@ -148,7 +148,7 @@ First run: to confirm
 | 84 | Refresh | Set up PHONE-TASKS | The same tasks with the same states; the filter is back on "All" | 20 s |
 | 85 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 86 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 87 | Refresh | Set up PHONE-LINK tasks | "Tasks run in AGI Cloud" with "Switch to AGI Cloud to see your runs; on-device chats stay local." and "Switch to AGI Cloud" | 10 s |
+| 87 | Refresh | Set up PHONE-LINK tasks | "Tasks run in AGI Cloud" with "Switch to AGI Cloud to see your runs. Local chats stay here." and "Switch to AGI Cloud" | 10 s |
 | 88 | Refresh | Tap "Switch to AGI Cloud" | The tasks are listed | 15 s |
 
 ### Pass
@@ -192,7 +192,7 @@ First run: to confirm
 | 10 | Tap "Open conversation" (read as "Open the conversation this task belongs to") | The sheet closes and the chat of the task opens | 10 s |
 | 11 | Set up PHONE-TASKS | The list | 10 s |
 | 12 | Tap the finished card | "Ready for review", "Open conversation", "Run again", "Share task", "Make it a routine", and no "Stop this task" | 10 s |
-| 13 | Tap "Run again" | "Loading..." on the button, then a sheet "Run this task again" with an x ("Close"), "What should it accomplish?" filled with your message ("Task objective"), "Constraints (optional)", "Deliverable (optional)" and "The task runs in AGI Cloud and pauses here when it needs your approval." | 15 s |
+| 13 | Tap "Run again" | "Loading..." on the button, then a sheet "Run this task again" with an x ("Close"), "What should it accomplish?" filled with your message ("Task objective"), "Constraints (optional)", "Deliverable (optional)" and "Runs in AGI Cloud and pauses when it needs your approval." | 15 s |
 | 14 | Look at the other fields | Grey words "Only public sources, no paid tools" ("Task constraints") and "A one-page summary" ("Task deliverable"). An empty "Task objective" would read "Research the top three competitors and write a comparison" | 5 s |
 | 15 | Tap a project pill (read as "Project" and its name) under "Project (optional)"; BLOCKED without a project | The pill is filled; a second tap clears it | 3 s |
 | 16 | Clear the field "Task objective" | The button "Run again" at the bottom is greyed out | 3 s |
@@ -254,7 +254,7 @@ First run: to confirm
 | 67 | Error | Set up PHONE-TASKS | The list | 10 s |
 | 68 | Offline | Tap a finished card | The sheet | 10 s |
 | 69 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
-| 70 | Offline | Tap "Run again" | "Could not run it again" with "The original request could not be loaded. Check your connection and try again." | 30 s |
+| 70 | Offline | Tap "Run again" | "Could not run it again" with "Couldn't load the original request. Check your connection and try again." | 30 s |
 | 71 | Offline | Tap "OK" | The task sheet | 5 s |
 | 72 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 73 | Offline | Tap "Run again" | The sheet "Run this task again" | 15 s |
@@ -316,19 +316,19 @@ First run: to confirm
 | 19 | Empty | Look | "No reports yet" and its sentence; the screen has no button | 5 s |
 | 20 | Error | Tap "Go back" | The screen before | 5 s |
 | 21 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
-| 22 | Error | Set up PHONE-LINK reports | "Could not load reports. Check your connection and try again." with "Try again" ("Try loading reports again") | 30 s |
+| 22 | Error | Set up PHONE-LINK reports | "Couldn't load reports. Check your connection and try again." with "Try again" ("Try loading reports again") | 30 s |
 | 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 24 | Error | Tap "Try again" | "No reports yet" | 15 s |
 | 25 | Offline | Tap "Go back" | The screen before | 5 s |
 | 26 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
-| 27 | Offline | Set up PHONE-LINK reports | "Could not load reports. Check your connection and try again." | 30 s |
+| 27 | Offline | Set up PHONE-LINK reports | "Couldn't load reports. Check your connection and try again." | 30 s |
 | 28 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 29 | Offline | Tap "Try again" | "No reports yet" | 15 s |
 | 30 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 | 31 | Refresh | Set up PHONE-LINK reports | "No reports yet" again | 15 s |
 | 32 | Refresh | Set up PHONE-LINK settings | The settings screen | 5 s |
 | 33 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 34 | Refresh | Set up PHONE-LINK reports | "Reports are available in AGI Cloud" with "Reports live in AGI Cloud; switching won’t upload your local chats." and "Switch to AGI Cloud" | 10 s |
+| 34 | Refresh | Set up PHONE-LINK reports | "Reports are available in AGI Cloud" with "Reports are in AGI Cloud. Your local chats aren’t uploaded." and "Switch to AGI Cloud" | 10 s |
 | 35 | Refresh | Tap "Switch to AGI Cloud" | "No reports yet" | 15 s |
 
 ### Pass
@@ -359,7 +359,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at a chat where "Deep research" was on and a plan waits; BLOCKED without web search | A card with "Before I search" and "Answer what you can; anything left blank is skipped." when it asks, "Edit any step before it runs. Only these steps are searched.", fields read "Step 1" with grey words "Describe what to search", an x on each ("Remove step 1"), "Add a step", "Approve plan" and "Cancel" | 120 s |
+| 1 | Look at a chat where "Deep research" was on and a plan waits; BLOCKED without web search | A card with "Before I search" and "Answer what you can; anything left blank is skipped." when it asks, "You can edit any step before it runs.", fields read "Step 1" with grey words "Describe what to search", an x on each ("Remove step 1"), "Add a step", "Approve plan" and "Cancel" | 120 s |
 | 2 | Look under the plan steps; BLOCKED without web search | "Deliverable" with "Executive summary" or "Full report", "Format" with "Prose", "Prose with tables", "Bullet brief", "Sources" with "Searching the whole web. Add a source to narrow it.", a switch "My files", fields "Only these sites" and "Never these sites" with grey "example.com", and "Connected apps" when some are connected | 10 s |
 | 3 | Type `example.com` in "Only these sites"; BLOCKED without web search | The words are in the field | 5 s |
 | 4 | Press Return; BLOCKED without web search | A chip "example.com" with an x ("Remove example.com from this research run") and "This run reads only what you set here."; a wrong address says "Enter site addresses such as example.com." | 5 s |
@@ -373,7 +373,7 @@ First run: to confirm
 | 12 | Look at a task that asks for input from a connector; BLOCKED without connectors | The connector's name with "needs your input", "For" and the tool, the fields, "Send answer" (or "Continue" for a link), "Decline" and "Cancel"; an optional choice offers "Not set"; a date field reads "Choose a date" or "Choose a date and time" and an optional one has "Clear" (iPhone opens a calendar under it, Android a dialog) | 15 s |
 | 13 | Tap a row under "Files · " in a task's sheet (read "Open or share" and the file's name); BLOCKED without a code sandbox | A ring, then the phone's share sheet; a failure says "Could not open this file" | 30 s |
 | 14 | Look at a finished task that still holds a queued message; BLOCKED when none was left unread | "Not read before the task finished" with "Send as new message" (read "Send this message as a new message in the chat") | 10 s |
-| 15 | Look at a task that waits for a computer; BLOCKED without a paired desktop | "Waiting for" and the computer's name, the steps and "Open the AGI Cloud app on that computer to carry this out, or stop the task below." | 15 s |
+| 15 | Look at a task that waits for a computer; BLOCKED without a paired desktop | "Waiting for" and the computer's name, the steps and "Open AGI on that computer to do this, or stop the task below." | 15 s |
 | 16 | Scroll to the end of a task list with more than 25 tasks; BLOCKED with fewer | "Load more" (read "Load more Cloud tasks"), then older tasks; a paused task's sheet has "Resume this task" | 15 s |
 | 17 | Tap "Connect email and calendar" on an empty Tasks screen; BLOCKED until connectors are released | Customize opens | 10 s |
 | 18 | Set up PHONE-LINK tasks while logged out; BLOCKED after sign-in until you log out | "Tasks run in AGI Cloud" with "Sign in to AGI Cloud" | 15 s |
@@ -392,7 +392,7 @@ First run: to confirm
 | 26 | Empty | Tap the x on every step of a plan until none is left; BLOCKED without web search | "Approve plan" is faded | 5 s |
 | 27 | Error | Look at a failed research run; BLOCKED without web search | A red card with the reason and "Retry"; while it restarts the button says "Retrying…" | 60 s |
 | 28 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
-| 29 | Offline | Set up PHONE-LINK reports | "Could not load reports. Check your connection and try again." | 30 s |
+| 29 | Offline | Set up PHONE-LINK reports | "Couldn't load reports. Check your connection and try again." | 30 s |
 | 30 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 31 | Refresh | Set up PHONE-RESTART | A chat with a research card draws it again with its steps; BLOCKED without web search | 20 s |
 

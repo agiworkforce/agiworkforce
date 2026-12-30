@@ -359,7 +359,7 @@ function ToolCallTimelineRow({
             {approvalExpired ? (
               <>
                 <Text style={{ fontSize: typeScale.caption, color: colors.textSecondary }}>
-                  This approval request expired or is no longer active.{' '}
+                  This request expired.{' '}
                   {onResendApproval
                     ? 'Send a new message to try again.'
                     : 'Send a new message to continue.'}
@@ -398,7 +398,7 @@ function ToolCallTimelineRow({
                           ? TOOL_APPROVAL_ACTION_LABELS.allowed
                           : TOOL_APPROVAL_ACTION_LABELS.denied
                       }`
-                    : `${nameText} wants to run. Review the request before allowing it to proceed.`}
+                    : `${nameText} wants to run. Review it first.`}
                 </Text>
                 <CloudToolApprovalControls
                   toolCallId={tool.toolCallId}

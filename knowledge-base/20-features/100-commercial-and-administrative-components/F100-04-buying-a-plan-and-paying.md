@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' when gated (billing-waitlist-access.ts:11-12).
+- 'Paid upgrades open in stages. Join the waitlist or enter an access code.' when gated (billing-waitlist-access.ts:11-12).
 - 'This account already has an active subscription with our payment provider. Open Billing to manage it...' on a double-billing refusal (checkout/route.ts:70-71).
 - 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' when switched off (checkout/route.ts:178-182).
 - A notification 'Your payment did not go through' on a failed invoice (handlers.ts:57-66).

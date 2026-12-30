@@ -494,7 +494,7 @@ describe('Project memory sheet', () => {
 
     expect(screen.getByTestId('project-memory-empty')).toBeTruthy();
     expect(screen.getByText('No memory yet')).toBeTruthy();
-    expect(screen.getByText("AGI saves what it learns in this project's chats here.")).toBeTruthy();
+    expect(screen.getByText("What AGI learns in this project's chats is saved here.")).toBeTruthy();
   });
 
   it('shows a spinner while the first load runs', () => {

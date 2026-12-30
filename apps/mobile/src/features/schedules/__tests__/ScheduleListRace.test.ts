@@ -119,7 +119,7 @@ describe('Scheduled task list after a delete', () => {
 
     expect(ids()).toEqual(['daily-test', 'weekly-report']);
     expect(useScheduleStore.getState().error).toBe(
-      'Could not delete this task. Check your connection and retry.',
+      "Couldn't delete this task. Check your connection and try again.",
     );
   });
 

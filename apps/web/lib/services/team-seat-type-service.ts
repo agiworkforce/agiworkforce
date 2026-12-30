@@ -71,12 +71,12 @@ export class SeatTypeWaitlistError extends Error {
 const SEAT_BILLING_PERMISSION = 'billing.contracts.manage';
 
 const SEAT_BILLING_DENIED_MESSAGE =
-  'Only the workspace owner can change what the workspace pays. An admin can assign a Premium seat that is already paid for and not in use. Nothing was changed.';
+  'Only the workspace owner can buy seats. An admin can assign Premium seats that are already paid for. Nothing changed.';
 
 export const PREMIUM_SEAT_CEILING_CONSTRAINT = 'organization_members_premium_within_license';
 
 const NO_PAID_PREMIUM_SEAT_MESSAGE =
-  'Every paid Premium seat is already assigned. Nothing was changed and nothing was charged.';
+  'All paid Premium seats are taken. Nothing changed or was charged.';
 
 interface OrganizationBillingRow {
   owner_user_id: string | null;
@@ -622,7 +622,7 @@ export interface SeatReductionPreview extends TeamSeatReductionQuote {
 }
 
 const SEAT_REDUCTION_DENIED_MESSAGE =
-  'Only the workspace owner can change what the workspace pays. Nothing was changed.';
+  'Only the workspace owner can change what the workspace pays. Nothing changed.';
 
 async function readSeatsHeld(
   db: DatabaseAdapter,

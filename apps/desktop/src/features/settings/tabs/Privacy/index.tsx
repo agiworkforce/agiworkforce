@@ -126,7 +126,7 @@ function DataPrivacySection() {
   const handleDeleteAllData = () => {
     confirmAction({
       title: 'Delete all data on this device?',
-      description: `This removes every conversation, memory and project, your saved API keys and credentials, your settings, and the files ${PRODUCT_NAMES.desktop} stored in its own data folders on this device, with its log of the terminal commands it ran. None of it can be recovered. You are signed out and the app restarts as if newly installed. Not removed: installed extensions, downloaded speech models, the settings, hooks, skills and agents shared with the command-line tool, and temporary files, which the system clears. A Cloud account, if you have one, is not deleted: delete it with Manage Cloud privacy, under Cloud account data on this page. Your system asks you once more before anything is deleted.`,
+      description: `Deletes everything ${PRODUCT_NAMES.desktop} keeps on this device: chats, memories, projects, API keys, credentials, settings, files and the terminal log. This can't be undone. You're signed out, and the app restarts. Installed extensions, speech models and what the command-line tool shares stay. Your Cloud account isn't deleted; use Manage Cloud privacy for that. Your system asks you once more.`,
       confirmLabel: 'Delete all data',
       destructive: true,
       onConfirm: deleteAllLocalData,
@@ -182,17 +182,15 @@ function DataPrivacySection() {
             <div className="flex-1">
               <h4 className="font-semibold mb-2">Export your data</h4>
               <p className="text-sm text-muted-foreground mb-2">
-                Saves one JSON file, where you choose, with what {PRODUCT_NAMES.desktop} keeps for
-                you on this device: conversations, memories, projects, settings and history, your
-                schedules and saved knowledge, app permissions and trusted workflows, and the two
-                settings files it shares with the command-line tool.
+                Saves one JSON file with what {PRODUCT_NAMES.desktop} keeps on this device: chats,
+                memories, projects, settings, history, schedules, saved knowledge, app permissions
+                and trusted workflows, and the two settings files it shares with the command-line
+                tool.
               </p>
               <p className="text-sm text-muted-foreground mb-4">
-                Passwords, API keys, tokens and sign-in sessions are left out; a field that held one
-                reads [redacted], and a web address is saved without its sign-in details or query.
-                Not in the file: attachments and generated files, what you approved or consented to
-                (hooks, servers, tools and computer use), the log of terminal commands, other files
-                in the app data folder such as logs and caches, and installed extensions and skills.
+                Passwords, API keys, tokens and sign-ins are left out. So are attachments, generated
+                files, what you approved, the terminal log, logs and caches, and installed
+                extensions and skills.
               </p>
               <Button onClick={() => void handleExportData()} disabled={exporting} size="sm">
                 {exporting ? (
@@ -238,13 +236,13 @@ function DataPrivacySection() {
                     : 'Loading local data directory…')}
               </code>
               <p className="text-xs text-muted-foreground mt-2">
-                Integration credentials (GitHub tokens, MCP server keys, etc.) are stored securely
-                in an encrypted local database.
+                Connector credentials, such as GitHub tokens and MCP server keys, are encrypted on
+                this device.
               </p>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Stored securely in the cloud. Data is encrypted at rest and in transit.
+              Stored in AGI Cloud, encrypted at rest and in transit.
             </p>
           )}
         </div>
@@ -259,8 +257,8 @@ function DataPrivacySection() {
                 Delete all data on this device
               </h4>
               <p className="text-sm text-muted-foreground mb-4">
-                Erases everything {PRODUCT_NAMES.desktop} keeps on this device, signs you out and
-                restarts the app as if newly installed. A Cloud account is not affected.
+                Deletes everything {PRODUCT_NAMES.desktop} keeps on this device, signs you out and
+                restarts the app. Your Cloud account isn’t affected.
               </p>
               <Button
                 variant="destructive"
@@ -305,8 +303,7 @@ function DataPrivacySection() {
         <div className="rounded-lg border border-warning-fill/50 bg-warning-fill/10 p-4">
           <h4 className="font-semibold text-warning-text mb-2">GDPR Compliance</h4>
           <p className="text-sm text-warning-text">
-            AGI Workforce respects your right to data portability and privacy. Use Export data above
-            to take a copy of your data, and Delete all data to erase it from this device.
+            Use Export data to take a copy, and Delete all data to erase it from this device.
           </p>
         </div>
 
@@ -315,9 +312,8 @@ function DataPrivacySection() {
             <div className="flex-1">
               <h4 className="font-semibold mb-2">Crash Reporting</h4>
               <p className="text-sm text-muted-foreground mb-3">
-                Help us improve {PRODUCT_NAMES.desktop} by automatically sending crash reports and
-                error diagnostics. Reports include stack traces and system information but never
-                include your conversations, API keys, or personal data.
+                Send crash reports to help improve {PRODUCT_NAMES.desktop}. They include technical
+                details, never your chats, API keys or personal data.
               </p>
               <ul className="space-y-1 text-xs text-muted-foreground mb-3">
                 <li>Error messages and stack traces</li>
@@ -369,8 +365,8 @@ function ToolApprovalSection({ scope }: { scope: 'local' | 'cloud' }) {
       <div className="pt-6 border-t border-border">
         <h3 className="text-h3 mb-1">Managed tool approvals</h3>
         <p className="text-sm text-muted-foreground">
-          Cloud tool policy is enforced by the managed service and approval requests appear in the
-          conversation transcript. Approvals remembered on this device do not change Cloud policy.
+          AGI Cloud decides when tools ask for approval. Requests appear in the chat. Approvals
+          saved on this device don’t change that.
         </p>
       </div>
     );
@@ -398,9 +394,8 @@ export function PrivacyTab({ scope = 'local' }: PrivacyTabProps) {
         <div>
           <h3 className="text-h3 mb-1">Cloud data &amp; privacy</h3>
           <p className="text-sm text-muted-foreground">
-            These controls apply to synced chats, projects, files, and account data stored in AGI
-            Cloud. Local chats, provider keys, allowed folders, and the local database remain
-            device-only and are managed in Local settings.
+            For chats, projects, files and account data in AGI Cloud. Local data is managed in Local
+            settings.
           </p>
         </div>
         <div className="pt-6 border-t border-border">

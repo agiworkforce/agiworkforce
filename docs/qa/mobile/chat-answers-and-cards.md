@@ -169,7 +169,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA tool write_file {"path":"a.txt","content":"hi"}` | The typed words are shown in the field | 5 s |
-| 2 | Tap the arrow ("Send message") | A line "Working…", then a card with a risk word such as "Medium risk", "Allow once", "Deny" and "Add guidance", and under the answer "Waiting for approval. This response is partial; review the tool request to continue." If the tool is not offered to the phone, write BLOCKED for steps 2 to 17 | 30 s |
+| 2 | Tap the arrow ("Send message") | A line "Working…", then a card with a risk word such as "Medium risk", "Allow once", "Deny" and "Add guidance", and under the answer "Waiting for your approval. Review the request to continue." If the tool is not offered to the phone, write BLOCKED for steps 2 to 17 | 30 s |
 | 3 | Tap "Raw JSON" on the card | The call's details are shown | 3 s |
 | 4 | Tap "Add guidance" ("Add guidance for" the call) | The field "Tell the agent what to do instead" opens | 5 s |
 | 5 | Type `use b.txt` in "Tell the agent what to do instead" ("Guidance for" the call) | The words are in the field | 3 s |
@@ -243,7 +243,7 @@ First run: to confirm
 | 4 | Type `chart that table` | The typed words are shown in the field | 5 s |
 | 5 | Tap the arrow ("Send message") | "Show data" then "Hide data", "Save image" ("Save the chart as an image", "Saving…"). BLOCKED with the test model | 15 s |
 | 6 | Type `scatter plot of two columns` | The typed words are shown in the field | 5 s |
-| 7 | Tap the arrow ("Send message") | A chart with "Show data" and "Hide data"; if it cannot draw "This chart could not be drawn. The data table below has its values." BLOCKED | 15 s |
+| 7 | Tap the arrow ("Send message") | A chart with "Show data" and "Hide data"; if it cannot draw "Couldn't draw this chart. See the table below." BLOCKED | 15 s |
 | 8 | Type `draw a flow diagram` | The typed words are shown in the field | 5 s |
 | 9 | Tap the arrow ("Send message") | "Drawing diagram…" then "Diagram" with "Expand diagram", "Show source" ("Show the diagram source", "View source", later "Hide source"). BLOCKED | 15 s |
 | 10 | Type `give me a form with a date and a choice` | The typed words are shown in the field | 5 s |
@@ -303,7 +303,7 @@ First run: to confirm
 | 59 | Offline | Tap "Open in Maps" | "Could not open this place" with "Check your connection and try again." BLOCKED without a card | 10 s |
 | 60 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 61 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
-| 62 | Refresh | Open a chat with a card | The card is drawn again, or says "Place details are not saved with the chat. Ask again to see them." or "This result expired or is unavailable." | 15 s |
+| 62 | Refresh | Open a chat with a card | The card is drawn again, or says "Place details aren't saved. Ask again to see them." or "This result expired or is unavailable." | 15 s |
 
 ### Pass
 

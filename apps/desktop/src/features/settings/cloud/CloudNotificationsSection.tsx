@@ -69,7 +69,7 @@ export function CloudNotificationsSection() {
     <div className="flex flex-col gap-5" data-testid="cloud-notifications">
       <SectionHeading
         title="Notifications"
-        description="Account-level notification preferences. Desktop's own notification controls are device settings and stay in Local settings."
+        description="For your account. This device's notifications are in Local settings."
       />
 
       {loading ? <SectionLoading label="Loading your notification settings…" /> : null}
@@ -82,8 +82,8 @@ export function CloudNotificationsSection() {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">Reply ready</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Browser notification when a long-running response finishes while the AGI tab is in
-                  the background. This preference is used by agiworkforce.com in your browser.
+                  A browser notification when a long reply finishes while the AGI tab is in the
+                  background.
                 </p>
               </div>
               <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -99,8 +99,8 @@ export function CloudNotificationsSection() {
             </div>
           </div>
           <p className="text-xs leading-5 text-muted-foreground">
-            Email, task, schedule, project, usage, tips, and marketing channels are not offered:
-            nothing in AGI sends them, and a saved preference nothing reads is not a setting.
+            Email, task, schedule, project, usage, tips and marketing notifications aren’t available
+            yet.
           </p>
         </>
       ) : null}

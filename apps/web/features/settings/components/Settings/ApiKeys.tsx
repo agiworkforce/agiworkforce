@@ -300,7 +300,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                 <div className="space-y-4">
                   <p className="text-warning-text">
                     <AlertTriangle className="me-2 inline h-4 w-4" />
-                    Save this key now. You will not be able to see it again!
+                    Copy this key now. It won&apos;t be shown again.
                   </p>
                   <div className="break-all rounded-compact border border-border bg-background p-3 font-mono text-sm text-success-text">
                     {generatedAPIKey}
@@ -403,7 +403,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                             </select>
                           </FormControl>
                           <FormDescription className="text-xs">
-                            Usage counts toward this project. A key cannot move projects later.
+                            Usage counts toward this project. This can’t be changed later.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -429,7 +429,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                             </select>
                           </FormControl>
                           <FormDescription className="text-xs">
-                            Expired keys are refused. You can revoke a key any time.
+                            Expired keys stop working. You can revoke a key any time.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -727,8 +727,7 @@ function OwnedApiKeysManager({
     if (!intent) return;
     confirm({
       title: 'Delete API Key',
-      description:
-        'Requests made with this key are refused from now on, so any application using it stops working. A deleted key cannot be restored.',
+      description: "Apps using this key stop working now. A deleted key can't be restored.",
       confirmLabel: 'Delete Key',
       onCancel: () => {
         if (intent.phase === 'confirming') finish(intent);
@@ -898,8 +897,8 @@ export function ApiKeysManager() {
         <CardContent>
           <p>
             {workspace.requiresReload
-              ? 'Reload this page to confirm the current workspace before managing API keys.'
-              : 'Your current workspace must finish loading before you can manage API keys.'}
+              ? 'Reload this page to manage API keys.'
+              : 'Your workspace is still loading.'}
           </p>
           {workspace.readFailed && !workspace.isLoading ? (
             <Button

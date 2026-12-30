@@ -7,7 +7,7 @@ import { getDefaultCloudModelIdForTier } from './service';
 import { useModelStore } from './store';
 
 export const TURNED_OFF_MODEL_FALLBACK_NOTICE =
-  'That model’s provider is turned off, so chats now use the default model.';
+  'That model’s provider is off. Chats now use the default model.';
 
 /** A cloud model whose provider the person has turned off in Privacy. */
 export function isModelProviderTurnedOff(modelId: string): boolean {

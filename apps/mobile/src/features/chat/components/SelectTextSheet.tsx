@@ -115,9 +115,7 @@ export function SelectTextSheet({
                   style={{ fontSize: typeScale.footnote, color: colors.textMuted }}
                   numberOfLines={2}
                 >
-                  {selectedText
-                    ? `“${selectedText}”`
-                    : 'Select part of the message to quote it in your reply.'}
+                  {selectedText ? `“${selectedText}”` : 'Select the text to quote.'}
                 </Text>
                 <Button
                   title="Quote in reply"

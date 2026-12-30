@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web notices 'Copied the link for “<title>”.' and 'Revoked the link for “<title>”.' (SharedLinksSection.tsx:211, :261).
-- Web error 'Could not confirm whether the link was revoked. Reload the list to check.' (SharedLinksSection.tsx:271).
+- Web error 'We couldn't confirm the link was revoked. Reload to check.' (SharedLinksSection.tsx:271).
 - Incomplete list note: 'This list may be incomplete. Links not shown may still work.' (SharedLinksSection.tsx:~350).
 - CLI prints 'Revoked shared link <token>.' or 'Left the link on.' (apps/cli/src/lib.rs:7367-7373).
 
@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading | Spinner or loading state while the list is read. | SharedLinksSection.tsx:118-126 |
 | Empty and complete | 'No shared links'. | SharedLinksSection.tsx:370-376 |
-| Empty but incomplete | 'No shared links shown' with 'An empty list does not confirm that all shared links have been revoked.' | SharedLinksSection.tsx:370-376 |
+| Empty but incomplete | 'No shared links shown' with 'Links not shown here may still work.' | SharedLinksSection.tsx:370-376 |
 | Load failure | Error text and Retry button. | SharedLinksSection.tsx:316-329 |
 | Expired link | Shown as 'Expired'; can still be revoked. | SharedLinksSection.tsx:421; apps/web/app/api/share/route.ts:788 |
 | Revoke dispatched but result unknown | Message asks the person to reload the list. | SharedLinksSection.tsx:270-272 |

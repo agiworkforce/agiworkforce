@@ -54,9 +54,8 @@ function confirmationDescription(action: Action, count: number | null): string {
     count === null
       ? 'Every chat in the current workspace, active and archived, will be removed from your history'
       : translateUiPlural('settings', 'counts.allChatsRemoved', count, {
-          one: 'All {{count}} chat in the current workspace, active and archived, will be removed from your history',
-          other:
-            'All {{count}} chats in the current workspace, active and archived, will be removed from your history',
+          one: '{{count}} chat in this workspace, active or archived, will be deleted',
+          other: 'All {{count}} chats in this workspace, active and archived, will be deleted',
         });
   return `${scope}. You can restore them from Settings > Privacy > Recently deleted for 30 days. Their share links stop working and stay off if you restore them, and pages published from them are deleted for good. Memories learned from these chats stay until you delete them in Settings > Personalization.`;
 }
@@ -97,8 +96,8 @@ function BulkRows({
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
                 {deleting
-                  ? 'Remove every active and archived conversation in this workspace from history. Restore them from Recently deleted within 30 days.'
-                  : 'Move every chat out of the sidebar. You can restore them later.'}
+                  ? 'Every chat, archived ones too, moves to Recently deleted for 30 days.'
+                  : 'Moves every chat out of the sidebar. You can restore them.'}
               </div>
             </div>
             <button
@@ -384,8 +383,8 @@ export function BulkConversationControls() {
         <BulkRows ready={false} action={null} streaming={false} onChoose={() => undefined} />
         <p style={{ color: 'var(--text-3)', fontSize: 14 }}>
           {workspace.requiresReload
-            ? 'Reload this page to confirm the current workspace before managing chats.'
-            : 'Your current workspace must finish loading before you can manage all chats.'}
+            ? 'Reload this page to manage your chats.'
+            : 'Your workspace is still loading.'}
           {workspace.readFailed && !workspace.isLoading ? (
             <button
               type="button"

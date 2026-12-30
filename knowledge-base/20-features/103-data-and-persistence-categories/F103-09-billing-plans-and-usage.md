@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings > Billing, headings 'Billing' and 'Invoices' (apps/web/features/settings/sections/BillingSection.tsx:650,1056).
-- Invoice empty copy: 'Invoices appear here once you are billed on a paid plan.' and 'Invoices for this plan are provided by your organization and are not available here.' (apps/web/features/settings/sections/BillingSection.tsx:1173-1177).
+- Invoice empty copy: 'Invoices appear here on a paid plan.' and 'Your organization handles invoices for this plan.' (apps/web/features/settings/sections/BillingSection.tsx:1173-1177).
 - API: GET /api/billing/invoices, /api/billing/credit-history, /api/billing/top-up and others under apps/web/app/api/billing.
 - Other apps: plan and usage reading on desktop, mobile, CLI, VS Code and Chrome not traced in this pass.
 

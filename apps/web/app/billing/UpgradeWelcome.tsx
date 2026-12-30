@@ -296,9 +296,7 @@ export function UpgradeWelcome({
       if (outcome.kind !== 'refused') await refreshUser();
       setCheckResult(outcome.message);
     } catch {
-      setCheckResult(
-        'Your payment could not be checked just now. Nothing was changed; please try again in a minute.',
-      );
+      setCheckResult("Couldn't check your payment. Nothing changed. Try again in a minute.");
     } finally {
       setChecking(false);
     }

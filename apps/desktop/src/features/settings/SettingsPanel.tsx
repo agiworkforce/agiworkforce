@@ -429,8 +429,7 @@ export function SettingsPanel({ open, onOpenChange, initialTab = 'general' }: Se
         }
         if (!(await readOllamaState())) {
           toast.warning(`${normalizedModelName} was downloaded`, {
-            description:
-              'Ollama did not list its models, so it is not selected yet. Check Ollama and refresh.',
+            description: "Ollama didn't list its models. Check Ollama and refresh.",
           });
           return outcome;
         }
@@ -682,8 +681,7 @@ export function SettingsPanel({ open, onOpenChange, initialTab = 'general' }: Se
     if (!hasUnsavedChanges) return true;
     return confirm({
       title: 'Discard unsaved changes?',
-      description:
-        "You've made changes in Settings that haven't been saved. Closing now will discard them.",
+      description: "Your changes aren't saved. Closing discards them.",
       confirmText: 'Discard changes',
       cancelText: 'Keep editing',
       variant: 'destructive',

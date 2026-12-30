@@ -95,7 +95,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Where length matters, the composer shows a character or token/context indicator before sending.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/chat/[id].tsx:2700; apps/mobile/src/features/chat/components/ContextWarningChip.tsx:19
-- **Where to find it:** Open a long conversation > warning line above the message box: "Chat is getting long. Start a fresh chat for faster responses." (labels found in the code)
+- **Where to find it:** Open a long conversation > warning line above the message box: "This chat is getting long. A new one is faster." (labels found in the code)
 - **Needs:** a long conversation
 
 ## S13.16 Draft autosave.

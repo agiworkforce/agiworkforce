@@ -15,7 +15,7 @@ import { CONVERSATION_INSTRUCTIONS_MAX_LENGTH } from '@agiworkforce/cloud-contra
 
 const TITLE = 'Instructions for this chat';
 const DESCRIPTION =
-  'AGI follows these in every reply in this chat, on top of your account and project instructions. Other chats are not affected.';
+  'AGI follows these in this chat only, on top of your account and project instructions.';
 const SAVE_FAILED = 'Your instructions were not saved. Try again.';
 
 export interface ConversationInstructionsDialogProps {

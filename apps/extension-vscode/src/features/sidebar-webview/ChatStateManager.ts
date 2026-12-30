@@ -2099,10 +2099,10 @@ export class ChatStateManager {
         if (continued === 'opened') break;
         void vscode.window.showInformationMessage(
           continued === 'no-workspace'
-            ? `${PRODUCT_NAMES.code}: open a folder to continue this chat in VS Code, so the chat opened on the web.`
+            ? `${PRODUCT_NAMES.code}: open a folder to continue this chat here. It opened on the web instead.`
             : continued === 'untrusted'
-              ? `${PRODUCT_NAMES.code}: trust this workspace to continue this chat in VS Code, so the chat opened on the web.`
-              : `${PRODUCT_NAMES.code}: this AGI CLI cannot open account chats in VS Code yet, so the chat opened on the web.`,
+              ? `${PRODUCT_NAMES.code}: trust this workspace to continue this chat here. It opened on the web instead.`
+              : `${PRODUCT_NAMES.code}: this AGI CLI can't open account chats yet. It opened on the web instead.`,
         );
         await vscode.env.openExternal(
           vscode.Uri.parse(`${getCloudWebOrigin()}/chat/${msg.payload.id}?from=vscode-extension`),
@@ -3350,7 +3350,7 @@ export class ChatStateManager {
         label: 'Recommended',
         description:
           autoBoundary === 'byok' && noProviderKey
-            ? 'Sign in to AGI or add a provider key to use Auto'
+            ? 'Sign in or add a provider key to use Auto'
             : autoBoundary === 'byok'
               ? 'Auto uses your configured providers; requests go directly to them'
               : autoBoundary === 'cloud'
@@ -3562,7 +3562,7 @@ export class ChatStateManager {
       type: 'sessionNotice',
       payload: {
         message:
-          'Your last message did not reach AGI before the window closed. It is back in the composer: send it again when you are ready.',
+          "Your last message wasn't sent before the window closed. It's back in the message box.",
       },
     });
   }
@@ -4385,7 +4385,7 @@ export class ChatStateManager {
 
     const action = 'Compare with last commit';
     const choice = await vscode.window.showInformationMessage(
-      'The turn checkpoint is unavailable. A workspace comparison may include other uncommitted edits.',
+      "This checkpoint isn't available. The comparison may include other uncommitted edits.",
       action,
     );
     if (choice === action && stillCurrent()) {
@@ -4931,7 +4931,7 @@ export class ChatStateManager {
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: this chat has no checkpoints yet. Send a prompt first; a checkpoint is saved with each one.`,
+        `${PRODUCT_NAMES.code}: no checkpoints yet. One is saved with each prompt.`,
       );
       return;
     }
@@ -4954,7 +4954,7 @@ export class ChatStateManager {
     if (!this._isCurrentNavigation(navigation, true)) return;
     if (listed.checkpoints.length === 0) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: this session has no checkpoints yet. One is saved with each prompt.`,
+        `${PRODUCT_NAMES.code}: no checkpoints yet. One is saved with each prompt.`,
       );
       return;
     }
@@ -4978,7 +4978,7 @@ export class ChatStateManager {
     );
     if (choices.length === 0) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: this checkpoint has nothing left to restore. Its conversation was compacted and it tracked no files.`,
+        `${PRODUCT_NAMES.code}: this checkpoint has nothing left to restore.`,
       );
       return;
     }
@@ -5119,7 +5119,7 @@ export class ChatStateManager {
         title: `${PRODUCT_NAMES.code}, Rewind to “${picked.label}”`,
         placeHolder:
           preview.writtenFiles.length > 0
-            ? `${preview.writtenFiles.length} file(s) this chat wrote are restored. Tick any of these to restore too.`
+            ? `${preview.writtenFiles.length} file(s) are restored. Tick any of these to restore too.`
             : 'Tick the files to restore. Nothing else is changed.',
       });
       if (selection === undefined || !this._isCurrentNavigation(navigation, true)) return true;
@@ -5128,7 +5128,7 @@ export class ChatStateManager {
     const restoring = [...preview.writtenFiles, ...chosen];
     if (restoring.length === 0 && restore === 'code') {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: nothing to restore. No file this chat wrote has changed since that point.`,
+        `${PRODUCT_NAMES.code}: nothing to restore. No file has changed since then.`,
       );
       return true;
     }
@@ -5414,13 +5414,13 @@ export class ChatStateManager {
     }
     if (!(await thread.runtime.offers('threadCompact'))) {
       void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: the installed AGI CLI cannot summarize a session. Update the AGI CLI to compact it.`,
+        `${PRODUCT_NAMES.code}: update the AGI CLI to compact this session.`,
       );
       return;
     }
     if (instructions !== undefined && !(await thread.runtime.offers('threadCompactInstructions'))) {
       void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: the installed AGI CLI cannot be told what a summary should keep. Update the AGI CLI, or run /compact alone.`,
+        `${PRODUCT_NAMES.code}: update the AGI CLI to choose what a summary keeps, or run /compact alone.`,
       );
       return;
     }
@@ -5428,7 +5428,7 @@ export class ChatStateManager {
       'Summarize this session to free context?',
       {
         modal: true,
-        detail: `The older part of the conversation is replaced by a summary the model reads from now on. The chat you see stays, but you can no longer rewind or branch to the summarized prompts. Files are not changed.${instructions === undefined ? '' : `\n\nThe summary is asked to keep: ${instructions}`}`,
+        detail: `A summary replaces the older part for the model. Your chat stays visible, but you can't rewind or branch to the summarized prompts. Files don't change.${instructions === undefined ? '' : `\n\nThe summary is asked to keep: ${instructions}`}`,
       },
       COMPACT,
     );
@@ -5483,8 +5483,7 @@ export class ChatStateManager {
         type: 'sideQuestionAnswer',
         payload: {
           requestId,
-          error:
-            'A side question is answered from this session, so send a first message before asking one.',
+          error: 'Send a first message before asking a side question.',
         },
       });
       return;
@@ -5601,7 +5600,7 @@ export class ChatStateManager {
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: there is nothing to export yet. Send a prompt first, or open a chat from Recent chats.`,
+        `${PRODUCT_NAMES.code}: nothing to export yet. Send a prompt or open a chat first.`,
       );
       return;
     }
@@ -5775,7 +5774,7 @@ export class ChatStateManager {
       'Stop this reply and start a new chat?',
       {
         modal: true,
-        detail: `The agent is still working. Stopping ends what it runs now and leaves the rest of the task undone. Files it already changed stay changed.${waiting === 0 ? '' : waiting === 1 ? ' 1 queued message will not be sent.' : ` ${waiting} queued messages will not be sent.`}`,
+        detail: `The agent stops now, and the rest of the task isn't done. Files it already changed stay changed.${waiting === 0 ? '' : waiting === 1 ? ' 1 queued message will not be sent.' : ` ${waiting} queued messages will not be sent.`}`,
       },
       STOP_AND_START,
       NEW_CHAT_IN_TAB,
@@ -6108,8 +6107,7 @@ export class ChatStateManager {
       type: 'runtimeStatus',
       payload: {
         status: 'workspace-untrusted',
-        message:
-          'Review and trust this workspace before AGI reads files, runs commands, or starts a local runtime.',
+        message: 'Trust this workspace before AGI reads files or runs commands.',
       },
     });
   }
@@ -6187,8 +6185,7 @@ export class ChatStateManager {
       this._post({
         type: 'sessionNotice',
         payload: {
-          message:
-            'This resumed transcript shows only the bounded newest-message window. Earlier persisted messages are not displayed here.',
+          message: "Only the newest messages are shown. Earlier ones aren't displayed here.",
         },
       });
     }
@@ -6888,7 +6885,7 @@ export class ChatStateManager {
           type: 'conversationBoundaryChanged',
           payload: {
             message:
-              'The local runtime stopped and this developer session could not be continued. AGI is starting a new session; earlier transcript context is not forwarded.',
+              'The local runtime stopped. AGI started a new session without the earlier messages.',
             clientMessageId: request.clientMessageId,
             text: request.text,
           },
@@ -6922,7 +6919,7 @@ export class ChatStateManager {
             type: 'conversationBoundaryChanged',
             payload: {
               message:
-                'Provider boundary changed. AGI started a new developer session; earlier transcript context was not forwarded.',
+                'The provider changed. AGI started a new session without the earlier messages.',
               clientMessageId: request.clientMessageId,
               text: request.text,
             },
@@ -7029,8 +7026,7 @@ export class ChatStateManager {
             this._post({
               type: 'sessionNotice',
               payload: {
-                message:
-                  'Some live output was missed, so this answer was reloaded from the local runtime.',
+                message: 'Part of the live answer was missed, so it was reloaded.',
               },
             });
           } else if (!isOver) {
@@ -7038,7 +7034,7 @@ export class ChatStateManager {
               type: 'sessionNotice',
               payload: {
                 message:
-                  'Some live output from this turn was missed and could not be reloaded. Reopen the session from Session History to see all of it.',
+                  'Part of the live answer was missed. Reopen the session from Session History to see all of it.',
               },
             });
           }
@@ -7495,13 +7491,13 @@ export class ChatStateManager {
     const document = vscode.window.activeTextEditor?.document;
     if (tracked === undefined || document?.uri.toString() !== tracked.uri) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: open the plan as a document, add your notes to it, then revise from there.`,
+        `${PRODUCT_NAMES.code}: open the plan as a document, add notes, then revise it.`,
       );
       return;
     }
     if (this._thread?.id !== tracked.threadId) {
       void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: this plan belongs to a session that is no longer open here.`,
+        `${PRODUCT_NAMES.code}: this plan's session is no longer open here.`,
       );
       return;
     }
@@ -7556,8 +7552,7 @@ export class ChatStateManager {
     }
     if (!this._canDictate()) {
       notify({
-        error:
-          'Cloud dictation is available in Auto drafts and Managed Cloud sessions in a trusted local workspace.',
+        error: 'Dictation works in Auto drafts and Managed Cloud sessions in a trusted workspace.',
       });
       return;
     }
@@ -7738,9 +7733,7 @@ export class ChatStateManager {
         entry.digest === bookmark.digest;
       const remove = saved.some(keyMatches);
       if (!remove && saved.length >= MAX_REPLY_BOOKMARKS) {
-        void vscode.window.showWarningMessage(
-          'The bookmark list is full. Remove a bookmark before saving another reply.',
-        );
+        void vscode.window.showWarningMessage('The bookmark list is full. Remove one first.');
         return;
       }
       await storage.update(
@@ -8021,7 +8014,7 @@ export class ChatStateManager {
   ): boolean {
     if (this._isCurrentNavigation(navigation, allowFinishedTurn)) return true;
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: finish the current response and remove staged files before retrying this action. If the composer was replaced, reopen the chat first.`,
+      `${PRODUCT_NAMES.code}: finish the current reply and remove attached files, then try again.`,
     );
     return false;
   }
@@ -8256,7 +8249,7 @@ export class ChatStateManager {
           `Stop background command ${command.id}?`,
           {
             modal: true,
-            detail: `This ends the command and its process group. A process that left the group goes on.\n\n${command.command}`,
+            detail: `Stops the command and the processes it started. ${command.command}`,
           },
           'Stop command',
         );

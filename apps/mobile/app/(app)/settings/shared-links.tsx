@@ -43,10 +43,8 @@ type LoadState =
   | { kind: 'error' };
 
 const LOAD_FAILED_MESSAGE = 'Check your connection and try again.';
-const INCOMPLETE_LIST_MESSAGE =
-  'Some older links may be missing. They stay open until they expire.';
-const REVOKE_FAILED_MESSAGE =
-  'Could not confirm whether the link was revoked. Refresh the list before trying again.';
+const INCOMPLETE_LIST_MESSAGE = 'Some older links may be missing. They work until they expire.';
+const REVOKE_FAILED_MESSAGE = "Couldn't confirm the link was revoked. Refresh and check.";
 
 function formatDate(value: string): string {
   if (!value) return '';
@@ -222,7 +220,7 @@ export default function SharedLinksScreen() {
       confirmationRef.current = intent;
       Alert.alert(
         'Revoke this link?',
-        `"${link.title}" will stop opening for anyone who has the URL.`,
+        `"${link.title}" stops opening for everyone with the link.`,
         [
           {
             text: 'Cancel',
@@ -399,7 +397,7 @@ export default function SharedLinksScreen() {
                     maxWidth: 280,
                   }}
                 >
-                  Links you share appear here so you can revoke them.
+                  Links you share appear here.
                 </Text>
               </View>
             </Card>

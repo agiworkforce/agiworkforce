@@ -53,7 +53,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK images | "Images" with "Create an image", "Describe it below. It opens in a new chat and is saved in Library." and the box "Describe an image" | 10 s |
+| 1 | Set up PHONE-LINK images | "Images" with "Create an image", "Describe it below. It's saved in your Library." and the box "Describe an image" | 10 s |
 | 2 | Tap the paperclip ("Attach photos") | The phone's photo picker | 8 s |
 | 3 | Swipe the photo picker down | The "Images" screen with nothing added | 5 s |
 | 4 | Tap "Describe an image" | The keyboard comes up | 3 s |
@@ -213,7 +213,7 @@ First run: to confirm
 | 42 | Input limits | Clear the box | The grey words "Ask about this text…" | 5 s |
 | 43 | Input limits | Paste 2100 characters `a` into the box | The box holds exactly 2000 | 10 s |
 | 44 | Input limits | Clear the box | The box is empty | 5 s |
-| 45 | Input limits | Tap the send button | "No text to send" with "AGI could not extract text from this image. Retake the scan or type the text you want to use." | 5 s |
+| 45 | Input limits | Tap the send button | "No text to send" with "No text found. Scan again or type it." | 5 s |
 | 46 | Empty | Tap "OK" | The scan screen | 3 s |
 | 47 | Empty | Tap "Retake" (the turning arrow) | The live picture | 5 s |
 | 48 | Empty | Tap the shutter facing a blank wall | A badge "No text detected", no "Copy text", and "What does this image say?" in the box | 15 s |

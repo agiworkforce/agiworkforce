@@ -15,11 +15,7 @@ export const BROWSER_CONTROL_CONSENT_STORAGE_KEY = 'agi_cu_browser_control_conse
 export const BROWSER_CONTROL_CONSENT_HEADLINE = 'AGI will be able to read and control this site';
 
 export const BROWSER_CONTROL_CONSENT_BODY =
-  'Approving a site lets AGI click, type, move between pages, read the page and take screenshots ' +
-  'in your signed-in session there while a task runs. Chrome shows a banner while AGI is working ' +
-  'in the tab. Local addresses such as localhost are already allowed, so this approval is the ' +
-  'only check there. Approve only sites you trust with that session, and remove the site to ' +
-  'revoke it.';
+  'On sites you approve, AGI can click, type, open pages, read and take screenshots in your signed-in session while a task runs. Chrome shows a banner. Approve only sites you trust, and remove a site to revoke it. Local addresses such as localhost are already allowed.';
 
 export interface BrowserControlConsentStorage {
   get(key: string): Promise<Record<string, unknown>>;

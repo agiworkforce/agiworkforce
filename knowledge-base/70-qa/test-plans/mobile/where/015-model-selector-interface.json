@@ -135,7 +135,7 @@
    }
   ],
   "needs": "a live provider outage (cannot be made on demand) or an on-device model that is not on this device",
-  "note": "The badge appears only when the server reports an outage, so a tester cannot force it. The visible line under the row says Unavailable right now. Try again soon or pick another model.",
+  "note": "The badge appears only when the server reports an outage, so a tester cannot force it. The visible line under the row says Unavailable right now. Try again soon or pick another.",
   "reachable": "yes",
   "where": "Chat screen > tap the model name in the composer > Models sheet > a model row with an Unavailable badge"
  },

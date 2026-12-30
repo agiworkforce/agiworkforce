@@ -83,11 +83,7 @@ function handleUnavailable(reason: string): void {
 }
 
 function getGracefulErrorMessage(): string {
-  return (
-    'Ollama is not running. ' +
-    'To use local AI models, start Ollama by running "ollama serve" in your terminal. ' +
-    'Cloud models will continue to work normally.'
-  );
+  return 'Ollama isn\'t running. Start it by running "ollama serve" in your terminal.';
 }
 
 async function fetchModelsAsync(): Promise<void> {

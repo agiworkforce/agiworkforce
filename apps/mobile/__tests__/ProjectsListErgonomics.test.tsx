@@ -349,9 +349,7 @@ describe('Projects list ergonomics', () => {
     const screen = render(<ProjectsTabScreen />);
     fireEvent.press(screen.getByLabelText('Create project'));
 
-    expect(
-      screen.getByText('Keep related chats, files, and instructions together in one place.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Keep chats, files and instructions together.')).toBeTruthy();
   });
 
   it('does not replace a custom name when choosing a starter template', () => {

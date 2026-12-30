@@ -48,8 +48,7 @@ export function DeletedChatsSection() {
         </SettingsSectionLink>
         <PaneTitle className="mt-3 mb-1">{settingsRowName('recentlyDeleted')}</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-          Deleted chats stay here for 30 days. Restoring puts one back where it was, without its
-          share links or published pages.
+          Kept for 30 days. Restored chats come back without share links or published pages.
         </p>
       </div>
 
@@ -86,14 +85,11 @@ export function DeletedChatsSection() {
               Deleted chats could not be loaded
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              This is not the same as having no deleted chats. Retry above to load them.
+              Deleted chats couldn’t be loaded. Try again above.
             </p>
           </div>
         ) : conversations.length === 0 ? (
-          <EmptyState
-            title="No deleted chats"
-            description="Chats you delete will appear here so you can put them back."
-          />
+          <EmptyState title="No deleted chats" description="Chats you delete appear here." />
         ) : (
           conversations.map((conversation, index) => {
             const busy = !manager.ready;

@@ -348,7 +348,7 @@
       "keepAwake": "Keep this Mac awake for scheduled tasks",
       "keepAwakeDesc": "Prevents sleep during scheduled runs. Plug in for long tasks.",
       "keepAwakeTitle": "Keep computer awake",
-      "keepAwakeHint": "Scheduled tasks run only while Desktop is open. A run missed while the app was closed or the computer slept runs once when the app opens again, if it was due in the last 7 days.",
+      "keepAwakeHint": "Runs only while Desktop is open. A missed run from the last 7 days runs once when you reopen the app.",
       "keepAwakeUnavailable": "Unavailable: {{reason}}",
       "loading": "Loading scheduled tasks…",
       "nextRun": "Next run",

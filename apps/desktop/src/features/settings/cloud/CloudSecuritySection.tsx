@@ -25,11 +25,8 @@ function PresentationModeRow() {
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Presentation mode</p>
           <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-            Stripe payment windows are excluded from screen recording and conferencing, so they
-            appear black to anyone watching a shared screen. Turn this on to make them capturable
-            during a demo or recorded walkthrough, your card details will be visible to whoever is
-            watching. Every other AGI window is already capturable. This device only, it is never
-            synced to your Cloud account.
+            Payment windows are hidden from screen sharing and recording. Turning this on lets
+            viewers see your card details. This device only.
           </p>
         </div>
         <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -48,7 +45,7 @@ function PresentationModeRow() {
       </div>
       {enabled ? (
         <p role="status" className="mt-3 text-xs text-muted-foreground">
-          Payment windows opened from now on are capturable. Turn this off when the demo is over.
+          Payment windows can now be recorded. Turn this off after your demo.
         </p>
       ) : null}
     </div>
@@ -101,7 +98,7 @@ export function CloudSecuritySection() {
     <div className="flex flex-col gap-6" data-testid="cloud-security">
       <SectionHeading
         title="Security"
-        description="Two-factor status and recent account activity for your AGI Cloud account, plus how this device presents its credential windows."
+        description="Two-factor sign-in and recent activity on your AGI Cloud account."
       />
 
       {loading ? <SectionLoading label="Loading Cloud security status…" /> : null}
@@ -124,8 +121,8 @@ export function CloudSecuritySection() {
             {twoFactor.enabled
               ? twoFactor.backupCodesReady
                 ? 'Backup codes are set.'
-                : 'No backup codes are set. Generate a set in credential settings so you can still sign in without your authenticator app.'
-              : 'Add a second factor to protect the account this Desktop is connected to.'}
+                : 'No backup codes yet. Create some so you can sign in without your authenticator app.'
+              : 'Add a second step to protect your account.'}
           </p>
         </div>
       ) : null}
@@ -161,7 +158,7 @@ export function CloudSecuritySection() {
         <CloudBridgedSection
           sectionKey="security-credentials"
           title="Password and two-factor enrollment"
-          description="Changing your password or enrolling a second factor is a Clerk-owned credential flow with no Desktop API."
+          description="Change your password or add a second step on the web."
           path="/settings/security"
           action="Open credential settings"
         />

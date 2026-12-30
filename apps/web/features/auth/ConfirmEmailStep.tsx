@@ -88,7 +88,7 @@ export function ConfirmEmailStep({ footer }: { footer: ReactNode }) {
         <p className={AUTH_MUTED_LINE_CLASS} role="status">
           {copy.text(
             'flow.code.confirmNoAddress',
-            'This account has no email address to confirm, so it cannot be used yet. Contact support to finish setting it up.',
+            'This account has no email address. Contact support to finish setting it up.',
           )}
         </p>
       </AuthStepFrame>
@@ -107,7 +107,7 @@ export function ConfirmEmailStep({ footer }: { footer: ReactNode }) {
             <p role="alert" className={AUTH_ERROR_CLASS}>
               {copy.text(
                 'flow.code.confirmedSessionsFailed',
-                'Your address is confirmed, but this account could not be signed out everywhere else yet. Try again to continue.',
+                "Email confirmed, but we couldn't sign you out everywhere else. Try again.",
               )}
             </p>
             <button

@@ -50,8 +50,7 @@ export function AllowedDirectoriesSettings() {
       <div>
         <h3 className="text-h3 mb-2">{t('settings:allowedDirectories')}</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Specify which directories the agent is allowed to access. This restricts file operations
-          (read/write/delete) to these paths for security.
+          The agent can read, write and delete files only in these folders.
         </p>
       </div>
 

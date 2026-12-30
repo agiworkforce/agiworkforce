@@ -79,7 +79,7 @@ describe('model-training privacy policy', () => {
 
     expect(getAllByText('Model training')).toHaveLength(2);
     expect(getByText(`${policyLead} in AGI Cloud.`)).toBeTruthy();
-    expect(getByText('Only use models that do not train on your chats')).toBeTruthy();
+    expect(getByText('Only use models that don’t train on your chats')).toBeTruthy();
     expect(queryByText(/without explicit consent/i)).toBeNull();
   });
 

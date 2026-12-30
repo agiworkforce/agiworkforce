@@ -202,9 +202,8 @@ function PlaceCarousel({
 
 const MAP_SEARCH_CAPTION = 'Opens a provider search. Confirm the place before navigating.';
 const MAP_SEARCH_UNCONFIRMED_CAPTION =
-  'One of these places could not be matched to the area the others are in, so no route is offered. Open each place to check it first.';
-const UNCONFIRMED_PLACE_WARNING =
-  'Far from the other places in this request, check this is the one you meant.';
+  "One place may be wrong, so there's no route. Check each place.";
+const UNCONFIRMED_PLACE_WARNING = "Far from the other places. Check it's the right one.";
 
 function MapSearchTiles({
   view,

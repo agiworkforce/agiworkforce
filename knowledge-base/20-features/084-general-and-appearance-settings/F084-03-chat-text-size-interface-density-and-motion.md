@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Chat text size: a drop-down labelled 'Chat text size' (AppearanceSection.tsx:215-225).
-- Motion: two buttons 'System' and 'Reduced' with the hint 'Less animation in replies and the interface. System follows your device.' (AppearanceSection.tsx:126-148).
+- Motion: two buttons 'System' and 'Reduced' with the hint 'Less animation. System follows your device.' (AppearanceSection.tsx:126-148).
 - There is no 'Full motion' option, on purpose (AppearancePreferences.tsx:45-48).
 
 **Journey**

@@ -35,7 +35,7 @@ First run: to confirm
 | 4 | Look at the four bars | Each says "0% used" on the right and a share such as "100% left" below; "Proprietary models" adds "The everyday models Auto uses don't count." | 5 s |
 | 5 | Look below the bars | A row "Responses running now" that reads "0 of" a number "at a time" | 10 s |
 | 6 | Look at the foot of the card | "Last updated: " a time, and a button "Refresh" (read aloud "Refresh usage data") | 5 s |
-| 7 | Look at the card "Credit balances" | "Past a plan limit, bonus credits go first, soonest to expire, then bought credits.", "Bonus credits" "None" with "Credits from referrals and promotions show here with the date they expire.", "Purchased credits" "None" with "Purchased credits expire 12 months after purchase, or 6 months in Japan." | 5 s |
+| 7 | Look at the card "Credit balances" | "Past your plan limit, bonus credits are used first, then bought credits.", "Bonus credits" "None" with "Referral and promotion credits appear here.", "Purchased credits" "None" with "Purchased credits expire 12 months after purchase, or 6 months in Japan." | 5 s |
 | 8 | Look at the card "Monthly spend limit" | "Caps the credits used past your plan limits each month.", a button "Manage" and "No limit set, Auto-reload off" | 10 s |
 | 9 | Click "Refresh" | The button is greyed while it reads, then "Last updated: " the time now | 10 s |
 | 10 | Click "Buy credits" in the card "Credit balances" | The Billing page of the Settings window | 10 s |
@@ -167,7 +167,7 @@ First run: to confirm
 | 10 | Click "Cancel" in the dialog | The dialog closes and the field still holds 100 | 3 s |
 | 11 | Click "Remove limit" | The dialog again | 3 s |
 | 12 | Click "Remove limit" in the dialog | The button says "Removing…", then "No limit set, Auto-reload off" | 10 s |
-| 13 | Look for the card "Resets" | BLOCKED unless the operator switch for usage promotions is on: the card says "No resets right now" or "1 reset available", a sentence "A reset brings your 5-hour and weekly limits back to full.", and with a reset a button "Use reset" that asks "Use your reset?" and reads "Using reset…" while it works | 5 s |
+| 13 | Look for the card "Resets" | BLOCKED unless the operator switch for usage promotions is on: the card says "No resets right now" or "1 reset available", a sentence "Fills your 5-hour and weekly limits again.", and with a reset a button "Use reset" that asks "Use your reset?" and reads "Using reset…" while it works | 5 s |
 
 The limit caps credits used past the plan in one month. The field takes whole numbers from 1 to 200,000,000.
 
@@ -247,7 +247,7 @@ First run: to confirm
 | 9 | Click "File report" | "Describe what looks wrong so support knows what to check." | 3 s |
 | 10 | Click the field "What looks wrong" | The cursor is in it | 2 s |
 | 11 | Type `QA test report` | The words are in the field | 2 s |
-| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "Support can see it now. Replies and status updates appear under Help." | 30 s |
+| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "Support can see it now. Replies appear in Help." | 30 s |
 | 13 | Look below that sentence | A link "Open Help" and a button "Done" | 3 s |
 | 14 | Click "Done" | The form is gone | 3 s |
 
@@ -320,7 +320,7 @@ First run: to confirm
 | 2 | Click "Upgrade" | The Settings window closes and the way to a paid plan opens: a dialog about upgrading | 10 s |
 | 3 | Press Escape | The chat | 3 s |
 | 4 | Set up SIGN-IN enterprise | The account button shows your name | 15 s |
-| 5 | Open `http://localhost:3000/settings/usage` | "Your usage allowances and billing are set by your workspace contract.", the usage bars and a link "View workspace usage" | 30 s |
+| 5 | Open `http://localhost:3000/settings/usage` | "Set by your workspace contract.", the usage bars and a link "View workspace usage" | 30 s |
 | 6 | Click "View workspace usage" | The usage page of the workspace | 15 s |
 
 ### Edge cases

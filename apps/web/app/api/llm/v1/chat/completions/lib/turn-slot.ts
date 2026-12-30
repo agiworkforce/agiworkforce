@@ -49,8 +49,7 @@ export function managedTurnSlotExhaustedResponse(
     return NextResponse.json(
       {
         error: {
-          message:
-            'We cannot verify your concurrent-response limit right now. Please retry in a moment.',
+          message: "Couldn't check your limit. Try again in a moment.",
           type: 'server_error',
           code: 'concurrency_limiter_unavailable',
         },
@@ -64,8 +63,8 @@ export function managedTurnSlotExhaustedResponse(
       error: {
         message:
           limit > 0
-            ? `Your plan allows ${limit} response${limit === 1 ? '' : 's'} at a time and ${limit === 1 ? 'one is' : 'all of them are'} already running${running ? `, ${limit === 1 ? '' : 'one of them '}${namedChat(running)}` : ''}. ${running ? STOP_IN_NAMED_CHAT : STOP_ANY} Upgrading raises this limit.`
-            : 'Your plan does not include concurrent managed responses. Upgrade to send this message.',
+            ? `Your plan allows ${limit} response${limit === 1 ? '' : 's'} at a time and ${limit === 1 ? 'one is' : 'all of them are'} already running${running ? `, ${limit === 1 ? '' : 'one of them '}${namedChat(running)}` : ''}. ${running ? STOP_IN_NAMED_CHAT : STOP_ANY} Upgrade to raise this.`
+            : "Your plan can't run this message. Upgrade to send it.",
         type: 'rate_limit_error',
         code: CONCURRENT_TURN_LIMIT_CODE,
         concurrent_turn_limit: slot.limit,

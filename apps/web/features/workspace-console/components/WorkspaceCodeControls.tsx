@@ -161,8 +161,7 @@ export function WorkspaceCodeControls() {
     }) !== JSON.stringify(saved);
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: edited && !update.isPending,
-    description:
-      'Your changes to the Code controls have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to the Code controls aren't saved. Leaving discards them.",
   });
 
   if (policy.isLoading) {
@@ -243,7 +242,7 @@ export function WorkspaceCodeControls() {
           Code connections
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          What a Code session may reach outside the workspace. Changes apply on the next request.
+          What Code sessions can reach outside the workspace.
         </p>
       </div>
       <ul className="flex flex-col">

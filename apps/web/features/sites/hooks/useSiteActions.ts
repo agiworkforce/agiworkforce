@@ -63,7 +63,7 @@ export function useSiteActions({
         if (isPublicationLeaseCurrent(lease)) toast.success('Link copied');
       } catch {
         if (!isPublicationLeaseCurrent(lease)) return;
-        toast.error('Could not copy the link. Open the site and copy the address instead.');
+        toast.error("Couldn't copy the link. Open the site and copy its address.");
       }
     },
     [lease],

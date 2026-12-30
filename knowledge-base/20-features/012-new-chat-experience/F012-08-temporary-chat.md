@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Web: the chat is not in a project. Inside a project the row is not offered, and a notice says 'Temporary chat isn't available in projects. This chat will be saved to the project.' (apps/web/lib/temporary-chat-policy.ts:53).
+- Web: the chat is not in a project. Inside a project the row is not offered, and a notice says 'Temporary chat isn't available in projects. This chat is saved to the project.' (apps/web/lib/temporary-chat-policy.ts:53).
 - Toggling mid-chat on web needs the host to supply onSetTemporaryChat and no turn running (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1840).
 - Chrome: chat must be empty to start one and a managed cloud account is needed (apps/extension/src/side_panel.ts:8939).
 

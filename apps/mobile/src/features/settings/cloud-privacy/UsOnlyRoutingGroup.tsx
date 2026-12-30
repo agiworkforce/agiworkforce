@@ -113,8 +113,8 @@ export function UsOnlyRoutingGroup() {
           usOnly: acknowledged?.us_only === true,
           busy: false,
           error: acknowledged
-            ? `Your US-only provider setting was saved as ${acknowledged.us_only ? 'on' : 'off'}, but the latest setting could not be loaded. Retry loading it.`
-            : `${message ? `${message} ` : ''}Your provider location setting could not be loaded. Retry loading it.`,
+            ? `Saved as ${acknowledged.us_only ? 'on' : 'off'}, but the setting couldn't be reloaded. Try again.`
+            : `${message ? `${message} ` : ''}This setting couldn't be loaded. Try again.`,
         });
       } finally {
         if (current()) owner.operation = null;
@@ -275,7 +275,7 @@ export function UsOnlyRoutingGroup() {
         }}
       >
         {eligible
-          ? 'Only use models served by US-based providers.'
+          ? 'Models without a US provider become unavailable.'
           : NATIVE_PURCHASES_AVAILABLE
             ? `Available on ${US_ONLY_PLAN_LABELS}.`
             : 'Not included in your plan.'}

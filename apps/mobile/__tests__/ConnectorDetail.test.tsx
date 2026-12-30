@@ -383,7 +383,7 @@ describe('Connector detail', () => {
     const button = await waitFor(() => screen.getByLabelText(/^Disconnect /));
     fireEvent.press(button);
     expect(alert.mock.calls.at(-1)?.[1]).toContain(
-      'What a Google connector sent to your chats is removed too and cannot be brought back.',
+      "What this Google connector added to your chats is deleted too. This can't be undone.",
     );
     expect(mockDeleteCustom).not.toHaveBeenCalled();
   });

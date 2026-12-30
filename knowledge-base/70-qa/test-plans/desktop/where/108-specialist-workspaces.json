@@ -77,7 +77,7 @@
    },
    {
     "file": "apps/web/features/health/components/HealthSpaceLanding.tsx",
-    "text": "Health stays out of your other chats, and only uses models that keep chats out of training."
+    "text": "Health stays out of your other chats and only uses models that don't train on them."
    }
   ],
   "needs": "a Health-enabled account (owner has said Health stays off)",

@@ -9,7 +9,7 @@ export function useEraseDeviceData(onErased: () => void) {
   const eraseDeviceData = useCallback(() => {
     Alert.alert(
       'Delete all local data?',
-      'This permanently deletes all conversations, memory, settings, and downloaded models from this device. This action cannot be undone.',
+      "All chats, memory, settings and models on this device are deleted. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -18,7 +18,7 @@ export function useEraseDeviceData(onErased: () => void) {
           onPress: () => {
             Alert.alert(
               'Are you absolutely sure?',
-              'All local data will be wiped. You will be signed out and returned to onboarding.',
+              "All data on this device is deleted and you're signed out.",
               [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -31,7 +31,7 @@ export function useEraseDeviceData(onErased: () => void) {
                       onErased();
                     } catch {
                       setIsWiping(false);
-                      Alert.alert('Wipe failed', 'Could not delete all local data. Try again.');
+                      Alert.alert('Wipe failed', "Couldn't delete all local data. Try again.");
                     }
                   },
                 },

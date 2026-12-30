@@ -77,7 +77,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - CLI /tasks [list | show <id> | transcript <id> | stop <id>] (apps/cli/src/repl/registry.rs:567).
 - CLI TUI line '⧉ N subagents working at once' shown while more than one task or agent cell runs (apps/cli/src/tui/tui_app.rs:2977-2996).
 - VS Code summary text 'Subagents (3) · 1 running · 1 done · 1 failed'; per row title and state label; Stop and Transcript buttons (apps/extension-vscode/src/__tests__/subagents.webview.test.ts; webviewContent.ts:3510-3545).
-- Web summary 'Subagents (n) · ...' and rows 'title · State'; a paused child shows 'Interrupted work is kept for review and will not restart on its own.' (LocalSessionPanel.tsx:181-196).
+- Web summary 'Subagents (n) · ...' and rows 'title · State'; a paused child shows 'Interrupted work is kept and won't restart by itself.' (LocalSessionPanel.tsx:181-196).
 
 **Journey**
 

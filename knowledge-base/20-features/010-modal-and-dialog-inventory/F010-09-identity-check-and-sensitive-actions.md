@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Dialog shows the action's consequence and, depending on the account, a password field, 'Use a passkey instead', an email code step, or a second-factor field with 'Code from your authenticator app' or 'Backup code' (apps/web/features/auth/StepUpDialog.tsx:67, :374)
 - Mobile buttons Cancel, Send code, Sign in again, Try again, Confirm (apps/mobile/src/features/auth/components/StepUpModal.tsx:357)
-- Tool card notice 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' with Allow and Deny (packages/contracts/types/src/tool-approval-policy.ts:38, packages/ui/unified-chat/src/components/ToolCallCard.tsx:408)
+- Tool card notice 'This could send private data from this chat outside AGI. Check where it goes first.' with Allow and Deny (packages/contracts/types/src/tool-approval-policy.ts:38, packages/ui/unified-chat/src/components/ToolCallCard.tsx:408)
 
 **Journey**
 

@@ -60,8 +60,7 @@ export function AgentsSettings() {
               }
             />
             <p className="text-xs text-muted-foreground">
-              Tasks running longer than this duration will be automatically cancelled (1 min – 72
-              hrs).
+              Tasks that run longer are cancelled (1 min to 72 hrs).
             </p>
           </div>
 
@@ -82,9 +81,8 @@ export function AgentsSettings() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Steer hands your message to the running reply, which reads it at its next step. Queue
-              sends it when the reply ends. Cmd/Ctrl+Shift+Enter does the other one for a single
-              message.
+              Steer sends your message to the running reply. Queue sends it when the reply ends.
+              Cmd/Ctrl+Shift+Enter does the other one once.
             </p>
           </div>
         </div>

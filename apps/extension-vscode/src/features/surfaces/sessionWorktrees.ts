@@ -32,7 +32,7 @@ async function removeWorktree(cli: CliCapabilityAdapter, worktree: WorktreeSumma
     {
       modal: true,
       detail: worktree.hasWork
-        ? `It has changes or commits that are not on its base. Removing it deletes them and the branch ${worktree.branch}.`
+        ? `It has changes or commits that aren't on its base. Removing it deletes them and the branch ${worktree.branch}.`
         : `Its folder and the branch ${worktree.branch} are deleted.`,
     },
     action,
@@ -72,7 +72,7 @@ export async function manageSessionWorktrees(adapter: CliCapabilityAdapter): Pro
     },
     {
       label: '$(tag) Open or create a named worktree',
-      description: 'Reuse an existing checkout or choose a name for a new one',
+      description: 'Use an existing checkout or name a new one',
       create: 'named',
     },
     ...listed.value.map((worktree) => ({

@@ -31,9 +31,7 @@ export function DesktopTasks({ onOpenConversation, onStartChat, onRerunWork }: D
                   .filter(Boolean)
                   .join('\n'),
               );
-              toast.success(
-                'Loaded this task into a new chat. Edit it if you like, then send to run it again.',
-              );
+              toast.success('Task loaded in a new chat. Edit it if you like, then send it.');
             },
           }
         : {}),
@@ -48,8 +46,8 @@ export function DesktopTasks({ onOpenConversation, onStartChat, onRerunWork }: D
           Sign in to see your tasks
         </p>
         <p className="mx-auto max-w-md text-sm text-[var(--chat-text-muted)]">
-          Tasks are durable runs executed in AGI Cloud, so they continue with this app closed. Local
-          sessions run on this device and are not listed here.
+          Tasks run in AGI Cloud and continue when this app is closed. Local sessions aren’t listed
+          here.
         </p>
       </div>
     );

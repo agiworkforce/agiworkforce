@@ -40,7 +40,7 @@ export async function evaluateProviderProxyModelAccess(
     return {
       allowed: false,
       code: PROVIDER_PROXY_MODEL_NOT_IN_PLAN_CODE,
-      message: `${input.requestedModel} is not included in your plan. Choose a model your plan includes for this agent.`,
+      message: `${input.requestedModel} isn't in your plan. Choose another model for this agent.`,
     };
   }
   const vendor = getModelMetadataById(input.model)?.provider ?? input.providerId;
@@ -58,7 +58,7 @@ export async function evaluateProviderProxyModelAccess(
   const unavailable = {
     allowed: false as const,
     code: PROVIDER_PROXY_NO_ROUTE_CODE,
-    message: `${input.requestedModel} is not available through this provider for your workspace. Choose another model for this agent.`,
+    message: `${input.requestedModel} isn't available for your workspace. Choose another model for this agent.`,
   };
   const admission = await admitManagedCloudRoute(
     {

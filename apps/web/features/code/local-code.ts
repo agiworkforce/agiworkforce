@@ -810,7 +810,7 @@ export function localTurnFailureSentence(
       : 'The response stopped part way through. Send it again to get the rest.';
   }
   if (failure.code === 'output_limit_reached') {
-    return "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.";
+    return "The answer reached this model's length limit. Ask for a shorter answer or split the request.";
   }
   if (failure.code === 'refused_by_safety') {
     return "The provider's safety system declined this request.";
@@ -2318,7 +2318,7 @@ export function isLocalReviewShortcut(event: LocalShortcutEvent): boolean {
 export const LOCAL_WORKTREE_SETTINGS_COPY = {
   heading: 'Worktrees',
   intro:
-    'Each chat started in a worktree gets its own checkout. When a new one is made, older ones beyond this count are removed, after everything in them is kept in git. Pinned worktrees and worktrees in use are never removed.',
+    'Each chat in a worktree gets its own checkout. Older ones over this limit are removed after their work is saved in git. Pinned ones and ones in use stay.',
   label: 'Keep the newest',
   save: 'Save',
   saved: (keep: number): string =>

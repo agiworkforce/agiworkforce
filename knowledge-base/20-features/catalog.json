@@ -30893,7 +30893,7 @@
     "Privacy controls",
     "Privacy center",
     "Settings, Privacy",
-    "Where each feature processes your data",
+    "Where your data goes",
     "Data use & access",
     "Model improvement toggles",
     "Where your data goes",
@@ -56452,7 +56452,7 @@
     "zero data retention routing",
     "no-training admission",
     "keepOutOfProviderTraining",
-    "Only use models that do not train on your chats",
+    "Only use models that don’t train on your chats",
     "Zero data retention only",
     "retiredModelKeys",
     "temporarilyUnavailable"
@@ -57508,7 +57508,7 @@
     "zero data retention",
     "Zero data retention only",
     "no-training opt-out",
-    "Only use models that do not train on your chats",
+    "Only use models that don’t train on your chats",
     "trust boundary",
     "privacy boundary",
     "Local / Your own keys / Cloud",
@@ -61459,7 +61459,7 @@
    "id": "F085-10",
    "name": "Privacy choices: training, crash reports, feedback",
    "aliases": [
-    "Only use models that do not train on your chats",
+    "Only use models that don’t train on your chats",
     "Use my chats",
     "Use my voice",
     "Help improve models",
@@ -61476,7 +61476,7 @@
     "S85.13",
     "S85.14"
    ],
-   "description": "Switches that decide where chat content may go and what is reported. 'Only use models that do not train on your chats' limits Cloud routing. 'Use my chats' and 'Use my voice' record a choice but nothing uses it today. Crash and analytics controls differ by app. Feedback-content sharing does not exist.",
+   "description": "Switches that decide where chat content may go and what is reported. 'Only use models that don’t train on your chats' limits Cloud routing. 'Use my chats' and 'Use my voice' record a choice but nothing uses it today. Crash and analytics controls differ by app. Feedback-content sharing does not exist.",
    "area": "85",
    "area_title": "Personalization and data settings",
    "implementation": {

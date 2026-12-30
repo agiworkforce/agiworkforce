@@ -14,13 +14,13 @@ export interface PrimaryEmailState {
 }
 
 export const UNCONFIRMED_EMAIL_MESSAGE =
-  'Confirm your email address first. Sign in again and we will email you a code.';
+  "Confirm your email first. Sign in again and we'll send you a code.";
 
 export const MISSING_REPLY_EMAIL_MESSAGE =
   'Add an email address to your account so support can reply.';
 
 const EMAIL_UNREADABLE_MESSAGE =
-  'Your email address could not be checked, so nothing was changed. Try again in a moment.';
+  "Couldn't check your email address, so nothing changed. Try again in a moment.";
 
 export async function readAccountForEmailCheck(
   userId: string,

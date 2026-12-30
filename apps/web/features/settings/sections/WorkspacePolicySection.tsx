@@ -101,17 +101,17 @@ const SECRET_HANDLING_MODES: { value: SecretHandlingMode; label: string; hint: s
   {
     value: 'warn',
     label: 'Warn',
-    hint: 'The member sees a warning and can still send the message as written.',
+    hint: 'The member sees a warning and can still send it.',
   },
   {
     value: 'redact',
     label: 'Redact',
-    hint: 'The secret is removed from the message before it is sent, and the member is told how many were removed.',
+    hint: 'The secret is removed before sending, and the member is told.',
   },
   {
     value: 'block',
     label: 'Block',
-    hint: 'The message is not sent until the member removes the secret.',
+    hint: "The message can't be sent until the secret is removed.",
   },
 ];
 
@@ -251,8 +251,7 @@ export function WorkspacePolicySection() {
 
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: edited && !update.isPending,
-    description:
-      'Your changes to the workspace policy have not been saved. If you leave now, they will be lost.',
+    description: "Your policy changes aren't saved. Leaving discards them.",
     onDiscard: () => {
       if (overview) setDraft(toDraft(overview.policy));
     },
@@ -337,7 +336,7 @@ export function WorkspacePolicySection() {
     confirm({
       title: `Permanently delete chats idle for ${draft.retentionDays} days?`,
       description:
-        'Each night, chats of every member of this workspace that have been idle that long are deleted, except those under legal hold. Deleted chats cannot be recovered.',
+        "Each night, members' chats idle that long are deleted for good, except under legal hold.",
       confirmLabel: 'Save and enforce',
       destructive: true,
       onConfirm: () => update.mutate(toPolicyPatch(draft)),
@@ -357,8 +356,8 @@ export function WorkspacePolicySection() {
         </div>
         <p style={{ margin: 'var(--space-2) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
           {overview.configured
-            ? 'These rules bind every member of this workspace. Personal accounts are unaffected.'
-            : 'No policy yet, so nothing is restricted. The values below match that; saving changes only what you change.'}
+            ? 'Applies to every member of this workspace.'
+            : 'No policy yet, so nothing is restricted.'}
         </p>
       </header>
 
@@ -366,13 +365,13 @@ export function WorkspacePolicySection() {
         <div
           style={{ padding: 'var(--space-3) var(--space-5)', fontSize: 12, color: 'var(--text-3)' }}
         >
-          Your role can see these but not change them. Ask an owner or admin.
+          View only. Ask an owner or admin to change these.
         </div>
       ) : null}
 
       <Row
         title="Cloud compute"
-        description="When off, members of this workspace cannot run Cloud turns, images, video, embeddings, or transcription."
+        description="When off, members can't use Cloud chat, images, video or transcription."
         control={
           <Toggle
             label="Allow Cloud compute"
@@ -394,7 +393,7 @@ export function WorkspacePolicySection() {
             margin: 'var(--space-1) 0 var(--space-3)',
           }}
         >
-          A mode that is not allowed here is refused server-side, on every surface.
+          Modes not allowed here are refused on every app.
         </div>
         <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
           {PRIVACY_MODES.map((mode) => (
@@ -425,7 +424,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Default privacy mode"
-        description="What a new conversation starts in for members of this workspace."
+        description="The mode new chats start in."
         control={
           <select
             aria-label="Default privacy mode"
@@ -445,7 +444,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Preview before Local leaves the device"
-        description="Members review the exact payload before Local moves to their own keys. The CLI does not enforce this yet."
+        description="Members see exactly what is sent before a Local chat moves to their own key. Not enforced in the CLI yet."
         control={
           <Toggle
             label="Require a preview before Local moves to your own keys"
@@ -467,8 +466,7 @@ export function WorkspacePolicySection() {
             margin: 'var(--space-1) 0 var(--space-3)',
           }}
         >
-          Which apps members may sign in to and sync from. A deployment setting, not a security
-          boundary.
+          Apps members may sign in to. Not a security boundary.
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
           {SYNC_SURFACES.map((surface) => (
@@ -508,8 +506,8 @@ export function WorkspacePolicySection() {
         title="Public sharing"
         description={
           draft.externalSharingEnabled
-            ? 'Members may publish a chat or an artifact to an anonymous public link.'
-            : 'Off. No new public links. Existing links stay up until revoked.'
+            ? 'Members can share chats and artifacts with a public link.'
+            : 'Off. Existing links work until revoked.'
         }
         control={
           <Toggle
@@ -525,7 +523,7 @@ export function WorkspacePolicySection() {
         title="Memory"
         description={
           draft.allowMemory
-            ? 'Members may use memory here. Each member turns it on for this workspace in their own settings.'
+            ? 'Each member turns memory on in their own settings.'
             : 'Off for every member of this workspace.'
         }
         control={
@@ -542,7 +540,7 @@ export function WorkspacePolicySection() {
         title="Product analytics"
         description={
           draft.allowProductAnalytics
-            ? 'Each member chooses in their own privacy settings. Nothing is recorded without consent.'
+            ? 'Each member decides. Nothing is recorded without consent.'
             : 'Off. No product usage events are recorded for anyone here.'
         }
         control={
@@ -557,7 +555,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Audit export"
-        description="Anyone whose role includes the audit trail can download it as JSONL. Each export is logged."
+        description="Roles with audit access can download it as JSONL. Exports are logged."
         control={
           <Toggle
             checked={draft.auditExportEnabled}
@@ -570,7 +568,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Retention window"
-        description="Days a chat is kept after its last activity. Nothing is deleted until enforced below."
+        description="Days since the last message. Nothing is deleted until you turn it on below."
         control={
           <input
             type="number"
@@ -598,8 +596,8 @@ export function WorkspacePolicySection() {
         title="Enforce retention"
         description={
           draft.retentionEnforced
-            ? `Each night, chats idle for ${draft.retentionDays} days are permanently deleted, except under legal hold.`
-            : 'Off. Nothing is deleted. Turning it on starts permanent deletion that cannot be undone.'
+            ? `Each night, chats idle for ${draft.retentionDays} days are deleted for good, except under legal hold.`
+            : 'Off. Turning it on deletes chats for good.'
         }
         control={
           <Toggle
@@ -624,9 +622,8 @@ export function WorkspacePolicySection() {
           }}
           role="status"
         >
-          Saving this starts permanently deleting workspace conversations older than{' '}
-          {draft.retentionDays} days. Deletion is not recoverable. Place a legal hold first if any
-          records are subject to one.
+          Saving starts deleting chats older than {draft.retentionDays} days for good. Place a legal
+          hold first if you need one.
         </div>
       ) : null}
 
@@ -659,10 +656,10 @@ export function WorkspacePolicySection() {
         description={
           !draft.requireMfa && twoFactor.data?.enrollmentAvailable !== true
             ? twoFactor.data?.enrollmentAvailable === false
-              ? 'Unavailable. Members cannot set up an authenticator app yet, so this would lock them out.'
+              ? "Not available yet. Members can't set up an authenticator app."
               : twoFactor.isLoading
                 ? 'Checking whether members can set up an authenticator app.'
-                : 'Could not confirm authenticator setup. Try again before turning this on.'
+                : "We couldn't check authenticator setup. Try again first."
             : 'Members need multi-factor authentication to sign in to this workspace.'
         }
         control={
@@ -682,9 +679,9 @@ export function WorkspacePolicySection() {
         description={
           draft.monthlySpendCapCredits === null
             ? 'No cap. AGI-cloud compute usage is unrestricted for this workspace.'
-            : `AGI-cloud compute stops once this workspace's usage passes ${formatCredits(
+            : `Cloud use stops once this workspace passes ${formatCredits(
                 draft.monthlySpendCapCredits,
-              )} for the month.`
+              )} a month.`
         }
         control={
           <input
@@ -713,7 +710,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Zero data retention only"
-        description="Use only providers with zero data retention. Requests that cannot are refused, not rerouted."
+        description="Uses only providers that keep no data. Other requests are refused."
         control={
           <Toggle
             checked={draft.zeroDataRetentionOnly}
@@ -736,7 +733,7 @@ export function WorkspacePolicySection() {
           {draft.ipAllowList.length === 0
             ? 'Empty. Members may sign in to this workspace from any address.'
             : 'Members may only sign in to this workspace from one of these addresses or blocks.'}{' '}
-          Press Enter or type a comma to add an entry.
+          Press Enter or type a comma to add one.
         </div>
         <ChipInput
           values={draft.ipAllowList}

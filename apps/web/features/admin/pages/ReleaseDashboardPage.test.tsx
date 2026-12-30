@@ -123,15 +123,11 @@ describe('the release dashboard', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(
-          'The audit trail could not be read, so this is not a claim that nothing happened.',
-        ),
+        screen.getByText("Couldn't read the audit trail, so this list may be incomplete."),
       ).toBeInTheDocument(),
     );
     expect(
-      screen.getByText(
-        'The ledger could not be read, so this is not a claim that nothing shipped.',
-      ),
+      screen.getByText("Couldn't read the ledger, so this list may be incomplete."),
     ).toBeInTheDocument();
   });
 

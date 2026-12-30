@@ -84,7 +84,7 @@ describe('device sign-in code prompt', () => {
 
     expect(write).not.toHaveBeenCalled();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      'That sign-in has ended. Start it again to get a new code.',
+      'That sign-in ended. Start again for a new code.',
     );
   });
 

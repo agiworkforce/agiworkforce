@@ -74,9 +74,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web note text: 'Saved to your Library until you delete them. Deleted files can be restored for 30 days.' and for temporary chat 'Kept out of your Library and deleted with this temporary chat.' (ComposerPlusMenu.tsx:156-158).
-- Phone notes: cloud 'Uploaded to AGI Cloud and kept in your Library until you delete them.'; temporary 'Kept out of your Library and deleted with this temporary chat.'; Local 'On-device models read the text in photos, not the picture itself.' (AddToChatSheet.tsx:130-135).
-- Warning text: "The selected model can't read the attached image. Switch to Auto, choose an image-capable model, or remove the image." and document and mixed variants; buttons 'Use Auto' (or 'Use Free Auto'), 'Remove attachments', 'Choose a compatible model' (ChatComposerNew.tsx:5434-5480).
+- Web note text: 'Saved to your Library until you delete them. Deleted files can be restored for 30 days.' and for temporary chat 'Not saved to your Library. Deleted with this chat.' (ComposerPlusMenu.tsx:156-158).
+- Phone notes: cloud 'Uploaded to AGI Cloud. Kept in your Library until you delete them.'; temporary 'Not saved to your Library. Deleted with this chat.'; Local 'On-device models read only the text in photos.' (AddToChatSheet.tsx:130-135).
+- Warning text: "This model can't read images. Switch to Auto or remove the image." and document and mixed variants; buttons 'Use Auto' (or 'Use Free Auto'), 'Remove attachments', 'Choose a compatible model' (ChatComposerNew.tsx:5434-5480).
 - Compatible list rows 'Use {model}'; empty case 'No model on your plan can read this attachment.' with 'See plans with multimodal models' (ChatComposerNew.tsx:5483-5500).
 - On-device model banner: 'Local models on this device cannot read attachments. Switch to a cloud model or remove the attachment.' with 'Switch to a cloud model' and remove (ChatComposerNew.tsx:5334-5370).
 - Indexing: spinner with 'Indexing for search'; after failure 'Keyword search only' or 'Not indexed' or the error text, and a 'Retry indexing' link (KnowledgeIndexStatus.tsx:30-69).

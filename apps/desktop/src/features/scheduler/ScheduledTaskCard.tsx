@@ -113,7 +113,7 @@ export function ScheduledTaskCard({ task, onEdit }: ScheduledTaskCardProps) {
   const confirmDelete = () =>
     confirm({
       title: 'Delete scheduled task?',
-      description: `"${task.name}" stops running on its schedule, and its prompt, schedule and last result are removed. This cannot be undone.`,
+      description: `"${task.name}" stops running, and its prompt, schedule and last result are deleted. This can't be undone.`,
       confirmLabel: 'Delete',
       destructive: true,
       onConfirm: handleDelete,

@@ -287,25 +287,25 @@ const PROVIDER_EGRESS_REFUSALS: Readonly<
     status: 400,
     code: 'secret_in_payload',
     message:
-      'This request carries what looks like a credential. Remove it and send it again: a key that reaches a provider is disclosed to that provider whoever owns the route.',
+      'This looks like it has a key or password in it. Remove it and send again, because anything sent reaches the provider.',
   },
   'platform-key-not-permitted': {
     status: 403,
     code: 'platform_key_not_permitted',
     message:
-      'This conversation runs on your own provider key. The available route would have used our platform key instead, so the call was refused rather than served under a weaker promise.',
+      'This chat uses your own key. Only our platform key was available, so nothing was sent.',
   },
   'fallback-needs-approval': {
     status: 403,
     code: 'fallback_needs_approval',
     message:
-      'The route you chose is unavailable, and Local mode never falls back on its own. Approve a fallback to continue.',
+      "The route you chose isn't available, and Local mode never switches by itself. Approve another route to continue.",
   },
   'fallback-leaves-trust-boundary': {
     status: 403,
     code: 'fallback_leaves_trust_boundary',
     message:
-      'The only available fallback sits outside the trust boundary this conversation was started under, so the call was refused.',
+      'The only other route would move this chat to a different privacy mode, so nothing was sent.',
   },
 };
 
@@ -384,8 +384,7 @@ export async function resolveWorkspaceControlsForRequest(
         {
           error: {
             message:
-              decision?.reason ??
-              'You are not a member of the selected workspace. Choose a workspace you belong to, then try again.',
+              decision?.reason ?? "You aren't in that workspace. Choose another one and try again.",
             type: 'organization_policy',
             code: decision?.code ?? 'workspace_not_accessible',
           },

@@ -91,8 +91,7 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
           Camera access is required to scan QR codes
         </Text>
         <Text className="text-center text-sm" style={{ color: colors.textSecondary }}>
-          Pairing needs the QR code in the pairing window on Desktop. Enable camera access in your
-          device settings, then scan it.
+          Turn on camera access in Settings, then scan the QR code in the pairing window on Desktop.
         </Text>
         <View className="gap-3 w-full">
           <Button title="Open Settings" variant="primary" onPress={() => Linking.openSettings()} />
@@ -162,7 +161,7 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
         </View>
 
         <Text className="text-sm mt-6 text-center" style={{ color: colors.cameraOverlayText }}>
-          Point your camera at the QR code{'\n'}on your desktop app
+          Point your camera at the QR code in the desktop app
         </Text>
       </View>
 

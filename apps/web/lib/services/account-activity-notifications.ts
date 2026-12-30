@@ -127,8 +127,7 @@ export async function notifyAccountCompromiseContained(
       ? 'Account security response needs attention'
       : 'Account security response',
     message:
-      `We signed out ${input.sessionsRevoked} session${input.sessionsRevoked === 1 ? '' : 's'} ` +
-      'after a possible account compromise. Review your sign-in methods and active sessions.' +
+      `We signed out ${input.sessionsRevoked} session${input.sessionsRevoked === 1 ? '' : 's'} because your account may be compromised. Check your sign-in methods and devices.` +
       (input.cleanupIncomplete
         ? ' We could not confirm that all cleanup steps finished. Contact support for help with unresolved access.'
         : ''),
@@ -148,9 +147,7 @@ export async function notifyAccountCompromiseClosed(
     category: 'security',
     severity: 'warning',
     title: 'Account security alert closed',
-    message:
-      `Someone signed in to your account closed the alert about a possible account compromise and signed out ${input.sessionsEnded} other session${input.sessionsEnded === 1 ? '' : 's'}. ` +
-      'If that was not you, reset your password now and contact support.',
+    message: `Someone signed in to your account closed a security alert and signed out ${input.sessionsEnded} other session${input.sessionsEnded === 1 ? '' : 's'}. If that wasn't you, reset your password now and contact support.`,
     target: { kind: 'settings', id: 'security' },
     dedupeKey: `account-compromise-closed:${input.responseId}`,
   };
@@ -167,7 +164,7 @@ export async function notifyDeviceSignInApproved(
     severity: 'warning',
     title: 'A new device signed in to your account',
     message:
-      'You approved a device sign-in code. If this was not you, unlink the device and review your account security.',
+      "You approved a device sign-in code. If that wasn't you, unlink the device and check your account security.",
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-sign-in:${input.deviceRef}`,
   };
@@ -193,7 +190,7 @@ export async function notifyNewDeviceRegistered(
     category: 'security',
     severity: 'warning',
     title: `${label} started using your account`,
-    message: `It reported itself as ${input.os} and is now signed in. If this was not you, unlink it and review your account security.`,
+    message: `It's now signed in as ${input.os}. If that wasn't you, unlink it and check your account security.`,
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-registered:${input.deviceId}`,
   });
@@ -214,8 +211,7 @@ export async function notifyDeviceCredentialCompromised(
     severity: 'error',
     title: `${label} was signed out to protect your account`,
     message:
-      'Its sign-in credential was presented twice, which happens when a copy of it has been taken. ' +
-      'Sign in on that device again, and if you did not expect this, review your account security.',
+      "Its sign-in was used twice, so someone may have a copy. Sign in on that device again. If you didn't expect this, check your account security.",
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-credential-compromised:${input.sessionRef}`,
   };
@@ -232,8 +228,7 @@ export async function notifyDeviceDisconnected(
     category: 'device',
     severity: 'info',
     title: `${label} was disconnected`,
-    message:
-      'It is no longer linked to your account and has to sign in again before it can reach your chats, Work or files.',
+    message: "It's no longer linked. It must sign in again to reach your chats, Work or files.",
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-disconnected:${input.deviceId}`,
   });

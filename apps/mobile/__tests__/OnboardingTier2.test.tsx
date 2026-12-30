@@ -337,9 +337,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
     });
     await waitFor(() => {
       const errEl = getByTestId('download-error');
-      expect(errEl).toHaveTextContent(
-        'Download failed. You can try again or continue without the model.',
-      );
+      expect(errEl).toHaveTextContent('Download failed. Try again or continue without the model.');
       expect(errEl).not.toHaveTextContent(/model shard/);
     });
   });

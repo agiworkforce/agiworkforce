@@ -388,7 +388,7 @@ function bonusRow(
   if (bonus.remaining <= 0) {
     return {
       value: 'None',
-      detail: 'Referral and promotion credits show here with their expiry date.',
+      detail: 'Referral and promotion credits appear here.',
     };
   }
   return {
@@ -429,7 +429,7 @@ function CreditBalancesCard({ credits }: { credits: ManagedUsagePrepaidCredits }
   return (
     <SectionCard
       title="Credit balances"
-      note="Past a plan limit, bonus credits go first, soonest expiring, then purchased."
+      note="Past your plan limit, bonus credits are used first, then bought ones."
     >
       {bonus ? <DetailRow label="Bonus credits" value={bonus.value} detail={bonus.detail} /> : null}
       <DetailRow label="Purchased credits" value={purchased.value} detail={purchased.detail} />
@@ -458,7 +458,7 @@ function LimitResetsCard({
     } catch (applyError) {
       setError(
         applyError instanceof ApiHttpError && applyError.status === 409
-          ? 'This reset cannot be used right now. Use it once you are close to a limit.'
+          ? "You can use this reset once you're close to a limit."
           : 'Your reset was not used. Try again.',
       );
     } finally {
@@ -470,7 +470,7 @@ function LimitResetsCard({
     if (!next) return;
     Alert.alert(
       'Use your reset?',
-      'Your 5-hour and weekly limits go back to full now. This uses one reset and cannot be undone.',
+      "Your 5-hour and weekly limits go back to full now. This uses one reset and can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Use reset', onPress: () => void apply(next.grant_id) },
@@ -481,11 +481,11 @@ function LimitResetsCard({
   const detail = next
     ? resets.can_apply
       ? `Expires ${formatLongDate(next.expires_at)}.`
-      : `Use it once you are close to a limit. Expires ${formatLongDate(next.expires_at)}.`
-    : 'When you get one, it shows here with its expiry date.';
+      : `Best used close to a limit. Expires ${formatLongDate(next.expires_at)}.`
+    : 'Your resets appear here with their expiry date.';
 
   return (
-    <SectionCard title="Resets" note="A reset brings your 5-hour and weekly limits back to full.">
+    <SectionCard title="Resets" note="Fills your 5-hour and weekly limits again.">
       <DetailRow label={formatResetsAvailable(resets.available)} value="" detail={detail} />
       {next ? (
         <Pressable
@@ -586,10 +586,7 @@ function StorageCard({ resource }: { resource: UsageResource<AccountUsageLimitsR
   const storage = resource.data?.storage ?? null;
   if (!storage || storage.usedBytes === null || resource.loading || resource.error) return null;
   return (
-    <SectionCard
-      title="File storage"
-      note="Uploaded and generated files and project sources count toward this."
-    >
+    <SectionCard title="File storage" note="Uploads, generated files and project sources.">
       <DetailRow
         label="Used"
         value={
@@ -835,8 +832,7 @@ function UsageLimitsSheet({ visible, onClose }: { visible: boolean; onClose: () 
   );
 }
 
-const USAGE_CREDITS_DESCRIPTION =
-  'Keep going past your plan limits by spending credits you already hold.';
+const USAGE_CREDITS_DESCRIPTION = 'Use your credits when you reach a plan limit.';
 
 function UsageCreditsCard({ overage, onSaved }: { overage: UsageOverage; onSaved: () => void }) {
   const colors = useThemeColors();

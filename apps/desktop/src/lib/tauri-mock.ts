@@ -34,7 +34,7 @@ export {
 } from './runtimeEnvironment';
 
 const CLOUD_WEB_FALLTHROUGH = Symbol('CLOUD_WEB_FALLTHROUGH');
-const NATIVE_ONLY_FEATURE_MESSAGE = `This feature runs only in ${PRODUCT_NAMES.desktop}. Switch to Local mode there, or download it from https://agiworkforce.com/download`;
+const NATIVE_ONLY_FEATURE_MESSAGE = `This works only in ${PRODUCT_NAMES.desktop}. Switch to Local mode there, or download it from https://agiworkforce.com/download`;
 const CLOUD_CHAT_DEFAULT_MODEL = getTaskModelForProvider('anthropic', 'chat') ?? '';
 const MOCK_INSTALLED_MCP_BUNDLES = new Set<string>();
 

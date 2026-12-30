@@ -58,7 +58,7 @@ Step-up (fresh reverification) is demanded for account deletion, 2FA changes, id
 
 ### 6. Privacy controls (web settings)
 
-The Privacy section offers: crash and error reports (default off), "Only use models that do not train on your chats" (default off), two model-improvement switches for chats and voice (default off; the screen says nothing is used for this today), product-analytics and marketing-email consent, named-provider consent rows, a US-only routing panel, shared links, archived chats, Recently deleted, bulk conversation controls, temporary-by-default chats, a privacy-requests page, a Library link for uploaded files, and data export. [code] (apps/web/features/settings/sections/PrivacySection.tsx:46-122, 560-870). A Lockdown mode panel stores a preference. [code] (apps/web/features/settings/components/LockdownModePanel.tsx:1-40); what lockdown enforces server-side is [unknown].
+The Privacy section offers: crash and error reports (default off), "Only use models that don’t train on your chats" (default off), two model-improvement switches for chats and voice (default off; the screen says nothing is used for this today), product-analytics and marketing-email consent, named-provider consent rows, a US-only routing panel, shared links, archived chats, Recently deleted, bulk conversation controls, temporary-by-default chats, a privacy-requests page, a Library link for uploaded files, and data export. [code] (apps/web/features/settings/sections/PrivacySection.tsx:46-122, 560-870). A Lockdown mode panel stores a preference. [code] (apps/web/features/settings/components/LockdownModePanel.tsx:1-40); what lockdown enforces server-side is [unknown].
 
 ### 7. Export and deletion
 
@@ -134,7 +134,7 @@ The hold predicate sits inside every destructive WHERE clause; account and works
 The privacy screen says hosted Web and Desktop have neither Local nor BYOK, so everything sent there is a Cloud request. [code] (PrivacySection.tsx:486-500). A move from Local to BYOK must be an explicit fork with consent and a visible provider label. [requirement] (AGENTS.md section 6)
 
 **Plans.**
-- Free plan: the privacy screen warns that free-model providers may train on chats unless "Only use models that do not train on your chats" is on. [code] (PrivacySection.tsx:508-514)
+- Free plan: the privacy screen warns that free-model providers may train on chats unless "Only use models that don’t train on your chats" is on. [code] (PrivacySection.tsx:508-514)
 - Connectors are a capability of every cloud plan, Free included, and Remote Control of paid plans (`BILLING_PLAN_CAPABILITY_TIERS`, D-2026-12-07-04); `/api/pair/initiate` and `/api/pair/claim` refuse plans without `remote_control`, and while Remote Control is Coming soon they, and the relay's `/api/pair/standing` recheck, refuse everyone with 403 `remote_control_coming_soon` (`apps/web/lib/feature-flags/remote-control-gate.ts`). [requirement] (docs/security/security.md, section 1.2)
 - Per-plan caps: connector tool count, concurrent sandboxes, attachment size (every plan's max equals the scanner limit). [requirement] (docs/security/security.md, section 1.2; docs/security/upload-scanning.md, The scanner service)
 - Rate limits: LLM 30 per minute per user, 1500 per minute per IP, both failClosed; conversation ops 60 per minute. [requirement] (docs/security/security.md, section 1.5)

@@ -87,7 +87,7 @@ export function accountAccessDecision(status: string | null): AccountAccessDecis
         reason: 'suspended',
         recoveryPath: SUSPENSION_APPEAL_PATH,
         message:
-          'Your account has been suspended under section 11 of our Terms of Service. You can appeal, and a person reviews every appeal and tells you what triggered it.',
+          'Your account is suspended under section 11 of our Terms of Service. You can appeal, and a person will review it and tell you why.',
       };
     case 'deleted':
       return {

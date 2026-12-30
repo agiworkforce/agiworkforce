@@ -61,9 +61,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (hosted web app): Settings, Plugins, Skills directory, button 'Upload a skill' (accepts .zip, .skill or SKILL.md) (packages/ui/ui/src/directory/constants.ts:408-415); the skill detail view shows a file tree and a file viewer with a 'Download file' button for non-text files (packages/ui/ui/src/directory/SkillFileViewer.tsx:180-195, packages/ui/ui/src/directory/constants.ts:251).
-- Mobile: skill detail screen, section 'Files' with the text 'The instructions and the reference files and scripts bundled with them.'; tapping a text file previews it (apps/mobile/src/features/skills/SkillDetailScreen.tsx:317-360).
+- Mobile: skill detail screen, section 'Files' with the text 'Its instructions, reference files and scripts.'; tapping a text file previews it (apps/mobile/src/features/skills/SkillDetailScreen.tsx:317-360).
 - CLI: skill folder under ~/.agiworkforce/skills/<name>/ or <project>/.agiworkforce/skills/<name>/; commands '/skills import <path to SKILL.md or its folder>' and '/skills remove <name>' (apps/cli/src/tui/tui_app.rs:6169-6186).
-- VS Code: command-palette skill manager 'Skills' with items 'Create a skill' and 'Install a skill' ('Copy a skill folder, the one that holds SKILL.md, into your skills') (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220-247).
+- VS Code: command-palette skill manager 'Skills' with items 'Create a skill' and 'Install a skill' ('Copy a folder with a SKILL.md into your skills') (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220-247).
 - Chrome: no screen; the side panel only lets the person pick a skill by name (apps/extension/src/features/cloud-bridge/skillsClient.ts:30-48).
 
 **Before you start**

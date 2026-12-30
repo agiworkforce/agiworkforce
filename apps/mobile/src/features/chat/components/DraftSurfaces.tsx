@@ -39,14 +39,12 @@ import {
   type AssistantDraftScopeValue,
 } from './AssistantDraftScope';
 
-export const PREVIEW_EDIT_NOTICE = 'Edits stay in this preview. Copy or share to keep them.';
+export const PREVIEW_EDIT_NOTICE = 'Copy or share to keep your edits.';
 const SAVE_FAILED = 'Changes could not be saved. Your draft is kept here; try again.';
 const DISCARD_TITLE = 'Discard unsaved changes?';
 const DISCARD_MESSAGE = 'Your unsaved changes to this draft will be lost.';
-const MAIL_BODY_COPIED =
-  'This message is too long for a mail link, so it was copied. Paste it into the new email.';
-const MAIL_BODY_NOT_COPIED =
-  'This message is too long for a mail link and could not be copied, so Mail was not opened. Try again.';
+const MAIL_BODY_COPIED = 'Too long for a mail link, so it was copied. Paste it into your email.';
+const MAIL_BODY_NOT_COPIED = "Too long for a mail link, and it couldn't be copied. Try again.";
 const ICON_TARGET = 44;
 
 const FIELD_LABELS: Record<EmailField, string> = {
@@ -139,10 +137,7 @@ function CopyAndShare({ label, text, color }: { label: string; text: string; col
   const { status, copy } = useCopyAction();
   const share = () => {
     void Share.share({ message: text }).catch(() => {
-      Alert.alert(
-        'Could not share',
-        'Sharing is not available right now. Try again, or copy this.',
-      );
+      Alert.alert('Could not share', "Couldn't share. Try again, or copy this.");
     });
   };
   return (
@@ -385,10 +380,7 @@ export function EmailDraftSurface({
   const openInMail = async () => {
     const link = emailMailtoLink(draft);
     if (classifyExternalLink(link.href) !== 'system-intent') {
-      Alert.alert(
-        'Could not open Mail',
-        'This draft is too long for a mail link. Copy it instead.',
-      );
+      Alert.alert('Could not open Mail', 'Too long for a mail link. Copy it instead.');
       return;
     }
     if (link.bodyIncluded) {

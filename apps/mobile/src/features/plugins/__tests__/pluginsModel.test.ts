@@ -111,7 +111,7 @@ describe('plugins model', () => {
     expect(pluginCompatibility(pluginEntry({ webInstallable: false })).warning).toMatch(/Desktop/);
     expect(pluginCompatibility(pluginEntry({ webInstallable: false }))).toEqual({
       installable: false,
-      warning: 'Runs in the Desktop app and the CLI. Cloud chats on this device cannot load it.',
+      warning: 'Works in the Desktop app and the CLI, not in chats on this device.',
     });
     expect(pluginCompatibility(pluginEntry({ status: 'preview' }))).toEqual({
       installable: false,

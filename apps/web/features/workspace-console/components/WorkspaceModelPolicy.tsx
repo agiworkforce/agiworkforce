@@ -148,8 +148,8 @@ function RetiredRules({
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
           {nothingApprovedLeft
-            ? 'Everything approved is gone, so members can use no model. Approve another, or remove these to lift that limit. Your other rules still apply.'
-            : 'These rules name something no longer offered. They change nothing and can be removed.'}
+            ? "No approved model is left, so members can't use any. Approve another, or remove these."
+            : 'These rules name something no longer offered. You can remove them.'}
         </p>
       </div>
       <ul className="divide-y" style={{ borderColor: 'var(--settings-border)' }}>
@@ -206,8 +206,7 @@ export function WorkspaceModelPolicy() {
 
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !update.isPending,
-    description:
-      'Your changes to the model policy have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to the model policy aren't saved. Leaving discards them.",
   });
 
   if (isPending) {
@@ -249,7 +248,7 @@ export function WorkspaceModelPolicy() {
           Model governance is not available for this workspace
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          It needs a Team or Enterprise workspace, and a role that includes the workspace policy.
+          Needs a Team or Enterprise workspace and a role with workspace policy.
         </p>
       </div>
     );
@@ -290,8 +289,8 @@ export function WorkspaceModelPolicy() {
             Providers
           </h2>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Blocking a provider blocks its models unless you approve one below. None approved leaves
-            all available.
+            Blocking a provider blocks its models unless you approve one below. With none approved,
+            all are available.
           </p>
         </div>
         <ul className="divide-y" style={{ borderColor: 'var(--settings-border)' }}>
@@ -371,7 +370,7 @@ export function WorkspaceModelPolicy() {
               Models
             </h2>
             <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-              The badge shows what a member will actually get, after every rule resolves.
+              The badge shows what members get.
             </p>
           </div>
           <input

@@ -324,10 +324,10 @@ export async function readSharedSessionSharerName(
 }
 
 export const NO_WORKSPACE_AUDIENCE_MESSAGE =
-  'You are not a member of a workspace yet, so there is nobody to share this with.';
+  "You aren't in a workspace yet, so there's nobody to share with.";
 
 export const SHARE_IN_OTHER_WORKSPACE_MESSAGE =
-  'This chat belongs to another workspace. Switch to that workspace, then try again.';
+  'This chat is in another workspace. Switch to it and try again.';
 
 export interface SharedSessionScope {
   conversation: { organizationId: string | null } | null;

@@ -173,11 +173,11 @@ const PERMISSION_COPY: Record<
   },
   undetermined: {
     title: 'Turn on notifications',
-    body: 'Get alerts when an agent needs approval, finishes or fails.',
+    body: 'When an agent needs approval, finishes or fails.',
   },
   denied: {
     title: 'Your device is blocking notifications',
-    body: 'Nothing below can reach you until notifications are allowed in Settings.',
+    body: 'Notifications are off. Allow them in Settings.',
   },
 };
 
@@ -500,7 +500,7 @@ export default function NotificationPreferencesScreen() {
               : agentActivityPush.status === 'error'
                 ? (agentActivityPush.error ?? 'Could not reach your account settings.')
                 : pushPermission === 'denied'
-                  ? 'Saved, but this device stays silent until notifications are allowed.'
+                  ? 'Saved. Allow notifications to get alerts.'
                   : 'Applies on every device on this account.'}
       </Text>
 
@@ -685,7 +685,7 @@ export default function NotificationPreferencesScreen() {
           </Card>
           {channelOverridden ? (
             <Text className="text-sm mt-2 px-1" style={{ color: colors.textMuted }}>
-              Device settings turned vibration off for a channel, overriding these switches.
+              Vibration is off for a channel in your device settings.
             </Text>
           ) : null}
         </>

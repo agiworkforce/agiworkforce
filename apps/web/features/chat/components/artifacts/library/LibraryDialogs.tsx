@@ -223,8 +223,8 @@ export function BrandKitDialog({
           {textAdjusted || accentAdjusted ? (
             <p className="text-xs text-muted-foreground" role="status">
               {textAdjusted
-                ? `The text colour is too faint on this background (${contrastRatio(brand.text, brand.background).toFixed(1)}:1), so decks use a readable one instead.`
-                : 'The accent is too faint on this background, so decks use the text colour for it.'}
+                ? `The text color is too faint here (${contrastRatio(brand.text, brand.background).toFixed(1)}:1). Decks will use a readable one.`
+                : 'The accent is too faint here. Decks will use the text color.'}
             </p>
           ) : null}
           <div className="flex justify-end gap-2">
@@ -273,8 +273,7 @@ export function LibraryManagerDialog({
           </p>
         ) : items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Nothing saved yet. Use Save as template on a document or deck, or New brand in a deck’s
-            Theme menu.
+            Nothing saved yet. Use Save as template, or New brand in a deck’s Theme menu.
           </p>
         ) : (
           (['document_template', 'deck_template', 'brand'] as const).map((kind) => {
@@ -297,7 +296,7 @@ export function LibraryManagerDialog({
                           confirm({
                             title: `Delete ${item.name}?`,
                             description:
-                              'It is removed from your saved templates and brands for good. Documents and decks already made from it keep their content.',
+                              "It's deleted for good. Documents and decks made from it don't change.",
                             confirmLabel: 'Delete',
                             destructive: true,
                             onConfirm: () =>

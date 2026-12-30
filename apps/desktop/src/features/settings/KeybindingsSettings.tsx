@@ -243,7 +243,7 @@ export function KeybindingsSettings() {
     confirm({
       title: 'Reset every shortcut to its default?',
       description:
-        'All the shortcuts you changed go back to the shipped keys, including the system-wide hotkeys. Your custom keys are not kept, so you would have to set each one again.',
+        "All shortcuts go back to the defaults, including system-wide ones. Your own keys aren't kept.",
       confirmLabel: 'Reset all shortcuts',
       destructive: true,
       onConfirm: async () => {
@@ -328,7 +328,7 @@ export function KeybindingsSettings() {
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Click Edit next to any shortcut and press a new key combination to rebind it.
+          Click Edit next to a shortcut and press the new keys.{' '}
           {customizedCount > 0 && (
             <span className="ml-1 text-primary font-medium">{customizedCount} customized.</span>
           )}
@@ -418,13 +418,10 @@ export function KeybindingsSettings() {
           </kbd>{' '}
           while editing to cancel.
         </p>
+        <p>Each shortcut can be used once. Change the other action first.</p>
         <p>
-          A shortcut already assigned to another action cannot be reused. Rebind the other action
-          first.
-        </p>
-        <p>
-          System-wide hotkeys keep working while another app is in front, so the OS can refuse a
-          combination something else already holds. The row keeps its old key when that happens.
+          System-wide shortcuts also work in other apps. If another app already uses the keys, the
+          old shortcut stays.
         </p>
       </div>
 

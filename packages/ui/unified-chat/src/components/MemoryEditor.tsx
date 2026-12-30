@@ -252,7 +252,7 @@ function MemoryEditorContent({
   }, []);
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty,
-    description: 'A memory you were writing has not been saved. If you leave now, it will be lost.',
+    description: "Your memory hasn't been saved. Leaving discards it.",
     onDiscard: discardEdits,
   });
 
@@ -380,8 +380,7 @@ function MemoryEditorContent({
                   onClick={() =>
                     confirm({
                       title: 'Delete this memory?',
-                      description:
-                        'The assistant stops using this fact in future conversations. It cannot be restored, it would have to be saved again.',
+                      description: "It won't be used in future chats. This can't be undone.",
                       confirmLabel: 'Delete memory',
                       onConfirm: () => runMutation(() => remove(fact.id)),
                     })
@@ -424,10 +423,7 @@ function MemoryEditorContent({
         <div role="status" className="text-xs text-[var(--chat-text-muted)]">
           <p>{syncStatusLabel(syncStatus, true)}</p>
           {adapter.mutationBlocked ? (
-            <p>
-              A change could not be confirmed. Check your saved memories and reload before making
-              another change.
-            </p>
+            <p>A change couldn’t be confirmed. Reload before making another.</p>
           ) : null}
           {syncStatus === 'error' ? (
             <button
@@ -503,7 +499,7 @@ function MemoryEditorContent({
       {isAccountScoped && editingId !== null && !editingFact ? (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-[var(--chat-text-muted)]">
-            The saved fact is no longer in the loaded list. Your unsaved edit is kept here.
+            This memory is no longer in the list. Your edit is kept here.
           </p>
           <textarea
             aria-label="Unsaved memory edit"
@@ -524,9 +520,9 @@ function MemoryEditorContent({
           <p className="px-3 py-10 text-center text-sm text-[var(--chat-text-muted)]">
             {isAccountScoped
               ? syncStatus === 'synced'
-                ? 'No cloud memory facts yet. Add one above and it will be available to your Cloud conversations.'
+                ? 'No memories yet. Add one to use it in your cloud chats.'
                 : 'Cloud memory facts are not loaded.'
-              : 'No local memory facts yet. Add one above and it will be available to conversations on this device.'}
+              : 'No memories yet. Add one to use it on this device.'}
           </p>
         ) : visibleFacts.length === 0 ? (
           <p className="px-3 py-10 text-center text-sm text-[var(--chat-text-muted)]">

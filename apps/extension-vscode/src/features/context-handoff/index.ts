@@ -354,7 +354,7 @@ export async function handleContextHandoffUri(
     const link = parseDeveloperSessionHandoffQuery(uri.query);
     if (link === null) {
       void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: that session link names no session or folder. Send it again from the desktop app.`,
+        `${PRODUCT_NAMES.code}: that session link is incomplete. Send it again from the desktop app.`,
       );
       return false;
     }
@@ -372,13 +372,13 @@ export async function handleContextHandoffUri(
   const handoff = parseLocalContextHandoffQuery(uri.query);
   if (handoff === null) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: that browser handoff link is expired or malformed. Select the text again in Chrome.`,
+      `${PRODUCT_NAMES.code}: that link expired or is damaged. Select the text again in Chrome.`,
     );
     return false;
   }
   if (target === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: the chat view is not available, so the browser selection was not placed. Reload the window and send it again.`,
+      `${PRODUCT_NAMES.code}: the chat view isn't available. Reload the window and send the selection again.`,
     );
     return false;
   }
@@ -398,13 +398,13 @@ export async function handleCloudTaskHandoffUri(
   const handoff = parseCloudTaskHandoffQuery(uri.query);
   if (handoff === null) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: that cloud task link names no task. Open the task in the browser and send it again.`,
+      `${PRODUCT_NAMES.code}: that link names no task. Open the task in the browser and send it again.`,
     );
     return false;
   }
   if (target === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: the chat view is not available, so the cloud task context was not placed. Reload the window and send it again.`,
+      `${PRODUCT_NAMES.code}: the chat view isn't available. Reload the window and send the task again.`,
     );
     return false;
   }

@@ -75,7 +75,7 @@ export const TOOL_APPROVAL_RISK_LABELS: Readonly<Record<ToolApprovalRiskTier, st
 };
 
 export const TOOL_APPROVAL_DESTRUCTIVE_NOTICE =
-  'This tool can change or delete data, and its effect may not be reversible.';
+  'This tool can change or delete data, and you may not be able to undo it.';
 
 export const TOOL_APPROVAL_SCOPE_LABELS: Readonly<Record<ToolApprovalScope, string>> = {
   once: TOOL_APPROVAL_ACTION_LABELS.allowOnce,
@@ -152,9 +152,7 @@ export function toolApprovalScopeConfirmation(
       }),
       message: say(
         'approval.confirm.chatText',
-        'Every later call to {{label}} in this conversation will run without asking. It can ' +
-          'change or delete data that cannot be recovered, and nothing it does can be undone ' +
-          'from here. The permission lasts until this chat is deleted or you reset the tool in Settings, Connectors for this workspace.',
+        '{{label}} runs in this chat without asking. It can change or delete data for good. This lasts until the chat is deleted or you reset it in Settings, Connectors.',
         { label },
       ),
       confirmLabel: say('approval.forChat', TOOL_APPROVAL_ACTION_LABELS.allowForConversation),
@@ -166,8 +164,7 @@ export function toolApprovalScopeConfirmation(
     title: say('approval.confirm.alwaysTitle', 'Always allow {{label}}?', { label: subject }),
     message: say(
       'approval.confirm.alwaysText',
-      '{{label}} will run without asking, including writes that cannot be undone. ' +
-        'This applies to every chat until you change it in Settings, Connectors.',
+      "{{label}} runs in every chat without asking, even for changes that can't be undone. Change this in Settings, Connectors.",
       { label: subject },
     ),
     confirmLabel: say('approval.always', TOOL_APPROVAL_ACTION_LABELS.alwaysAllow),
@@ -216,7 +213,7 @@ export function toolApprovalReasonText(
     case 'untrusted_content_can_send':
       return say(
         'approval.reason.untrusted_content_can_send',
-        'Content from an outside source is in this chat, and this action can send data out of it.',
+        'This action could send data from outside content out of this chat.',
       );
     case 'always_asks':
       return say(
@@ -295,9 +292,7 @@ export function toolApprovalTaskScopeConfirmation(
     }),
     message: say(
       'approval.confirm.taskText',
-      'Every later call to {{label}} in this task will run without asking. It can change or ' +
-        'delete data that cannot be recovered, and nothing it does can be undone from here. ' +
-        'The permission ends when this task ends.',
+      '{{label}} runs in this task without asking. It can change or delete data for good. This ends with the task.',
       { label },
     ),
     confirmLabel: say('approval.forTask', TOOL_APPROVAL_TASK_SCOPE_LABEL),

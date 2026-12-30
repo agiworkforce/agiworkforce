@@ -97,7 +97,7 @@ export async function loadAgentTurnConfig(
       ok: false,
       code: 'agent_unavailable',
       message:
-        'The agent this chat runs as is no longer shared with you or was deleted. Start a new chat to continue.',
+        'This agent was deleted or is no longer shared with you. Start a new chat to continue.',
     };
   }
   const unavailable = agentUnavailableReason(row);
@@ -114,7 +114,7 @@ export async function loadAgentTurnConfig(
       return {
         ok: false,
         code: 'agent_turn_limit',
-        message: `${config.name} has reached its limit of ${config.dailyTurnLimit} messages a day set by its owner. It resets at midnight UTC.`,
+        message: `${config.name} has reached its limit of ${config.dailyTurnLimit} messages a day. It resets at midnight UTC.`,
       };
     }
   }
@@ -124,7 +124,7 @@ export async function loadAgentTurnConfig(
       return {
         ok: false,
         code: 'agent_credit_limit',
-        message: `${config.name} has used the ${config.monthlyCreditLimit.toLocaleString()} credits its owner allows each month. It runs again on the 1st (UTC).`,
+        message: `${config.name} has used its ${config.monthlyCreditLimit.toLocaleString()} credits for this month. It runs again on the 1st (UTC).`,
       };
     }
   }

@@ -80,8 +80,8 @@ export default function ServiceHealthPanel() {
           Service health
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          File processing, queues, remote devices, browser commands and tool calls, read from the
-          records each path already writes. Rates cover the window shown; queue depth is live.
+          File processing, queues, remote devices, browser commands and tool calls. Rates cover the
+          window; queue depth is live.
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export default function ServiceHealthPanel() {
             <Section
               id="service-health-remote"
               title="Remote connection health"
-              description="Steps a cloud turn sent to a paired device, and the desktops that checked in."
+              description="Steps sent to paired devices, and desktops that checked in."
             >
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <Metric
@@ -197,9 +197,9 @@ export default function ServiceHealthPanel() {
           <Section
             id="service-health-tools"
             title="Tool latency and failures"
-            description={`Every tool call the agent loop recorded, by category, over ${formatWindowMs(
+            description={`Tool calls by category over ${formatWindowMs(
               new Date(summary.windowEnd).getTime() - new Date(summary.windowStart).getTime(),
-            )}. MCP and connector rows are the MCP and connector failure counts.`}
+            )}. MCP and connector rows count failures.`}
           >
             {summary.tools.length === 0 ? (
               <p className="text-sm text-muted-foreground">

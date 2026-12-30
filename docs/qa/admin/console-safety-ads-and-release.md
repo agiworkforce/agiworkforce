@@ -68,7 +68,7 @@ First run: to confirm
 | 23 | Look at a notice | "Decision note", "Unpublish", "Reject", "Counter-notice received"; "Retry" beside a failed read; "Show more" only past one page; BLOCKED with no notice | 5 s |
 | 24 | Type the published page's link in "Public link or token" | The link shows | 3 s |
 | 25 | Click "Look up" | "Looking up…", then "Kind", "Title", "Owner", "Published" | 30 s |
-| 26 | Click "Unpublish" with no reason | "A reason is required; it is written to the audit log with your account and the time." | 5 s |
+| 26 | Click "Unpublish" with no reason | "Enter a reason. It goes to the audit log." | 5 s |
 | 27 | Type `QA` in "Reason, recorded on the audit entry" | The word shows | 3 s |
 | 28 | Click "Unpublish" | "Unpublish this published artifact?" | 5 s |
 | 29 | Click "Unpublish" in the question | "Unpublishing…", then "Unpublished published artifact" with the title and owner | 40 s |

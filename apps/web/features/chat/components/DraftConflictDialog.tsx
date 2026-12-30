@@ -67,8 +67,8 @@ export function DraftConflictDialog({ conflict, onResolve, onClose }: DraftConfl
         <DialogHeader>
           <DialogTitle>Choose which draft to keep</DialogTitle>
           <DialogDescription>
-            {title ? `The unsent draft in "${title}"` : 'This unsent draft'} was changed on another
-            device or tab after you started typing here. Keeping one replaces the other everywhere.
+            {title ? `The unsent draft in "${title}"` : 'This unsent draft'} changed on another
+            device or tab. The version you keep replaces the other.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">

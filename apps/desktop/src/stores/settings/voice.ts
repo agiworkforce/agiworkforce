@@ -222,7 +222,7 @@ export function normalizeDictationProvider(value: unknown): DictationProvider {
 }
 
 export const DICTATION_CLEANUP_SKIPPED_NOTE =
-  'AI cleanup was skipped because no local model is available. Your dictation was inserted as spoken.';
+  'AI cleanup was skipped because no local model is available. Your words were added as spoken.';
 
 const NO_CANDIDATES_ERROR_CODE = '[ERR_NO_CANDIDATES]';
 

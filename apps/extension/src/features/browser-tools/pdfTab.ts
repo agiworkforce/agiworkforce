@@ -121,7 +121,7 @@ export async function readPdfTab(
   const unreadable = {
     ok: false as const,
     reason: 'unreadable' as const,
-    message: `The PDF "${name}" open in this tab could not be read. Reload it and ask again.`,
+    message: `Couldn't read the PDF "${name}". Reload it and ask again.`,
   };
   if (typeof tab.id !== 'number' || !tab.url) return unreadable;
   let url: URL;
@@ -138,13 +138,13 @@ export async function readPdfTab(
       return {
         ok: false,
         reason: 'file-access',
-        message: `"${name}" is a file on this computer, which AGI does not read from a tab. Attach it with + and Upload from device instead.`,
+        message: `"${name}" is a file on this computer. Attach it with + and Upload from device.`,
       };
     if (!(await dependencies.fileAccessAllowed().catch(() => false)))
       return {
         ok: false,
         reason: 'file-access',
-        message: `"${name}" is a file on this computer. To let AGI read it, turn on "Allow access to file URLs" for AGI Extension on the chrome://extensions page, then ask again.`,
+        message: `"${name}" is a file on this computer. Turn on "Allow access to file URLs" for AGI Extension on chrome://extensions, then ask again.`,
       };
   }
   if (!['http:', 'https:', 'file:'].includes(url.protocol)) return unreadable;
@@ -152,7 +152,7 @@ export async function readPdfTab(
     url.protocol === 'file:'
       ? {
           ...unreadable,
-          message: `AGI could not read the local file "${name}" from this tab. Attach it with + and Upload from device instead.`,
+          message: `Couldn't read the local file "${name}". Attach it with + and Upload from device.`,
         }
       : unreadable;
   let result: InTabResult | undefined;
@@ -167,7 +167,7 @@ export async function readPdfTab(
       return {
         ok: false,
         reason: 'too-large',
-        message: `The PDF "${name}" is ${result.size ? `${sizeLabel(result.size)}, ` : ''}over the ${sizeLabel(maxBytes)} attachment limit, so AGI cannot read it.`,
+        message: `The PDF "${name}" is ${result.size ? `${sizeLabel(result.size)}, ` : ''}over the ${sizeLabel(maxBytes)} limit.`,
       };
     if (result.reason === 'not-pdf')
       return {

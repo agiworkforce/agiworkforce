@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Mobile: memory switched on in local settings; otherwise the summary says 'Memory is off, so none of these are used in new chats.'
+- Mobile: memory switched on in local settings; otherwise the summary says 'Memory is off. New chats don't use these.'
 - CLI: auto memory on (default on).
 
 **Screens and controls**
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Mobile empty state: 'Nothing learned yet' / 'Saved memories are grouped here.' (apps/mobile/app/(app)/settings/memory-summary.tsx:78).
-- Mobile off banner: 'Memory is off, so none of these are used in new chats.'
+- Mobile off banner: 'Memory is off. New chats don't use these.'
 - CLI system message 'Memory settings (arrows navigate, Enter toggle, Esc close)'.
 
 **Settings**

@@ -334,7 +334,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/AddToChatSheet.tsx",
-    "text": "Uploaded to AGI Cloud and kept in your Library until you delete them."
+    "text": "Uploaded to AGI Cloud. Kept in your Library until you delete them."
    }
   ],
   "needs": "an AGI Cloud account; a temporary chat for the second check",

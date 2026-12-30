@@ -329,9 +329,7 @@ describe('UsageSection', () => {
     renderSection();
 
     expect(
-      await screen.findByText(
-        'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.',
-      ),
+      await screen.findByText("Your billing period ended and hasn't renewed. Check Billing."),
     ).toBeTruthy();
     expect(screen.queryByText(/2,000 left|0 of 2,000/)).toBeNull();
   });
@@ -477,9 +475,7 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
 
     expect(await screen.findByText('Credit balances')).toBeTruthy();
     expect(
-      screen.getByText(
-        'Past a plan limit, bonus credits go first, soonest to expire, then bought credits.',
-      ),
+      screen.getByText('Past your plan limit, bonus credits are used first, then bought credits.'),
     ).toBeTruthy();
     expect(screen.getByText('60 credits')).toBeTruthy();
     expect(screen.getByText(/^Next expiry /)).toBeTruthy();
@@ -512,11 +508,7 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
 
     await screen.findByText('Credit balances');
     expect(screen.getAllByText('None')).toHaveLength(2);
-    expect(
-      screen.getByText(
-        'Credits from referrals and promotions show here with the date they expire.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Referral and promotion credits appear here.')).toBeTruthy();
   });
 
   it('admits a balance it could not read rather than reporting none', async () => {
@@ -607,11 +599,7 @@ describe('UsageSection contract-priced plans', () => {
     });
     const onExit = vi.fn();
     renderSection(onExit);
-    expect(
-      await screen.findByText(
-        'Your usage allowances and billing are set by your workspace contract.',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Set by your workspace contract.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'View workspace usage' }).getAttribute('href')).toBe(
       '/workspace/usage',
     );

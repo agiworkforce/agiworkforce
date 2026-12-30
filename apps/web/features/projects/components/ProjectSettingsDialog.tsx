@@ -127,8 +127,7 @@ function ProjectSettingsSession({
       !sameProjectChatDefaults(chatDefaults, project.chatDefaults));
   const { confirmDiscard, dialog: discardDialog } = useUnsavedChangesGuard({
     dirty,
-    description:
-      'Your changes to this project have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to this project aren't saved. Leaving discards them.",
     onDiscard: resetFields,
   });
 
@@ -223,8 +222,8 @@ function ProjectSettingsSession({
     confirm({
       title: isHealthSpace ? 'Delete Health?' : 'Delete project?',
       description: isHealthSpace
-        ? 'Health, its chats, its files and its memories will be permanently deleted, including the uploaded file contents. Its scheduled tasks will be paused. Connected health records stay connected until you disconnect them. This can’t be undone.'
-        : `“${project.name}”, its knowledge files and its memories will be permanently deleted, including the uploaded file contents. Chats in this project will move to “All Chats”, and its scheduled tasks will be paused. This can’t be undone.`,
+        ? 'Health, its chats, files and memories are deleted for good, and its scheduled tasks pause. Connected health records stay connected. This can’t be undone.'
+        : `“${project.name}”, its files and memories are deleted for good. Its chats move to “All Chats” and its scheduled tasks pause. This can’t be undone.`,
       confirmLabel: 'Delete',
       onConfirm: handleDelete,
     });
@@ -309,7 +308,7 @@ function ProjectSettingsSession({
                   aria-describedby="ps-instructions-hint ps-instructions-count"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  placeholder={`e.g. "Respond in Spanish. Reference the latest documentation. Keep answers short and focused."`}
+                  placeholder={'e.g. "Respond in Spanish. Keep answers short."'}
                   maxLength={PROJECT_INSTRUCTIONS_MAX_LENGTH}
                   rows={5}
                   className="resize-y rounded-xl bg-muted"
@@ -379,7 +378,7 @@ function ProjectSettingsSession({
                         </span>
                         <span className="text-caption text-muted-foreground">
                           {usesGlobalMemory
-                            ? 'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.'
+                            ? "Chats here use your account memories. What's learned here stays here."
                             : 'Chats here use only this project\u2019s memories.'}
                         </span>
                       </span>

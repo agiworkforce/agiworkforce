@@ -76,8 +76,8 @@ function LeverCard({
       <p className="mt-3 text-sm">{lever.effective === 'on' ? lever.onEffect : lever.offEffect}</p>
       {pinned ? (
         <p className="mt-3 text-sm text-danger">
-          {lever.envVar}={lever.envValue ?? 'off'} pins this lever off. Remove the variable or set
-          it to true and redeploy before it can be turned on here.
+          {lever.envVar} = {lever.envValue ?? 'off'} keeps this lever off. Remove the variable or
+          set it to true and redeploy first.
         </p>
       ) : null}
       <p className="mt-3 text-sm text-muted-foreground">
@@ -203,7 +203,7 @@ export default function PlatformLeversPanel() {
       <div>
         <h2 className="text-h5">Platform levers</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Switches that were deployment variables. A variable set to off pins its lever off.
+          A variable set to off keeps its lever off.
         </p>
       </div>
       {dialog}

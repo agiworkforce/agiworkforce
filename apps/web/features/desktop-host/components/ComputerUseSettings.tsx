@@ -33,7 +33,7 @@ import { RefuseAppPicker } from './RefuseAppPicker';
 import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Computer use';
-const HEADING_HINT = 'Let AGI see your screen and use the mouse and keyboard in apps you allow.';
+const HEADING_HINT = 'Let AGI see your screen and use apps you allow.';
 const CONTROL_HEADING = 'Control';
 const CHROME_LABEL = 'Chrome';
 const CHROME_HINT = `Lets AGI act in Chrome through the ${PRODUCT_NAMES.extension}.`;
@@ -53,8 +53,7 @@ const STOP_LABEL = 'Stop';
 const TAKE_OVER_LABEL = 'Take over';
 const HAND_BACK_LABEL = 'Hand back';
 const REFUSED_LABEL = 'Refused for now';
-const REFUSED_HINT =
-  'You refused computer use when AGI asked. It stays off until you quit the app or ask again.';
+const REFUSED_HINT = 'You refused computer use. It stays off until you quit the app or ask again.';
 const ASK_AGAIN_LABEL = 'Ask again';
 
 function toggleHint(stopKey: string): string {
@@ -66,7 +65,7 @@ function phaseCopy(status: ComputerUseStatus): { label: string; hint: string } |
   if (status.phase === 'active') {
     return {
       label: 'AGI is using your computer',
-      hint: 'Take over pauses it until you hand the screen back. Stop ends it and withdraws its permission.',
+      hint: 'Take over pauses it. Stop ends it and removes its permission.',
     };
   }
   if (status.phase === 'paused') {
@@ -74,7 +73,7 @@ function phaseCopy(status: ComputerUseStatus): { label: string; hint: string } |
       label: 'Paused. You have the screen.',
       hint:
         status.pausedBy === 'user-input'
-          ? 'AGI paused when you moved the pointer or typed. Hand back to let it carry on.'
+          ? 'Paused because you moved the pointer or typed. Hand back to continue.'
           : 'AGI waits until you hand the screen back.',
     };
   }

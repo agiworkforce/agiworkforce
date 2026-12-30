@@ -298,7 +298,7 @@ async function confirmPublish(title: string): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     Alert.alert(
       'Publish to a public link?',
-      `“${title}” will be uploaded from this device to AGI Cloud, and anyone with the link can open it.`,
+      `“${title}” is uploaded to AGI Cloud, and anyone with the link can open it.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Publish', style: 'default', onPress: () => resolve(true) },
@@ -315,7 +315,7 @@ function explainPublishNeedsCloudMode() {
 function offerSignInToPublish(onSignIn: () => void) {
   Alert.alert(
     'Sign in to AGI Cloud to publish',
-    'Publishing puts a copy of this artifact on AGI Cloud. Nothing has been uploaded.',
+    'Publishing uploads a copy to AGI Cloud. Nothing has been uploaded yet.',
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign in', style: 'default', onPress: onSignIn },
@@ -368,7 +368,7 @@ function confirmDiscardEdits(title: string, discard: () => void): void {
 function confirmDeleteArtifact(title: string, remove: () => void): void {
   Alert.alert(
     'Delete this artifact?',
-    `“${title}” is deleted from this device and cannot be restored.`,
+    `“${title}” is deleted from this device. This can't be undone.`,
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: remove },
@@ -379,7 +379,7 @@ function confirmDeleteArtifact(title: string, remove: () => void): void {
 function confirmSaveOverNewerVersion(title: string, save: () => void): void {
   Alert.alert(
     'Save over the newer version?',
-    `“${title}” changed while you were editing. Saving makes your edit the latest version, and the newer one stays in the version history.`,
+    `“${title}” changed while you were editing. Saving makes yours the newest; the other stays in version history.`,
     [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Save anyway', onPress: save },
@@ -835,10 +835,7 @@ export function ArtifactFullScreen({
         await copyLink(receipt.shareUrl);
       } catch {
         if (isPublicationMutationCurrent(mutation)) {
-          Alert.alert(
-            'Artifact published',
-            'Publishing was confirmed, but copying the link could not be confirmed. You can copy it again below.',
-          );
+          Alert.alert('Artifact published', 'Published. Copy the link again below.');
         }
       }
     } catch (err) {
@@ -1635,7 +1632,7 @@ export function ArtifactFullScreen({
                 <Text accessibilityRole="alert" style={{ color: colors.textSecondary }}>
                   {statusCheckResult
                     ? t(STATUS_CHECK_SENTENCES[statusCheckResult])
-                    : 'A publish is unconfirmed. Any link shown is the last known publication and may contain an earlier version. No automatic retry was made.'}
+                    : "We couldn't confirm the publish. The link shown may open an earlier version."}
                 </Text>
                 {artifact && publicationView.account !== null ? (
                   <PressableBox
@@ -1666,7 +1663,7 @@ export function ArtifactFullScreen({
                 style={{ marginTop: 10, fontSize: typeScale.caption, color: colors.textSecondary }}
                 testID="artifact-private-state"
               >
-                Private. Only you can open it until you publish it.
+                Private. Only you can open it.
               </Text>
             ) : null}
             {publishedUrl ? (

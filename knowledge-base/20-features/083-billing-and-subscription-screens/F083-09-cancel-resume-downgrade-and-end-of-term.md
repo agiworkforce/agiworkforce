@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Resume failure: 'Your plan could not be resumed. Nothing was changed.' (BillingSection.tsx:347).
 - Downgrade failure: 'The plan change could not be scheduled. Nothing was changed.' (DowngradeReviewDialog.tsx:140).
-- Portal cancel unavailable: 'Cancellation is not enabled in the billing portal, so we could not take you straight there. Open Manage billing, or contact support and we will cancel it for you.' (apps/web/app/api/portal/route.ts:416).
+- Portal cancel unavailable: 'You can't cancel from here right now. Open Manage billing, or contact support and we'll cancel it.' (apps/web/app/api/portal/route.ts:416).
 - Preview load failure: 'Your plan options could not be loaded.' (DowngradeReviewDialog.tsx:103).
 
 **Settings**

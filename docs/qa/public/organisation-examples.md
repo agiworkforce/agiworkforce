@@ -113,10 +113,10 @@ First run: to confirm
 | 7 | Choose "Local" in "Default privacy mode" | "Starts in Local" | 3 s |
 | 8 | Choose "Your own keys" | "Starts on your own keys" | 3 s |
 | 9 | Choose "Cloud" | "Starts in Cloud" | 3 s |
-| 10 | Click the "Public sharing" switch | "Off. No new public links. Existing links stay up until revoked." and "No new ones" | 3 s |
+| 10 | Click the "Public sharing" switch | "Off. Existing links work until revoked." and "No new ones" | 3 s |
 | 11 | Click the "Memory" switch | "Off for every member of this workspace." and "Off for everyone" | 3 s |
-| 12 | Choose "Warn" in "Secrets typed into chat" | "The member sees a warning and can still send the message as written." and "Sent after a warning" | 3 s |
-| 13 | Choose "Block" | "The message is not sent until the member removes the secret." and "Held until it is taken out" | 3 s |
+| 12 | Choose "Warn" in "Secrets typed into chat" | "The member sees a warning and can still send it." and "Sent after a warning" | 3 s |
+| 13 | Choose "Block" | "The message can't be sent until the secret is removed." and "Held until it is taken out" | 3 s |
 | 14 | Choose "Redact" | "Removed before sending" | 3 s |
 | 15 | Scroll to "Audit trail" | Four example events under "When", "Actor", "Action", "Resource", "Surface", "Outcome" and "Showing the most recent 4. Export to get every matching event." | 5 s |
 | 16 | Choose "admin_policy_changed" in "All actions" | Two events | 3 s |

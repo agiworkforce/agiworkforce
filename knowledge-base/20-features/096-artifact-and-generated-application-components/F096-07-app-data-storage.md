@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - The artifact is published and its kind is html or react (apps/web/db/neon/0372_published_site_viewers.sql:72).
-- The viewer is signed in. A signed-out viewer gets a banner 'Create an account or sign in to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:274).
+- The viewer is signed in. A signed-out viewer gets a banner 'Sign in or create an account to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:274).
 - The sandbox origin must be configured. The runtime bridge lives in the sandbox page (infrastructure/sandbox/index.html:242, apps/web/lib/artifact-sandbox.ts:158). A known-flaws row says production did not set NEXT_PUBLIC_SANDBOX_ORIGIN when it was written (audit/registers/known-flaws.md:57). Current setting is unknown.
 - The viewer can open the app: public, own app, shared with a workspace they can read, or invited by email (apps/web/db/neon/0395_published_artifact_audience_revocation.sql:72).
 

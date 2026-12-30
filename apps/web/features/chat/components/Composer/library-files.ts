@@ -31,7 +31,7 @@ export const COMPOSER_FILES_LOADING_LABEL = 'Loading files';
 export const COMPOSER_FILES_UNAVAILABLE_COPY = 'The library could not be loaded.';
 export const COMPOSER_FILES_ATTACH_FAILED_COPY = 'That file could not be added. Try again.';
 export const LIBRARY_FILE_TOO_LARGE_MESSAGE =
-  'This file is too large to add from the Library. Download it, then add it from your device.';
+  'Too large to add from the Library. Upload it from your device.';
 export const COMPOSER_FILES_ATTACH_LABEL_PREFIX = 'Attach';
 export const LIBRARY_PATH = '/library';
 export const LIBRARY_API_PATH = '/api/library';

@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web toasts 'Project name is required', 'Project updated', 'Failed to update project' (ProjectSettingsDialog.tsx:172, 200, 204).
-- Web unsaved-changes prompt: 'Your changes to this project have not been saved. If you leave now, they will be lost.' (ProjectSettingsDialog.tsx:118-122).
+- Web unsaved-changes prompt: 'Your changes to this project aren't saved. Leaving discards them.' (ProjectSettingsDialog.tsx:118-122).
 - Server 412-style answer 'This project changed. Review the latest project before saving again.' when the version no longer matches (apps/web/app/api/projects/[id]/route.ts:303-311).
 - Editor refused on owner-only fields with a message naming the fields (route.ts:262-271).
 - CLI errors: 'A project needs a name', 'Nothing to change: pass --name, --description or --instructions.' (lib.rs:3763-3772).

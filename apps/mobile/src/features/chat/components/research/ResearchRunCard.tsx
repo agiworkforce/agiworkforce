@@ -372,7 +372,7 @@ function PlanEditor({
       style={{ borderTopWidth: 1, borderTopColor: colors.borderLight, paddingTop: 6, gap: 6 }}
     >
       <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-        Edit any step before it runs. Only these steps are searched.
+        You can edit any step before it runs.
       </Text>
       {steps.map((step, index) => (
         <PlanStepField

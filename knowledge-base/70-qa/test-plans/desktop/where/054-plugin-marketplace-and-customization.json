@@ -267,7 +267,7 @@
    },
    {
     "file": "packages/ui/ui/src/directory/constants.ts",
-    "text": "What this plugin says it needs. Installing it agrees to these; you can remove it at any time."
+    "text": "Installing agrees to these. You can remove the plugin at any time."
    }
   ],
   "needs": "a plugin that lists permissions",

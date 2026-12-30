@@ -142,8 +142,8 @@ function MemorySettingsContent({ adapter, scope, loadError = null }: MemorySetti
       title: `Delete all ${count} ${noun}?`,
       description:
         scope === 'cloud'
-          ? `This permanently deletes every memory saved to your Managed Cloud account. Chats on all your devices stop using them, and they cannot be recovered.`
-          : `This permanently deletes every memory saved on this device. Chats stop using them, and they cannot be recovered unless you exported them first. Your system asks you once more before anything is deleted.`,
+          ? "All memories in your AGI Cloud account are deleted, and chats on every device stop using them. This can't be undone."
+          : "All memories on this device are deleted. This can't be undone unless you exported them. Your system asks once more.",
       confirmLabel: 'Delete all memories',
       destructive: true,
       onConfirm: async () => {
@@ -235,7 +235,8 @@ function MemorySettingsContent({ adapter, scope, loadError = null }: MemorySetti
               <div>
                 <p className="text-sm font-medium">Export memories</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Download every device memory. JSON can be imported again; Markdown is for reading.
+                  Download all memories on this device. JSON can be imported again; Markdown is for
+                  reading.
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -267,7 +268,7 @@ function MemorySettingsContent({ adapter, scope, loadError = null }: MemorySetti
               <div>
                 <p className="text-sm font-medium">Import memories</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Add memories from a JSON export. Memories already on this device are kept.
+                  Add memories from a JSON export. Existing ones are kept.
                 </p>
               </div>
               <input
@@ -313,8 +314,8 @@ function MemorySettingsContent({ adapter, scope, loadError = null }: MemorySetti
         ) : null}
 
         <p className="text-xs text-muted-foreground">
-          Turning memory off stops automatic retrieval and generation. You can still review, edit,
-          or delete saved memories below.
+          AGI stops using and saving memories. You can still see, edit or delete the saved ones
+          below.
         </p>
         {policyError ? (
           <p role="alert" className="text-xs text-destructive">

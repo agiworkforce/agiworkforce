@@ -123,17 +123,17 @@ First run: to confirm
 | 3 | Tap "Done" | The sheet closes | 3 s |
 | 4 | Tap "Refresh" ("Refresh usage") | The button fades while it reads and "Updated" shows a new time | 10 s |
 | 5 | Scroll to "This month" | "Images" and "Responses running now" with a number "of" a number "at a time" | 5 s |
-| 6 | Scroll to "File storage" | "Used" an amount with "Uploaded and generated files and project sources count toward this." | 5 s |
+| 6 | Scroll to "File storage" | "Used" an amount with "Uploads, generated files and project sources." | 5 s |
 | 7 | Scroll to "Where your usage went" | "Days", "Weeks" and "Months" ("Group usage by days", "Group usage by weeks", "Group usage by months") | 5 s |
 | 8 | Tap "Weeks" | "Weeks" is marked and the note says "Settled usage by UTC week, Monday to Sunday. Pending requests aren’t counted yet." | 10 s |
 | 9 | Tap "Months" | "Months" is marked and the note says "UTC calendar month" | 10 s |
 | 10 | Scroll to "How limits work" | The same two sentences about meters and limits | 5 s |
-| 11 | Look for "Resets"; absent when the account has no reset program | "A reset brings your 5-hour and weekly limits back to full." with "Use reset" when one is held, else "When you get one, it shows here with its expiry date." | 8 s |
-| 12 | Tap "Use reset"; BLOCKED with no reset held | "Use your reset?" with "Your 5-hour and weekly limits go back to full now. This uses one reset and cannot be undone.", "Cancel" and "Use reset"; after agreeing it reads "Using reset…" | 5 s |
+| 11 | Look for "Resets"; absent when the account has no reset program | "Fills your 5-hour and weekly limits again." with "Use reset" when one is held, else "Your resets appear here with their expiry date." | 8 s |
+| 12 | Tap "Use reset"; BLOCKED with no reset held | "Use your reset?" with "Your 5-hour and weekly limits go back to full now. This uses one reset and can't be undone.", "Cancel" and "Use reset"; after agreeing it reads "Using reset…" | 5 s |
 | 13 | Tap "Cancel" | Nothing is used | 3 s |
 | 14 | Look for "Credit balances", "Bonus credits", "Purchased credits" and "Buy credits" | None of them show in this build | 5 s |
 | 15 | Set up PHONE-SIGN-IN extra-usage | The chat screen | 90 s |
-| 16 | Set up PHONE-USAGE | A card "Usage credits" with "Keep going past your plan limits by spending credits you already hold.", a switch "Usage credits" and "Current balance" | 15 s |
+| 16 | Set up PHONE-USAGE | A card "Usage credits" with "Use your credits when you reach a plan limit.", a switch "Usage credits" and "Current balance" | 15 s |
 | 17 | Tap the "Usage credits" switch | The switch moves at once and stays | 10 s |
 | 18 | Tap the "Usage credits" switch | It moves back and stays | 10 s |
 | 19 | Set up PHONE-SIGN-IN free | The chat screen | 90 s |
@@ -270,7 +270,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at a chat close to the model's memory limit | A chip "Chat is getting long. Start a fresh chat for faster responses." (read "Chat is getting long. View what is in context") with "New chat" ("Start fresh chat") | 10 s |
+| 1 | Look at a chat close to the model's memory limit | A chip "This chat is getting long. A new one is faster." (read "Chat is getting long. View what is in context") with "New chat" ("Start fresh chat") | 10 s |
 | 2 | Tap the chip | "What is in context" | 5 s |
 | 3 | Look at a chat past the limit | "This chat is full." with "New chat", or "Full. This chat can't be summarized." with no button | 10 s |
 | 4 | Look at a failed agent run that used up the usage | "You’re out of usage for now" with "Wait for your usage to reset." and no button | 10 s |
@@ -289,7 +289,7 @@ First run: to confirm
 | 12 | Error | Tap "Manage billing" in such a build with the server failing | "Billing portal unavailable", "Billing managed elsewhere" or "Upgrade access needed"; "Opening portal…" while it works | 30 s |
 | 13 | Error | Tap a plan in such a build with a store test account; stop and ask a person first | The store's own sheet; "Waiting for the store", and on a second tap "This purchase is already waiting" with "Keep waiting" and "Ask again" | 120 s |
 | 14 | Offline | Look in such a build at a plan bought in a store | "Subscription managed elsewhere", "Deleting this app does not cancel your plan", "This plan is billed outside the app", "Access ends", "Trial ends" or "Changing to" a plan "at renewal", with "Terms of Use", "Privacy Policy", "View invoices" ("Invoices"), "Help with a purchase" and "Workspace administration" | 15 s |
-| 15 | Refresh | Open "Plan" on a fresh install while the plan cannot be read | "Plan not confirmed" or "We couldn’t read your plan just now. Your subscription has not changed." with "Try again" | 30 s |
+| 15 | Refresh | Open "Plan" on a fresh install while the plan cannot be read | "Plan not confirmed" or "We couldn’t load your plan. Your subscription hasn't changed." with "Try again" | 30 s |
 
 ### Pass
 

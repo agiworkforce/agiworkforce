@@ -27,7 +27,7 @@ export function describeUpgradeLine(
 }
 
 export const UNUSED_TIME_NOTE =
-  'Unused time is credited up to the second you confirm, so the charge can end a few cents higher.';
+  'Unused time is credited when you confirm, so the total can differ by a few cents.';
 
 /**
  * Stripe cannot hold a plan change to the moment it was quoted (`planChangeProration`), so the

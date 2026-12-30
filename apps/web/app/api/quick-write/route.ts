@@ -54,9 +54,9 @@ const CLIENT_CLOSED_REQUEST = 499;
 
 const POLICY_REFUSED_MESSAGE = 'Your workspace policy does not allow this request.';
 const SAFETY_UNREADABLE_MESSAGE =
-  'Your content safety preference could not be verified. No model request was sent.';
+  "Couldn't check your content safety setting, so nothing was sent.";
 const SECRETS_MESSAGE =
-  'This text holds what looks like a password or key, so it was not sent. Remove it and try again.';
+  "This looks like it has a password or key in it, so it wasn't sent. Remove it and try again.";
 const PROVIDER_REFUSED_MESSAGE = 'The model declined this request.';
 const NO_MODEL_MESSAGE = 'No model available to your account can do this right now.';
 

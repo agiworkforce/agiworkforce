@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: click a resource name chip to select it; click a prompt chip; prompts with arguments open a form 'Prompt arguments' with 'Use prompt' and 'Cancel'; hint 'Select a resource or prompt to attach it to your next chat turn.' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:300-359).
+- Web: click a resource name chip to select it; click a prompt chip; prompts with arguments open a form 'Prompt arguments' with 'Use prompt' and 'Cancel'; hint 'Pick a resource or prompt for your next message.' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:300-359).
 - Composer shows chips 'Prompt: <name>' and 'Resource: <name>' with button labelled 'Remove selected connector context' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5171-5200).
 - CLI command hints list arguments as name=<value> and [name=<value>] for optional (apps/cli/src/tui/tui_app.rs:4274-4290).
 

@@ -36,7 +36,7 @@ export async function confirmModelDownload(
   if (onMobileData && !allowCellularDownloads) {
     Alert.alert(
       'Wi-Fi needed',
-      `${model.name}${size ? ` is ${size}, and` : ' is a large download, and'} your device is on mobile data. Connect to Wi-Fi, or turn on ${CELLULAR_CONSENT_SETTING_PATH} to use mobile data.`,
+      `${model.name}${size ? ` is ${size}, and` : ' is a large download, and'} you're on mobile data. Connect to Wi-Fi or turn on ${CELLULAR_CONSENT_SETTING_PATH}.`,
       [{ text: 'OK', style: 'cancel' }],
     );
     return false;

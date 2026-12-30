@@ -341,7 +341,7 @@ describe('ProjectSettingsScreen sharing', () => {
     (api.get as jest.Mock).mockRejectedValue(new ApiHttpError('Forbidden', 403));
     render(<ProjectSettingsScreen projectId={PROJECT_ID} />);
     expect(await screen.findByTestId('project-members-personal')).toHaveTextContent(
-      'Only you can open this project. Workspace projects can be shared.',
+      'Only you can open this project.',
     );
   });
 

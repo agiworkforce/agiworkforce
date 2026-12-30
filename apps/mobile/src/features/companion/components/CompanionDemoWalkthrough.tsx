@@ -40,8 +40,8 @@ function demoSteps(colors: ReturnType<typeof useThemeColors>): DemoStep[] {
       stepNumber: 1,
       title: 'Pair with Desktop',
       description:
-        'Sign in on Desktop, open Settings > Capabilities > Remote Control, and choose Pair a phone. Scan the short-lived QR code in the pairing window.',
-      hint: 'The code authorizes this phone. Account identities are not compared, and the devices only need to be online, they do not need the same Wi-Fi.',
+        'In AGI Desktop, open Settings > Capabilities > Remote Control and choose Pair a phone. Then scan the QR code.',
+      hint: 'Both devices need to be online, but not on the same Wi-Fi.',
     },
     {
       id: 'monitor',
@@ -50,8 +50,8 @@ function demoSteps(colors: ReturnType<typeof useThemeColors>): DemoStep[] {
       iconColor: colors.agentActive,
       stepNumber: 2,
       title: 'Monitor Agents',
-      description: 'See every running task and its progress on the Agent Dashboard.',
-      hint: 'Tap an agent card to expand details. Tap the arrow to see the full run log.',
+      description: 'See every running task and its progress.',
+      hint: 'Tap an agent for details, or the arrow for the full log.',
     },
     {
       id: 'approve',
@@ -60,8 +60,8 @@ function demoSteps(colors: ReturnType<typeof useThemeColors>): DemoStep[] {
       iconColor: colors.agentSuccess,
       stepNumber: 3,
       title: 'Approve Actions',
-      description: 'Approve or deny risky agent actions right from your phone.',
-      hint: 'High-risk actions trigger a push notification so you never miss a critical decision.',
+      description: 'Approve or deny risky actions from your phone.',
+      hint: 'High-risk actions send you a notification.',
     },
     {
       id: 'remote_control',
@@ -70,8 +70,8 @@ function demoSteps(colors: ReturnType<typeof useThemeColors>): DemoStep[] {
       iconColor: colors.agentWarning,
       stepNumber: 4,
       title: 'Remote Control',
-      description: 'Pause, resume or cancel any running agent, or stop them all at once.',
-      hint: 'Agent controls appear when you tap a running agent card.',
+      description: 'Pause, resume or cancel agents, or stop them all.',
+      hint: 'Tap a running agent to see its controls.',
     },
   ];
 }

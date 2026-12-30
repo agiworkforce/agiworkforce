@@ -169,7 +169,7 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
     confirm({
       title: 'Sign out and leave recovery unfinished?',
       description:
-        'Recovery can only be finished from this session, which started it. If you sign out, you cannot finish it, and the recovery key you used stays spent.',
+        "Only this session can finish recovery. If you sign out, you can't finish it, and your recovery key stays used.",
       confirmLabel: 'Sign out',
       destructive: true,
       onConfirm: leaveSession,
@@ -184,8 +184,8 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
       <div>
         <p className={AUTH_HINT_CLASS}>
           {holdEnded
-            ? 'The waiting period is over. Finish recovery, then add a new passkey or security key and replace your recovery keys.'
-            : `Account recovery started on ${formatWhen(hold.startedAt)}. For your security, your account unlocks on ${formatWhen(hold.unlocksAt)}. Come back to this page on this device after then to finish.`}
+            ? 'The wait is over. Finish recovery, then add a new passkey or security key and new recovery keys.'
+            : `Recovery started on ${formatWhen(hold.startedAt)}. Your account unlocks on ${formatWhen(hold.unlocksAt)}. Come back to this page on this device to finish.`}
         </p>
         {holdEnded ? (
           <button
@@ -217,7 +217,7 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
     <div>
       {waitingOnBrowser ? (
         <p className={AUTH_HINT_CLASS} role="status">
-          Finish in your browser. This window continues on its own once you are verified.
+          Finish in your browser. This window continues by itself.
         </p>
       ) : null}
 
@@ -246,8 +246,8 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
 
       {webAuthn === false && !host ? (
         <p className={AUTH_HINT_CLASS}>
-          This browser cannot use passkeys or security keys. Open this page in a browser that can,
-          or use a recovery key.
+          This browser doesn’t support passkeys or security keys. Use another browser or a recovery
+          key.
         </p>
       ) : null}
 
@@ -279,8 +279,8 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
             onChange={(event) => setRecoveryKey(event.target.value)}
           />
           <p className={AUTH_HINT_CLASS}>
-            Each recovery key works once. Using one starts a {HOLD_HOURS}-hour wait before your
-            account unlocks, and we email you about it.
+            Each recovery key works once. Your account unlocks {HOLD_HOURS} hours later, and we
+            email you.
           </p>
           <button
             type="submit"

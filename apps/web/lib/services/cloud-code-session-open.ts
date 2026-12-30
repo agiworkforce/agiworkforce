@@ -81,7 +81,7 @@ export async function openCloudCodeSession(
       {
         error: {
           message:
-            'Full internet access and extra egress hosts are not available yet for this coding agent: its provider credentials would enter the sandbox directly. Choose Trusted hosts or Isolated without extra hosts, or pick an environment with no coding agent, until the credential proxy covers it.',
+            "Full internet access and extra hosts aren't available for this coding agent yet. Choose Trusted hosts or Isolated, or an environment without a coding agent.",
           type: 'invalid_request_error',
           code: NETWORK_ACCESS_REQUIRES_PROXY_CODE,
         },
@@ -99,7 +99,7 @@ export async function openCloudCodeSession(
     return NextResponse.json(
       {
         error: {
-          message: `${harnessName} has no managed provider credential available for a sandbox. Bring your own key for ${harnessName}, or choose a coding agent whose provider is proxied.`,
+          message: `${harnessName} isn't available here with AGI Cloud. Use your own key for ${harnessName} or choose another coding agent.`,
           type: 'invalid_request_error',
           code: HARNESS_CREDENTIAL_UNAVAILABLE_CODE,
         },

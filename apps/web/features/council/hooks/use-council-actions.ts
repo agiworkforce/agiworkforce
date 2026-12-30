@@ -72,7 +72,7 @@ export function useCouncilContinue(run: CouncilRun) {
       title: t('council.continue.title', 'Continue this council?'),
       description: t(
         'council.continue.description',
-        'The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.',
+        'This uses more of your plan. A new answer replaces the one in this chat for good.',
       ),
       confirmLabel: t('council.continue.confirm', 'Continue council'),
       cancelLabel: t('council.continue.cancel', 'Keep this answer'),
@@ -91,7 +91,7 @@ export function useCouncilFinishRequest(): (onConfirm: () => unknown) => Confirm
       title: t('council.finish.title', 'Finish now?'),
       description: t(
         'council.finish.description',
-        'No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.',
+        'No new task starts. The final answer uses what is there.',
       ),
       confirmLabel: t('council.actions.finish', 'Finish now'),
       cancelLabel: t('council.stop.cancel', 'Keep going'),
@@ -110,7 +110,7 @@ export function useCouncilStopRequest(): (onConfirm: () => unknown) => ConfirmAc
       title: t('council.stop.title', 'Stop this council?'),
       description: t(
         'council.stop.description',
-        'Answers still being written are lost and no final answer is written. What it already used stays used.',
+        'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
       ),
       confirmLabel: t('council.stop.confirm', 'Stop council'),
       cancelLabel: t('council.stop.cancel', 'Keep going'),

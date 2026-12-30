@@ -101,13 +101,12 @@ export type ResyncRefusalCode =
 
 const PAYMENT_PROCESSING: Refusal = {
   code: 'payment_processing',
-  message:
-    'Stripe shows your payment is still being processed by your bank, so the plan has not started yet. It starts by itself when the payment completes; nothing needs to be done again.',
+  message: "Your bank is still processing the payment. Your plan starts by itself when it's done.",
 };
 const PAYMENT_ON_HOLD: Refusal = {
   code: 'payment_on_hold',
   message:
-    'A payment on this account is on hold or in dispute with the bank, so the plan was not turned on here. A person will look at it.',
+    "A payment is on hold or disputed with the bank, so the plan wasn't turned on. A person will look at it.",
 };
 
 function rank(plan: string): number {
@@ -156,13 +155,13 @@ async function unpaidReason(stripe: Stripe, customerId: string): Promise<Refusal
     return {
       code: 'payment_incomplete',
       message:
-        'Stripe shows a payment that did not complete (declined or waiting for you to confirm it with your bank), so no plan was bought. Nothing was charged for a plan.',
+        "Your payment didn't go through: it was declined or needs your confirmation at the bank. Nothing was charged for a plan.",
     };
   }
   return {
     code: 'nothing_paid',
     message:
-      'Stripe shows no completed payment for a plan on this account, so there is no paid plan to apply. If you were charged, a person can look at the payment with you.',
+      'We found no completed payment for a plan. If you were charged, a person can look at it with you.',
   };
 }
 
@@ -236,7 +235,7 @@ async function paymentProblem(
       : {
           code: 'payment_incomplete',
           message:
-            'Stripe shows no completed payment for the current period of this plan, so it was not turned on here. A person will look at it.',
+            "We found no completed payment for this period, so the plan wasn't turned on. A person will look at it.",
         };
   }
 
@@ -252,7 +251,7 @@ async function paymentProblem(
       return {
         code: 'payment_refunded',
         message:
-          'Stripe shows the payment for this plan was refunded, in full or in part, so the plan was not turned on. A person can check it with you.',
+          "The payment for this plan was refunded, so the plan wasn't turned on. A person can check it with you.",
       };
   }
 }
@@ -300,8 +299,7 @@ export async function resyncSubscriptionFromStripe(
     (requestedId ? await customerProvenByCheckout(db, stripe, userId, requestedId) : null);
   const mismatch: Refusal = {
     code: 'customer_mismatch',
-    message:
-      'Stripe holds this subscription for a customer that is not the one on record for this account, so nothing was changed.',
+    message: 'This subscription is under another customer record, so nothing changed.',
   };
   if (!customerId) {
     return requestedId
@@ -310,7 +308,7 @@ export async function resyncSubscriptionFromStripe(
           {
             code: 'no_web_customer',
             message:
-              'This account has never started a web checkout, so there is no web payment to look up. A plan bought in the App Store or Google Play is managed there.',
+              'This account never paid on the web. A plan bought in the App Store or Google Play is managed there.',
           },
           { has_web_customer: false },
         );
@@ -350,7 +348,7 @@ export async function resyncSubscriptionFromStripe(
       {
         code: 'apply_failed',
         message:
-          'Stripe holds a paid subscription whose plan this site cannot identify, so nothing was changed. A person will look at it.',
+          "We found a paid subscription but couldn't identify its plan, so nothing changed. A person will look at it.",
       },
       { stripe_subscription_status: paid.status },
       paid.id,
@@ -365,7 +363,7 @@ export async function resyncSubscriptionFromStripe(
       {
         code: 'duplicate_subscription',
         message:
-          'Stripe shows a second paid subscription next to the one this account already has, so nothing was changed. A person will check whether it has to be refunded.',
+          'We found a second paid subscription, so nothing changed. A person will check if it needs a refund.',
       },
       { stripe_plan: label(stripePlan), plan_now: label(planBefore) },
       requestedId ?? paid.id,
@@ -375,7 +373,7 @@ export async function resyncSubscriptionFromStripe(
     return refuse(
       {
         code: 'would_lower_access',
-        message: `Stripe shows ${label(stripePlan)}, which is less than the ${label(planBefore)} this account has now, so nothing was changed here. A person will check which is right.`,
+        message: `Stripe shows ${label(stripePlan)}, which is less than your ${label(planBefore)}, so nothing changed. A person will check which is right.`,
       },
       { stripe_plan: label(stripePlan), plan_now: label(planBefore) },
       paid.id,
@@ -388,7 +386,7 @@ export async function resyncSubscriptionFromStripe(
       planBefore,
       planAfter: planBefore,
       facts,
-      message: `Your ${label(planBefore)} plan is already active on this account and matches what Stripe shows.`,
+      message: `Your ${label(planBefore)} plan is already active.`,
     };
   }
   if (resolveSubscriptionOwnerHandoff(row, 'stripe').blocked) {
@@ -396,7 +394,7 @@ export async function resyncSubscriptionFromStripe(
       {
         code: 'billed_by_store',
         message:
-          'This account already has a plan billed by the App Store or Google Play, so the web subscription was not applied. A person will check which one to keep.',
+          "You already have a plan from the App Store or Google Play, so the web one wasn't applied. A person will check which to keep.",
       },
       { stripe_plan: label(stripePlan), plan_now: label(planBefore) },
       paid.id,
@@ -440,8 +438,7 @@ export async function resyncSubscriptionFromStripe(
     return refuse(
       {
         code: 'apply_failed',
-        message:
-          'Stripe shows the plan paid, but it could not be applied to the account just now. A person will finish it.',
+        message: "Your plan is paid, but we couldn't turn it on. A person will finish it.",
       },
       { stripe_plan: label(stripePlan) },
       paid.id,
@@ -470,7 +467,7 @@ export async function resyncSubscriptionFromStripe(
     return refuse(
       {
         code: 'apply_failed',
-        message: `Stripe shows ${label(stripePlan)} paid, but the account still shows ${label(planAfter)} after applying it. A person will finish it.`,
+        message: `You paid for ${label(stripePlan)}, but your account still shows ${label(planAfter)}. A person will finish it.`,
       },
       { stripe_plan: label(stripePlan), plan_now: label(planAfter) },
       paid.id,
@@ -481,7 +478,7 @@ export async function resyncSubscriptionFromStripe(
     planBefore,
     planAfter,
     facts,
-    message: `Your payment was found in Stripe and your ${label(planAfter)} plan is now active on this account${planBefore === planAfter ? '' : ` (it showed ${label(planBefore)} before)`}.`,
+    message: `We found your payment. Your ${label(planAfter)} plan is now active${planBefore === planAfter ? '' : ` (it showed ${label(planBefore)} before)`}.`,
   };
 }
 

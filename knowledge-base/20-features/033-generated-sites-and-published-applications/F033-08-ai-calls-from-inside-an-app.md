@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Banner 'Create an account or sign in to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (PublishedArtifactView.tsx:267-289).
+- Banner 'Sign in or create an account to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (PublishedArtifactView.tsx:267-289).
 - Consent panel ArtifactConnectorConsent when the app asks for AI or connected apps (PublishedArtifactView.tsx:291-296).
 - After consent: buttons 'Refresh data' and 'Connected apps' (PublishedArtifactView.tsx:297-319).
 - No owner control for the per-app allowance found in the code.

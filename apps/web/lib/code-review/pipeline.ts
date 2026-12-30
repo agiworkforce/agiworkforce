@@ -420,7 +420,7 @@ const SIGNATURE =
   '*Reviewed by [AGI](https://agiworkforce.com) · [Disconnect](https://agiworkforce.com/chat)*';
 
 const CONFIGURED_MODEL_SET_ASIDE_NOTE =
-  'The review model set for this installation was not used: its provider may train on what you send, and this account has Only use models that do not train on your chats turned on. This review used Auto with a model that does not train on your code.';
+  "This review used Auto. The model chosen for this installation may train on your code, and your privacy setting doesn't allow that.";
 
 function setAsideNote(outcome: CodeReviewOutcome): string {
   return outcome.configuredModelSetAside ? `\n\n${CONFIGURED_MODEL_SET_ASIDE_NOTE}` : '';

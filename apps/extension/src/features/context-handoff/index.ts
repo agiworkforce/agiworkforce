@@ -226,9 +226,7 @@ export function toApprovedNativeSelectionMessage(
   authenticatedNativeSession: boolean = false,
 ): ApprovedNativeSelectionMessage {
   if (!authenticatedNativeSession) {
-    throw new Error(
-      'A secure AGI Desktop connection is required before selected context can leave Chrome.',
-    );
+    throw new Error('Connect AGI Desktop first. Selected text leaves Chrome only through it.');
   }
   return {
     type: NATIVE_SELECTED_TEXT_MESSAGE,

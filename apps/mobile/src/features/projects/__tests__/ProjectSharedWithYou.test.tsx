@@ -366,7 +366,7 @@ describe('projects shared with the member', () => {
     await waitFor(() => expect(mockDeleteConversation).toHaveBeenCalledWith('copy-2'));
     await waitFor(() =>
       expect(alert.mock.calls.at(-1)?.[1]).toBe(
-        'The shared messages could not be copied, so no new conversation was kept.',
+        "Couldn't copy the messages. No new chat was made.",
       ),
     );
   });

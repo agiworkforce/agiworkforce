@@ -150,7 +150,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
           className="text-sm text-center leading-[19px]"
           style={{ color: colors.textSecondary }}
         >
-          {`Ask for a task in a chat in ${projectName} and it will be listed here.`}
+          Ask for a task in a chat in {projectName} to see it here.
         </Text>
       </View>
     );

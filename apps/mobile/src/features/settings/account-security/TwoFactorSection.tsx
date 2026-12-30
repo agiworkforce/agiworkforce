@@ -205,9 +205,7 @@ export function TwoFactorSection({
     const current = () => operation.current === request && isCloudAccountEpochCurrent(account);
     Alert.alert(
       'Turn off two-factor sign-in?',
-      `Signing in will need only your password or sign-in method, and your backup codes stop working.${
-        available ? '' : " You can't turn it back on until setup is available again."
-      }`,
+      `Sign-in will need only your password or sign-in method. Your backup codes stop working.${available ? '' : " You can't turn it back on until setup is available again."}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -245,7 +243,7 @@ export function TwoFactorSection({
         <>
           <SettingsInfo
             title="Two-factor sign-in"
-            body="Require a code from an authenticator app each time you sign in."
+            body="Ask for an authenticator code at every sign-in."
             icon={ShieldCheck}
           />
           <SettingsGroup>
@@ -327,7 +325,7 @@ export function TwoFactorSection({
                     color: colors.textSecondary,
                   }}
                 >
-                  Add AGI to your authenticator app, then enter the 6-digit code.
+                  Add AGI to your authenticator app, then enter its 6-digit code.
                 </Text>
                 <AuthenticatorQrCode value={stage.otpauthUrl} />
                 <Text
@@ -359,7 +357,7 @@ export function TwoFactorSection({
                           return;
                         Alert.alert(
                           'No authenticator app found',
-                          'Copy the setup key and add it to your authenticator app by hand.',
+                          'Copy the setup key into your authenticator app.',
                         );
                       });
                     }}
@@ -430,7 +428,7 @@ export function TwoFactorSection({
                     color: colors.textSecondary,
                   }}
                 >
-                  Save these now; each works once and they won’t be shown again.
+                  Save these now. Each works once and won’t be shown again.
                 </Text>
                 <Text
                   selectable

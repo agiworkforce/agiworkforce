@@ -125,7 +125,7 @@ export function CloudProfileSection() {
     <div className="flex flex-col gap-5" data-testid="cloud-profile">
       <SectionHeading
         title="Cloud profile"
-        description="Your name, how AGI should address you, and account-level instructions. These belong to your AGI Cloud account and apply on every surface."
+        description="Your name, what AGI calls you and your instructions, for every AGI app."
       />
 
       {loading ? <SectionLoading label="Loading your Cloud profile…" /> : null}
@@ -204,8 +204,7 @@ export function CloudProfileSection() {
               Instructions for AGI
             </label>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              AGI keeps these in mind across Cloud chats. They tailor tone, format, and
-              explanations.
+              Used in every Cloud chat for tone, format and detail.
             </p>
             <textarea
               id="cloud-profile-instructions"

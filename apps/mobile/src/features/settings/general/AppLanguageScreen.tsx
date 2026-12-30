@@ -40,10 +40,7 @@ function AppLanguagePicker() {
       const result = await setLanguage(code);
       if (result?.directionChanged) {
         void reloadAppAsync('Apply app language direction').catch(() => {
-          Alert.alert(
-            'Restart required',
-            'Close and reopen the app to apply the new layout direction.',
-          );
+          Alert.alert('Restart required', 'Reopen the app to see the new layout.');
         });
       }
     } catch (err) {
@@ -58,7 +55,7 @@ function AppLanguagePicker() {
     <SettingsScreenShell title="App language" backHref="/(app)/settings/general">
       <SettingsInfo
         title="Language of the app"
-        body="For menus and messages. Voice language is set in Voice."
+        body="For menus and messages. Set voice language in Voice."
         icon={Languages}
       />
       <SettingsGroup>
@@ -87,7 +84,7 @@ function AppLanguagePicker() {
           accessibilityRole="alert"
           style={{ color: colors.agentError, fontSize: typeScale.caption }}
         >
-          Could not change the language. Try again.
+          Couldn’t change the language. Try again.
         </Text>
       ) : null}
     </SettingsScreenShell>

@@ -78,7 +78,7 @@ async function handleUpdateSeatType(
         success: false,
         paymentActionRequired: true,
         message:
-          'The charge for the Premium seat has to be completed before the seat changes. The member is still on a Standard seat. Pay the invoice, then assign the Premium seat again; the paid seat is used and nothing is charged twice.',
+          'Pay the invoice first, then assign the Premium seat again. The member still has a Standard seat, and nothing is charged twice.',
         ...(error.paymentUrl ? { paymentUrl: error.paymentUrl } : {}),
       },
       { status: 402 },

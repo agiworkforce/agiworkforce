@@ -67,8 +67,8 @@ export function AgeRefused({
         </EntryBody>
         <EntryBody style={styles.reason}>
           {scope === 'device'
-            ? `This device recorded an age under ${threshold}. Only erasing AGI’s data on this device resets it.`
-            : `This account gave an age under ${ACCOUNT_MINIMUM_AGE}, so AGI Cloud stays closed to it.`}
+            ? `This device recorded an age under ${threshold}. Only erasing AGI’s data on it resets this.`
+            : `This account gave an age under ${ACCOUNT_MINIMUM_AGE}, so it can't use AGI Cloud.`}
         </EntryBody>
 
         {signedIn ? (

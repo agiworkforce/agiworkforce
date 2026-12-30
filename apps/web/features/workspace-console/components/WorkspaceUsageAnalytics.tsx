@@ -189,7 +189,8 @@ function BreakdownTable({
           className="border-t px-5 py-3 text-xs leading-relaxed"
           style={{ borderColor: 'var(--settings-border)', color: 'var(--text-3)' }}
         >
-          {`Showing the top ${rows.length}. ${compact(omitted.requests)} more turns and ${formatCredits(omitted.credits)} are not listed here; the totals above include them.`}
+          Showing the top {rows.length}. The totals include {compact(omitted.requests)} more turns
+          and {formatCredits(omitted.credits)}.
         </p>
       ) : null}
     </section>
@@ -340,7 +341,7 @@ export function WorkspaceUsageAnalytics() {
             No settled Cloud usage in this window
           </p>
           <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Settled Cloud usage only. Activity on local models or your own key is not included.
+            Cloud usage only, not local models or your own keys.
           </p>
         </div>
       ) : (
@@ -355,14 +356,14 @@ export function WorkspaceUsageAnalytics() {
           />
           <BreakdownTable
             title="By product area"
-            caption="Chat, tasks, Deep Research, Code and browser tasks. Older turns show as not attributed."
+            caption="Chat, tasks, Deep Research, Code and browser tasks."
             rows={usage.byWorkload}
             omitted={usage.omitted.byWorkload}
             labelFor={usageWorkloadLabel}
           />
           <BreakdownTable
             title="By model"
-            caption="Where the credits go, which is usually the fastest lever on a workspace bill."
+            caption="Where the credits go."
             rows={usage.byModel}
             omitted={usage.omitted.byModel}
           />

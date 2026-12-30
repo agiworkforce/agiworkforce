@@ -143,7 +143,7 @@ export function CouncilSetup({
   const title = interactionMode('council').label;
   const description = t(
     'council.setup.description',
-    'Several models plan, answer, review and decide as a team. This uses much more than one reply.',
+    'Several models work as a team. This uses much more than one reply.',
   );
 
   const body =

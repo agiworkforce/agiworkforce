@@ -206,7 +206,7 @@ async function confirmPhone({ name, pairingCode }: RemotePhoneToConfirm): Promis
     message: `Allow ${
       name === null ? 'an unnamed phone' : shownValue(name, PHONE_NAME_SHOWN)
     } to control coding sessions on this computer?`,
-    detail: `Pairing code ${pairingCode}\n\nThat phone will be able to read and steer coding sessions on this computer, see their output and file changes, and answer the agent's approval requests, until you stop Remote Control.\n\nAllow it only if this is the phone you just used to scan the code.`,
+    detail: `Pairing code ${pairingCode} That phone can read and steer coding sessions on this computer, see output and file changes, and answer approval requests until you stop Remote Control. Allow it only if you just scanned the code with it.`,
     noLink: true,
   };
   const parent = pairingParent && !pairingParent.isDestroyed() ? pairingParent : null;

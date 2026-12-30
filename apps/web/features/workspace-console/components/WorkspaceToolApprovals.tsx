@@ -47,8 +47,7 @@ export function WorkspaceToolApprovals({
   );
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !update.isPending,
-    description:
-      'Your change to running tools without asking has not been saved. If you leave now, it will be lost.',
+    description: "Your change to running tools without asking isn't saved. Leaving discards it.",
   });
 
   return (
@@ -63,8 +62,8 @@ export function WorkspaceToolApprovals({
             Running tools without asking
           </h2>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Switch this off and &ldquo;{AUTONOMOUS_LABEL}&rdquo; stops working for every member:
-            from their next message they are asked, as with &ldquo;{FALLBACK_LABEL}&rdquo;.
+            Off stops “{AUTONOMOUS_LABEL}” for every member. They’re asked instead, as with “
+            {FALLBACK_LABEL}”.
           </p>
         </div>
         <input

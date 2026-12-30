@@ -165,7 +165,7 @@ export function describeGitHubInstallationRefusal(
   }
   if (error.kind === 'installation_gone') {
     return {
-      message: `The AGI app is no longer installed on GitHub for ${repository}. Reconnect GitHub to continue.`,
+      message: `The AGI app was removed from GitHub for ${repository}. Reconnect GitHub to continue.`,
       reason: GITHUB_RECONNECT_REQUIRED_REASON,
     };
   }
@@ -173,7 +173,7 @@ export function describeGitHubInstallationRefusal(
     return {
       message:
         access === 'write'
-          ? "AGI Code can't push or open pull requests right now. Public repositories can still be read."
+          ? "AGI Code can't push or open pull requests right now. It can still read public repositories."
           : "AGI Code can't open private repositories right now. Public repositories work.",
       reason: GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
     };
@@ -185,7 +185,7 @@ export function describeGitHubInstallationRefusal(
     };
   }
   return {
-    message: `GitHub has not given AGI access to ${access === 'write' ? 'change' : 'read'} ${repository}. Review the AGI app's access on GitHub.`,
+    message: `AGI can't access ${access === 'write' ? 'change' : 'read'} ${repository}. Check the AGI app's access on GitHub.`,
     reason: GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
   };
 }

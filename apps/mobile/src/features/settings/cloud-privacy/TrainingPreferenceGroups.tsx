@@ -46,7 +46,7 @@ type RowSpec = {
 
 const PROVIDER_ROW: RowSpec = {
   key: PROVIDER_TRAINING_OPT_OUT_KEY,
-  label: 'Only use models that do not train on your chats',
+  label: 'Only use models that don’t train on your chats',
   icon: EyeOff,
   setting: 'model training',
 };
@@ -55,21 +55,21 @@ const IMPROVEMENT_ROWS: readonly RowSpec[] = [
   {
     key: CHAT_MODEL_IMPROVEMENT_KEY,
     label: 'Use my chats',
-    description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your chats to improve its own models.`,
+    description: `Lets ${PRODUCT_COPYRIGHT_NAME} use your chats to improve its own models.`,
     icon: MessageSquare,
     setting: 'chat improvement',
   },
   {
     key: VOICE_MODEL_IMPROVEMENT_KEY,
     label: 'Use my voice',
-    description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your voice recordings to improve its own models.`,
+    description: `Lets ${PRODUCT_COPYRIGHT_NAME} use your voice recordings to improve its own models.`,
     icon: Mic,
     setting: 'voice improvement',
   },
 ];
 
 const IMPROVEMENT_HEADING = `Help improve ${PRODUCT_COPYRIGHT_NAME} models`;
-const IMPROVEMENT_NOTE = `Both are off unless you turn them on. Nothing is used for this today. These choices apply only if ${PRODUCT_COPYRIGHT_NAME} starts improving its own models, and they don’t change which providers serve your chats.`;
+const IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today.`;
 const RETRY_LABEL = 'Retry loading model training settings';
 
 function sectionOf(key: TrainingPreferenceKey): Section {
@@ -170,8 +170,8 @@ export function TrainingPreferenceGroups() {
           values: acknowledged?.preferences.values ?? TRAINING_PREFERENCES_OFF,
           busy: false,
           error: acknowledged
-            ? `Your ${settingOf(acknowledged.key)} setting was saved as ${saved ? 'on' : 'off'}, but the latest settings could not be loaded. Retry loading them.`
-            : `${message ? `${message} ` : ''}Your model training settings could not be loaded. Retry loading them.`,
+            ? `${settingOf(acknowledged.key)} saved as ${saved ? 'on' : 'off'}, but the setting couldn't be reloaded. Try again.`
+            : `${message ? `${message} ` : ''}These settings couldn't be loaded. Try again.`,
           errorSection: section,
         });
       } finally {
@@ -385,7 +385,7 @@ export function TrainingPreferenceGroups() {
       <View style={{ marginBottom: 18 }}>
         {header('Model training')}
         <SettingsGroup>{row(PROVIDER_ROW, true)}</SettingsGroup>
-        {note('Keeps your chats off models whose provider may train on them.')}
+        {note('Skips models whose provider may train on your chats.')}
         {status('provider')}
       </View>
       <View style={{ marginBottom: 18 }}>

@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Default model: a drop-down with 'Last used' first, then models. Models above the plan show '<name> · Upgrade to use (<plan label>)' and cannot be saved; picking one shows 'X needs <plan>.' with an 'Upgrade to use' link (GeneralSection.tsx:410-430).
 - Reasoning effort: a drop-down 'Off' plus levels low, medium, high, xhigh, max; levels over the plan show '<label>, not on your plan' and are disabled; plus the note 'Each chat can change this in the composer.' (GeneralSection.tsx:448-520).
-- Mobile: an effort slider (general/index.tsx:158-171). Intro: 'Local defaults. These apply to this device only, not AGI Cloud.' (general/index.tsx:101-104).
+- Mobile: an effort slider (general/index.tsx:158-171). Intro: 'Local defaults. On this device only, not AGI Cloud.' (general/index.tsx:101-104).
 
 **Journey**
 
@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- If the saved model is no longer on the plan the hint reads 'Your saved default is not on your plan, so new chats use your last model.' (GeneralSection.tsx:381-390).
+- If the saved model is no longer on the plan the hint reads 'Your saved default isn't on your plan. New chats use your last model.' (GeneralSection.tsx:381-390).
 - A model save failure shows the toast 'Your default model was not saved. Try again.' (GeneralSection.tsx:405-408).
 - A load failure shows the error with a 'Try again' button (GeneralSection.tsx:432-441; apps/web/features/chat/lib/default-model-preference.ts:70-74).
 - Account sync alert for the mode value.

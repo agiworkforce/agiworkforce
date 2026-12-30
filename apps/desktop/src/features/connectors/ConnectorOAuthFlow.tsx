@@ -64,8 +64,7 @@ export function ConnectorOAuthFlow({ state, onClose, onRetry }: ConnectorOAuthFl
                 <Check className="h-6 w-6 text-green-500" />
               </div>
               <p className="text-sm text-muted-foreground text-center">
-                {state.connectorName} is saved but disconnected. Review it below, then choose
-                Connect to start it. Connection requires your approval.
+                {state.connectorName} is saved. Choose Connect to start it.
               </p>
               <button
                 type="button"

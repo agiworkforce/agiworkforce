@@ -387,7 +387,7 @@ describe('project page with its settings dialog', () => {
     expect(texts(dialog, '.agi-scene-input[data-empty]')).toEqual(['What is this project for?']);
     expect(texts(dialog, '.agi-scene-help')).toEqual([
       'Set context and customize how the assistant responds in this project.',
-      'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.',
+      "Chats here use your account memories. What's learned here stays here.",
     ]);
     expect(text(dialog, '.agi-scene-checkrow-label')).toBe(
       'Use memories from outside this project',
@@ -469,7 +469,7 @@ describe('memory settings', () => {
   it('controls view shows the page as it opens', () => {
     expect(text(controls, '.agi-scene-pane-title')).toBe('Memory');
     expect(text(controls, '.agi-scene-pane-lede')).toBe(
-      'Facts saved in your selected Cloud workspace. Device-local and offline memories are separate and are not shown or uploaded here.',
+      "Saved to this workspace. Memories on your devices are separate and aren't uploaded.",
     );
     expect(text(controls, '.agi-scene-helplink')).toBe('How memory works');
     expect(texts(controls, '.agi-scene-setting-title')).toEqual([

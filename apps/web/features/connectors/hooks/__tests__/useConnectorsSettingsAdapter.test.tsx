@@ -511,7 +511,7 @@ describe('github disconnect partial state', () => {
 
 describe('a GitHub disconnect that only unlinks', () => {
   const UNLINKED =
-    'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+    'GitHub is disconnected from AGI. The GitHub App stays installed until an owner or admin removes it on GitHub.';
   const INSTALLATIONS = [
     {
       id: 'row-1',

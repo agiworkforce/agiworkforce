@@ -56,30 +56,30 @@ function deliveryMessage(delivery: ReportDelivery): { text: string; failed: bool
       return { text: 'Thank you. Your report reached the team.', failed: false };
     case 'queued':
       return {
-        text: 'Your report could not be sent right now. It is saved in this browser and goes out by itself.',
+        text: "Couldn't send your report. It's saved here and goes out by itself.",
         failed: false,
       };
     case 'rate-limited':
       return delivery.kept
         ? {
-            text: 'You have sent a lot of reports in the last hour. This one is saved in this browser and goes out later.',
+            text: "You've sent many reports in the last hour. This one is saved and goes out later.",
             failed: false,
           }
         : {
-            text: 'You have sent a lot of reports in the last hour. Try again later.',
+            text: "You've sent many reports in the last hour. Try again later.",
             failed: true,
           };
     case 'refused':
       return {
-        text: 'This report was not accepted. Shorten it, or leave the diagnostics out, then try again.',
+        text: 'Report not accepted. Shorten it or leave out the diagnostics, then try again.',
         failed: true,
       };
     case 'not-sent':
       return {
         text:
           delivery.reason === 'queue-full'
-            ? `This browser already holds ${FEEDBACK_REPORT_QUEUE_MAX} unsent reports. Connect to the internet so they can go out, then try again.`
-            : 'Your report was not sent and could not be saved. Check your connection and try again.',
+            ? `This browser holds ${FEEDBACK_REPORT_QUEUE_MAX} unsent reports. Go online so they can be sent, then try again.`
+            : "Couldn't send or save your report. Check your connection and try again.",
         failed: true,
       };
   }
@@ -154,8 +154,7 @@ function refusedRow(
     }
     asked = true;
     remove.textContent = 'Yes, delete it';
-    question.textContent =
-      'It has not reached AGI. What you wrote is removed from this browser and cannot be recovered.';
+    question.textContent = "It hasn't been sent. Deleting it can't be undone.";
   });
   return el(
     'div',
@@ -166,7 +165,7 @@ function refusedRow(
       el(
         'div',
         { class: 'opt-row-hint', role: 'status' },
-        'AGI did not accept this report. Copy what you need into a new one, then send this one again or delete it.',
+        "This report wasn't accepted. Copy what you need into a new one, then resend or delete it.",
       ),
       words,
       question,

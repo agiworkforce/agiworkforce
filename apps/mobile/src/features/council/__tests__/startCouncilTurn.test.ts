@@ -361,7 +361,7 @@ describe('starting a council', () => {
     it('says why it cannot start when the new estimate says so', async () => {
       const start = answering();
       const { api, estimate } = server(start);
-      const reason = 'One of the models has no price right now, so a limit cannot be kept.';
+      const reason = "One of the models has no price right now, so a limit can't be set.";
       estimate.mockResolvedValue({ ...estimateReply({ shortfall: reason }), ready: false });
       await expect(startCouncilTurn({ ...input, objective: LONG, council }, api)).resolves.toEqual({
         started: false,

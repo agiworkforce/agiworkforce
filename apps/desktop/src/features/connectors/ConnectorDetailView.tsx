@@ -156,7 +156,7 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
     confirmAction({
       title: 'Reset connector permissions?',
       description:
-        'All saved allow and block choices, for every connector, are cleared. Each connector tool then asks before it runs, and tools that can change or delete data stay blocked until you allow them. The old file is kept beside the new one under a new name; its choices are not brought back.',
+        'Clears your allow and block choices for every connector. Tools ask before they run, and tools that change or delete data stay blocked until you allow them.',
       confirmLabel: 'Reset connector permissions',
       onConfirm: async () => {
         if (isMounted.current) setResetError(null);
@@ -225,10 +225,10 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
       <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
         <Shield className="h-3.5 w-3.5 mt-0.5 shrink-0" />
         <p>
-          Set whether each tool runs automatically, requires your approval, or is blocked entirely.
+          Choose which tools run on their own, ask first or are blocked.
           <span className="ml-1 inline-flex items-center gap-1">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-destructive" />
-            Red dot = destructive tool (defaults to Blocked).
+            Red dot: can delete or change data. Blocked by default.
           </span>
         </p>
       </div>
@@ -256,8 +256,7 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1">
-            Your saved connector choices could not be read, so every connector is blocked until this
-            is fixed.
+            Couldn’t read your connector choices, so every connector is blocked.{' '}
             {storeUnreadable.unlockMayFix &&
               ' Unlock your saved keys in Settings, under Privacy: an earlier version sealed these choices with your master password, and unlocking brings them back.'}
           </span>
@@ -293,8 +292,7 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
           <Puzzle className="mx-auto h-6 w-6 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">No live tool schema available</p>
           <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-            Connect the MCP server and refresh MCP Tools before changing per-tool permissions for
-            this connector.
+            Connect the MCP server and refresh MCP Tools to change permissions for its tools.
           </p>
         </div>
       ) : (

@@ -18,7 +18,7 @@ const ERROR_EVENT = 'error';
 
 const NO_BODY_MESSAGE = 'This model sent no answer. Try again.';
 const INTERRUPTED_MESSAGE = 'The answer stopped before it finished. Try again.';
-const UNREADABLE_MESSAGE = 'This answer arrived in a form the page could not read. Try again.';
+const UNREADABLE_MESSAGE = "This answer couldn't be read. Try again.";
 
 export class CompareAnswerError extends Error {
   constructor(

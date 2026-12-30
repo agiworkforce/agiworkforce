@@ -92,9 +92,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - 'Loading Cloud tasks…', 'Tasks could not be loaded' with 'Try again' (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:371-379, 713-718).
 - 'Describe what this task should accomplish' for an empty goal; 'This task could not be started' otherwise (apps/mobile/src/features/tasks/startWork.ts:13-14).
-- 'Your decision could not be sent', 'Another device already answered this one', 'This approval expired, so the task cannot continue from it', 'This task is no longer available' (apps/mobile/src/features/tasks/service.ts:19-26).
+- 'Your decision could not be sent', 'Another device already answered this one', 'This approval expired, so the task can't continue', 'This task is no longer available' (apps/mobile/src/features/tasks/service.ts:19-26).
 - 'Your answer could not be sent' (apps/mobile/src/features/tasks/store.ts:46).
-- Banner 'Approval alerts are off. Paused tasks wait silently while the app is closed.' when background alerts are off (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:72-73, 724-726).
+- Banner 'Approval alerts are off. Paused tasks wait without telling you.' when background alerts are off (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:72-73, 724-726).
 
 **Settings**
 

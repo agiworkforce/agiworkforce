@@ -209,7 +209,7 @@ function LocalSubagents({ tasks }: { tasks: readonly DeveloperChildTask[] }) {
             </span>
             {task.state === 'paused' && (
               <p className="text-muted-foreground">
-                Interrupted work is kept for review and will not restart on its own.
+                Interrupted work is kept and won’t restart by itself.
               </p>
             )}
           </li>
@@ -1637,7 +1637,7 @@ function LocalSessionView({
 
               {remoteSsh && (
                 <div className={styles['notice']} role="status">
-                  Runs over SSH in Ask mode, without the file editor or interactive terminal.
+                  Runs over SSH in Ask mode, without the file editor or terminal.
                 </div>
               )}
 

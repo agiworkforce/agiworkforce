@@ -763,7 +763,7 @@ describe('cloud send: canonical agent activity', () => {
 
   it('keeps the gateway sentence and code when the request is refused before the stream opens', async () => {
     const sentence =
-      'This model is unavailable right now because of a problem on our side, not with your request. Choose another model, or try again shortly.';
+      'This model is unavailable because of a problem on our side. Pick another or try again shortly.';
     mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
       callbacks.onError(new ApiHttpError(sentence, 503, 'provider_billing_exhausted'));
     });

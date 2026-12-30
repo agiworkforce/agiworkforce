@@ -33,9 +33,7 @@ export function SecureStorageUnavailable({
         {startupTimedOut ? 'The app is taking longer to open' : 'Secure storage unavailable'}
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>
-        {startupTimedOut
-          ? startupDetail
-          : 'Nothing has been deleted; unlock this device and try again.'}
+        {startupTimedOut ? startupDetail : 'Nothing was deleted. Unlock this device and try again.'}
       </Text>
       <Pressable
         testID="secure-storage-retry"

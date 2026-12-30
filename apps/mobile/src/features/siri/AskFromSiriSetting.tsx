@@ -60,8 +60,8 @@ export function AskFromSiriSetting() {
         label="Ask from Siri"
         description={
           isCloud || enabled
-            ? 'Ask AGI through Siri and hear the answer, saved as a chat.'
-            : 'Needs AGI Cloud. Switch to Cloud mode to turn it on.'
+            ? 'Ask AGI through Siri. Answers are saved as chats.'
+            : 'Switch to AGI Cloud to turn it on.'
         }
         icon={Mic}
         value={enabled}

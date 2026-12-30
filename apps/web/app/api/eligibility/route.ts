@@ -63,7 +63,7 @@ async function handleSubmitEvidence(request: NextRequest) {
       {
         error: {
           code: ADULT_ELIGIBILITY_ERROR_CODES.inconclusive,
-          message: 'That did not settle your age. Enter your age in years to continue.',
+          message: 'Enter your age in years to continue.',
         },
         ...status(state),
       },

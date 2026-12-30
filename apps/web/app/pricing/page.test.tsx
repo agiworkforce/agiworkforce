@@ -1038,7 +1038,7 @@ describe('PricingPage', () => {
     });
     stripeMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
       new UpgradeAccessRequiredError(
-        'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
+        'Paid upgrades open in stages. Join the waitlist or enter an access code.',
       ),
     );
     servePremiumCheckoutPricing();

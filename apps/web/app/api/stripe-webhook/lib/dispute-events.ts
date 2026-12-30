@@ -523,8 +523,8 @@ async function restoreWonDispute(
     severity: 'info',
     title: 'Your plan and credits are back',
     message: planRestored
-      ? 'The payment dispute on your account has closed, so your plan and the credits held during it are available again.'
-      : 'The payment dispute on your account has closed, so the credits held during it are available again.',
+      ? 'Your payment dispute closed, so your plan and credits are back.'
+      : 'Your payment dispute closed, so your credits are back.',
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `dispute-restored:${dispute.id}`,
   });

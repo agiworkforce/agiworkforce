@@ -367,8 +367,7 @@ export function ShareModal({ imageUrl, prompt, onClose, mediaKind = 'image' }: S
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          This link opens only for people signed in to this workspace. To share the {mediaKind} with
-          someone else, download it and send the file.
+          Only people signed in to this workspace can open this link.
         </p>
       </div>
     </div>
@@ -746,9 +745,9 @@ function EditPanel({
           <p className="px-1 text-caption leading-snug text-muted-foreground">
             {canEdit
               ? selecting
-                ? 'Paint over the part to change, then describe the change. The area guides the edit, so nearby content may change too. Check the rest of the image.'
-                : 'Describing a change edits the image above. Select an area to focus the change on part of it, or pick a new shape to extend it.'
-              : 'Describing a change generates a new image from the updated description. The image above is not modified.'}
+                ? 'Paint over the part to change, then describe the change. Nearby areas may change too.'
+                : 'Describe a change, select an area, or pick a new shape.'
+              : 'Describe a change to make a new image. This one stays as it is.'}
             {alternativeEditModel ? ` Edits use ${alternativeEditModel.label}.` : ''}
           </p>
 
@@ -826,7 +825,7 @@ function EditPanel({
                   title={
                     selecting
                       ? 'Cancel the area selection to attach a mask instead'
-                      : 'Attach a PNG the same size as this image, transparent where the model should redraw'
+                      : 'Attach a PNG of the same size, transparent where the image should change'
                   }
                   className={cn(
                     'flex h-7 items-center rounded-lg border border-border px-2.5 text-xs text-muted-foreground transition-colors',
@@ -1395,7 +1394,7 @@ export function ImageGenerationCard({
                 void keepTemporaryChatMedia(selectedKeepableAssetId)
                   .then(() => {
                     setKeptAssetId(selectedKeepableAssetId);
-                    toast.success('Saved to your Library. It stays after this chat is gone.');
+                    toast.success('Saved to your Library.');
                   })
                   .catch((error: unknown) =>
                     toast.error(

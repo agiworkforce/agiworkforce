@@ -306,7 +306,7 @@ pub fn hand_off(
 ) -> std::result::Result<String, String> {
     let instruction = instruction.trim();
     if instruction.is_empty() {
-        return Err("/bg <instruction> moves this conversation to a background run that keeps working after the terminal closes, and starts a new conversation here.".to_string());
+        return Err("/bg <instruction> continues this conversation in the background, even after the terminal closes, and starts a new one here.".to_string());
     }
     session.persist_managed_session().map_err(|error| {
         format!("Could not save this conversation for the background run: {error:#}")
@@ -345,7 +345,7 @@ pub fn spawn_thread(
 ) -> std::result::Result<String, String> {
     let instruction = instruction.trim();
     if instruction.is_empty() {
-        return Err("/thread <instruction> starts a parallel thread with a copy of this conversation. /threads lists them and /gather brings their results back here.".to_string());
+        return Err("/thread <instruction> starts a parallel copy of this conversation. /threads lists them and /gather brings the results back.".to_string());
     }
     session
         .persist_managed_session()
@@ -369,7 +369,7 @@ pub fn spawn_thread(
     })
     .map_err(|error| format!("Could not start the thread: {error:#}"))?;
     Ok(format!(
-        "Started thread {} on a copy of this conversation. It runs in parallel; /threads shows progress and /gather brings finished results back here.",
+        "Started thread {} on a copy of this conversation. /threads shows progress and /gather brings the results back.",
         run.id
     ))
 }

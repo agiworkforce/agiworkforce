@@ -25,10 +25,8 @@ const REAP_BATCH_SIZE = 200;
 const MAX_REAP_BATCHES = 25;
 const REAP_BUDGET_MS = 240_000;
 
-const ABANDONED_TURN_MESSAGE =
-  'This turn stopped without finishing: the run executing it ended before it could report back.';
-const ABANDONED_STOPPED_TURN_MESSAGE =
-  'You stopped this turn, and the run executing it ended before it could report back.';
+const ABANDONED_TURN_MESSAGE = 'This turn stopped before it finished.';
+const ABANDONED_STOPPED_TURN_MESSAGE = 'You stopped this turn.';
 
 export interface CloudCodeTurnReapReport {
   /** Turns moved off `running` by this sweep. */

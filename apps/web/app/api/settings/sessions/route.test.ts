@@ -726,7 +726,7 @@ describe('/api/settings/sessions', () => {
 
       expect(response.status).toBe(502);
       expect(await response.json()).toMatchObject({
-        error: 'Your sessions could not be read, so none of them ended. Try again.',
+        error: "Couldn't load your sessions, so none were ended. Try again.",
         currentSessionRevoked: false,
       });
       expect(mockNeonQuery).toHaveBeenCalledWith(expect.stringContaining('device_refresh_tokens'), [

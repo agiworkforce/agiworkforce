@@ -187,7 +187,7 @@ describe('Council setup', () => {
     await openSetup();
     expect(screen.getByText(credits)).toBeTruthy();
 
-    const reason = 'One of the models has no price right now, so a limit cannot be kept.';
+    const reason = "One of the models has no price right now, so a limit can't be set.";
     mockEstimate.mockResolvedValue({
       ...estimateReply({ priced: false, shortfall: reason }),
       ready: false,

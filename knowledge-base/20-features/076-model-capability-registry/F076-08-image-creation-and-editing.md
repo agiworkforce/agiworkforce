@@ -250,7 +250,7 @@ From reading the code. Not a test result.
 | No admitted image model | Web keeps an empty state; CLI says 'Your account's catalogue publishes no image models.' | ChatComposerNew.tsx:1430-1436; apps/cli/src/lib.rs:3476-3479 |
 | Offline (Mobile) | Blocked with 'offline' alert | resolveMobileImageGenerationRequest.ts:170 |
 | Plan missing | Mobile 'plan_required' alert; server 403-style gate | resolveMobileImageGenerationRequest.ts:171-178; route.ts:104-112 |
-| Source picture unreadable | 422 'The source image for this edit could not be read. Upload the image again and retry.' | managed-image-generation.ts:565-587 |
+| Source picture unreadable | 422 'Couldn't read the image to edit. Upload it again and retry.' | managed-image-generation.ts:565-587 |
 | Prohibited upload or prompt | 422 content_policy_violation, nothing charged | managed-image-generation.ts:306-322, 592-621 |
 | Cancel and retry | Cancel and retry routes exist; CLI retries with --retry and cancels with retries up to 5 | apps/web/app/api/media/image/cancel and retry; apps/cli/src/cloud/image.rs:23-24, 33-34 |
 | Timeout | Route max duration 60 seconds; provider call deadline constant; CLI waits 150 seconds | route.ts:24; apps/cli/src/cloud/image.rs:30-31 |

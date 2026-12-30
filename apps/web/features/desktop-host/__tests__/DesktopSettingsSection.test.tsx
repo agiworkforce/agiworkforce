@@ -213,7 +213,7 @@ describe('the desktop settings section', () => {
     render(<DesktopSettingsSection />);
     expect(
       await screen.findByText(
-        'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.',
+        'Press to speak, press again to stop. With Quick Write on, it works in other apps too.',
       ),
     ).toBeVisible();
   });

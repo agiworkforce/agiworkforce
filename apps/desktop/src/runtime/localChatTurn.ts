@@ -45,7 +45,7 @@ export function unreadableImageNotice(
   const metadata = getModelMetadataById(model);
   if (metadata?.capabilities.vision === true) return null;
   const subject = images === 1 ? 'the attached image' : `the ${images} attached images`;
-  return `${metadata?.name ?? model} cannot read images, so ${subject} would be ignored. Choose a model that supports images, or remove ${images === 1 ? 'it' : 'them'} and send again.`;
+  return `${metadata?.name ?? model} can't read images, so ${subject} would be ignored. Choose a model that can, or remove ${images === 1 ? 'it' : 'them'} and send again.`;
 }
 
 /** Tool output kept in history per call; the full result stays in what the tool produced. */

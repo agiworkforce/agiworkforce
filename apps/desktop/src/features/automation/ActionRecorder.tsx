@@ -253,7 +253,7 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
       setError(
         cause instanceof Error
           ? cause.message
-          : 'System Settings did not open. Turn on Screen Recording for this app there.',
+          : "System Settings didn't open. Open it and turn on Screen Recording for this app.",
       );
       return;
     }
@@ -387,17 +387,16 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
             <div>
               <h3 className="text-h3">Show AGI how you work</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                While recording, AGI captures mouse clicks and typing across your desktop. Review
-                every captured step before it becomes a reusable local skill.
+                Records your clicks and typing across the desktop. Review each step before you save
+                the skill.
               </p>
             </div>
             <Alert>
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               <AlertTitle>Your recording stays local</AlertTitle>
               <AlertDescription>
-                Do not type passwords, payment details, API keys, health information, or other
-                secrets. Nothing is uploaded automatically, and common secret patterns are redacted
-                before the skill is saved.
+                Don’t type passwords, payment details, API keys or health information. Nothing is
+                uploaded, and common secrets are removed before the skill is saved.
               </AlertDescription>
             </Alert>
             <Button className="w-full" onClick={() => setHasConsented(true)}>
@@ -487,17 +486,12 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
           >
             <h3 className="text-h5">That recording has nothing to learn from</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Desktop received no click or keyboard steps, so it did not create a skill or pretend
-              the capture succeeded.
+              No clicks or typing were recorded, so no skill was created.
             </p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
               <li>No input events were captured during the recording.</li>
-              <li>
-                Input Monitoring may need to be granted again after an app update or macOS restart.
-              </li>
-              <li>
-                Start the recording before the visible workflow, then keep the relevant app focused.
-              </li>
+              <li>After an app update or restart, you may need to allow Input Monitoring again.</li>
+              <li>Start recording first, then keep the app you’re showing in front.</li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={() => void startRecording()}>
@@ -539,9 +533,8 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
           <div className="mb-4 rounded-xl border border-border bg-muted/40 p-4">
             <h3 className="text-h5">Replaying this skill needs Screen Recording</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Capture only reads clicks and keystrokes, so you can record without it. When AGI
-              replays the saved skill it checks the live screen against your steps, and macOS hands
-              back blank frames until Screen Recording is allowed.
+              You can record without Screen Recording. To replay the skill, AGI needs it to check
+              the screen.
             </p>
             <div className="mt-3">
               <Button variant="outline" size="sm" onClick={() => void requestScreenRecording()}>
@@ -563,7 +556,7 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
               </h3>
               <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
                 {isRecording
-                  ? 'Switch to the app you want to demonstrate. Your captured steps will appear here.'
+                  ? 'Switch to the app you want to show. Your steps appear here.'
                   : 'Start recording, complete a workflow, then return to review and save it.'}
               </p>
             </div>
@@ -691,8 +684,7 @@ export function ActionRecorder({ onSkillCreated, onClose }: ActionRecorderProps)
             </div>
             <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              You can inspect or remove every step before saving. Common secret patterns are
-              redacted, and existing skills are never overwritten.
+              Common secrets are removed. Existing skills aren’t overwritten.
             </div>
           </div>
           <DialogFooter>

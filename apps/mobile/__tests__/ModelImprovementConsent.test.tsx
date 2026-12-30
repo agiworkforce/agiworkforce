@@ -72,7 +72,7 @@ import {
 
 const CHATS = 'Use my chats';
 const VOICE = 'Use my voice';
-const PROVIDER = 'Only use models that do not train on your chats';
+const PROVIDER = 'Only use models that don’t train on your chats';
 
 const response = (body: unknown, status = 200) => ({
   ok: status >= 200 && status < 300,

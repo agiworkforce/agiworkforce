@@ -50,10 +50,8 @@ export default function ModelRolloutPanel() {
           Model rollout
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Which rollout stages this deployment runs, the slots that declare a canary or a shadow,
-          and what each candidate measured per lifecycle stage. Cohort regressions in quality,
-          latency or cost page on call; a candidate is pulled with the kill switch on its routing
-          flag.
+          The rollout stages this deployment runs, and what each candidate measured. Use the kill
+          switch on its routing flag to pull a candidate.
         </p>
       </div>
 
@@ -95,8 +93,7 @@ export default function ModelRolloutPanel() {
                 {view.slots.length === 0 ? (
                   <tr>
                     <td className="p-3 text-muted-foreground" colSpan={6}>
-                      No routing slot declares a canary or a shadow, so every request serves the
-                      promoted model.
+                      No canary or shadow is set, so every request uses the promoted model.
                     </td>
                   </tr>
                 ) : null}
@@ -136,8 +133,7 @@ export default function ModelRolloutPanel() {
                 {view.benchmarks.length === 0 ? (
                   <tr>
                     <td className="p-3 text-muted-foreground" colSpan={8}>
-                      Nothing has been measured yet. A row appears for each model and cohort once
-                      the hourly rollout evaluation sees traffic.
+                      Nothing measured yet. Rows appear after the hourly check sees traffic.
                     </td>
                   </tr>
                 ) : null}

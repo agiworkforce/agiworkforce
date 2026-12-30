@@ -79,8 +79,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'This file could not be attached because its contents failed a safety check.' (apps/web/lib/server/chat-attachment-completion.ts:57-58 region, SAFETY_CHECK_REFUSAL_MESSAGE).
-- Password protected: 'This file is password protected, so its contents could not be checked. Remove the password and upload it again.' (apps/web/lib/security/upload-scan.ts:482).
+- 'This file failed a safety check, so it wasn't attached.' (apps/web/lib/server/chat-attachment-completion.ts:57-58 region, SAFETY_CHECK_REFUSAL_MESSAGE).
+- Password protected: 'This file has a password, so we couldn't check it. Remove the password and upload it again.' (apps/web/lib/security/upload-scan.ts:482).
 - Scanner trouble: "We couldn't check this file for safety. Try again later." (apps/web/lib/security/upload-scan.ts:487).
 - Too complex: 'This file is too complex for us to check for safety...' (apps/web/lib/security/upload-scan.ts:490).
 

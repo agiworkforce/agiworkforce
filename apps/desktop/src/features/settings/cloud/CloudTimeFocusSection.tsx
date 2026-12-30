@@ -139,10 +139,7 @@ export function CloudTimeFocusSection() {
 
   return (
     <div className="flex flex-col gap-5" data-testid="cloud-time-focus">
-      <SectionHeading
-        title="Time and focus"
-        description="Optional boundaries you choose for yourself. Reminders never lock you out of AGI."
-      />
+      <SectionHeading title="Time and focus" description="Reminders never lock you out." />
 
       {loading ? <SectionLoading label="Loading your time and focus settings…" /> : null}
       {error ? <SectionError message={error} onRetry={() => void load()} /> : null}

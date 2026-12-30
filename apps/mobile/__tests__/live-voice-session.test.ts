@@ -712,8 +712,7 @@ describe('LiveVoiceSession', () => {
       status: 429,
       json: async () => ({
         error: {
-          message:
-            'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+          message: "You've used this month's voice allowance. Wait for next month or upgrade.",
           code: 'voice_minutes_monthly_limit_reached',
         },
       }),

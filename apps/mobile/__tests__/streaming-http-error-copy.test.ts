@@ -87,7 +87,7 @@ describe('a refused stream reaches the banner as a sentence', () => {
 
   it("carries the gateway's own sentence and code for a provider outage", async () => {
     const message =
-      'This model is unavailable right now because of a problem on our side, not with your request. Choose another model, or try again shortly.';
+      'This model is unavailable because of a problem on our side. Pick another or try again shortly.';
     const error = await streamAndCatch(
       503,
       JSON.stringify({

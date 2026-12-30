@@ -91,9 +91,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Phone: 'That session is not available. It may have been deleted.' for a missing session, with a button back to the list (apps/mobile/src/features/cloud-code/CloudCodeSessionScreen.tsx:79,394-418).
+- Phone: 'This session isn't available. It may be deleted.' for a missing session, with a button back to the list (apps/mobile/src/features/cloud-code/CloudCodeSessionScreen.tsx:79,394-418).
 - Phone: 'This session could not be opened' with Try again when loading fails first time; the last good view stays if a later reload fails (apps/mobile/src/features/cloud-code/service.ts:11; useCloudCodeSession.ts:136-141).
-- Web: 'That session is not available. It may have been deleted.' and a redirect to Code home (apps/web/features/code/code-surface.ts:219; CloudCodePage.tsx:735-747).
+- Web: 'This session isn't available. It may be deleted.' and a redirect to Code home (apps/web/features/code/code-surface.ts:219; CloudCodePage.tsx:735-747).
 - CLI: a text list and show output with the page address (apps/cli/src/cloud/code_sessions.rs:224-300).
 
 **Settings**
@@ -253,7 +253,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Deleted session**
   1. Open /code/<id> of a deleted session on web.
   2. Open the same id on phone.
-  - Expected: Both show 'That session is not available. It may have been deleted.'
+  - Expected: Both show 'This session isn't available. It may be deleted.'
 - **CLI and VS Code read**
   1. Run agi code list --status all.
   2. Run agi code show <id>.

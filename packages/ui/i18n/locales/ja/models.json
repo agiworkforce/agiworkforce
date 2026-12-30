@@ -85,11 +85,11 @@
     "thinkingState": "思考: {{state}}",
     "unavailable": "利用不可",
     "useYourApiKey": "自分の API キーでモデルを使う",
-    "useYourApiKeyHint": "自分のキーを使う別のチャットを開きます。このローカルチャットはこのデバイスに残ります。",
+    "useYourApiKeyHint": "自分のキーで新しいチャットを始めます。このローカルチャットはこのデバイスに残ります。",
     "visionCapability": "ビジョン"
   },
   "counts": {
-    "concurrentAnswers_one": "プランでは一度に {{count}} 件の回答を実行できるため、残りは1件が完了するたびに開始されます。",
-    "concurrentAnswers_other": "プランでは一度に {{count}} 件の回答を実行できるため、残りは1件が完了するたびに開始されます。"
+    "concurrentAnswers_one": "プランでは一度に {{count}} 件の回答を実行します。残りは待機します。",
+    "concurrentAnswers_other": "プランでは一度に {{count}} 件の回答を実行します。残りは待機します。"
   }
 }

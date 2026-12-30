@@ -562,8 +562,8 @@ export function ModelPickerSheet({
         Alert.alert(
           'Start a new chat for this model',
           NATIVE_PURCHASES_AVAILABLE
-            ? `Switching from ${establishedModel.providerLabel} to ${chosenModel.providerLabel} mid-chat needs the Max plan.`
-            : `Switching from ${establishedModel.providerLabel} to ${chosenModel.providerLabel} mid-chat isn't included in your plan. Start a new chat to use ${chosenModel.providerLabel}.`,
+            ? `Switching from ${establishedModel.providerLabel} to ${chosenModel.providerLabel} in a chat needs Max.`
+            : `Your plan can't switch from ${establishedModel.providerLabel} to ${chosenModel.providerLabel} in a chat. Start a new one to use ${chosenModel.providerLabel}.`,
           NATIVE_PURCHASES_AVAILABLE
             ? [
                 { text: 'OK', style: 'cancel' },

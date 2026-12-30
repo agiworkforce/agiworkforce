@@ -252,8 +252,8 @@ export function WorkspaceDataControls() {
       title: `Release the hold "${hold.name}"?`,
       description:
         hold.scope === 'organization'
-          ? 'Every record this hold was preserving for the whole workspace becomes eligible for the retention sweep again, and the sweep deletes on its own schedule. Releasing cannot be undone, and a new hold does not bring back what has already been swept.'
-          : `Every record this hold was preserving for ${hold.subjectUserId ? subjectOf(hold) : 'that member'} becomes eligible for the retention sweep again, and the sweep deletes on its own schedule. Releasing cannot be undone, and a new hold does not bring back what has already been swept.`,
+          ? "Records under this hold can be deleted again on the retention schedule. This can't be undone, and deleted records don't come back."
+          : `Records under this hold for ${hold.subjectUserId ? subjectOf(hold) : 'that member'} can be deleted again on the retention schedule. This can't be undone, and deleted records don't come back.`,
       confirmLabel: 'Release hold',
       cancelLabel: 'Keep hold',
       destructive: true,
@@ -331,9 +331,7 @@ export function WorkspaceDataControls() {
             Legal holds
           </h2>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            A hold suspends retention for its subject. Held conversations survive the sweep however
-            old they are, and the sweep refuses to delete anything at all if it cannot read the hold
-            set.
+            A hold keeps chats from being deleted, however old they are.
           </p>
         </div>
 
@@ -344,8 +342,7 @@ export function WorkspaceDataControls() {
               No legal holds
             </p>
             <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-              Place a hold when records must be preserved beyond your retention window, for
-              litigation, an investigation, or a regulatory request.
+              Place a hold to keep records for litigation, an investigation or a regulator.
             </p>
           </div>
         ) : (
@@ -484,20 +481,18 @@ export function WorkspaceDataControls() {
             </p>
             {data.backlog.enforced ? (
               <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                Retention is enforced for this workspace. The first sweep will appear here once it
-                has run.
+                Retention is on. The first run will appear here.
               </p>
             ) : (
               <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                Retention is not enforced for this workspace, so nothing is being deleted. Turn it
-                on in{' '}
+                Retention is off, so nothing is deleted. Turn it on in{' '}
                 <Link
                   href="/workspace/policy"
                   style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
                 >
                   policy
-                </Link>{' '}
-                once you are ready for permanent deletion.
+                </Link>
+                .
               </p>
             )}
           </div>

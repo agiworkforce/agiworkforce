@@ -13,7 +13,7 @@ import { hideSharer } from './hiddenSharers';
 export function confirmHideSharer(accountId: string, sharerId: string, name: string) {
   return confirmIrreversible({
     title: `Hide ${name}?`,
-    consequence: 'Nothing they share will show. Unhide in Shared with you.',
+    consequence: "You won't see what they share. Unhide them in Shared with you.",
     actionLabel: 'Hide',
   }).then((confirmed) => {
     if (confirmed) hideSharer(accountId, sharerId, name);

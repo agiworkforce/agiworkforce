@@ -532,7 +532,7 @@ describe('provider sign-in', () => {
 
       expect(terminal.sendText).not.toHaveBeenCalled();
       expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-        `${PRODUCT_NAMES.code}: no provider was named, so there is nothing to sign in to.`,
+        `${PRODUCT_NAMES.code}: choose a provider to sign in to.`,
       );
     },
   );

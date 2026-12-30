@@ -151,7 +151,7 @@ describe('Web Safety settings', () => {
     fireEvent.click(toggle);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not confirm the saved safety setting. Reload to check it.',
+      "We couldn't confirm this setting. Reload to check.",
     );
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
   });

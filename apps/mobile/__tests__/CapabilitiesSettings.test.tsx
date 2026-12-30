@@ -497,7 +497,7 @@ describe('Capabilities settings screen', () => {
       expect(useChatStore.getState().features.codeExecution).toBe(true);
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       expect(refreshTier).not.toHaveBeenCalled();
       alert.mockRestore();
@@ -815,7 +815,7 @@ describe('Capabilities settings screen', () => {
       expect(getByLabelText(VISUALS_LABEL).props.value).toBe(true);
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       alert.mockRestore();
     });
@@ -1019,7 +1019,7 @@ describe('Capabilities settings screen', () => {
       });
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       alert.mockRestore();
     });

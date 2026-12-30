@@ -25,7 +25,7 @@ const PHASE_COPY: Readonly<Record<AuthPhase, { key: string; label: string } | nu
   },
   enterprise_browser: {
     key: 'flow.phase.enterpriseBrowser',
-    label: 'This address belongs to an organization. Finish signing in with it in your browser',
+    label: 'This address belongs to an organization. Finish signing in in your browser',
   },
 };
 

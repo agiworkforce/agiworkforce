@@ -67,9 +67,8 @@ function SigningSecretNotice({ secret, onDismiss }: { secret: string; onDismiss:
         Copy the signing secret now
       </p>
       <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-        It is shown once and cannot be recovered. Each delivery carries an X-AGI-Audit-Signature
-        header: an HMAC-SHA256 of the X-AGI-Audit-Timestamp value, a full stop, and the raw body,
-        keyed with this secret as the text shown below, not hex-decoded.
+        Shown only once. Deliveries carry an X-AGI-Audit-Signature header: an HMAC-SHA256 of the
+        X-AGI-Audit-Timestamp value, a full stop and the raw body, keyed with this secret as shown.
       </p>
       <code
         className="block overflow-x-auto rounded-md border px-3 py-2 text-xs"
@@ -175,7 +174,7 @@ export function WorkspaceAuditStreaming() {
     confirm({
       title: 'Replace the endpoint and its signing secret?',
       description:
-        'Saving mints a new signing secret. Your receiver rejects every delivery until it is updated with the new secret, and the old secret stops working immediately.',
+        'Saving creates a new signing secret and the old one stops working now. Your receiver rejects deliveries until you update it.',
       confirmLabel: 'Save and rotate',
       cancelLabel: 'Keep current',
       destructive: true,
@@ -199,7 +198,7 @@ export function WorkspaceAuditStreaming() {
   const askToRotate = (current: AuditDestination) => {
     confirm({
       title: 'Rotate the signing secret?',
-      description: `Deliveries to ${current.endpointUrl} are signed with the new secret from the next run. Your receiver rejects them until it is updated, and the current secret cannot be restored.`,
+      description: `Deliveries to ${current.endpointUrl} use the new secret from the next run. Your receiver rejects them until you update it. The current secret can't be restored.`,
       confirmLabel: 'Rotate secret',
       cancelLabel: 'Keep secret',
       destructive: true,
@@ -219,7 +218,7 @@ export function WorkspaceAuditStreaming() {
   const askToRemove = (current: AuditDestination) => {
     confirm({
       title: 'Stop streaming the audit trail?',
-      description: `Events stop arriving at ${current.endpointUrl}, and the delivery position is discarded. Adding a destination again starts from the beginning of the trail with a new secret. The trail itself is kept.`,
+      description: `Events stop arriving at ${current.endpointUrl}. If you add a destination again, it starts from the beginning with a new secret. The audit trail is kept.`,
       confirmLabel: 'Remove destination',
       cancelLabel: 'Keep streaming',
       destructive: true,
@@ -240,8 +239,7 @@ export function WorkspaceAuditStreaming() {
           SIEM streaming
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Deliver this workspace&apos;s audit events to your SIEM as signed batches. Delivery runs
-          on a schedule, and a failed delivery is retried rather than dropped.
+          Sends this workspace’s audit events to your SIEM. Failed deliveries are retried.
         </p>
       </div>
 
@@ -317,8 +315,7 @@ export function WorkspaceAuditStreaming() {
             No destination
           </p>
           <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Point the trail at an HTTPS endpoint your SIEM ingests from. Until then, pull the JSONL
-            export on a schedule.
+            Add the HTTPS address of your SIEM, or export JSONL yourself.
           </p>
         </div>
       )}

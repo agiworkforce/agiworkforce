@@ -239,7 +239,7 @@ export function resolveConnectorGate(
       reason: 'circuit-open',
       circuit: summary.circuit,
       retryAfterMs: summary.retryAfterMs,
-      message: `${name} failed its last ${summary.consecutiveFailures} calls, so calls to it are paused for ${seconds(summary.retryAfterMs)}s. Nothing was sent.`,
+      message: `${name} failed ${summary.consecutiveFailures} times, so it's paused for ${seconds(summary.retryAfterMs)}s. Nothing was sent.`,
     };
   }
 
@@ -250,7 +250,7 @@ export function resolveConnectorGate(
       reason: 'rate-limited',
       circuit: summary.circuit,
       retryAfterMs: rate.retryAfterMs,
-      message: `${name} has taken ${rate.callsInWindow} calls in the last minute, which is this account's ceiling of ${rate.limit}. Try again in ${seconds(rate.retryAfterMs)}s. Nothing was sent.`,
+      message: `${name} was used ${rate.callsInWindow} times in the last minute. The limit is ${rate.limit}. Try again in ${seconds(rate.retryAfterMs)}s. Nothing was sent.`,
     };
   }
 

@@ -244,7 +244,7 @@ export default function FeedbackInboxPanel({
     confirm({
       title: `Open a support ticket for ${who}?`,
       description:
-        'The ticket is opened in their name with this feedback as its first message, and they see it and your replies in their Help and Support. From then on this feedback has the status of the ticket.',
+        'Opens a ticket in their name with this feedback. They see it and your replies in Help and Support.',
       confirmLabel: 'Open ticket',
       onConfirm: async () => {
         setBusyId(row.id);

@@ -744,7 +744,7 @@ describe('Cloud Account destructive action ownership', () => {
     });
     expect(screen.queryByLabelText('Delete Account')).toBeNull();
     expect(screen.queryByLabelText('Cancel Account Deletion')).toBeNull();
-    expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy();
+    expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy();
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
     expect(mockSignOut).not.toHaveBeenCalled();
   });
@@ -1093,7 +1093,7 @@ describe('Cloud Account destructive action ownership', () => {
     });
     render(<CloudAccountScreen />);
     await waitFor(() =>
-      expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy(),
+      expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy(),
     );
     expect(mockCancelDeletion).not.toHaveBeenCalled();
     expect(mockLegacyPost).not.toHaveBeenCalled();
@@ -1193,7 +1193,7 @@ describe('Cloud Account destructive action ownership', () => {
       });
       render(<CloudAccountScreen />);
       await waitFor(() =>
-        expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy(),
+        expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy(),
       );
       expect(screen.queryByLabelText('Delete Account')).toBeNull();
       expect(screen.queryByLabelText('Cancel Account Deletion')).toBeNull();
@@ -1214,7 +1214,7 @@ describe('Cloud Account destructive action ownership', () => {
       refresh();
     });
     await waitFor(() =>
-      expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy(),
+      expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy(),
     );
     await act(async () => {
       old.confirm();
@@ -1233,7 +1233,7 @@ describe('Cloud Account destructive action ownership', () => {
     render(<CloudAccountScreen />);
 
     await waitFor(() =>
-      expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy(),
+      expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy(),
     );
     expect(screen.queryByLabelText('Delete Account')).toBeNull();
 
@@ -1352,7 +1352,7 @@ describe('Cloud Account destructive action ownership', () => {
       });
       expect(screen.queryByLabelText('Cancel Account Deletion')).toBeNull();
       expect(screen.queryByLabelText('Delete Account')).toBeNull();
-      expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy();
+      expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy();
       expect(mockCancelDeletion).toHaveBeenCalledTimes(1);
     },
   );
@@ -1672,7 +1672,7 @@ describe('Cloud Account destructive action ownership', () => {
     await act(async () => {
       status.reject(new Error('Status unavailable'));
     });
-    expect(screen.getByLabelText('Could not check deletion status. Retry')).toBeTruthy();
+    expect(screen.getByLabelText("Couldn't check deletion status. Retry")).toBeTruthy();
     act(() => {
       retained.confirm();
     });

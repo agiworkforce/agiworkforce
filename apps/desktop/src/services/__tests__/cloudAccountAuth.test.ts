@@ -252,7 +252,7 @@ describe('cloudAccountAuth', () => {
     expect(cloudAccountAuth.isAuthenticated()).toBe(true);
     expect(cloudAccountAuth.getState().user?.id).toBe('user_123');
     expect(cloudAccountAuth.getState().error).toBe(
-      'AGI Cloud could not be reached to renew your session. Your sign-in is kept and will be tried again.',
+      "Couldn't reach AGI Cloud. You're still signed in, and we'll try again.",
     );
     await expect(cloudAccountAuth.getValidSession()).resolves.toBeNull();
     expect(cloudAccountAuth.isAuthenticated()).toBe(true);

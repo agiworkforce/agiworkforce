@@ -115,7 +115,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Mobile has no Add to project (no such item in the action menu, index.tsx:623-655).
-- Large files: reading a file over the serve limit fails with 'This file is too large to add from the Library. Download it, then add it from your device.' (library-chat-handoff.ts:18-19).
+- Large files: reading a file over the serve limit fails with 'Too large to add from the Library. Upload it from your device.' (library-chat-handoff.ts:18-19).
 
 **Present but disconnected or switched off**
 
