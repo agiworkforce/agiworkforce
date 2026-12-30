@@ -780,7 +780,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Which of the register rows marked 'source-corrected' have since been checked live? None were run by me.
 - Do the 'closed-lane' completion failures really occur when the key-value provider is down? Only the document says so.
 - Product choice left open: Free allowances above Premium (PLAN-PAID-ALLOWANCES-BELOW-FREE-01).
-- Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 - Which workspace commands in docs/agent-context/commands.json cover each troubleshooting check? I did not read that file.
 
 ### [Recovery](../60-engineering/recovery.md)

@@ -574,7 +574,7 @@ Download a copy of chats and account data.
 
 **AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-Missing: Chrome has no export. Open rows: archive custody and snapshot revocation (WEB-ACCOUNT-EXPORT-ERASURE-CUSTODY-01, WEB-EXPORT-SNAPSHOT-REVOCATION-01, WEB-EXPORT-DEVICE-TOKEN-01).
+Missing: Chrome has no export. Archive custody, snapshot revocation and downloads by device sign-ins are repaired in code (2026-12-29), not deployed, and not run against a real object store.
 
 Entry point: Settings > Privacy > Export data Size of the work: small.
 

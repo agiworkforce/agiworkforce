@@ -219,16 +219,15 @@ Web is also the policy owner for entitlements, usage and moderation for all apps
 
 The Web section of `audit/registers/known-flaws.md` is the owner (`grep -c '^| *WEB' audit/registers/known-flaws.md` counts it). This page lists the rows that touch the Free launch or a trust promise.
 
-1. **Account and workspace erasure, export and session revocation** (High, runtime acceptance open): WEB-WORKSPACE-DELETION-LIFECYCLE-01, WEB-WORKSPACE-ERASURE-LOCKDOWN-01, WEB-ACCOUNT-EXPORT-ERASURE-CUSTODY-01, WEB-SESSION-REVOCATION-CLASSIFICATION-01, WEB-ACCOUNT-DELETION-INTENT-01, WEB-EXPORT-SNAPSHOT-REVOCATION-01, WEB-STORE-BILLING-ERASURE-CUSTODY-01, WEB-RECENTLY-DELETED-PURGE-DISABLED-01 (the soft-delete purge needs an opt-in production switch; the deployed setting is unverified).
-2. **Public website audit.** WEB-PUBLIC-SITE-AUDIT-2026-10-03 (High, 57 open findings).
-3. **Chat correctness.** WEB-CITATION-CHIP-SOURCE-01 (a citation can open a different source), WEB-CHAT-DENIED-TOOL-PROVIDER-400-01, WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01, WEB-STREAM-RESUME-WAIT-WINDOW-01, WEB-SCHEDULE-RUN-DEADLINE-01.
-4. **Security and policy.** WEB-ADULT-ELIGIBILITY-API-KEY-01 (Critical: the 18 and over check for API-key callers is source-fixed but not yet seen with a real key, and key creation does not read the decision), WEB-ARTIFACT-NAVIGATION-EXFIL-01, WEB-SURFACE-ALLOWLIST-UNKNOWN-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01, WEB-KEY-ROTATION-UNSWEPT-COLUMNS-01, WEB-BROWSER-ONLY-IDLE-TIMEOUT-01, WEB-ISOLATED-SANDBOX-HOST-ACCESS-01, WEB-BOT-CHALLENGE-FAIL-OPEN-01 (guest and support endpoints admit callers during a bot-check outage).
-5. **Free capacity.** NEON-FREE-TRANSFER-BUDGET-01 (measured production run rate exceeds the intended Free allowances) and WEB-IMAGE-POLL-CONSUMES-GENERATION-LIMIT-01.
-6. **Label and copy drift.** WEB-CLI-DISTRIBUTION-STATUS-COPY-01 (CLI labels against the published installer), WEB-STALE-PRICING-LOCALE-COPY-01, WEB-UPGRADE-PAGE-COUNTS-01 (the `/upgrade` page still lists counts and repeats Free, against D-2026-12-03-01).
-7. **No production proof for Free.** See Release state.
-8. **No browser Local, no own-key.** By design in a browser; Local and BYOK belong to the CLI, VS Code and the retained internal Tauri build. [code] (CapabilitiesSection.tsx)
-9. **Free pools unreviewed.** All entries in `free-pools.json` lack a terms review (inert today, see above).
-10. **Size.** The whole server API, every public page and one very large chat screen live in one app. [inferred]
+1. **Soft-delete purge** (High): WEB-RECENTLY-DELETED-PURGE-DISABLED-01 (it needs an opt-in production switch; the deployed setting is unverified). The repairs to account and workspace erasure, export and session revocation are in code (2026-12-29), not deployed, and were not run against a real identity provider or object store.
+2. **Chat correctness.** WEB-STREAM-RESUME-WAIT-WINDOW-01.
+3. **Security and policy.** WEB-ARTIFACT-NAVIGATION-EXFIL-01, WEB-SURFACE-ALLOWLIST-UNKNOWN-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01 (an exact extra host whose address turns private while a sandbox is open is not noticed, and the form accepts a wildcard that does nothing), WEB-BROWSER-ONLY-IDLE-TIMEOUT-01, WEB-ISOLATED-SANDBOX-HOST-ACCESS-01, WEB-BOT-CHALLENGE-FAIL-OPEN-01 (guest and support endpoints admit callers during a bot-check outage).
+4. **Free capacity.** NEON-FREE-TRANSFER-BUDGET-01 (measured production run rate exceeds the intended Free allowances).
+5. **Label and copy drift.** WEB-CLI-DISTRIBUTION-STATUS-COPY-01 (CLI labels against the published installer), WEB-STALE-PRICING-LOCALE-COPY-01, WEB-UPGRADE-PAGE-COUNTS-01 (the `/upgrade` page still lists counts and repeats Free, against D-2026-12-03-01).
+6. **No production proof for Free.** See Release state.
+7. **No browser Local, no own-key.** By design in a browser; Local and BYOK belong to the CLI, VS Code and the retained internal Tauri build. [code] (CapabilitiesSection.tsx)
+8. **Free pools unreviewed.** All entries in `free-pools.json` lack a terms review (inert today, see above).
+9. **Size.** The whole server API, every public page and one very large chat screen live in one app. [inferred]
 
 ## How to verify
 

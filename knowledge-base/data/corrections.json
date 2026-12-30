@@ -211,6 +211,14 @@
      "to": [
       "- Code: `apps/web/features/chat/components/messages/cards/PlacesCard.tsx`; `apps/mobile/src/features/chat/components/MapFenceSurface.tsx`"
      ]
+    },
+    {
+     "from": [
+      "- web: Citation chips and grouped chips render in answers; open rows WEB-CITATION-CHIP-SOURCE-01 (chip can open a different source, extra markers show as plain [n]) and WEB-GROUPED-CITATION-LINKS-01"
+     ],
+     "to": [
+      "- web: Citation chips and grouped chips render in answers; open row WEB-GROUPED-CITATION-LINKS-01"
+     ]
     }
    ]
   },
@@ -2794,6 +2802,20 @@
       "- Which plan names do users see for each tier id (basic, pro, max, max_15x, team, team_premium)? The owner renamed plans, and I did not read the display catalog."
      ],
      "to": []
+    },
+    {
+     "from": [
+      "Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A quota 429 on the CLI is shown as a rate limit and retried (CLI-QUOTA-429-AS-RATE-LIMIT-01)."
+     ],
+     "to": [
+      "Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A spent provider quota on the CLI is named as such and not retried, though a fallback chain moves to its next model (in code since 2026-12-29, not released)."
+     ]
+    },
+    {
+     "from": [
+      "- Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01)."
+     ],
+     "to": []
     }
    ]
   },
@@ -4213,6 +4235,12 @@
      "to": [
       "- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts)."
      ]
+    },
+    {
+     "from": [
+      "- Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01)."
+     ],
+     "to": []
     }
    ]
   },
@@ -5737,6 +5765,74 @@
      ],
      "to": [
       "- Tables user_projects and web_conversations (title, server_version)."
+     ]
+    }
+   ]
+  },
+  "50-competitors/build-now.md": {
+   "why": "A flaw closed on 2026-12-29 was still described as open",
+   "hunks": [
+    {
+     "from": [
+      "| [CAP-research-16](research.md#cap-research-16) | Web search with citations | partly built | medium | Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01). |"
+     ],
+     "to": [
+      "| [CAP-research-16](research.md#cap-research-16) | Web search with citations | partly built | medium | Search by image, location-aware search and index-served search are not built; a citation defect remains in Deep Research reports (WEB-RESEARCH-CITATION-RENDER-CAP-01). |"
+     ]
+    }
+   ]
+  },
+  "50-competitors/capabilities.json": {
+   "why": "A flaw closed on 2026-12-29 was still described as open",
+   "hunks": [
+    {
+     "from": [
+      "   \"agi_missing_now\": \"Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01).\","
+     ],
+     "to": [
+      "   \"agi_missing_now\": \"Search by image, location-aware search and index-served search are not built; a citation defect remains in Deep Research reports (WEB-RESEARCH-CITATION-RENDER-CAP-01).\","
+     ]
+    },
+    {
+     "from": [
+      "   \"agi_missing_now\": \"Chrome has no export. Open rows: archive custody and snapshot revocation (WEB-ACCOUNT-EXPORT-ERASURE-CUSTODY-01, WEB-EXPORT-SNAPSHOT-REVOCATION-01, WEB-EXPORT-DEVICE-TOKEN-01).\","
+     ],
+     "to": [
+      "   \"agi_missing_now\": \"Chrome has no export. Archive custody, snapshot revocation and downloads by device sign-ins are repaired in code (2026-12-29), not deployed, and not run against a real object store.\","
+     ]
+    }
+   ]
+  },
+  "50-competitors/privacy-and-data-controls.md": {
+   "why": "A flaw closed on 2026-12-29 was still described as open",
+   "hunks": [
+    {
+     "from": [
+      "Missing: Chrome has no export. Open rows: archive custody and snapshot revocation (WEB-ACCOUNT-EXPORT-ERASURE-CUSTODY-01, WEB-EXPORT-SNAPSHOT-REVOCATION-01, WEB-EXPORT-DEVICE-TOKEN-01)."
+     ],
+     "to": [
+      "Missing: Chrome has no export. Archive custody, snapshot revocation and downloads by device sign-ins are repaired in code (2026-12-29), not deployed, and not run against a real object store."
+     ]
+    }
+   ]
+  },
+  "50-competitors/research.md": {
+   "why": "A flaw closed on 2026-12-29 was still described as open",
+   "hunks": [
+    {
+     "from": [
+      "Missing: Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01)."
+     ],
+     "to": [
+      "Missing: Search by image, location-aware search and index-served search are not built; a citation defect remains in Deep Research reports (WEB-RESEARCH-CITATION-RENDER-CAP-01)."
+     ]
+    },
+    {
+     "from": [
+      "- web: Chips, sources panel and a same-origin favicon route (rate limited, probes the site) exist; open rows WEB-CITATION-CHIP-SOURCE-01 and WEB-GROUPED-CITATION-LINKS-01; panel title defects not re-checked"
+     ],
+     "to": [
+      "- web: Chips, sources panel and a same-origin favicon route (rate limited, probes the site) exist; open row WEB-GROUPED-CITATION-LINKS-01; panel title defects not re-checked"
      ]
     }
    ]
