@@ -195,11 +195,16 @@ export function useBiometricGate(): BiometricGateResult {
     };
   }
 
+  // Decided while drawing, not in the effect above: the lock is a native window,
+  // and one that is drawn for a single pass can stay behind on Android, empty and
+  // in front of the app, when a link interrupts that pass.
+  const lockIsOff = !biometricLockEnabled || visualQaBiometricBypassEnabled;
+
   return {
-    isUnlocked: visualQaBiometricBypassEnabled ? true : isUnlocked,
+    isUnlocked: lockIsOff || isUnlocked,
     isReady: true,
-    isLocked: visualQaBiometricBypassEnabled ? false : !isUnlocked,
-    isCovered: visualQaBiometricBypassEnabled ? false : isCovered,
+    isLocked: !lockIsOff && !isUnlocked,
+    isCovered: !lockIsOff && isCovered,
     authenticate,
   };
 }
