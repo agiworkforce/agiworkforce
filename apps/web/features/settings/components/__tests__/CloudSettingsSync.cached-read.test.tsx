@@ -39,7 +39,8 @@ vi.mock('@/app/i18n/index', () => ({
   selectableLanguageOrDefault: () => 'en',
   startupLanguageSettled: Promise.resolve(),
 }));
-vi.mock('@/lib/client/csrf', () => ({
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getCsrfToken: vi.fn(async () => 'test-csrf-token'),
   addCsrfHeaders: vi.fn(async (headers: Record<string, string>) => headers),
 }));

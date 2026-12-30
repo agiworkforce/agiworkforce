@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { savePreferenceNamespace } from './preferences-client';
 
 const steps = vi.hoisted(() => [] as string[]);
+const whileRenewing = vi.hoisted(() => ({ run: () => {} }));
 
 vi.mock('@/lib/identity/token', () => ({
   refreshIdentitySession: vi.fn(async () => {
     steps.push('renewed');
+    whileRenewing.run();
     return true;
   }),
 }));
@@ -36,11 +38,22 @@ function serve(accepted: readonly string[]) {
   return saves;
 }
 
+function signIn(account: string): void {
+  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: account, sid: `s-${account}` }))}.s`;
+}
+
 describe('a save that lands while the sign-in is being renewed', () => {
   beforeEach(async () => {
     steps.length = 0;
     const { clearCsrfToken } = await import('@/lib/client/csrf');
     clearCsrfToken();
+    whileRenewing.run = () => {};
+    signIn('first');
+  });
+
+  afterEach(() => {
+    document.cookie = '__session=; Max-Age=0';
+    document.cookie = '__client_uat=; Max-Age=0';
   });
 
   it('renews the sign-in and sends the same change once more with a new token', async () => {
@@ -58,6 +71,35 @@ describe('a save that lands while the sign-in is being renewed', () => {
     await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow(
       'Nothing was sent. Reload the page and try again.',
     );
+    expect(saves).toHaveLength(2);
+  });
+
+  it('keeps the change from an account that signed in while the sign-in was renewed', async () => {
+    const saves = serve(['token-2']);
+    whileRenewing.run = () => signIn('second');
+    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow(
+      'Nothing was sent. Reload the page and try again.',
+    );
+    expect(saves).toHaveLength(1);
+  });
+
+  it('keeps the change from an account that signed in after the token was made', async () => {
+    const { getCsrfToken } = await import('@/lib/client/csrf');
+    const saves = serve(['token-2']);
+    await getCsrfToken();
+    signIn('second');
+    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
+    expect(saves).toHaveLength(1);
+  });
+
+  it('knows the same sign-in by its mark while no session token can be read', async () => {
+    document.cookie = '__session=; Max-Age=0';
+    document.cookie = '__client_uat=1767000000';
+    const saves = serve(['token-2']);
+    whileRenewing.run = () => signIn('first');
+    await expect(savePreferenceNamespace('time', { breaks: true })).resolves.toEqual({
+      version: '2',
+    });
     expect(saves).toHaveLength(2);
   });
 });
