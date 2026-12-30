@@ -476,7 +476,9 @@ const config = {
     'expo-document-picker',
     'expo-sharing',
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
-    'llama.rn',
+    // By itself it adds a memory entitlement only inside an EAS build, so the build's fingerprint
+    // differs from the one taken before it and EAS stops. `ios.entitlements` above decides alone.
+    ['llama.rn', { enableEntitlements: false }],
     './native/android/withAGITranslate.cjs',
     './native/android/withAGIVisionOCR.cjs',
     './native/android/withoutWebRTCScreenCapture.cjs',

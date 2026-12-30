@@ -287,6 +287,29 @@ test('no program may read a saved key by itself', onMac, async (t) => {
   assert.equal(existsSync(mac.at('state/opened')), false);
 });
 
+test('the store is asked for again until its address is one', onMac, async (t) => {
+  const mac = await releaseMac(t);
+  mac.state('keychain-store', '');
+  const { accessKeyId, secretAccessKey } = STORE_CREDENTIALS;
+  const answers = [
+    'store.example.test',
+    `${mac.endpoint}/`,
+    STORE_BUCKET,
+    accessKeyId,
+    secretAccessKey,
+  ];
+  writeFileSync(mac.at('answers'), answers.map((answer) => `${answer}\n`).join(''));
+  // Its questions go to the terminal, which script(1) stands in for. A person answers one at a time.
+  const command = `while read -r line; do sleep 0.4; echo "$line"; done <'${mac.at('answers')}' |
+    { cat; sleep 3; } | script -q /dev/null bash scripts/release/mac-release.sh store`;
+  const { ok, output } = await mac.run(['-c', command]);
+  assert.ok(ok, output);
+  assert.match(output, /That is no full address/);
+  assert.match(output, /lets this key write and delete/);
+  const saved = [mac.endpoint, STORE_BUCKET, accessKeyId, secretAccessKey].join(' ');
+  assert.equal(readFileSync(mac.at('state/keychain-store'), 'utf8').trim(), saved);
+});
+
 test("a new key from Apple keeps the address for the CLI's crash reports", onMac, async (t) => {
   const mac = await releaseMac(t);
   const reports = 'AGI_CLI_SENTRY_DSN=https://key@reports.example.test/1';
