@@ -308,7 +308,7 @@ describe('Android release build memory', () => {
       expect.arrayContaining(['-Xmx5g', '-XX:MaxMetaspaceSize=1024m']),
     );
     expect(properties.filter((property) => property.key === 'org.gradle.workers.max')).toEqual([
-      expect.objectContaining({ value: '3' }),
+      expect.objectContaining({ value: '2' }),
     ]);
   });
 });

@@ -384,8 +384,8 @@ leaving a decision alone keeps it.
   Android version the app supports, with a sign-in service that never answers.
   `release-android` waits for it, and `scripts/check-release-gates.mjs` refuses a
   release workflow without it. Run it by hand on any branch.
-  What it does not prove: Expo builds the uploaded bundle again from the same
-  commit, with the live sign-in key, and an emulator is not a phone. Version
+  What it does not prove: the release builds the uploaded bundle again from the
+  same commit, with the live sign-in key, and an emulator is not a phone. Version
   code 13 opened on emulators too, so Google's pre-launch report (7.9) stays the
   last check before Production.
   The bundle holds `arm64-v8a` and `x86_64` only (`buildArchs` in
@@ -1571,12 +1571,12 @@ stops with "unknown arg: --". The release workflow passes the flag this way,
 and so do the submit hints the scripts print
 (`release:ios:prod:submit --build-id <id>` and the others).
 
-| Command                                                                     | Where it runs             | Profile      | Output                                    | Upload                         |
-| --------------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------------------- | ------------------------------ |
-| `pnpm --filter @agiworkforce/mobile run release:android:beta`               | Your Mac, repository root | `beta`       | Android App Bundle (`:app:bundleRelease`) | None; download it              |
-| `pnpm --filter @agiworkforce/mobile run release:ios:beta`                   | Your Mac, repository root | `beta`       | Store-signed iOS build                    | None                           |
-| `pnpm --filter @agiworkforce/mobile run release:ios:prod --auto-submit`     | The release workflow only | `production` | Store-signed iOS build                    | TestFlight, through EAS Submit |
-| `pnpm --filter @agiworkforce/mobile run release:android:prod --auto-submit` | The release workflow only | `production` | Android App Bundle                        | Play Internal testing, draft   |
+| Command                                                                             | Where it runs             | Profile      | Output                                    | Upload                         |
+| ----------------------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------------------- | ------------------------------ |
+| `pnpm --filter @agiworkforce/mobile run release:android:beta`                       | Your Mac, repository root | `beta`       | Android App Bundle (`:app:bundleRelease`) | None; download it              |
+| `pnpm --filter @agiworkforce/mobile run release:ios:beta`                           | Your Mac, repository root | `beta`       | Store-signed iOS build                    | None                           |
+| `pnpm --filter @agiworkforce/mobile run release:ios:prod --auto-submit`             | The release workflow only | `production` | Store-signed iOS build                    | TestFlight, through EAS Submit |
+| `pnpm --filter @agiworkforce/mobile run release:android:prod --local --auto-submit` | The release workflow only | `production` | Android App Bundle                        | Play Internal testing, draft   |
 
 The two `--auto-submit` rows are for the workflow, not your Mac. With
 `--auto-submit` the preflight also requires `ascAppId` in
@@ -1652,6 +1652,7 @@ If it goes wrong:
 - The preflight stops on "git working tree is clean": commit or ask Claude.
 - The build fails in Gradle: send the build's log link to Claude. This is the
   first Android build of this code; a failure here is expected to need a fix.
+- The build is cancelled after 45 minutes: that is the Free plan's limit (9.4).
 - The upload says the version code was used: build again; EAS counts up.
 
 ### 9.4 The tagged release
@@ -1682,7 +1683,11 @@ git push origin v-mobile-0.0.1
 4. **iOS:** builds the `production` profile and submits that build to
    TestFlight.
 5. **Android:** checks both association files, then builds the `production`
-   profile and submits it to Internal testing as a draft.
+   profile and submits that file to Internal testing as a draft. It builds on
+   GitHub's machine (`--local`), signed with the upload key EAS holds: Expo's
+   Free plan cancels a build after 45 minutes
+   (https://expo.dev/pricing, read 2026-12-30), and version codes 4 and 11 were
+   lost that way.
 
 It publishes nothing to the public.
 

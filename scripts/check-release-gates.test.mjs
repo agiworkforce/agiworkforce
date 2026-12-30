@@ -111,6 +111,16 @@ test('a device matrix that cannot build or show the first run is caught', () => 
   assert.ok(failures.some((message) => message.includes('the first run offers no AGI Cloud')));
 });
 
+test('reading the app configuration before its packages exist is caught', () => {
+  const broken = structuredClone(mobile);
+  const { steps } = broken.jobs.validate;
+  const install = steps.findIndex((step) => String(step.run ?? '').includes('pnpm install'));
+  steps.push(...steps.splice(install, 1));
+  assert.deepEqual(checkMobileReleaseGates(broken), [
+    'validate must install dependencies before it reads app.config.js',
+  ]);
+});
+
 test('uploading an Android bundle nobody opened is caught', () => {
   assert.deepEqual(checkAndroidLaunchGate(androidLaunch, apiLevels), []);
 

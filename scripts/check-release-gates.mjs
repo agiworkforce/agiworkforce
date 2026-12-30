@@ -357,10 +357,18 @@ export function checkMobileReleaseGates(workflow) {
   const validate = jobs.validate;
   if (!validate) {
     failures.push('validate job is missing');
-  } else if (!jobText(validate).includes('release:verify-privacy-declarations')) {
-    failures.push(
-      'validate must verify the iOS privacy manifest against the Play data-safety declaration',
-    );
+  } else {
+    if (!jobText(validate).includes('release:verify-privacy-declarations')) {
+      failures.push(
+        'validate must verify the iOS privacy manifest against the Play data-safety declaration',
+      );
+    }
+    const commands = (validate.steps ?? []).map(joinedCommand);
+    const installed = commands.findIndex((command) => command.includes('pnpm install'));
+    const readsConfig = commands.findIndex((command) => command.includes('app.config.js'));
+    if (readsConfig !== -1 && (installed === -1 || readsConfig < installed)) {
+      failures.push('validate must install dependencies before it reads app.config.js');
+    }
   }
 
   const deviceMatrix = jobs['device-matrix-e2e'];

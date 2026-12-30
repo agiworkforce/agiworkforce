@@ -121,7 +121,9 @@ function withAndroidReleaseBuildMemory(config) {
       'org.gradle.jvmargs',
       ['-Xmx5g', '-XX:MaxMetaspaceSize=1024m', retainedArgs].filter(Boolean).join(' '),
     );
-    updateAndroidBuildProperty(properties, 'org.gradle.workers.max', '3');
+    // Every worker can run a C++ build that starts a compiler per core. Three of
+    // them beside the Gradle heap used up a 16 GB machine.
+    updateAndroidBuildProperty(properties, 'org.gradle.workers.max', '2');
     return c;
   });
 }

@@ -742,7 +742,10 @@ requireIncludes('.github/workflows/release-mobile.yml', "- 'v-mobile-*'");
 requireIncludes('.github/workflows/release-mobile.yml', 'name: mobile-store-release');
 requireIncludes('.github/workflows/release-mobile.yml', "EAS_CLI_VERSION: '25.1.1'");
 requireIncludes('.github/workflows/release-mobile.yml', 'release:ios:prod --auto-submit');
-requireIncludes('.github/workflows/release-mobile.yml', 'release:android:prod --auto-submit');
+requireIncludes(
+  '.github/workflows/release-mobile.yml',
+  'release:android:prod --local --auto-submit',
+);
 requireNotIncludes('.github/workflows/release-mobile.yml', ' -- --auto-submit');
 requireIncludes('.github/workflows/release-mobile.yml', 'release:verify-associations');
 requireIncludes(
