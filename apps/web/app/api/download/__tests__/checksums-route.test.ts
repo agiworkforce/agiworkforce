@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// These answers are read from GitHub, which `downloads.json` can point back to.
+vi.mock('@/lib/releases/downloads.json', () => ({
+  default: { baseUrl: 'https://github.com/agiworkforce/agiworkforce/releases/download' },
+}));
+
 const { fetchMock, getOptionalEnvMock, withRateLimitMock } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
   getOptionalEnvMock: vi.fn(),

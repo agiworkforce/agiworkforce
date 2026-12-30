@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIENT_VERSION_HEADER } from '@agiworkforce/cloud-contracts';
+
+// These answers are read from GitHub, which `downloads.json` can point back to.
+vi.mock('@/lib/releases/downloads.json', () => ({
+  default: { baseUrl: 'https://github.com/agiworkforce/agiworkforce/releases/download' },
+}));
 type ScanModule0 = typeof import('@/lib/rate-limit');
 type ScanModule1 = typeof import('@shared/utils/env');
 type ScanModule2 = typeof import('@/lib/server/data-region');

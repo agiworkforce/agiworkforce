@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+
+// These answers are read from GitHub, which `downloads.json` can point back to.
+vi.mock('@/lib/releases/downloads.json', () => ({
+  default: { baseUrl: 'https://github.com/agiworkforce/agiworkforce/releases/download' },
+}));
 type ScanModule0 = typeof import('@/lib/rate-limit');
 
 const { fetchMock, withRateLimitMock } = vi.hoisted(() => ({

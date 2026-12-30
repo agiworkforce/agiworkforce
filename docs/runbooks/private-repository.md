@@ -68,6 +68,9 @@ has no published version yet.
 
 ### Switch the address (engineering, when you ask)
 
+Steps 1 and 2 are done in the code since 2026-12-30: `install.sh` of that commit installed the CLI 0.0.1 from the new
+address and verified its signature. Visitors get it with the next deploy of the website; step 3 belongs to that deploy.
+
 1. Prove the store serves what the installer accepts:
 
    ```sh

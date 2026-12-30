@@ -34,6 +34,7 @@ import {
   type InstallableSurfaceId,
 } from '@/lib/surface-status';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import downloads from '@/lib/releases/downloads.json';
 import DownloadPage from '../page';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
@@ -48,7 +49,7 @@ const CLI_RELEASE_PATH = '/api/releases/cli/latest';
 const CHECKSUM_PATH = '/api/download/checksums';
 const ARM64_SHA = 'a'.repeat(64);
 const X64_SHA = 'b'.repeat(64);
-const CLI_BASE_URL = 'https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-1.0.0';
+const CLI_BASE_URL = `${downloads.baseUrl}/v-cli-1.0.0`;
 
 type Handler = (path: string) => Response | Promise<Response>;
 
@@ -357,11 +358,11 @@ describe('the CLI row on /download', () => {
     expect(cli).toHaveTextContent(AVAILABLE_NOW_LABEL);
   });
 
-  it('refuses an archive URL served from outside the GitHub release boundary', async () => {
-    serve({
-      [CLI_RELEASE_PATH]: () =>
-        Response.json(cliAvailability('https://cdn.example.test/agiworkforce-darwin-arm64.tar.gz')),
-    });
+  it.each([
+    'https://cdn.example.test/v-cli-1.0.0/agiworkforce-darwin-arm64.tar.gz',
+    `${downloads.baseUrl}.example.test/v-cli-1.0.0/agiworkforce-darwin-arm64.tar.gz`,
+  ])('refuses an archive URL from another address: %s', async (url) => {
+    serve({ [CLI_RELEASE_PATH]: () => Response.json(cliAvailability(url)) });
     render(<DownloadPage />);
 
     const cli = row('cli');

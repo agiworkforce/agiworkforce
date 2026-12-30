@@ -40,7 +40,7 @@ published for macOS (Apple silicon and Intel), Linux with glibc (x64 and
 arm64; Alpine and other musl systems are not supported) and Windows (x64 and
 arm64). The release process is in `docs/runbooks/cli-release.md`.
 
-The installer downloads the release archive for your platform from GitHub,
+The installer downloads the release archive for your platform from our download address,
 verifies the release's signed checksum manifest with `openssl`, checks the
 archive's SHA-256 against it, and installs `agi` to `~/.agi/bin`. It refuses
 anything it cannot verify, and stops with a message when no signed release is

@@ -45,6 +45,10 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
    before the next. Build `<version>-rc.1` first and `<version>` second: the second build's files
    are the ones accepted and later uploaded. Publishing an `-rc.N` version puts it on the downloads
    address as a prerelease, ignored by the stable feed but not private.
+   Rehearsed unsigned on 2026-12-30 on the Mac Studio (`0.0.1-rc.0`, seven and a half minutes): installers and
+   archives for both Mac kinds are made, 501 MB together, each with programs of its own kind. Signing, Apple's check
+   and the acceptance below have not run.
+
 4. **Accept the packaged builds.** On Apple silicon, install the `<version>-rc.1` app under a
    temporary folder whose name starts with `agi-`, then run, with `AGI_ACCEPTANCE_OUTPUT_DIR` set:
 
@@ -67,20 +71,10 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
 
 ## Founder steps
 
-1. **Choose the signing route.** Local: the Developer ID Application certificate for AGI
-   AUTOMATION LLC is in the login keychain and the notary key file exists with mode 600 (both
-   checked 2026-12-04), so `scripts/release/build-desktop-mac-local.sh <version>` can run on the
-   founder's Mac once engineering step 1 lands. GitHub: create `macos-release` with its five
-   Apple secrets and a `v-cloud-desktop-*` tag policy ("[Release] GitHub environments" in
-   `audit/decisions/founder-actions.md`, steps 3 and 4; `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01`
-   is still open).
-2. **Publish.** Create the `v-cloud-desktop-<version>` release on GitHub and upload the files
-   accepted in engineering step 4 with their `SHA256SUMS`; GitHub Releases is the host
-   `/api/download` and the update feed read. Pushing the tag to the workflow instead publishes a
-   fresh build that no acceptance has seen, so then run the runbook's "After a release" checks
-   at once and fix forward with a higher version. In Vercel Production,
-   `DESKTOP_CLOUD_GITHUB_OWNER` and `DESKTOP_CLOUD_GITHUB_REPO` must be unset or name
-   `agiworkforce/agiworkforce`, and `GITHUB_TOKEN` must be a valid token or unset: GitHub answers
-   a rejected token with 401, and every download and update lookup then fails with 503 (seen
-   locally on 2026-12-04 with the token in the local env file).
+1. **Give the Mac Studio its keys.** The app is signed there and nowhere else (D-2026-12-30-01). Open on
+   2026-12-30: the Developer ID Application certificate, which was on the earlier Mac, and Apple's checking key
+   ("[Release] Give the release Mac its keys" in `audit/decisions/founder-actions.md`).
+2. **Say publish.** An agent then tags the accepted commit and runs
+   `scripts/release/publish-desktop-mac-local.sh <version>`, which sends the accepted files to the downloads
+   address (`docs/runbooks/desktop-electron-macos-release.md`).
 3. **Order the production deploy** that marks Desktop available, after engineering step 5.
