@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-// Copies one release to the public download store: a published GitHub release, or with --from the
-// verified files a Mac built and signed itself. The files go first and are read back, the index that
-// offers them goes last, so a stopped upload is never offered.
+// Puts one release on the public download store: with --from the verified files a Mac signed, or else
+// a release published on GitHub. The files go first and are read back, the index that offers them
+// goes last, so a stopped upload is never offered. --withdraw stops offering a version.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -82,7 +82,7 @@ export function readLocalRelease(folder, tag, product, now = new Date()) {
     if (path.basename(name) !== name)
       throw new Error(`SHA256SUMS lists ${name}, outside the folder`);
   }
-  const installers = readdirSync(folder).filter((name) => /\.(?:dmg|zip)$/.test(name));
+  const installers = readdirSync(folder).filter((name) => /\.(?:dmg|zip|tar\.gz)$/.test(name));
   const forgotten = installers.filter((name) => !listed.includes(name));
   if (forgotten.length) throw new Error(`${forgotten.join(', ')} is not in SHA256SUMS`);
   const signatures = readdirSync(folder).filter((name) => name.startsWith('SHA256SUMS.'));
@@ -116,20 +116,17 @@ async function uploadFiles(store, tag, files, log) {
   }
 }
 
-async function publishIndex(store, product, entry) {
+/** `plan` gets the releases listed now and returns `kept`, the ones to list instead. */
+async function changeIndex(store, product, plan) {
   const key = indexKey(product);
   for (let attempt = 0; attempt < INDEX_ATTEMPTS; attempt += 1) {
     const current = await store.get(key);
-    const plan = planRetention(
-      current ? parseIndex(current.body.toString('utf8'), product) : [],
-      entry,
-      product,
-    );
-    const written = await store.put(key, Buffer.from(renderIndex(plan.kept, product)), {
+    const planned = plan(current ? parseIndex(current.body.toString('utf8'), product) : []);
+    const written = await store.put(key, Buffer.from(renderIndex(planned.kept, product)), {
       ...INDEX_FILE,
       condition: current ? { 'if-match': current.etag } : { 'if-none-match': '*' },
     });
-    if (written) return plan;
+    if (written) return planned;
   }
   throw new Error('Another release kept changing the index; run this again');
 }
@@ -151,12 +148,32 @@ export async function publishRelease({ tag, release, products, installerSource, 
   renderIndex([entry], product);
   planRetention([], entry, product);
   await uploadFiles(store, tag, release.files, log);
-  const { kept, dropped } = await publishIndex(store, product, entry);
+  const { kept, dropped } = await changeIndex(store, product, (listed) =>
+    planRetention(listed, entry, product),
+  );
   log(`offered: ${kept.map((item) => item.tag).join(', ')}`);
   for (const old of dropped) {
     for (const asset of old.assets) await store.delete(`${old.tag}/${asset.name}`);
     log(`removed: ${old.tag}`);
   }
+}
+
+/**
+ * Lists a version as a prerelease, which no update and no plain install picks. Its files stay, so
+ * whoever asks for exactly that version still gets it.
+ */
+export async function withdrawRelease({ tag, products, store, log }) {
+  const product = productForTag(tag, products);
+  const { kept } = await changeIndex(store, product, (listed) => {
+    if (!listed.some((release) => release.tag === tag)) throw new Error(`${tag} is not offered`);
+    return {
+      kept: listed.map((release) =>
+        release.tag === tag ? { ...release, prerelease: true } : release,
+      ),
+    };
+  });
+  const newest = kept.find((release) => !release.prerelease);
+  log(`withdrawn: ${tag}; offered now: ${newest?.tag ?? 'nothing'}`);
 }
 
 /** Downloads a release the way a stranger would, and checks it the way the installer does. */
@@ -186,12 +203,31 @@ export async function verifyPublic({ baseUrl, tag, products, installerSource, fe
 async function main() {
   const args = process.argv.slice(2);
   const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const environment = process.env;
+  const openStore = () =>
+    createObjectStore({
+      endpoint: environment.AGI_DOWNLOADS_ENDPOINT,
+      bucket: environment.AGI_DOWNLOADS_BUCKET,
+      accessKeyId: environment.AGI_DOWNLOADS_ACCESS_KEY_ID,
+      secretAccessKey: environment.AGI_DOWNLOADS_SECRET_ACCESS_KEY,
+    });
+  const products = loadProducts();
+  if (args.includes('--try-store')) {
+    for (const product of products) await openStore().get(indexKey(product));
+    return;
+  }
+  const withdrawn = option('--withdraw');
+  if (withdrawn) {
+    await withdrawRelease({ tag: withdrawn, products, store: openStore(), log: console.log });
+    return;
+  }
   const tag = option('--tag');
   if (!tag)
     throw new Error(
-      'usage: publish-downloads.mjs --tag <release tag> [--from <folder> | --verify <address>]',
+      'usage: publish-downloads.mjs --tag <release tag> [--from <folder> | --verify <address>]\n' +
+        '       publish-downloads.mjs --withdraw <release tag>\n' +
+        '       publish-downloads.mjs --try-store',
     );
-  const products = loadProducts();
   const installerSource = readFileSync(path.join(REPO_ROOT, INSTALLER_PATH), 'utf8');
   const log = (line) => console.log(line);
   const verify = option('--verify');
@@ -200,7 +236,6 @@ async function main() {
     console.log(`${tag} downloads and verifies from ${verify}`);
     return;
   }
-  const environment = process.env;
   const folder = option('--from');
   if (!environment.AGI_DOWNLOADS_BUCKET) {
     if (folder) throw new Error('AGI_DOWNLOADS_BUCKET is not set, so there is nowhere to publish');
@@ -221,12 +256,7 @@ async function main() {
           repository: environment.GITHUB_REPOSITORY,
           token: environment.GITHUB_TOKEN,
         }),
-    store: createObjectStore({
-      endpoint: environment.AGI_DOWNLOADS_ENDPOINT,
-      bucket: environment.AGI_DOWNLOADS_BUCKET,
-      accessKeyId: environment.AGI_DOWNLOADS_ACCESS_KEY_ID,
-      secretAccessKey: environment.AGI_DOWNLOADS_SECRET_ACCESS_KEY,
-    }),
+    store: openStore(),
   });
   if (!isGitHubBase(downloadsBaseUrl())) {
     await verifyPublic({ baseUrl: downloadsBaseUrl(), tag, products, installerSource, log });

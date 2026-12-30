@@ -12,8 +12,9 @@
  * key it signs with, and an update a user is offered comes from an address this
  * repository chose over a transport that can be verified.
  *
- * The channels are read out of the workflow files rather than listed here, so a
- * third one cannot appear without answering the same questions.
+ * The Tauri channel is read out of its workflow file, so another one cannot
+ * appear without answering the same questions; the public shell's channel is
+ * the pair of scripts the owner runs on a Mac.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -34,9 +35,30 @@ export const RELEASE_CHANNELS = {
     tagPrefix: 'v-desktop-',
     signing: ['TAURI_SIGNING_PRIVATE_KEY', 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD'],
   },
-  'release-desktop-cloud.yml': {
-    tagPrefix: 'v-cloud-desktop-',
-    signing: ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_API_KEY'],
+};
+
+/**
+ * The public shell is signed on the owner's Mac, so its channel is two scripts. What each must do,
+ * in this order: nothing is built before the keys are there, and nothing is published unverified.
+ */
+export const MAC_RELEASE = {
+  tagPrefix: 'v-cloud-desktop-',
+  steps: {
+    'scripts/release/build-desktop-mac-local.sh': [
+      'require_release_identity',
+      'load_notary_credentials',
+      'electron-builder --mac --arm64 --x64',
+      'notarizeInstallers.mjs',
+      'verify-desktop-mac-release.sh',
+    ],
+    'scripts/release/publish-desktop-mac-local.sh': [
+      'tag="v-cloud-desktop-${version}"',
+      'require_released_commit "$tag"',
+      'require_release_identity',
+      'load_notary_credentials',
+      'scripts/release/build-desktop-mac-local.sh "$version"',
+      'publish-downloads.mjs --tag "$tag"',
+    ],
   },
 };
 
@@ -136,6 +158,37 @@ export function checkReleaseChannels(repoRoot) {
   return failures;
 }
 
+export function checkMacRelease(repoRoot) {
+  const failures = [];
+  for (const [file, steps] of Object.entries(MAC_RELEASE.steps)) {
+    const source = readFileSync(path.join(repoRoot, file), 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('#'))
+      .join('\n');
+    let from = 0;
+    for (const step of steps) {
+      const at = source.indexOf(step, from);
+      if (at < 0) {
+        failures.push(`${file}: does not run ${step} where the release needs it`);
+        break;
+      }
+      from = at + step.length;
+    }
+  }
+  const releasing = readdirSync(path.join(repoRoot, WORKFLOW_DIR)).filter((name) =>
+    name.startsWith('release-'),
+  );
+  for (const name of releasing) {
+    const source = readFileSync(path.join(repoRoot, WORKFLOW_DIR, name), 'utf8');
+    if (new RegExp(`^\\s*-\\s*'${MAC_RELEASE.tagPrefix}`, 'm').test(source)) {
+      failures.push(
+        `${WORKFLOW_DIR}/${name}: starts on ${MAC_RELEASE.tagPrefix}*, whose releases are signed and published from the owner's Mac`,
+      );
+    }
+  }
+  return failures;
+}
+
 export function checkUpdateFeed(repoRoot) {
   const failures = [];
   const config = JSON.parse(readFileSync(path.join(repoRoot, TAURI_CONFIG), 'utf8'));
@@ -165,6 +218,7 @@ export function checkDesktopReleaseIntegrity(repoRoot = REPO_ROOT) {
   const failures = [
     ...checkShellRuntimeBoundary(repoRoot),
     ...checkReleaseChannels(repoRoot),
+    ...checkMacRelease(repoRoot),
     ...checkUpdateFeed(repoRoot),
   ];
 

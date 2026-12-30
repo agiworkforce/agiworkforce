@@ -3,10 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const builderConfig = readFileSync(resolve(process.cwd(), 'electron-builder.yml'), 'utf8');
-const releaseWorkflow = readFileSync(
-  resolve(process.cwd(), '../../.github/workflows/release-desktop-cloud.yml'),
-  'utf8',
-);
+const script = (name: string) =>
+  readFileSync(resolve(process.cwd(), '../../scripts/release', name), 'utf8');
 
 describe('Electron cloud release source guards', () => {
   it('registers the packaged cloud deep-link protocol', () => {
@@ -18,35 +16,16 @@ describe('Electron cloud release source guards', () => {
     expect(builderConfig).toMatch(/- target: dmg\n\s+arch: \[arm64, x64\]/);
     expect(builderConfig).toMatch(/- target: zip\n\s+arch: \[arm64, x64\]/);
     expect(builderConfig).not.toMatch(/^publish:/m);
-    expect(releaseWorkflow).not.toMatch(/latest-mac\.yml/);
-    expect(releaseWorkflow).toMatch(/"\$out"\/\*\.zip/);
+    expect(script('verify-desktop-mac-release.sh')).toMatch(
+      /shasum -a 256 \.\/\*\.dmg \.\/\*\.zip .*> SHA256SUMS/,
+    );
   });
 
-  it('pins every downstream checkout to the validated release tag', () => {
-    const downstream = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  validate:'));
-    expect(downstream.match(/uses:\s*actions\/checkout@[a-f0-9]{40}\b/g)).toHaveLength(2);
-    expect(downstream).not.toMatch(/uses:\s*actions\/checkout@(?![a-f0-9]{40}\b)/);
-    expect(
-      downstream.match(/ref:\s*\$\{\{ needs\.prepare-release\.outputs\.tag \}\}/g),
-    ).toHaveLength(2);
-    expect(releaseWorkflow).toMatch(/refs\/tags\/\$\{TAG\}\^\{commit\}/);
-  });
-
-  it('keeps no-checkout publication jobs repository-scoped and cleans every orphan draft', () => {
-    const publishSection = releaseWorkflow.slice(
-      releaseWorkflow.indexOf('\n  publish-release:'),
-      releaseWorkflow.indexOf('\n  cleanup-on-failure:'),
-    );
-    const cleanupSection = releaseWorkflow.slice(
-      releaseWorkflow.indexOf('\n  cleanup-on-failure:'),
-    );
-
-    expect(publishSection).not.toMatch(/actions\/checkout/);
-    expect(publishSection).toMatch(/GH_REPO:\s*\$\{\{ github\.repository \}\}/);
-    expect(cleanupSection).not.toMatch(/actions\/checkout/);
-    expect(cleanupSection).toMatch(/GH_REPO:\s*\$\{\{ github\.repository \}\}/);
-    expect(cleanupSection).toContain(
-      "always() && needs.prepare-release.result == 'success' && needs.publish-release.result != 'success'",
+  it('publishes only the tagged commit that main already holds', () => {
+    const publish = script('publish-desktop-mac-local.sh');
+    expect(publish).toMatch(/require_released_commit "\$tag"[\s\S]*--tag "\$tag" --from/);
+    expect(script('lib/mac-release.sh')).toMatch(
+      /refs\/tags\/\$\{tag\}\^\{commit\}[\s\S]*merge-base --is-ancestor "\$commit" FETCH_HEAD/,
     );
   });
 });

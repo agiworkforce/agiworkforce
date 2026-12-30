@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 What is deployable, in what order, from what artifact, with what credential, and
 what happens when a release is wrong. The policy behind the web gate is
@@ -27,7 +27,7 @@ move to our own machine is decided and prepared, not done; a release there is `l
 | What does production serve?           | The merge of pull request 732 (2026-12-21). Pull request 735 and every later one are on `main` only                                                                                                                                         |
 | Its database                          | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 and later are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
 | Workflows disabled by hand            | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                              |
-| Workflows that are active             | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                        |
+| Workflows that are active             | Every other one this file names, `release-cli.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                                                     |
 | Does a merge deploy?                  | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                             |
 | Can `main` be deployed to Vercel now? | Not as production. The build stops while the legal pages say that the app runs on our own server (section 12, "When the build stops at the legal pages")                                                                                    |
 | What is published?                    | One GitHub release, `v-cli-0.0.1` (2026-11-21). Chrome 0.0.5 and VS Code 0.0.1 preview, uploaded by hand, were in their stores when last read on 2026-12-04 (`docs/runbooks/public-launch.md`)                                              |
@@ -54,7 +54,7 @@ flowchart LR
 | ----------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Merged      | `git log main`                                                                                              | A pull request through the queue                                      |
 | Migrated    | `appliedThrough` against the newest file in `apps/web/db/neon`                                              | The founder, before the code that needs it is promoted                |
-| Deployed    | `/api/version` for the web, the GitHub release or the store for a client                                    | The founder (R-01)                                                    |
+| Deployed    | `/api/version` for the web, the downloads address or the store for a client                                 | The founder (R-01)                                                    |
 | Switched on | The owner file in the table below; flags and levers at `/admin#features`, model switches at `/admin#models` | See the table. A constant in code needs all three earlier gates again |
 
 A capability that passed all four is still not "seen working" until a run is recorded in
@@ -134,8 +134,8 @@ founder's: `docs/runbooks/public-launch.md`, "Dates and what they mean".
 | Web application    | `.github/workflows/deploy-production.yml` (disabled; deployed manually)                                  | Green CI on `main` when enabled                                   | A Vercel deployment of one commit                                                                                                |
 | Artifact sandbox   | The same workflow, as a separate surface                                                                 | Green CI on `main`                                                | A second Vercel deployment                                                                                                       |
 | Staging web        | `.github/workflows/deploy-staging.yml` (disabled)                                                        | Green CI on `main`                                                | A preview-environment build of the same commit, not the production artifact                                                      |
-| CLI                | `.github/workflows/release-cli.yml`                                                                      | Tag `v-cli-*`                                                     | Signed release archives                                                                                                          |
-| Public Desktop     | `.github/workflows/release-desktop-cloud.yml`                                                            | Tag `v-cloud-desktop-*` or manual dispatch                        | Signed/notarized Electron macOS installers and update archives                                                                   |
+| CLI                | `.github/workflows/release-cli.yml` builds, `scripts/release/publish-cli-local.sh` signs and publishes   | Tag `v-cli-*`                                                     | Signed release archives                                                                                                          |
+| Public Desktop     | `scripts/release/publish-desktop-mac-local.sh` on the owner's Mac                                        | Run by hand at a `v-cloud-desktop-*` tag                          | Signed/notarized Electron macOS installers and update archives on the downloads address                                          |
 | Retained Tauri     | `.github/workflows/release-desktop.yml` (disabled)                                                       | Tag `v-desktop-*`                                                 | Signed Tauri bundles; retained internal scope                                                                                    |
 | Mobile             | `.github/workflows/release-mobile.yml`                                                                   | Tag `v-mobile-*`                                                  | Store builds through Expo; the Android bundle is first opened on two Android versions (`android-launch.yml`)                     |
 | VS Code extension  | `.github/workflows/release-vscode-extension.yml`                                                         | Tag `v-vscode-*`                                                  | A vsix                                                                                                                           |
@@ -301,8 +301,8 @@ the workflow that needs it:
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Web and sandbox | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`                                          |
 | Migrations      | `AGI_DATABASE_URL`, `NEON_DATABASE_URL`                                                                                          |
-| CLI             | `AGI_CLI_RELEASE_SIGNING_KEY`, `SENTRY_DSN_CLI`                                                                                  |
-| Public Desktop  | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_PRIVATE_KEY`                  |
+| CLI             | `SENTRY_DSN_CLI`; the signing key is on the owner's Mac                                                                          |
+| Public Desktop  | None on GitHub; the certificate, the notary key and the store's key are on the owner's Mac                                       |
 | Retained Tauri  | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `APPLE_CERTIFICATE`, `APPLE_API_KEY`                          |
 | Mobile          | `EXPO_TOKEN`, `ASC_API_KEY_ID`, `ASC_API_KEY_ISSUER_ID`, `ASC_API_PRIVATE_KEY_BASE64`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64` |
 | Incident paging | `PAGER_WEBHOOK_URL`                                                                                                              |
@@ -486,12 +486,12 @@ recorded. The move to Cloudflare is `docs/runbooks/artifact-sandbox-cloudflare.m
 
 `.github/workflows/release-cli.yml` runs on a `v-cli-<semver>` tag equal to the
 `[package]` version in `apps/cli/Cargo.toml`. It validates the source, builds six
-archives, smokes three of them, signs `SHA256SUMS` twice (a pinned P-256 key and
-Sigstore keyless) and publishes a GitHub release. The signing job and the release
-job each wait for the owner's approval in the `cli-release` environment. A manual
-run builds and smokes only and never signs or publishes. The binaries carry no
-platform code signature; the signed manifest is the integrity check
-(`docs/runbooks/cli-release.md`).
+archives, smokes three of them and stops; it holds no key. On the owner's Mac
+`scripts/release/publish-cli-local.sh` gives the macOS programs the company's Developer ID signature, has
+Apple check them, signs `SHA256SUMS` with the pinned P-256 key, has the workflow's `attest` job add the
+Sigstore signature after the owner's approval in `cli-release`, and publishes to the downloads address
+(D-2026-12-30-01, `docs/runbooks/cli-release.md`). Windows programs carry no platform signature; the signed
+manifest is the integrity check.
 
 State on 2026-12-26: `v-cli-0.0.1` was published on 2026-11-21 by a green tag run,
 and is the only published release. `apps/cli/Cargo.toml` has been

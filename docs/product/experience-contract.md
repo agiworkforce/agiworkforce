@@ -958,7 +958,7 @@ and `audit/plan/waves.md`, and an open defect is a row in `audit/registers/known
 ### 15.2 Surface delivery
 
 - Web: continuous deploy with preview, migration compatibility, canary/feature rollout, and rollback.
-- Desktop: signed/notarized Electron installers on `v-cloud-desktop-*` tags (`release-desktop-cloud.yml`), staged updater manifest, schema compatibility, rollback/previous-version support.
+- Desktop: signed/notarized Electron installers on `v-cloud-desktop-*` tags (`scripts/release/publish-desktop-mac-local.sh`), staged updater manifest, schema compatibility, rollback/previous-version support.
 - Mobile: store release plus Expo update only for changes permitted by platform policy; native-module changes require store builds.
 - CLI: signed binaries/package releases with protocol compatibility and self-update policy.
 - VS Code: marketplace prerelease/stable channels and minimum CLI/app-server protocol version.

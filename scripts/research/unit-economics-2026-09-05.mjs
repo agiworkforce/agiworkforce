@@ -684,7 +684,7 @@ const FIXED_MONTHLY = [
     id: 'apple_developer_program',
     vendor: 'apple',
     usdPerMonth: EXTERNAL.developerPrograms.appleUsdPerYear / MONTHS_PER_YEAR,
-    basis: '$99 a year, also covers macOS signing and notarization in release-desktop-cloud.yml',
+    basis: '$99 a year, also covers macOS signing and notarization of AGI Desktop',
     source: `${EXTERNAL.developerPrograms.appleUrl} read ${OBSERVED_ON}`,
     owner_confirm: false,
   },

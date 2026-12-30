@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
-The readiness check before the tag was added on 2026-12-26. The rest was last read on
-2026-12-12.
+Since 2026-12-30 GitHub only builds a release; the owner's Mac signs it and Cloudflare delivers it
+(D-2026-12-30-01). No release has gone this way yet.
 
 Canonical procedure for publishing the `agi` CLI (`apps/cli`) and for every
 release after the first.
@@ -18,8 +18,11 @@ release after the first.
   tag pushed while `apps/web/public/install.sh` pins no release key.
 - A tag run validates the source (formatting, clippy, the CLI test suite, the
   open-source notices), builds six archives, smokes the macOS arm64, Linux x64
-  and Windows x64 archives exactly as a user unpacks them, signs the checksum
-  manifest twice and publishes a GitHub release:
+  and Windows x64 archives exactly as a user unpacks them, and stops.
+- `scripts/release/publish-cli-local.sh <version>` on the owner's Mac takes those archives, signs
+  the macOS programs with the company's Developer ID and has Apple check them, tries the signed
+  program, signs the checksum manifest, has Sigstore confirm it, and puts everything on the downloads
+  address. Nothing becomes a GitHub release:
 
   | Asset                              | What it is                                                                  |
   | ---------------------------------- | --------------------------------------------------------------------------- |
@@ -30,28 +33,27 @@ release after the first.
   | `agiworkforce-windows-x64.zip`     | Windows x64 (`agi.exe`, `agiworkforce.exe`)                                 |
   | `agiworkforce-windows-arm64.zip`   | Windows arm64                                                               |
   | `SHA256SUMS`                       | SHA-256 of every archive                                                    |
-  | `SHA256SUMS.sig`                   | P-256 signature by `AGI_CLI_RELEASE_SIGNING_KEY`, pinned in `install.sh`    |
+  | `SHA256SUMS.sig`                   | P-256 signature by the release key on the Mac, pinned in `install.sh`       |
   | `SHA256SUMS.sigstore.json`         | Keyless Sigstore bundle bound to `release-cli.yml@refs/tags/v-cli-<semver>` |
 
-- The binaries themselves carry no platform code signature: no Apple Developer
-  ID or notarization, no Windows Authenticode. The signed manifest is the
-  integrity check, and the installer and `agi update --install` refuse anything
-  it does not cover. The manifest names archives, not versions, so the
-  installer also runs the unpacked `agi --version` and refuses a build that
-  is not the version it was asked for before replacing anything. Because the installer downloads with `curl`, macOS
-  Gatekeeper and Windows SmartScreen do not quarantine the files; a user who
-  downloads an archive in a browser instead will see those warnings.
+- The macOS programs carry the Developer ID signature of AGI AUTOMATION LLC with the hardened runtime,
+  and Apple has checked them; the answer cannot be attached to a bare program, so macOS asks Apple for
+  it. Windows programs carry no Authenticode signature, which needs a certificate that is bought, so a
+  browser download shows a SmartScreen warning. The signed manifest is the integrity check on every
+  system: the installer and `agi update --install` refuse anything it does not cover. The manifest names
+  archives, not versions, so the installer also runs the unpacked `agi --version` and refuses a build
+  that is not the version it was asked for before replacing anything.
 - A manual run of the workflow (Actions tab, or `gh workflow run`) validates
   and builds and smokes all six archives, then stops. It never signs, tags or
   publishes, and needs no signing key. It builds the archives even when the
   source validation job is red, so a failing test does not hide whether they
   compile; a tag builds only source that passed validation.
-- The signing job and the release job both run in the protected `cli-release`
-  environment, so a tag run waits twice for the owner's approval: once before
-  the key is read, once before the release is published. The key is an
-  environment secret of `cli-release`; a repository secret would be readable
-  by a workflow on any pushed branch. Sentry registration runs afterwards in a
-  job of its own with a read-only token.
+- No key of a release is on GitHub. `scripts/release/mac-release.sh check` says whether this Mac has
+  the certificate, Apple's checking key, the store's key and the CLI's signing key.
+- The `attest` job of `release-cli.yml` is the only one with a signing identity. The Mac starts it at
+  the release tag with the signed manifest; it refuses a manifest the pinned key did not sign, and waits
+  for the owner's approval in the `cli-release` environment. Sentry registration runs after it in a job
+  of its own with a read-only token.
 - The settings this relies on, read 2026-11-11 from GitHub's documentation:
   environments, required reviewers, administrator bypass and deployment tag
   policies
@@ -92,7 +94,7 @@ How the leaders ship their CLIs, read 2026-11-11:
   documented update path, with npm, Homebrew and Windows options.
 
 The gaps against them are a native Windows installer, background auto-update,
-package-manager channels and platform code signatures. Each needs an owner
+package-manager channels and a Windows code signature. Each needs an owner
 decision and, except the Windows installer, an account; none is required for
 a first release.
 
@@ -186,8 +188,7 @@ decision. **Lead** steps can be run from this repository.
 3. **Owner. Prove the protection** with the read-only probe. It makes only
    `gh api` GET calls and fails when any of the four environments is missing,
    has no required reviewer, lets administrators bypass it, or admits anything
-   but its tags; when `AGI_CLI_RELEASE_SIGNING_KEY` is a repository secret;
-   and when no active tag ruleset restricts the release tags.
+   but its tags, and when no active tag ruleset restricts the release tags.
 
    ```bash
    node scripts/release/check-release-environments.mjs
@@ -197,21 +198,18 @@ decision. **Lead** steps can be run from this repository.
    an identity until it prints `OK`.
 
 4. **Owner. Create the release signing key**, offline, and keep the private
-   half in the password manager. It is never committed and never leaves the
-   machine except into the environment secret below.
+   half in the password manager. It is never committed and never stored on GitHub.
 
    ```bash
    openssl ecparam -name prime256v1 -genkey -noout -out agi-cli-release.key
    openssl ec -in agi-cli-release.key -pubout -out agi-cli-release.pub
    ```
 
-5. **Owner. Store the private key as an environment secret of `cli-release`**,
-   never as a repository secret. Only a job that declares `cli-release`, runs
-   for a `v-cli-*` tag and has the owner's approval can read it.
+5. **Owner. Keep the private key in the Mac's keychain** and delete the file afterwards. The command
+   refuses a key that `install.sh` does not pin, so step 6 comes first when the key is new:
 
    ```bash
-   gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release --repo agiworkforce/agiworkforce < agi-cli-release.key
-   node scripts/release/check-release-environments.mjs
+   scripts/release/mac-release.sh cli-key agi-cli-release.key
    ```
 
    Optional, for crash reports: repository secret `SENTRY_DSN_CLI` (baked
@@ -259,26 +257,26 @@ decision. **Lead** steps can be run from this repository.
    change it there in a commit first and let Cargo update `Cargo.lock`.
 
    ```bash
-   git tag v-cli-0.0.1 <commit-on-main>
-   git push origin v-cli-0.0.1
+   git tag v-cli-0.0.11 <commit-on-main>
+   git push origin v-cli-0.0.11
    gh run watch "$(gh run list --workflow release-cli.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+   scripts/release/publish-cli-local.sh 0.0.11
    ```
 
-   Approve `cli-release` twice in the run: for "Sign CLI release assets"
-   after the six builds are green, and for "Create GitHub Release" after
-   checking the signed `SHA256SUMS` in the signing job's artifact.
+   The last command starts one more run and waits: approve `cli-release` for "Attest the signed
+   checksums". If it stops anywhere, run it again; it goes on with the files it already signed.
 
 9. **Lead. Verify what users get**, on a Mac, a Linux machine and Windows Git
    Bash:
 
    ```bash
-   gh release view v-cli-0.0.1 --json assets --jq '.assets[].name'
+   curl -fsSL "$(node scripts/release/downloads-base.mjs show)/index/v-cli.json"
    curl -fsSL https://agiworkforce.com/api/releases/cli/latest
    curl -fsSL https://agiworkforce.com/install.sh | bash
    ```
 
-   The asset list is the nine names in the table above, and the feed answers
-   `"version":"0.0.1"`. The installer ends with `Installed agi 0.0.1` and, on a
+   The index lists the nine names in the table above, and the feed answers with
+   the new version. The installer ends with `Installed agi <version>` and, on a
    machine where `~/.agi/bin` was not on `PATH`, names the profile it changed
    and the `export PATH=...` line. Open a new terminal, then:
 
@@ -286,7 +284,7 @@ decision. **Lead** steps can be run from this repository.
    agi --version && agi doctor && agi update
    ```
 
-   Expect `agi 0.0.1`, and `agi update` reporting nothing newer. Then check
+   Expect the new version, and `agi update` reporting nothing newer. Then check
    both signatures on files downloaded for the check, from the root of the
    checkout:
 
@@ -330,15 +328,15 @@ decision. **Lead** steps can be run from this repository.
 
 Bump the version in `apps/cli/Cargo.toml`, merge, run step 1 if the build
 changed, then steps 8 (the readiness check included) and 9. A prerelease version (`0.1.0-beta.1`) is
-published as a GitHub prerelease, which the release feed and the installer's
+listed as a prerelease, which the release feed and the installer's
 default ignore.
 
 ## Pulling a bad release
 
 The release feed (`/api/releases/cli/latest`) serves the newest stable
 `v-cli-*` release whose manifest and archives are public. To withdraw one,
-mark it a prerelease or delete it on GitHub; the feed then serves the previous
-release once its five-minute caches expire, within about ten minutes. `agi update` never downgrades, so a user who
+run `scripts/release/mac-release.sh withdraw v-cli-<version>`; its files stay, and the feed then
+serves the previous release once its five-minute caches expire, within about ten minutes. `agi update` never downgrades, so a user who
 already installed the bad build reinstalls with
 `install.sh --version <previous>`. Publish a fixed version instead whenever
 possible.
@@ -348,7 +346,6 @@ possible.
 Pin the new public key beside the old one with
 `node scripts/release/release-signing-key.mjs pin <new public key>`, which keeps
 every key already pinned, release once signed
-with the old key, replace the `AGI_CLI_RELEASE_SIGNING_KEY` secret in the
-`cli-release` environment (step 5), release
+with the old key, put the new one in the keychain (step 5), release
 again, then drop the old key. Builds before the rotation trust only the keys
 pinned when they were built.

@@ -226,7 +226,7 @@ const POSTURE: { label: string; value: string }[] = [
   {
     label: 'Release signing',
     value:
-      'Implemented on macOS for the desktop app. Its release workflow fails without Apple signing and notarization credentials, builds a disk image holding the signed app for each Mac architecture, notarizes and staples each image, and verifies the app signatures and the notarization of each image before anything is uploaded. /download offers no Windows installer of the desktop app. A manual workflow is written to build one from the retained Tauri code and to check its Authenticode signature before any upload. As of 2026-12-19.',
+      'Implemented on macOS for the desktop app. The script that releases it stops without an Apple signing certificate and notarization credentials, builds a disk image holding the signed app for each Mac architecture, notarizes and staples each image, and verifies the app signatures and the notarization of each image before anything is uploaded. /download offers no Windows installer of the desktop app. A manual workflow is written to build one from the retained Tauri code and to check its Authenticode signature before any upload. As of 2026-12-30.',
   },
   {
     label: 'Cloud maturity',

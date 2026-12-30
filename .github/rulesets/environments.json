@@ -78,7 +78,6 @@
       "name": "macos-release",
       "used_by": [
         ".github/workflows/release-desktop.yml",
-        ".github/workflows/release-desktop-cloud.yml",
         ".github/workflows/package-desktop-native.yml"
       ],
       "protection": {
@@ -92,8 +91,7 @@
       },
       "branch_policies": [
         { "name": "main", "type": "branch" },
-        { "name": "v-desktop-*", "type": "tag" },
-        { "name": "v-cloud-desktop-*", "type": "tag" }
+        { "name": "v-desktop-*", "type": "tag" }
       ]
     },
     {

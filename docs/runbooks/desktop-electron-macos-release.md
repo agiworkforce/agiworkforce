@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 The defect gate was added on 2026-12-26. The rest was last read on
 2026-12-12.
@@ -23,19 +23,20 @@ installers for macOS. The retained Tauri app has its own procedure in
 
 ## Release from this Mac
 
-Use this when the release is built on the owner's Mac instead of in GitHub
-Actions. No Apple credential is stored in GitHub.
+This is the only way AGI Desktop is released (D-2026-12-30-01). GitHub holds no key and publishes
+nothing; files and updates come from the downloads address on Cloudflare.
 
 Before a public release, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
 (`docs/standards/qa-governance.md`, section 16).
 
-One-time setup:
+One-time setup. `scripts/release/mac-release.sh check` says what is missing and changes nothing:
 
-1. The Developer ID certificate and its private key are in the login keychain
-   (`security find-identity -v -p codesigning` lists it).
-2. Create `~/.agi-release/notary.env`, readable by its owner only (`chmod 600`),
-   setting `APPLE_API_KEY` (the path to the App Store Connect `.p8` key),
-   `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. Keep it outside the repository.
+1. The certificate: in Xcode, **Settings**, **Accounts**, AGI AUTOMATION LLC, **Manage Certificates**,
+   **+**, **Developer ID Application**. Only the account holder can make it.
+2. Apple's checking key: `scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>`
+   with an App Store Connect API key. It tries the key with Apple before it keeps it.
+3. The downloads store's key: `scripts/release/mac-release.sh store`
+   (`docs/runbooks/private-repository.md`, Part 1).
 
 To put AGI Code into the apps, build and sign its archives for arm64 and x64 first and name their folder in
 `AGI_CODE_ARCHIVE_DIR` (`docs/architecture/desktop.md`, "In a build of the app"). Without it the apps carry none.
@@ -47,33 +48,23 @@ silicon Mac:
 scripts/release/build-desktop-mac-local.sh 1.0.0
 ```
 
-The script refuses a dirty tree, a missing certificate or an unreadable key
-file. It builds both architectures, notarizes the apps and the DMGs, then runs
-`scripts/release/verify-desktop-mac-release.sh`, the same checks the workflow
-runs. It never uploads or publishes; the verified files stay in the desktop
-app's build output folder, whose path the script prints last. Publishing them is
-a separate, owner-approved step:
+That builds, signs, has Apple check and verifies both architectures
+(`scripts/release/verify-desktop-mac-release.sh`) and publishes nothing; the files stay in the desktop
+app's build output folder. Use it for a build to try. To publish, tag the commit on `main`:
 
 ```bash
-scripts/release/publish-desktop-mac-local.sh --save-keys   # once: the downloads store's four values
 git tag v-cloud-desktop-1.0.0 && git push origin v-cloud-desktop-1.0.0
 scripts/release/publish-desktop-mac-local.sh 1.0.0
 ```
 
-It needs no key on GitHub. It refuses a commit that is not on `origin/main` or not tagged, runs the
-workflow's desktop checks and the build above, compares every file with `SHA256SUMS`, uploads, reads each
-file back, and offers the version last. If only the upload failed, repeat its last command,
-`publish-downloads.mjs --tag <tag> --from apps/desktop/release`. Apple's signature, the notarization and
-the updater's own signature check are what a person's Mac verifies; Desktop never used Sigstore.
+It refuses a commit that is not on `origin/main` or not tagged and a Mac that lacks a key, runs the
+desktop checks and the build above, compares every file with `SHA256SUMS`, uploads, reads each file
+back, and offers the version last. If it stops during the upload, run it again: it verifies the same
+build and sends the rest. Installed copies look for a newer version every day and install it after a
+restart; the person's Mac checks Apple's signature, the notarization and the updater's own check.
 
-## Release from GitHub Actions
-
-`.github/workflows/release-desktop-cloud.yml` runs on a `v-cloud-desktop-<semver>`
-tag and needs the `macos-release` environment with `APPLE_CERTIFICATE`,
-`APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER` and
-`APPLE_API_PRIVATE_KEY`. The environment must allow deployments from
-`v-cloud-desktop-*` tags as well as `v-desktop-*`. On a private repository, environment secrets need a
-paid GitHub plan; without one, release from this Mac instead.
+To stop offering a version: `scripts/release/mac-release.sh withdraw v-cloud-desktop-1.0.0`. Its files
+stay, and copies that already have it are not changed; publish a higher version for those.
 
 ## After a release
 

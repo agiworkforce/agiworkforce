@@ -79,12 +79,8 @@
       "reason": "no machine of ours runs Windows"
     },
     {
-      "id": "release-cli.yml:github-release:ubuntu-24.04",
-      "reason": "publishes the signed release"
-    },
-    {
-      "id": "release-cli.yml:sign-release-assets:ubuntu-24.04",
-      "reason": "holds the release signing key"
+      "id": "release-cli.yml:attest:ubuntu-24.04",
+      "reason": "holds the token that signs as this workflow"
     },
     {
       "id": "release-desktop.yml:build-linux:ubuntu-22.04",

@@ -33,7 +33,7 @@
   },
   "releaseWorkflows": {
     "web": ".github/workflows/deploy-production.yml",
-    "desktop": ".github/workflows/release-desktop-cloud.yml",
+    "desktop": "scripts/release/publish-desktop-mac-local.sh",
     "mobile": ".github/workflows/release-mobile.yml",
     "cli": ".github/workflows/release-cli.yml",
     "vscode": ".github/workflows/release-vscode-extension.yml",

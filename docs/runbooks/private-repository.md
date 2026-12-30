@@ -2,13 +2,13 @@
 
 Status: Current
 Owner: Release owner
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 How `agiworkforce/agiworkforce` goes private without breaking downloads, checks or deploys, and
 without a new bill. Decisions: `docs/decisions/2026-12-24-private-repository-own-machines.md` and, for the
 date, D-2026-12-25-02 in `docs/decisions/2026-12-25-zero-infrastructure-cost.md`: **by 2027-01-01**.
 
-**State on 2026-12-26: not done.** The repository is public. The `main-protection` ruleset is active, checks run
+**State on 2026-12-30: not done.** The repository is public. The `main-protection` ruleset is active, checks run
 on GitHub's machines, and downloads come from GitHub releases. Everything below is written and switched off until
 you do it.
 
@@ -50,23 +50,16 @@ private repository answers 404 to everyone else, so they move to Cloudflare firs
    - Permission: **Object Read & Write**. That is the only one it needs.
    - Buckets: **Apply to specific buckets only**, `agi-downloads`.
    - Create it and keep the page open: the secret is shown once.
-4. On GitHub open the repository's **Settings**, **Secrets and variables**, **Actions**.
-   - **Secrets**, **New repository secret**: `AGI_DOWNLOADS_ACCESS_KEY_ID` with the Access Key ID,
-     then `AGI_DOWNLOADS_SECRET_ACCESS_KEY` with the Secret Access Key.
-   - **Variables**, **New repository variable**: `AGI_DOWNLOADS_BUCKET` with `agi-downloads`, then
-     `AGI_DOWNLOADS_ENDPOINT` with the address Cloudflare shows, which looks like
-     `https://<account id>.r2.cloudflarestorage.com`.
+4. In a terminal on the release Mac, in the repository, run `scripts/release/mac-release.sh store` and
+   answer its four questions from that page. It keeps them in this Mac's keychain and tries them. They
+   are never stored on GitHub.
 
-From now on each AGI Desktop and CLI release is also copied there. People still download from GitHub.
+### Copy what is already published (engineering, two minutes)
 
-### Copy what is already published (you, two minutes)
-
-1. **Actions**, **Publish Downloads**, **Run workflow**. Type `v-cli-0.0.1`, **Run workflow**.
-2. It must end green. The log lists each file with its checksum, and `offered: v-cli-0.0.1` last.
-
-It checks the release signature and every checksum before uploading, reads each file back and
-compares it, and writes the list that offers the version only at the end. AGI Desktop has no
-published version yet; its first release copies itself.
+`scripts/release/mac-release.sh copy v-cli-0.0.1`. The output lists each file with its checksum, and
+`offered: v-cli-0.0.1` last. It checks the release signature and every checksum before uploading, reads
+each file back and compares it, and writes the list that offers the version only at the end. AGI Desktop
+has no published version yet.
 
 ### Switch the address (engineering, when you ask)
 
@@ -114,10 +107,10 @@ versions are deleted after the list no longer offers them, and a version that wo
 is refused.
 
 A released file is never replaced: the upload refuses a name that exists with other content. To
-withdraw a version, publish a newer one.
+stop offering a version: `scripts/release/mac-release.sh withdraw <tag>`; its files stay.
 
-**Another store:** any store with the S3 interface works. Set the two `AGI_DOWNLOADS_*` variables and
-the two secrets to it, run **Publish Downloads** for each kept tag, then switch the address.
+**Another store:** any store with the S3 interface works. Run `scripts/release/mac-release.sh store` with
+its values, copy each kept tag, then switch the address.
 
 ## Part 2: prepare the Mac, any time before the switch
 
@@ -212,34 +205,23 @@ Do these in order, at a moment when no check is running.
 
 ## Releases without GitHub's secrets
 
-Built, signed and uploaded on the Mac, with the keys in its keychain. The checks are those of the
-release workflow; only the machine and the last step differ.
+Signed and published on the Mac, with the keys in its keychain (D-2026-12-30-01).
 
-| Surface              | On the Mac                                                                                                                                          | State                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| AGI Desktop          | `scripts/release/publish-desktop-mac-local.sh <version>` (`docs/runbooks/desktop-electron-macos-release.md`)                                        | built, not run on a Mac yet      |
-| CLI                  | the macOS archives on the Mac and the Linux ones in the runner's virtual machine, `SHA256SUMS` signed with the pinned key from the keychain, upload | designed, see below              |
-| Mobile               | the EAS build run locally, iOS on the Mac and Android in the virtual machine, then submitted                                                        | designed                         |
-| Chrome, VS Code      | the package steps of their workflows, uploaded in the two stores by hand or with the stores' own tools                                              | designed, needs no key on GitHub |
-| Windows (CLI, Tauri) | needs a Windows machine; GitHub's included minutes cover a build now and then                                                                       | open                             |
+| Surface              | On the Mac                                                                                                                     | State                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| AGI Desktop          | `scripts/release/publish-desktop-mac-local.sh <version>` (`docs/runbooks/desktop-electron-macos-release.md`)                   | built; no release made with it yet |
+| CLI                  | `scripts/release/publish-cli-local.sh <version>`; GitHub builds the six archives from the tag (`docs/runbooks/cli-release.md`) | built; no release made with it yet |
+| Mobile               | the EAS build run locally, iOS on the Mac and Android in the virtual machine, then submitted                                   | designed                           |
+| Chrome, VS Code      | the package steps of their workflows, uploaded in the two stores by hand or with the stores' own tools                         | designed, needs no key on GitHub   |
+| Windows (CLI, Tauri) | needs a Windows machine; GitHub's included minutes cover a build now and then                                                  | open                               |
 
-**What replaces Sigstore for the CLI.** Two signatures cover `SHA256SUMS`. `install.sh` always checks
-the first, made with our key whose public half it carries, and refuses without it. That one moves to
-the Mac unchanged. The second, from Sigstore, says "the workflow `release-cli.yml` at this tag signed
-this", and is checked when `cosign` is installed. It needs no secret, only the identity GitHub gives
-every job. So it stays: a small job of the same `release-cli.yml` takes `SHA256SUMS` from the store,
-checks the Mac's signature against the pinned key, and adds the Sigstore one. The installers do not
-change and stay as strict. What the second signature then proves is less: that our repository vouched
-for the Mac's list at that tag, no longer that GitHub built the files. It writes the repository's name
-and the commit into Sigstore's public log, as today.
-
-**Before the first CLI release from the Mac:** split the signing job of `release-cli.yml` that way, move
-the key into the keychain, and run it once as a pre-release. Until then the CLI has no release path on
-Free.
-
-**Do not let GitHub race the Mac.** A pushed `v-cloud-desktop-*` tag also starts the workflow, which
-stops at the missing keys and deletes its draft. Turn it off once: **Actions**, **Release Desktop Cloud
-Shell**, the three dots, **Disable workflow**.
+**Sigstore for the CLI.** Two signatures cover `SHA256SUMS`. `install.sh` always checks the first, made
+with our key whose public half it carries, and refuses without it. The second, from Sigstore, says "the
+workflow `release-cli.yml` at this tag signed this", and is checked when `cosign` is installed. It needs
+no secret, only the identity GitHub gives every job: the `attest` job takes the Mac's list, checks the
+first signature against the pinned key, and adds the second. It proves that our repository vouched for
+the Mac's list at that tag, not that GitHub built the files. It writes the repository's name and the
+commit into Sigstore's public log.
 
 ## How the Mac is protected
 

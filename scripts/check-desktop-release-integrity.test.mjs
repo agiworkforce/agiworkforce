@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   DESKTOP_DOC,
+  MAC_RELEASE,
   RELEASE_CHANNELS,
   REPO_ROOT,
   SHELL_DIR,
@@ -25,6 +26,7 @@ function fixture() {
     TAURI_CONFIG,
     DESKTOP_DOC,
     ...Object.keys(RELEASE_CHANNELS).map((name) => `${WORKFLOW_DIR}/${name}`),
+    ...Object.keys(MAC_RELEASE.steps),
   ]) {
     const destination = path.join(root, relative);
     mkdirSync(path.dirname(destination), { recursive: true });
@@ -103,11 +105,25 @@ test('a channel that reads the key but builds anyway when it is empty fails', ()
 
 test("a channel publishing on the other channel's tags fails", () => {
   const root = fixture();
-  edit(root, `${WORKFLOW_DIR}/release-desktop-cloud.yml`, (source) =>
-    source.replace("- 'v-cloud-desktop-*'", "- 'v-desktop-*'"),
+  edit(root, `${WORKFLOW_DIR}/release-desktop.yml`, (source) =>
+    source.replace("- 'v-desktop-*'", "- 'v-cloud-desktop-*'"),
   );
-  const failures = checkDesktopReleaseIntegrity(root);
-  assert.match(failures.join('\n'), /not this channel's v-cloud-desktop-\*/);
+  const failures = checkDesktopReleaseIntegrity(root).join('\n');
+  assert.match(failures, /not this channel's v-desktop-\*/);
+  assert.match(failures, /signed and published from the owner's Mac/);
+});
+
+test('the Mac release fails when a step is gone or comes too late', () => {
+  for (const [file, steps] of Object.entries(MAC_RELEASE.steps)) {
+    for (const step of steps) {
+      const root = fixture();
+      edit(root, file, (source) => source.replaceAll(step, 'true'));
+      assert.match(checkDesktopReleaseIntegrity(root).join('\n'), /does not run/, step);
+    }
+    const root = fixture();
+    edit(root, file, (source) => `${source.replaceAll(steps[1], 'true')}\n${steps[1]}\n`);
+    assert.match(checkDesktopReleaseIntegrity(root).join('\n'), /does not run/, file);
+  }
 });
 
 test('a new desktop release channel nobody has answered for fails', () => {

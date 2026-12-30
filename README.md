@@ -301,14 +301,15 @@ run checks that production is serving the current `main` commit.
 - **Upload scanner**: no workflow; an owner runs `fly deploy` from
   `services/upload-scanner`, and `docs/security/upload-scanning.md` covers the
   secrets, the EICAR check and token rotation.
-- **Desktop**: `release-desktop-cloud.yml` builds, signs, notarizes, and staples
-  the public Electron macOS application from a `v-cloud-desktop-*` tag. No
+- **Desktop**: `scripts/release/publish-desktop-mac-local.sh` builds, signs,
+  notarizes and staples the public Electron macOS application on the owner's Mac
+  from a `v-cloud-desktop-*` tag and publishes it to the downloads address. No
   public Electron installer has been published yet. The Tauri
   `release-desktop.yml` and `build-windows-release.yml` paths are retained
   internal workflows and do not define the public Desktop product.
-- **CLI**: `release-cli.yml` publishes a GitHub Release whose checksum
-  manifest is signed with the pinned release key, from a `v-cli-<semver>`
-  tag equal to the `apps/cli/Cargo.toml` version.
+- **CLI**: `release-cli.yml` builds the archives from a `v-cli-<semver>` tag equal
+  to the `apps/cli/Cargo.toml` version; `scripts/release/publish-cli-local.sh`
+  signs them on the owner's Mac and publishes them to the downloads address.
   `curl -fsSL https://agiworkforce.com/install.sh | bash` installs it once the
   first signed release is published, and refuses anything it cannot verify.
 - **Mobile**: built with EAS. Release scripts for App Store and Play
