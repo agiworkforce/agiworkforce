@@ -19,6 +19,10 @@ const ADVISORY_ALLOWED = new Map<string, string>([
   ['lib/feature-flags/advisory-flag-scope.ts', 'withholds the dimensions from owned flags'],
   ['features/admin/services/usage-breakdown.ts', 'counts consented events by the stored label'],
   ['features/admin/components/FeatureFlagsPanel.tsx', 'names the two conditions in the editor'],
+  [
+    'lib/server/restricted-user-export-reader.ts',
+    'hands a person the two labels stored about them in their own export',
+  ],
 ]);
 
 const FORBIDDEN_AREA =

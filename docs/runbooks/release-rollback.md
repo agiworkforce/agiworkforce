@@ -153,11 +153,12 @@ Without 0518 disconnecting a Google account fails and the account stays connecte
 table takes writes. 0516 and 0517 replace functions only and may come at any time. After 0512 the first run of the
 audit stream sends the newest events of a workspace a second time; receivers tell them apart by their id.
 
-These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.2 GB of made-up data and six writers going
-on: 0487 to 0518 took 4.7 seconds together and no request waited longer than 0.1 seconds. They also pass for an
-owner without superuser rights, as the hosted database has. For such an owner all steps from 0487 to 0521 were then taken
-back one by one on an empty copy, and the structure was the one of 0486 again, but for two rules that no longer check old
-rows (`organization_admin_delegations_revoked_pair`, `token_credits_subscription_id_fkey`). Taking a step back drops what was written into its columns and tables since. The release that production serves then ran its database
+These migrations were practised on 2026-12-29 on PostgreSQL 17 with 1.2 GB of made-up data and six writers going on:
+0487 to 0521 took 4.2 seconds together and no request waited longer than 0.1 seconds. They also pass for an owner
+without superuser rights, as the hosted database has. For such an owner all of them were then taken back one by one on
+an empty copy, and the structure was the one of 0486 again, except that two rules no longer check old rows
+(`organization_admin_delegations_revoked_pair`, `token_credits_subscription_id_fkey`). Taking a step back drops what was
+written into its columns and tables since. The release that production serves then ran its database
 tests on the copy at 0511. Only the rules of 0488 show in it: a finished call is charged what the period has left
 instead of only its hold, and a payment dispute opened in between takes back the plan's credits and not the bought
 ones. Neither touches Free. The time between the migration and the promotion is therefore safe, and still best kept

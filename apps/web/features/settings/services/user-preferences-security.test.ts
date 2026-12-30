@@ -89,6 +89,7 @@ describe('owned two-factor transport (source-authored, unrun fixtures)', () => {
       enabled: true,
       backupCodesReady: false,
       enrollmentAvailable: true,
+      earlierEnrollment: false,
     });
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ cache: 'no-store', credentials: 'omit' });
     for (const body of [
