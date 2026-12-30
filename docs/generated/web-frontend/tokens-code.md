@@ -40,6 +40,11 @@ Owner: `packages/ui/design-tokens/src/index.ts`. For surfaces that cannot load a
 | `agiNativeColors` | Values: [agiNativeColors](#aginativecolors). | `apps/mobile` |
 | `agiMobileColors` | Values: [agiMobileColors](#agimobilecolors). | `apps/mobile` |
 | `agiMobileHighContrastColors` | Values: [agiMobileHighContrastColors](#agimobilehighcontrastcolors). | `apps/mobile` |
+| `agiMobileEntryColors` | The public site's paper for the screens a person meets before the mobile app: age, welcome, model download and sign-in. Values: [agiMobileEntryColors](#agimobileentrycolors). | `apps/mobile` |
+| `agiEntryRadii` | The site's control and box corners, for the same screens. Values: [agiEntryRadii](#agientryradii). | `apps/mobile` |
+| `agiProviderBrandColors` | Values: [agiProviderBrandColors](#agiproviderbrandcolors). | `apps/mobile` |
+| `AgiProviderMarkPath` | Type. | `apps/web` |
+| `agiProviderMarks` | Sign-in provider marks on a 24 unit square, drawn by the web and the mobile sign-in alike. Values: [agiProviderMarks](#agiprovidermarks). | `apps/mobile`, `apps/web` |
 | `agiMobileAccentSwatches` | Values: [agiMobileAccentSwatches](#agimobileaccentswatches). | `apps/mobile` |
 | `agiMobileNotificationLedColors` | Values: [agiMobileNotificationLedColors](#agimobilenotificationledcolors). | `apps/mobile` |
 | `agiProjectAccents` | Values: [agiProjectAccents](#agiprojectaccents). | `apps/mobile` |
@@ -500,6 +505,62 @@ Owner: `packages/ui/design-tokens/src/index.ts`. For surfaces that cannot load a
 | `voiceOverlaySurface` | `rgba(15, 15, 15, 0.95)` | same |
 | `voiceTextMuted` | `rgba(255, 255, 255, 0.64)` | same |
 | `voiceTextSubtle` | `rgba(255, 255, 255, 0.52)` | same |
+
+### agiMobileEntryColors
+
+| Value | Light | Dark |
+| --- | --- | --- |
+| `ground` | `#ffffff` | `#000000` |
+| `square` | `rgba(17, 24, 39, 0.055)` | `rgba(255, 255, 255, 0.07)` |
+| `card` | `#ffffff` | `#0f0f0f` |
+| `cardEdge` | `rgba(17, 24, 39, 0.055)` | `rgba(255, 255, 255, 0.07)` |
+| `cardShadow` | `0px 22px 36px -14px rgba(17, 24, 39, 0.09)` | `0px 24px 40px -18px rgba(0, 0, 0, 0.6)` |
+| `line` | `#e5e7eb` | `#242424` |
+| `lineStrong` | `#bdc2ca` | `#3a3a3a` |
+| `control` | `#6b7280` | `#767e8b` |
+| `ink` | `#111827` | `#f8fafc` |
+| `text` | `#374151` | `#cfd3d9` |
+| `blue` | `#2563eb` | same |
+| `bluePressed` | `#2156c8` | same |
+| `onBlue` | `#ffffff` | same |
+| `blueEdge` | `inset 0px 1px 0px rgba(255, 255, 255, 0.2)` | same |
+| `disabled` | `#f1f2f4` | `#212121` |
+| `pressed` | `#f8fafc` | `#070707` |
+| `link` | `#2563eb` | `#96b4f5` |
+| `danger` | `#b91c1c` | `#fca5a5` |
+
+### agiEntryRadii
+
+`control`: `10`, `box`: `18`
+
+### agiProviderBrandColors
+
+`googleBlue`: `#4285f4`, `googleRed`: `#ea4335`, `googleYellow`: `#fbbc05`, `googleGreen`: `#34a853`, `microsoftRed`: `#f25022`, `microsoftGreen`: `#7fba00`, `microsoftBlue`: `#00a4ef`, `microsoftYellow`: `#ffb900`
+
+### agiProviderMarks
+
+| Value | Is |
+| --- | --- |
+| `google.0.fill` | `googleBlue` |
+| `google.0.d` | `M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.53 5.53 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z` |
+| `google.1.fill` | `googleGreen` |
+| `google.1.d` | `M12 24c3.24 0 5.96-1.08 7.94-2.9l-3.88-3.01c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.72-4.96H1.29v3.12A12 12 0 0 0 12 24Z` |
+| `google.2.fill` | `googleYellow` |
+| `google.2.d` | `M5.28 14.28a7.2 7.2 0 0 1 0-4.56V6.6H1.29a12 12 0 0 0 0 10.8l3.99-3.12Z` |
+| `google.3.fill` | `googleRed` |
+| `google.3.d` | `M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.29 6.6l3.99 3.12C6.22 6.87 8.87 4.75 12 4.75Z` |
+| `github.0.fill` | `ink` |
+| `github.0.d` | `M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.92.58.1.79-.25.79-.55v-1.94c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1...` (cut) |
+| `microsoft.0.fill` | `microsoftRed` |
+| `microsoft.0.d` | `M2 2h9.5v9.5H2Z` |
+| `microsoft.1.fill` | `microsoftGreen` |
+| `microsoft.1.d` | `M12.5 2H22v9.5h-9.5Z` |
+| `microsoft.2.fill` | `microsoftBlue` |
+| `microsoft.2.d` | `M2 12.5h9.5V22H2Z` |
+| `microsoft.3.fill` | `microsoftYellow` |
+| `microsoft.3.d` | `M12.5 12.5H22V22h-9.5Z` |
+| `apple.0.fill` | `ink` |
+| `apple.0.d` | `M17.05 12.7c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.02-3.76-2.05-1.6-.16-3.12.94-3.93.94-.82 0-2.07-.92-3.4-.9-1.75.03-3.36 1.02-4.26 2.58-1.82 3.16-.47 7...` (cut) |
 
 ### agiMobileAccentSwatches
 

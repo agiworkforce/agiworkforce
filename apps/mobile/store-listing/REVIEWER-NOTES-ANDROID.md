@@ -15,20 +15,29 @@ answer the Play reviewer from it if they ask.
 
 ## Paste this into App access
 
-Google's pages read on 2026-11-15 (answers 15748846 and 9859455) allow up to
-five instruction sets and state no length limit for the instruction field, so
-this text is kept short rather than held to a known limit. When pasting, check
-the field's character counter in Play Console.
+The field holds 500 characters (its counter in Play Console, read on
+2026-12-29), so this text stays under that; Google allows up to five
+instruction sets (answers 15748846 and 9859455, read on 2026-11-15). It has
+been in Play Console as a change waiting to be sent since 2026-12-29.
 
 ```text
-AGI is for people 18 and over. Local Mode works without an account. AGI Cloud needs the sign-in above; no one-time code is needed.
-1. First launch shows the age step before anything else, Local Mode included: share the age signal if Android asks, or enter an age of 18 or more under "Your age" and tap Continue. It is asked once per device.
-2. Tap Continue with AGI Cloud. The other button starts Local Mode without an account; Cloud is then in the Local/Cloud switch (side menu or Settings).
-3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
-4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
-No plan or credit can be bought in this app: it has no purchase, upgrade or price. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
-Report: three-dot menu under any answer. Delete Account: Settings > Account > Account details > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
+18 and over only. Local Mode needs no account; AGI Cloud uses the sign-in above, no one-time code.
+1. Share the age signal or enter 18 or more under "Your age", then Continue.
+2. Tap Continue with AGI Cloud, sign in, accept the Terms if asked.
+3. "Share with AI providers?": tap Allow. The chat opens.
+No plan or credit can be bought in this app. The review account is on the Free plan, which every account gets.
+Report: menu under an answer. Delete Account: Settings > Account > Account details.
 ```
+
+What the reviewer may ask beyond it: the age step is asked once per device, and
+the review account already holds an 18 and over decision. "Chat on this device"
+starts Local Mode; Cloud is then in the Local/Cloud switch (side menu or
+Settings). Not now at the provider question keeps Local Mode, and tapping Cloud
+asks again; to withdraw: Settings > Data controls > Privacy > Share with AI
+providers, off. Settings > Account > Plan shows Free. Report is in the three-dot
+menu under any answer. Delete Account is in the Danger Zone of Account details;
+in Local Mode, Settings > Data controls > Delete account, then Check deletion
+status.
 
 Every statement below is checked against shipped code in `apps/mobile` (and, for
 server endpoints, `apps/web`). Each claim names the file it was verified in. When

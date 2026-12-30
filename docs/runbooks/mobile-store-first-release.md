@@ -100,6 +100,14 @@ listing text and five phone pictures (7.6, 7.7, saved as a draft on 2026-12-29),
 the upgrade to 18 and over, and a CI job that opens an Android bundle of the same
 commit before any upload (D20).
 
+Checked on 2026-12-29 with the release app on an Android 16 emulator: the site
+version that is live today (`e6a9340529`), run locally with its own database,
+signs a Free account in, opens AGI Cloud after Allow and answers. So the app
+does not have to wait for the next web deployment, only for the live database.
+
+Apple's third iPhone picture and its iPad twin show the first page of build 7.
+Replace both together with the build.
+
 The move to 18 and over (2026-11-20) closes, in the code and these records:
 the age step before every path, Local Mode included; the server-held 18 and
 over decision and the Cloud refusal without it; the removal of Parental
@@ -1039,10 +1047,10 @@ reason.
 
 The App access instructions field: paste the block under "Paste this into
 App access" at the top of `apps/mobile/store-listing/REVIEWER-NOTES-ANDROID.md`
-(738 bytes), and put the review account's email and password in the fields
-Play gives for them. The rest of that file is the reference you answer a
-reviewer from; do not paste it. Google's pages read on 2026-11-15 state no
-character limit for this field (unverified); check the counter as you paste.
+(the field holds 500 characters), and put the review account's email and
+password in the fields Play gives for them. The rest of that file is the
+reference you answer a reviewer from; do not paste it. Saved in Play Console on
+2026-12-29, waiting to be sent with the next bundle.
 
 ### 7.5 Data safety
 

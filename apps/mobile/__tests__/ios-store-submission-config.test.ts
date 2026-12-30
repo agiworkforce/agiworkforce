@@ -738,6 +738,7 @@ describe('statements the build does not support', () => {
 describe('the text pasted into the store review fields', () => {
   const APPLE_NOTES_FIELD_BYTES = 4000;
   const NOTES_PASTE_BUDGET_BYTES = 3900;
+  const PLAY_APP_ACCESS_FIELD_CHARACTERS = 500;
 
   const pasteBlock = (file: string, heading: string): string => {
     const notes = readFileSync(join(storeListingDir, file), 'utf8');
@@ -848,7 +849,7 @@ describe('the text pasted into the store review fields', () => {
     ]) {
       expect([needed, text.includes(needed)]).toEqual([needed, true]);
     }
-    expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(NOTES_PASTE_BUDGET_BYTES);
+    expect(text.length).toBeLessThanOrEqual(PLAY_APP_ACCESS_FIELD_CHARACTERS);
   });
 
   it('tells App Review that nothing can be bought and that the demo account is on the Free plan', () => {
@@ -888,7 +889,9 @@ describe('the text pasted into the store review fields', () => {
       expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
       expect([surface, /\b2027\b/.test(flat)]).toEqual([surface, false]);
     }
-    expect(pasted).toContain(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(collapseWhitespace(surfaceText('REVIEWER-NOTES-ANDROID.md'))).toContain(
+      `Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`,
+    );
     expect(pasted).not.toContain('Included with your account');
   });
 
