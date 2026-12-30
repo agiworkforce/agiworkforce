@@ -301,6 +301,7 @@ function ScheduleTriggers({
       setTriggerName('');
       setAccount('');
       setEventTypes('');
+      setDebounce('0');
       setDrafts([]);
       await load();
     } catch (createError) {
@@ -327,8 +328,11 @@ function ScheduleTriggers({
         consequence: `${scheduleName} stops running on these events, and the trigger’s URL, secret and history are deleted for good.`,
         actionLabel: 'Delete trigger',
       });
-      if (confirmed) {
-        await run(() => deleteScheduleTrigger(trigger.id), 'Could not delete that trigger.');
+      if (
+        confirmed &&
+        (await run(() => deleteScheduleTrigger(trigger.id), 'Could not delete that trigger.'))
+      ) {
+        setCreated((shown) => (shown?.trigger.id === trigger.id ? null : shown));
       }
     },
     [run, scheduleName],
@@ -443,7 +447,13 @@ function ScheduleTriggers({
               value={debounce}
               keyboardType={numberKeyboard('number-pad')}
               hint="Events that arrive inside this window start one run, not several."
-              onChangeText={(text) => setDebounce(toAsciiDigits(text).replace(/\D/g, ''))}
+              onChangeText={(text) =>
+                setDebounce(
+                  toAsciiDigits(text)
+                    .replace(/\D/g, '')
+                    .replace(/^0+(?=\d)/, ''),
+                )
+              }
             />
             <ConditionsEditor source={source} drafts={drafts} onChange={setDrafts} />
             <Button
