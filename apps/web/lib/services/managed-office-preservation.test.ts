@@ -25,8 +25,9 @@ function sha256(data: Buffer): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
-async function workbookPackage(rows: string): Promise<Buffer> {
+async function workbookPackage(rows: string, styles?: string): Promise<Buffer> {
   const zip = new JSZip();
+  if (styles) zip.file('xl/styles.xml', styles);
   zip.file(
     '[Content_Types].xml',
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
@@ -256,6 +257,47 @@ describe('editing document text that holds XML entities', () => {
 
     expect(xml).toContain('<w:t>It&#8217;s kept</w:t>');
     expect(xml).toContain('new value');
+  });
+});
+
+describe('editing a cell by the value the sheet shows', () => {
+  // Styles 1 to 3: a date, dollars with cents, a whole percentage.
+  const STYLES =
+    `<styleSheet xmlns="${MAIN_NAMESPACE}"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>` +
+    '<cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/><xf numFmtId="9"/></cellXfs></styleSheet>';
+  const ROWS =
+    '<row r="1"><c r="A1" s="1"><v>46365</v></c><c r="B1" s="2"><v>1200.5</v></c><c r="C1" s="3"><v>0.25</v></c></row>';
+
+  async function edit(cell: string, expected: string | number, value: string | number) {
+    const data = await workbookPackage(ROWS, STYLES);
+    const edited = await editManagedWorkbook(
+      {
+        filename: 'shown.xlsx',
+        sha256: sha256(data),
+        edits: [{ sheet: 'Data', cell, expected, value }],
+      },
+      [attachment(data, XLSX_MIME, 'shown.xlsx')],
+    );
+    return sheetXml(edited.data);
+  }
+
+  it('keeps a date, a price and a percentage numbers', async () => {
+    expect(await edit('A1', '2026-12-09', '2026-12-10')).toContain(
+      '<c r="A1" s="1"><v>46366</v></c>',
+    );
+    expect(await edit('B1', '$1,200.50', '$1,300.00')).toContain('<c r="B1" s="2"><v>1300</v></c>');
+    expect(await edit('C1', '25%', '30%')).toContain('<c r="C1" s="3"><v>0.3</v></c>');
+  });
+
+  it('still takes the stored number, and refuses another shown value', async () => {
+    expect(await edit('A1', 46365, 46370)).toContain('<v>46370</v>');
+    await expect(edit('A1', '2026-12-08', '2026-12-10')).rejects.toThrow(
+      /differs from the expected/,
+    );
+  });
+
+  it('writes words into a formatted cell as words', async () => {
+    expect(await edit('B1', '$1,200.50', 'free')).toContain('free</t>');
   });
 });
 

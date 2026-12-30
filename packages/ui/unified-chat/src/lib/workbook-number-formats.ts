@@ -421,3 +421,32 @@ export function displayCellNumber(
     format.kind === 'date' ? showDateTime(value, format, date1904) : showDecimal(value, format);
   return shown ?? stored;
 }
+
+/**
+ * The number behind what `displayCellNumber` shows under this format, or null when the text is not
+ * exactly that: "2026-12-09" in a date cell, "$1,200.00" or "25%" in a formatted one.
+ */
+export function storedCellNumber(
+  shown: string,
+  format: NumberFormat | null,
+  date1904: boolean,
+): number | null {
+  if (!format) return null;
+  const candidates: number[] = [];
+  if (format.kind === 'date') {
+    const [date = '', time = ''] = format.date ? shown.split(' ') : ['1970-01-01', shown];
+    const moment = Date.parse(`${date}T${time || '00:00'}Z`);
+    const epoch = !format.date ? 0 : date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+    candidates.push((moment - epoch) / MS_PER_DAY);
+  } else {
+    const plain = Number(shown.replace(/[^\d.eE+-]/g, ''));
+    candidates.push(plain, -plain, plain / 100, -plain / 100);
+  }
+  return (
+    candidates.find(
+      (candidate) =>
+        Number.isFinite(candidate) &&
+        displayCellNumber(String(candidate), format, date1904) === shown,
+    ) ?? null
+  );
+}

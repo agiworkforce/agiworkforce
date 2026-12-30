@@ -510,6 +510,16 @@ export function cellStyleFormats(xml: string): (NumberFormat | null)[] {
   return table.formats();
 }
 
+/** Whether the workbook counts its dates from 1904, as workbooks of an old Mac Excel do. */
+export function workbookCountsFrom1904(workbookXml: string): boolean {
+  const properties = firstOpenTag(workbookXml, 'workbookPr');
+  const declared =
+    properties === undefined
+      ? undefined
+      : attributeValue(properties, 'date1904', '<workbookPr'.length)?.trim();
+  return declared === '1' || declared === 'true';
+}
+
 /**
  * The styles part is read only when it fits what is left of the archive
  * budget, and any failure to read it leaves every number at its stored value.
@@ -589,12 +599,7 @@ async function readXlsxSheets(
       stylesTarget ??= target;
     }
   }
-  const workbookProperties = firstOpenTag(workbook, 'workbookPr');
-  const date1904Attribute =
-    workbookProperties === undefined
-      ? undefined
-      : attributeValue(workbookProperties, 'date1904', '<workbookPr'.length)?.trim();
-  const date1904 = date1904Attribute === '1' || date1904Attribute === 'true';
+  const date1904 = workbookCountsFrom1904(workbook);
 
   const sharedStringsXml = (await officeArchiveEntryText(bounded, 'xl/sharedStrings.xml')) ?? '';
   const sharedStrings = [...markupElements(sharedStringsXml, 'si')].map((element) =>

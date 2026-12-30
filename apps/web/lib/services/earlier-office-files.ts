@@ -56,7 +56,7 @@ export interface EarlierOfficeFileScope {
  * is offered, and a false positive costs one indexed query.
  */
 const CHANGE_VERB =
-  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten|lengthen|expand|make|translate|tweak|polish|format|reformat|summari[sz]e|simplify|proofread|adjust|improve|save|set(?=\s[^.?!\n]{1,80}\sto\s))\b/iu;
+  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten|lengthen|expand|make|translate|tweak|polish|format|reformat|summari[sz]e|simplify|proofread|adjust|improve|save|set(?=\s[^?!\n]{1,120}\sto\s))\b/iu;
 const NEW_THING =
   /\b(?:make|write|create|draft|generate|build)\s+(?:(?:me|us)\s+)?(?:an?|another|some|new)\b/iu;
 const EARLIER_FILE_REFERENCE =
@@ -168,43 +168,80 @@ export async function loadEarlierOfficeFile(
   };
 }
 
+const NAME_CHARACTER = /[\p{L}\p{N}_-]/u;
+const OFFICE_FILENAME = /[^\s"'()]+\.(?:docx|xlsx|pptx)\b/iu;
+const WORKBOOK_WORD = /\b(?:spreadsheet|workbook|sheet|excel)\b/iu;
+const DOCUMENT_WORD = /\b(?:document|doc|word|letter|memo|report)\b/iu;
+
+/** Whether the request holds this name on its own: "budget.xlsx" is not in "q3-budget.xlsx". */
+function holdsName(request: string, name: string): boolean {
+  const asked = request.toLowerCase();
+  const wanted = name.toLowerCase();
+  for (let at = asked.indexOf(wanted); at !== -1; at = asked.indexOf(wanted, at + 1)) {
+    if (
+      !NAME_CHARACTER.test(asked[at - 1] ?? '') &&
+      !NAME_CHARACTER.test(asked[at + wanted.length] ?? '')
+    )
+      return true;
+  }
+  return false;
+}
+
+/** The newest file with the longest name the request holds, so "my budget.xlsx" beats "budget.xlsx". */
 function fileNamedIn(
   request: string,
   files: readonly EarlierOfficeFile[],
+  nameOf: (filename: string) => string = (filename) => filename,
 ): EarlierOfficeFile | undefined {
-  const asked = request.toLowerCase();
-  return files.find((file) => asked.includes(file.filename.toLowerCase()));
+  return files
+    .filter((file) => holdsName(request, nameOf(file.filename)))
+    .reduce<EarlierOfficeFile | undefined>(
+      (longest, file) =>
+        longest && longest.filename.length >= file.filename.length ? longest : file,
+      undefined,
+    );
 }
 
-/** The file the request names, with or without its ending; otherwise the newest one. */
+const withoutEnding = (filename: string) => filename.replace(/\.[^.]+$/u, '');
+
+/** The file the request names, with or without its ending; otherwise the newest of the kind it says. */
 function fileOfRequest(
   request: string,
   files: readonly EarlierOfficeFile[],
 ): EarlierOfficeFile | undefined {
-  const asked = request.toLowerCase();
+  const kind = WORKBOOK_WORD.test(request) ? 'xlsx' : DOCUMENT_WORD.test(request) ? 'docx' : null;
   return (
     fileNamedIn(request, files) ??
-    files.find((file) => asked.includes(file.filename.toLowerCase().replace(/\.[^.]+$/u, ''))) ??
+    fileNamedIn(request, files, withoutEnding) ??
+    files.find(
+      (file) => kind !== null && officeDocumentKind(file.filename, file.mimeType) === kind,
+    ) ??
     files[0]
   );
 }
 
+/** "Make a deck", "write me a poem": the first thing asked for is new, not a change. */
+function asksForSomethingNew(request: string): boolean {
+  const made = NEW_THING.exec(request);
+  return made !== null && made.index <= (CHANGE_VERB.exec(request)?.index ?? 0);
+}
+
 /**
- * Whether the request concerns one of these files. A request for a file (`asksForFile`) or for
- * something new is about none of them unless it points at one: "make a deck about Q3", "write me a
- * poem".
+ * Whether the request concerns one of these files. It does when it names one or points at one, and
+ * while the turns before were work on a file (`followsFileWork`), when it asks for a change at all.
+ * It does not when it names another file, brings one along, or asks for something new.
  */
 export function changesEarlierOfficeFile(
   request: string,
   files: readonly EarlierOfficeFile[],
-  { asksForFile }: { asksForFile: boolean },
+  turn: { followsFileWork: boolean; bringsOfficeFile: boolean },
 ): boolean {
   if (files.length === 0 || !namesAChange(request)) return false;
-  return (
-    !(asksForFile || NEW_THING.test(request)) ||
-    EARLIER_FILE_REFERENCE.test(request) ||
-    fileNamedIn(request, files) !== undefined
-  );
+  if (fileNamedIn(request, files)) return true;
+  if (turn.bringsOfficeFile || OFFICE_FILENAME.test(request)) return false;
+  if (EARLIER_FILE_REFERENCE.test(request)) return true;
+  if (asksForSomethingNew(request)) return false;
+  return turn.followsFileWork || fileNamedIn(request, files, withoutEnding) !== undefined;
 }
 
 /**

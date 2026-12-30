@@ -646,19 +646,79 @@ describe('what an earlier file holds now, for the model', () => {
     await expect(currentTextOfEarlierOfficeFile(scope(db), files, request)).resolves.toBeNull();
   });
 
-  it('is asked for by a change of an earlier file, not by a request for a new one', async () => {
-    const { files } = await chatWithTwoWorkbooks();
-    const changes = (request: string, asksForFile: boolean) =>
-      changesEarlierOfficeFile(request, files, { asksForFile });
-    expect(changes('Change the banana quantity to 10 in fruit.xlsx.', true)).toBe(true);
-    expect(changes('Add a total to that spreadsheet.', true)).toBe(true);
-    expect(changes('Shorten it, please.', false)).toBe(true);
-    expect(changes('Set bananas to 10.', false)).toBe(true);
-    expect(changes('Make a copy of fruit.xlsx with a total.', true)).toBe(true);
-    expect(changes('Make me a poem about spring.', false)).toBe(false);
-    expect(changes('What is a data set?', false)).toBe(false);
-    expect(changes('Make a slide deck about our prices.', true)).toBe(false);
-    expect(changes('Why is June lower than May?', false)).toBe(false);
-    expect(changesEarlierOfficeFile('Shorten it.', [], { asksForFile: false })).toBe(false);
+  it('reads the file whose whole name the request holds, not one that ends like it', async () => {
+    const budget = await workbook('budget.xlsx', [['June'], [1]]);
+    const quarter = await workbook('q3-budget.xlsx', [['September'], [2]]);
+    const db = catalog([
+      stored(FRUIT_ID, quarter, 'q3-budget.xlsx', XLSX_MIME, {
+        created_at: '2026-12-09T10:00:00.000Z',
+      }),
+      stored(OTHER_ID, budget, 'budget.xlsx', XLSX_MIME, {
+        created_at: '2026-12-09T11:00:00.000Z',
+      }),
+    ]);
+    const files = await listEarlierOfficeFiles(scope(db));
+    const read = (request: string) => currentTextOfEarlierOfficeFile(scope(db), files, request);
+    expect(await read('Change the total in q3-budget.xlsx.')).toContain('September');
+    expect(await read('Change the total in budget.xlsx.')).toContain('June');
+  });
+
+  it('reads the newest file of the kind the request says', async () => {
+    const db = catalog([
+      stored(FRUIT_ID, await workbook('fruit.xlsx', [['Banana'], [4]]), 'fruit.xlsx', XLSX_MIME, {
+        created_at: '2026-12-09T10:00:00.000Z',
+      }),
+      stored(OTHER_ID, await generatedDocx(), 'primes-note.docx', DOCX_MIME, {
+        created_at: '2026-12-09T11:00:00.000Z',
+      }),
+    ]);
+    const files = await listEarlierOfficeFiles(scope(db));
+    expect(
+      await currentTextOfEarlierOfficeFile(scope(db), files, 'Add a row to the spreadsheet.'),
+    ).toContain('Banana');
+  });
+
+  describe('is asked for', () => {
+    const files = [
+      { id: FRUIT_ID, filename: 'fruit.xlsx', sha256: 'a'.repeat(64), mimeType: XLSX_MIME },
+    ];
+    const atWork = { followsFileWork: true, bringsOfficeFile: false };
+    const elsewhere = { followsFileWork: false, bringsOfficeFile: false };
+
+    it.each([
+      'Change the banana quantity to 10 in fruit.xlsx.',
+      'Set the banana quantity in fruit.xlsx to 10.',
+      'Change bananas to 10 in the fruit workbook.',
+      'Add a total to that spreadsheet.',
+      'Make a copy of fruit.xlsx with a total.',
+    ])('by a request that names or points at one, however late: %s', (request) => {
+      expect(changesEarlierOfficeFile(request, files, elsewhere)).toBe(true);
+    });
+
+    it.each([
+      'Set bananas to 10.',
+      'Update my budget spreadsheet with a July row.',
+      'Change the title and make a new tab.',
+    ])('by any change while the turns before were work on a file: %s', (request) => {
+      expect(changesEarlierOfficeFile(request, files, atWork)).toBe(true);
+      expect(changesEarlierOfficeFile(request, files, elsewhere)).toBe(false);
+    });
+
+    it.each([
+      'Make a slide deck about how to improve sales.',
+      'I need you to make a poem about spring.',
+      'What is a data set?',
+      'Why is June lower than May?',
+      'Change June in q3-budget.xlsx.',
+    ])('but not by a new thing, a question or another file: %s', (request) => {
+      expect(changesEarlierOfficeFile(request, files, atWork)).toBe(false);
+    });
+
+    it('but not by a change of a file the person brings along', () => {
+      const bringing = { followsFileWork: true, bringsOfficeFile: true };
+      expect(changesEarlierOfficeFile('Shorten the document.', files, bringing)).toBe(false);
+      expect(changesEarlierOfficeFile('Add this to fruit.xlsx.', files, bringing)).toBe(true);
+      expect(changesEarlierOfficeFile('Shorten it.', [], atWork)).toBe(false);
+    });
   });
 });

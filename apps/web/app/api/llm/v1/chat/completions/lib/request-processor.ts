@@ -741,6 +741,7 @@ import {
   attachmentAssetIdsOf,
   createPreparedAttachmentResolver,
 } from './prepared-attachments';
+import { officeDocumentKind } from '@/lib/server/office-document-text';
 import { buildCustomInstructionsPreamble } from '@/lib/server/user-identity';
 import {
   buildComputerUseSoftCapWarningHeader,
@@ -7408,7 +7409,10 @@ async function processAdmittedRequest(
   let carriesEarlierOfficeFile = false;
   if (
     changesEarlierOfficeFile(lastUserText, earlierOfficeFiles, {
-      asksForFile: chatRequest.office_creation === true && !forcesOfficeTool,
+      followsFileWork: continuesOfficeFileWork(chatRequest.messages, lastUserIndex, lastUserText),
+      bringsOfficeFile: turnAttachments.some(
+        (attachment) => officeDocumentKind(attachment.filename, attachment.mimeType) !== null,
+      ),
     })
   ) {
     const currentText = await earlierOfficeFileScope()
