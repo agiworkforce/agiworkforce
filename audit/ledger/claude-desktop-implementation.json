@@ -781,8 +781,8 @@
       "sha256": "6f3aa87316ea6bb96c82ab0b6d84f7d227c14ebc75914fd9001693a1739f0b1c"
     },
     {
-      "path": ".github/workflows/release-desktop-cloud.yml",
-      "sha256": "045a1abf7eb8db53d80f1832d3bcce9b864d5da211f88f620a0ad616ee3c37fa"
+      "path": "scripts/release/publish-desktop-mac-local.sh",
+      "sha256": "06b27b36e55e8f98fe464babb97add6042dddb02a2b4c9cd749ae59837ba440f"
     },
     {
       "path": ".github/workflows/verify-desktop-candidate.yml",

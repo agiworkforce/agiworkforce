@@ -436,11 +436,11 @@ recovery properties are these:
 
 ## Release state
 
-`.github/workflows/release-desktop-cloud.yml` builds the Electron macOS
-application from `v-cloud-desktop-*` tags, signs each architecture, notarizes
-the result, and validates the staple. `scripts/release/build-desktop-mac-local.sh`
-does the same on a Mac without GitHub credentials, and both run
-`scripts/release/verify-desktop-mac-release.sh`. A working release workflow is not proof
+`scripts/release/publish-desktop-mac-local.sh` builds the Electron macOS application from a
+`v-cloud-desktop-*` tag on the owner's Mac, signs each architecture, notarizes the result, validates
+the staple and publishes it to the downloads store (D-2026-12-30-01).
+`scripts/release/build-desktop-mac-local.sh` does the same without publishing. Both run
+`scripts/release/verify-desktop-mac-release.sh`. A working release script is not proof
 that an installer is published. The release API and public download page remain
 the authority for availability, and no public Electron installer is currently
 published. The release API and the updater read GitHub Releases while `baseUrl` in

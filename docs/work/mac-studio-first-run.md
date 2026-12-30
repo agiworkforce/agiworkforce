@@ -74,7 +74,7 @@ it is empty.
 ## 3. The apps on macOS
 
 1. AGI Desktop: build, sign, notarize, open, run a real task, update from one version to the next
-   (`scripts/release/publish-desktop-mac-local.sh --save-keys` once, then a tagged version).
+   (`scripts/release/mac-release.sh check` says which keys are missing, then a tagged version).
 2. The phone app in the iOS simulator and the Android emulator; the Swift and Kotlin builds.
 3. The command line: `docs/runbooks/private-repository.md`, "Releases without GitHub's secrets", says
    how to split the signing job of `release-cli.yml`. The released version is older than the trust and

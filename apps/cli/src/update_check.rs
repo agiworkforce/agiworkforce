@@ -2,7 +2,7 @@
 //!
 //! Reads the same target-scoped feed the web control plane serves at
 //! `/api/releases/cli/latest` (`apps/web/app/api/releases/cli/latest/route.ts`),
-//! which resolves the newest stable `v-cli-*` GitHub release. Nothing is
+//! which resolves the newest stable `v-cli-*` release. Nothing is
 //! downloaded: the command prints the install command the README documents.
 
 use agiworkforce_sandbox_policy::host_path::{find_program, trusted_path_entries, untrusted_roots};
@@ -372,7 +372,7 @@ impl InstallPlan {
             (UpdateVerdict::Available, Ok(directory)) => {
                 lines.push(String::new());
                 lines.push(format!(
-                    "Will download agi {} from its GitHub release, verify it, and replace:",
+                    "Will download agi {} from its release, verify it, and replace:",
                     self.published
                 ));
                 lines.push(format!("  {}", directory.join("agi").display()));

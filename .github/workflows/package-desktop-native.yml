@@ -4,9 +4,8 @@
 #
 # The bundle comes from apps/desktop/gpui/scripts/dev.mjs, the one owner of the
 # native .app layout (runtime manifest, notices, Info.plist). Signing and
-# notarization reuse the macos-release environment secrets that
-# release-desktop.yml and release-desktop-cloud.yml already read, remapped the
-# same way release-desktop-cloud.yml does for apps/desktop/electron/notarizeInstallers.mjs.
+# notarization reuse the macos-release environment secrets that release-desktop.yml
+# already reads, remapped to the names apps/desktop/electron/notarizeInstallers.mjs takes.
 
 name: Package Desktop Native (GPUI)
 

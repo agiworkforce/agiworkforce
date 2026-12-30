@@ -37,16 +37,14 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
    the browser handoff of `/login/verify` was seen twice in a packaged app on 2026-12-29. Left: classify the Critical and High `DESKTOP-*` rows whose
    cited code is the retained Tauri renderer, which the Electron window never shows, in
    `audit/registers/release-classification.csv`.
-3. **Build the candidate without publishing it.** `release-desktop-cloud.yml` builds, verifies
-   and publishes in one run with no gate between, so a pushed `v-cloud-desktop-<version>` tag is a
-   public release before any acceptance below has run, and a published file is never replaced
+3. **Build the candidate without publishing it.** A published file is never replaced
    (`docs/runbooks/desktop-electron-macos-release.md`). Build the candidate on the founder's Mac
    with `scripts/release/build-desktop-mac-local.sh <version>` from a clean checkout of the commit
    to be tagged (signing prerequisites: founder step 1); it signs, notarizes and verifies and
    publishes nothing. The script empties `apps/desktop/release` at start, so copy each build out
    before the next. Build `<version>-rc.1` first and `<version>` second: the second build's files
-   are the ones accepted and later uploaded. An `-rc.N` tag on the workflow instead is a separate
-   build and a public GitHub prerelease, ignored by the stable feed but not private.
+   are the ones accepted and later uploaded. Publishing an `-rc.N` version puts it on the downloads
+   address as a prerelease, ignored by the stable feed but not private.
 4. **Accept the packaged builds.** On Apple silicon, install the `<version>-rc.1` app under a
    temporary folder whose name starts with `agi-`, then run, with `AGI_ACCEPTANCE_OUTPUT_DIR` set:
 

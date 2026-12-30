@@ -150,7 +150,9 @@
       "severity": "high",
       "owner": "Desktop + release",
       "paths": [
-        ".github/workflows/release-desktop-cloud.yml",
+        "scripts/release/build-desktop-mac-local.sh",
+        "scripts/release/publish-desktop-mac-local.sh",
+        "scripts/release/lib/mac-release.sh",
         "apps/desktop/electron-builder.yml",
         "apps/desktop/electron",
         "apps/desktop/electron/desktopCloudUpdate.ts",
@@ -161,7 +163,7 @@
       "reviewFocus": "Signed/notarized artifact availability, release-tag checkout integrity, architecture-specific downloads, registered callback schemes, origin-scoped native permissions, and honest manual-installer behavior (do not claim in-place electron-updater support without a real feed)",
       "checks": [
         "rg \"agiworkforce-cloud|checkForUpdate|openUpdateInstaller|setPermission\" apps/desktop/electron apps/desktop/src/lib/tauri-electron/bridgeContract.ts apps/desktop/electron-builder.yml",
-        "rg \"desktop-cloud|api/download\" .github/workflows/release-desktop-cloud.yml apps/web/app/api/releases apps/web/app/api/download"
+        "rg \"desktop-cloud|api/download\" scripts/release/publish-desktop-mac-local.sh apps/web/app/api/releases apps/web/app/api/download"
       ]
     },
     {

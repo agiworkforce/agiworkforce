@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -48,9 +48,10 @@ The whole launch on one page. Each line names the place that explains it; where 
 
 **In the two calm weeks**
 
-10. CLI first, because Desktop and VS Code install it: approve the release of 0.0.11 (`docs/runbooks/cli-release.md`).
+10. The downloads address and the keys of this Mac ("Give the release Mac its keys" below). Then the CLI first, because
+    Desktop and VS Code install it: approve the release of 0.0.11 (`docs/runbooks/cli-release.md`).
 11. Chrome and VS Code: upload the packages the agent hands you.
-12. Desktop: an Apple Developer ID certificate, then the first release (blocker 38).
+12. Desktop: the first release (blocker 38), with the same keys.
 13. Phone: "First store release" and "Give Expo the push credentials" below. Leave France out of the App Store until
     the export declaration is filed.
 14. Google: the connector client marked for an AI agent, the verification answer, the security assessment.
@@ -557,22 +558,51 @@ agent token. This entry is the configuration half of
 
 1. Run `gh secret list` with admin rights and share the names present.
 2. Before any signing key, publish identity or store credential exists, protect the four store and CLI release environments `cli-release`, `vscode-marketplace`, `open-vsx` and `chrome-web-store`: each with the owner as required reviewer, "Allow administrators to bypass configured protection rules" deselected, and a deployment policy of its tags only (`v-cli-*`, `v-vscode-*`, `v-vscode-*`, `v-ext-*`; no branch, so a `workflow_dispatch` from a branch cannot reach them). In the same step add the `release-tags` tag ruleset that lets only a repository admin create, move or delete `v-cli-*`, `v-vscode-*` and `v-ext-*` tags. Exact `gh api` commands: `docs/runbooks/cli-release.md`, "First release" step 2. Then run `node scripts/release/check-release-environments.mjs` (read-only `gh api` GETs) and continue only when it prints `OK`.
-3. Create `macos-release` allowing `v-cloud-desktop-*` and `v-desktop-*` (`mobile-store-release` already allows `v-mobile-*`); `.github/rulesets/README.md` walks `.github/rulesets/environments.json` for it. That walk rewrites every listed environment, and the file still gives `vscode-marketplace` and `chrome-web-store` a `main` branch policy, so until it lists the four release environments tag-only, create `macos-release` with the same `PUT` and tag `POST` as step 2 instead, and rerun the probe after any walk.
-4. `macos-release`: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_PRIVATE_KEY`; repository `VITE_CLERK_PUBLISHABLE_KEY`.
-5. Windows signing variables `AZURE_ARTIFACT_SIGNING_ENDPOINT`, `AZURE_ARTIFACT_SIGNING_ACCOUNT`, `AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE` and secrets `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`.
-6. `vscode-marketplace`, only after step 2: an Entra federated credential whose subject is exactly the `sub_claim_prefix` that `gh api repos/agiworkforce/agiworkforce/actions/oidc/customization/sub` prints, then `:environment:vscode-marketplace` (on 2026-12-03 `repo:agiworkforce@335345721/agiworkforce@1087257707:environment:vscode-marketplace`; see "[Release] Re-bind what trusts the old repository path"; bound to the environment, and through its tag-only policy to `v-vscode-*` tags), then `VSCODE_MARKETPLACE_AZURE_CLIENT_ID`, `VSCODE_MARKETPLACE_AZURE_TENANT_ID`. Open VSX needs no token: its trusted publisher names repository, workflow and environment `open-vsx`, plus the repository variable `OPEN_VSX_PUBLISH`, which is set only after the lead has added the pinned `ovsx` development dependency (Open VSX step 1). Commands: `docs/runbooks/vscode-marketplace-publish.md`, "First submission" and "Open VSX".
-7. Repository variables `CLERK_PUBLISHABLE_KEY`, `CLERK_FRONTEND_API`, `CLERK_SYNC_HOST`, `CHROME_EXTENSION_PUBLIC_KEY`; `chrome-web-store`, only after step 2: a Google workload-identity provider whose condition admits only this repository's `chrome-web-store` environment on a tag, and `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `CWS_SERVICE_ACCOUNT`. Commands: `docs/runbooks/chrome-web-store-publish.md`, "First submission" step 6.
-8. `mobile-store-release`: done. Secret `EXPO_TOKEN` and variable `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS` are set alongside the App Store Connect and Play secrets, `ASC_APP_ID` and the live `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (names read with `gh api`, 2026-12-04). Steps: `docs/runbooks/mobile-store-first-release.md`.
-9. CLI, only after step 2: `AGI_CLI_RELEASE_SIGNING_KEY` (a P-256 key whose public half is pinned in `apps/web/public/install.sh`) as an environment secret of `cli-release`, never a repository secret (`gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release`); the probe fails if a repository secret of that name exists. Optional `SENTRY_DSN_CLI`, as a repository secret: the build jobs that read it run in no environment, so a `cli-release` copy is never read. The public half is pinned with `node scripts/release/release-signing-key.mjs pin agi-cli-release.pub`, not by hand (`docs/runbooks/cli-release.md`, step 6). The CLI ships only through the signed install script, so it needs no npm token or Homebrew tap. Steps: `docs/runbooks/cli-release.md`.
+3. and 4. Nothing for the public Desktop: it is signed on the Mac (D-2026-12-30-01). The retained Tauri workflows would
+   need `macos-release` with the Apple values; they are off.
+4. Windows signing variables `AZURE_ARTIFACT_SIGNING_ENDPOINT`, `AZURE_ARTIFACT_SIGNING_ACCOUNT`, `AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE` and secrets `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`.
+5. `vscode-marketplace`, only after step 2: an Entra federated credential whose subject is exactly the `sub_claim_prefix` that `gh api repos/agiworkforce/agiworkforce/actions/oidc/customization/sub` prints, then `:environment:vscode-marketplace` (on 2026-12-03 `repo:agiworkforce@335345721/agiworkforce@1087257707:environment:vscode-marketplace`; see "[Release] Re-bind what trusts the old repository path"; bound to the environment, and through its tag-only policy to `v-vscode-*` tags), then `VSCODE_MARKETPLACE_AZURE_CLIENT_ID`, `VSCODE_MARKETPLACE_AZURE_TENANT_ID`. Open VSX needs no token: its trusted publisher names repository, workflow and environment `open-vsx`, plus the repository variable `OPEN_VSX_PUBLISH`, which is set only after the lead has added the pinned `ovsx` development dependency (Open VSX step 1). Commands: `docs/runbooks/vscode-marketplace-publish.md`, "First submission" and "Open VSX".
+6. Repository variables `CLERK_PUBLISHABLE_KEY`, `CLERK_FRONTEND_API`, `CLERK_SYNC_HOST`, `CHROME_EXTENSION_PUBLIC_KEY`; `chrome-web-store`, only after step 2: a Google workload-identity provider whose condition admits only this repository's `chrome-web-store` environment on a tag, and `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `CWS_SERVICE_ACCOUNT`. Commands: `docs/runbooks/chrome-web-store-publish.md`, "First submission" step 6.
+7. `mobile-store-release`: done. Secret `EXPO_TOKEN` and variable `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS` are set alongside the App Store Connect and Play secrets, `ASC_APP_ID` and the live `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (names read with `gh api`, 2026-12-04). Steps: `docs/runbooks/mobile-store-first-release.md`.
+8. CLI: nothing on GitHub. Its key goes into the Mac's keychain, see "Give the release Mac its keys".
 
 **Where** GitHub repository settings (environments, secrets, variables); Apple, Azure, Microsoft Entra, Google Cloud, Expo, npm.
 **Needed input** Accounts and about two hours.
-**How to verify completion** `node scripts/release/check-release-environments.mjs` prints `OK`, then tags `v-cli-0.0.1`, `v-cloud-desktop-1.2.0`, `v-desktop-1.2.1`, `v-vscode-<version in apps/extension-vscode/package.json>`, `v-ext-1.2.0`, `v-mobile-0.0.1` each produce a green release run.
+**How to verify completion** `node scripts/release/check-release-environments.mjs` prints `OK`, then tags `v-cli-<version in apps/cli/Cargo.toml>`, `v-desktop-1.2.1`, `v-vscode-<version in apps/extension-vscode/package.json>`, `v-ext-1.2.0`, `v-mobile-0.0.1` each produce a green release run. A `v-cloud-desktop-*` tag starts none: that app is released from the Mac ("Give the release Mac its keys").
 **What remains after founder action** Pushing the tags and verifying each release (agent).
 **Impact** RELEASE-BLOCKING (CLI, both desktops, VS Code, Chrome, mobile)
 **Checked 2026-12-04** (read-only `gh api` GETs and the probe, lead). The actions of step 2 are done but its gate is red: `cli-release`, `vscode-marketplace`, `open-vsx` and `chrome-web-store` each have the owner as required reviewer, administrator bypass off and a tag-only policy, and the `release-tags` ruleset is active on `v-cli-*`, `v-vscode-*` and `v-ext-*`; yet `node scripts/release/check-release-environments.mjs` exits 1 with four failures: environment `public-repos` does not exist, and no active tag ruleset restricts `v-cloud-desktop-*`, `v-desktop-*` or `v-mobile-*`. All four come from the `public-repos` entry the probe contract (`scripts/config/workflow-hardening.json`) gained on 2026-12-01, not from steps 3 to 6, so finishing those steps does not turn the probe green. `public-repos` waits on the front repository name (next entry, step 7; `docs/runbooks/public-front-repo.md`). The desktop tag demand contradicts `docs/runbooks/cli-release.md` step 2, which leaves `v-desktop-*` out of the ruleset because a manual desktop release creates its tag with the Actions token; that conflict is `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01` in `audit/registers/known-flaws.md`, and nothing is asked of you until it is settled. Step 7's repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set; step 9's `v-cli-0.0.1` was published by a green tag run on 2026-11-21. Step 8 is done: `mobile-store-release` holds `EXPO_TOKEN` and `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS`; it allows administrator bypass and admits `main` as well as `v-mobile-*` tags, as `.github/rulesets/environments.json` declares, and the probe does not cover it. Still open for you: `macos-release` does not exist (steps 3 and 4), Windows signing (step 5), the re-binds in the next entry (step 6, the Google side of step 7, and the front repository name that `public-repos` waits on).
 **Checked 2026-12-12** (read-only `gh api`). The four protected environments each show two protection rules; `macos-release` does not exist; repository secrets list only the two `TAURI_SIGNING_PRIVATE_KEY` names; the rulesets are `main-protection` and `release-tags`. The probe was not re-run.
 **Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
+
+## [Release] Give the release Mac its keys (2026-12-30)
+
+**Why founder assistance is required**
+You asked for a signed Desktop app and for updates of Desktop and the CLI through Cloudflare (D-2026-12-30-01). The
+scripts are built and tested with stand-ins. Only you can make a certificate, a token or a key.
+
+**Exact action** In the repository, on the Mac Studio. `scripts/release/mac-release.sh check` says at any time what is
+missing.
+
+1. Cloudflare: the bucket `agi-downloads`, its address `downloads.agiworkforce.com` and one token for that bucket
+   (`docs/runbooks/private-repository.md`, Part 1, steps 1 to 3). An agent can make the bucket and the address with your
+   yes; the token only you. Then `scripts/release/mac-release.sh store` asks for its four values. When a release
+   later makes macOS ask for a key, choose **Allow**, never **Always Allow**.
+2. The certificate **Developer ID Application**: Xcode, **Settings**, **Accounts**, AGI AUTOMATION LLC, **Manage
+   Certificates**, **+**. It was on your earlier Mac on 2026-12-04; exporting it from there works too.
+3. Apple's checking key: in App Store Connect, **Users and Access**, **Integrations**, make an API key with the role
+   Developer. Then `scripts/release/mac-release.sh notary <AuthKey file> <key id> <issuer id>`.
+4. The CLI's signing key from your password manager: save it as a file, `scripts/release/mac-release.sh cli-key <file>`,
+   delete the file, then delete the secret `AGI_CLI_RELEASE_SIGNING_KEY` of the environment `cli-release` on GitHub.
+   If you do not have it, say so: GitHub cannot show it. A new key can be made, but copies of 0.0.1 then have to be
+   installed again with the install command.
+
+**Cost** Nothing new: the Apple membership is paid, and Cloudflare's first 10 GB are free.
+**How to verify completion** `scripts/release/mac-release.sh check` ends without a line that starts with `missing`.
+**What remains after founder action** An agent copies `v-cli-0.0.1`, switches the address after the store answers, makes
+the release candidates and hands you the test. Publishing waits for your word.
+**Impact** RELEASE-BLOCKING (Desktop, CLI).
+**Status** FOUNDER ACTION REQUIRED
 
 ## [Release] Make the source repository private (by January 1, 2026-12-24)
 
@@ -583,12 +613,10 @@ Only you can change the visibility, the spending limit, Cloudflare and your own 
 
 **Exact action** Follow `docs/runbooks/private-repository.md`. In short:
 
-1. Any time: create the Cloudflare bucket, its address and its one token, add two secrets and two variables on
-   GitHub, and run **Publish Downloads** for `v-cli-0.0.1`. Then ask for the address to be switched.
+1. Any time: "Give the release Mac its keys" below. Then ask for the address to be switched.
 2. Any time: run `bash scripts/ci-mac-runner.sh check` and `prepare` on the Mac Studio, and say how many checks it
    reports.
-3. Nothing to decide about the plan: you chose Free on 2026-12-25, so releases are signed on the Mac Studio.
-   Turn off the workflow **Release Desktop Cloud Shell** under **Actions** before the first one.
+3. Nothing to decide about the plan: you chose Free on 2026-12-25, and releases are signed on the Mac Studio.
 4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private,
    `bash scripts/ci-mac-runner.sh connect`, then the repository variable `AGI_RUNNERS` with the value `own`.
 
@@ -1527,9 +1555,9 @@ not an engineering change.
 **Exact action** Push the CLI tag and cut the public desktop release from
 current `main` once their engineering steps are done, then follow the
 verification transcript on `/download` on each platform.
-**Where** GitHub releases, via `release-cli.yml` (`v-cli-<semver>`) and, for the
-public Electron desktop, `release-desktop-cloud.yml` (`v-cloud-desktop-<version>`,
-notarized). The Tauri `release-desktop.yml` is not the public desktop.
+**Where** On the Mac: `scripts/release/publish-cli-local.sh <version>` for a `v-cli-<version>` tag, and
+`scripts/release/publish-desktop-mac-local.sh <version>` for `v-cloud-desktop-<version>`. The Tauri `release-desktop.yml` is
+not the public desktop.
 **How to verify completion** `v-cli-<version>` carries `SHA256SUMS` and its
 Sigstore bundle, and `cosign verify-blob` succeeds against the certificate
 identity `release-cli.yml@refs/tags/v-cli-<version>`. The desktop release

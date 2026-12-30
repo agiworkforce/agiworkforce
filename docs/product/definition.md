@@ -184,7 +184,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
   ZIP passes every listed check.
 - The website is the acquisition and account owner (Surface Roles below). The extensions are
   distributed through the Chrome Web Store and the VS Code Marketplace (the store links in
-  `apps/web/lib/surface-status.ts`), the CLI through signed GitHub releases and the install
+  `apps/web/lib/surface-status.ts`), the CLI through signed files on the downloads address and the install
   script (`docs/runbooks/cli-release.md`), and Mobile through the App Store and Google Play once
   released, selling nothing in the app in v1 (`nativePurchases: false`).
 - Content: blog posts are published one at a time after the founder approves each
@@ -713,7 +713,7 @@ Build and release ownership:
   selection plus a static graph regression check.
 - CLI releases use `v-cli-*` tags, validate Cargo/npm version agreement, and
   publish Sigstore-verified checksum bundles. The public Electron Desktop shell
-  releases on `v-cloud-desktop-*` tags (`release-desktop-cloud.yml`); the
+  releases on `v-cloud-desktop-*` tags (`scripts/release/publish-desktop-mac-local.sh`); the
   retained Tauri build keeps `v-desktop-*` tags and Tauri updater signatures
   (`release-desktop.yml`). These are separate product channels; no workflow or
   installer may resolve an unfiltered latest release.

@@ -169,7 +169,7 @@ From reading the code. Not a test result.
 | component | DesktopUpdateRow | `apps/web/features/desktop-host/components/DesktopUpdateRow.tsx` | Settings row. |
 | component | DesktopUpdateNotice | `apps/web/features/desktop-host/components/DesktopUpdateNotice.tsx` | In-app ready notice. |
 | config | electron-builder | `apps/desktop/electron-builder.yml` | Mac dmg and zip targets, notarization. |
-| job | Release Desktop Cloud Shell workflow | `.github/workflows/release-desktop-cloud.yml` | Builds, signs, notarizes and publishes on macOS runner. |
+| script | Desktop release on the owner's Mac | `scripts/release/publish-desktop-mac-local.sh` | Builds, signs, notarizes, verifies and publishes to the downloads store. |
 | service | quitGuard | `apps/desktop/electron/quitGuard.ts` | Prompt before restart when work is running. |
 
 ## 6. Execution and data flow

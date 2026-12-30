@@ -657,7 +657,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 ### [desktop app](../30-surfaces/desktop.md)
 
-- Has release-desktop-cloud.yml ever produced a signed, notarized build, and when will web SURFACE_STATUS.desktop change from Coming soon?
+- Has the Mac release script ever produced a signed, notarized build, and when will web SURFACE_STATUS.desktop change from Coming soon?
 - Which plans (Free, subscribed) can use Desktop Code through the bundled CLI, and does Code require sign-in to the account? No entitlement check was found in the Electron shell.
 - Is own-key (BYOK) chat intended for the public Electron Desktop, given D-2026-09-15-04 keeps inference Managed Cloud while the product requirement says local inference on desktop is free of any subscription?
 - Is Tauri a second public app? The 2026-10-24 decision note says yes and says it loads the hosted web app; the README and AGENTS.md still call Tauri internal, and the Tauri window shows the Vite renderer. This is an owner question.

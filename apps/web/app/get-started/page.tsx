@@ -56,7 +56,7 @@ const NOTIFY_LIST_ROWS = NOTIFY_LIST_SURFACES.map((surface): StartSurface => {
 const CLI_RELEASED = isReleased('cli');
 const CLI_CTA = surfaceCta('cli');
 const CLI_STATUS_DETAIL =
-  'The release job builds and signs agi for macOS, Linux, and Windows. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the Local and Your key modes below.';
+  'Each release holds agi for macOS, Linux, and Windows, with a signed list of checksums that the installer checks. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the Local and Your key modes below.';
 const CLI_SECTION_TITLE = CLI_RELEASED ? 'Start in the CLI.' : 'What the CLI will look like.';
 
 const SURFACES: readonly StartSurface[] = [
@@ -79,7 +79,7 @@ const SURFACES: readonly StartSurface[] = [
     status: SURFACE_STATUS.desktop,
     available: isReleased('desktop'),
     detail:
-      "The macOS app is signed and notarized by the release job, and each download opens only once the release API verifies that platform's signature. The download page checks that live and shows whether an installer is available for your Mac. Windows installers have not been published.",
+      "The macOS app is signed and notarized before it is released, and each download opens only once the release API verifies that platform's signature. The download page checks that live and shows whether an installer is available for your Mac. Windows installers have not been published.",
     action: surfaceCta('desktop'),
   },
   ...NOTIFY_LIST_ROWS,
@@ -172,9 +172,9 @@ export default function GetStartedPage() {
           <>
             {' '}
             <p>
-              The CLI is {SURFACE_STATUS.cli.toLowerCase()}. The release job builds and signs it,
-              and the CLI page shows the install command only once a signed release is published.
-              After that, these commands reach a working chat.
+              The CLI is {SURFACE_STATUS.cli.toLowerCase()}. Every release is signed, and the CLI
+              page shows the install command only once a signed release is published. After that,
+              these commands reach a working chat.
             </p>
             <More href="/cli">CLI reference</More>
           </>

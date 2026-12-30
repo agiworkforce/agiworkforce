@@ -80924,7 +80924,7 @@
     "Key providers are built only when their credentials exist, so an unconfigured provider cannot answer (apps/web/lib/crypto/kms-providers.ts:18-19); the AWS and GCP credential variables are at :38-44.",
     "Monitoring starts only when configured; OpenTelemetry export and Sentry init are at apps/web/instrumentation.ts:98 and :101.",
     "Feature flags are read from the database with a cache (apps/web/lib/feature-flags/flag-store.ts:115); the entitlement bundle is built in apps/web/app/api/me/route.ts:197.",
-    "Release builds sign and notarize macOS installers (.github/workflows/release-desktop-cloud.yml:212-236)."
+    "Release builds sign and notarize macOS installers (scripts/release/build-desktop-mac-local.sh)."
    ],
    "on_each_app": "Web: sign-in, checkout, flags, monitoring. Mobile: sign-in provider used at apps/mobile/app/_layout.tsx. Desktop: release signing. Other apps: not read.",
    "implementation": {

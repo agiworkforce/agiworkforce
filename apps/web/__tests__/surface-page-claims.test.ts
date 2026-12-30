@@ -123,13 +123,13 @@ describe('/status, the Postgres row admits how stale it can be', () => {
  * also stop describing the Tauri build and its Linux packages.
  */
 describe('/desktop separates what is built from what is published', () => {
-  it('signs and notarizes one macOS installer per architecture in the release workflow', () => {
-    const workflow = readFileSync(
-      join(REPO_ROOT, '.github', 'workflows', 'release-desktop-cloud.yml'),
+  it('signs and notarizes one macOS installer per architecture in the release script', () => {
+    const release = readFileSync(
+      join(REPO_ROOT, 'scripts', 'release', 'build-desktop-mac-local.sh'),
       'utf8',
     );
-    expect(workflow).toMatch(/electron-builder --mac --arm64 --x64/u);
-    expect(workflow).toMatch(/scripts\/release\/verify-desktop-mac-release\.sh/u);
+    expect(release).toMatch(/electron-builder --mac --arm64 --x64/u);
+    expect(release).toMatch(/scripts\/release\/verify-desktop-mac-release\.sh/u);
     expect(
       readFileSync(join(REPO_ROOT, 'scripts', 'release', 'verify-desktop-mac-release.sh'), 'utf8'),
     ).toMatch(/xcrun stapler validate/u);
@@ -678,13 +678,13 @@ describe('/get-started, a bare agi login is the managed-cloud sign-in, not a BYO
 });
 
 describe('/get-started, desktop availability matches the release pipeline', () => {
-  it('requires Apple signing and notarization in the desktop release workflow', () => {
-    const workflow = readFileSync(
-      join(REPO_ROOT, '.github', 'workflows', 'release-desktop-cloud.yml'),
+  it('requires Apple signing and notarization in the desktop release script', () => {
+    const release = readFileSync(
+      join(REPO_ROOT, 'scripts', 'release', 'build-desktop-mac-local.sh'),
       'utf8',
     );
-    expect(workflow).toMatch(/build-macos:/u);
-    expect(workflow).toMatch(/scripts\/release\/verify-desktop-mac-release\.sh/u);
+    expect(release).toMatch(/^require_release_identity\nload_notary_credentials$/mu);
+    expect(release).toMatch(/scripts\/release\/verify-desktop-mac-release\.sh/u);
     expect(
       readFileSync(join(REPO_ROOT, 'scripts', 'release', 'verify-desktop-mac-release.sh'), 'utf8'),
     ).toMatch(/codesign --verify --deep --strict/u);
@@ -692,7 +692,7 @@ describe('/get-started, desktop availability matches the release pipeline', () =
 
   it('states the signature gate and keeps both unpublished platforms unpublished', () => {
     const page = collapsed('app/get-started/page.tsx');
-    expect(page).toMatch(/signed and notarized by the release job/iu);
+    expect(page).toMatch(/The macOS app is signed and notarized before it is released/iu);
     // The distinction the page has to keep: notarized in the pipeline is not
     // the same as downloadable. Whether a macOS asset is published is read live
     // by /download, so this page types neither answer.

@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 - Keys are Enterprise-gated and owner-gated for revoke (keys-access.ts:25-60).
 - Error tracking starts only in production with a DSN; trace export starts only with an endpoint; platform keys are preloaded at boot (instrumentation.ts:80-125; sentry-shared.ts:23-25).
 - Flag definitions are read from feature_flag_definitions with a cache of 30 seconds by default and a fail-closed mode (flag-store.ts:111-170; flag-config.ts:18); /api/me evaluates flags and kill switches per subject (me/route.ts:236-300).
-- Desktop macOS release signs, notarizes and staples installers with App Store Connect credentials (release-desktop-cloud.yml:212-236,272); Windows release uses Azure artifact signing (build-windows-release.yml:136,229); CI has jobs for guards, lint, typecheck, build, security, E2E (ci.yml:22-1833).
+- Desktop macOS release signs, notarizes and staples installers with App Store Connect credentials (scripts/release/build-desktop-mac-local.sh); Windows release uses Azure artifact signing (build-windows-release.yml:136,229); CI has jobs for guards, lint, typecheck, build, security, E2E (ci.yml:22-1833).
 
 **Incomplete**
 
@@ -189,7 +189,7 @@ From reading the code. Not a test result.
 | service | flag-store | `apps/web/lib/feature-flags/flag-store.ts` | Definitions and overrides with cache. |
 | table | feature_flag_definitions / feature_flags | `apps/web/db/neon/0211_feature_flag_targeting.sql` | Stored flags. |
 | endpoint | GET /api/me | `apps/web/app/api/me/route.ts` | Entitlement bundle, flags, kill switches. |
-| config | desktop release workflow | `.github/workflows/release-desktop-cloud.yml` | Sign and notarize macOS installers. |
+| script | desktop release | `scripts/release/build-desktop-mac-local.sh` | Sign and notarize macOS installers. |
 | config | windows release workflow | `.github/workflows/build-windows-release.yml` | Windows signing. |
 | config | mobile release workflow | `.github/workflows/release-mobile.yml` | Mobile build and store submission. |
 | config | CI workflow | `.github/workflows/ci.yml` | Guards, lint, typecheck, tests, E2E. |

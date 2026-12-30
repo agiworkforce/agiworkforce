@@ -1780,7 +1780,7 @@ unless every key pinned there is a readable P-256 public key.
 
 | Location                                                                                      | Role               | Holder     |
 | --------------------------------------------------------------------------------------------- | ------------------ | ---------- |
-| `cli-release` environment secret `AGI_CLI_RELEASE_SIGNING_KEY`                                | deployment copy    | CI         |
+| Login keychain of the owner's Mac, item "AGI downloads store", entry `cli-signing-key`        | signing copy       | founder    |
 | Founder's password manager, as `docs/runbooks/cli-release.md` step 4 asks; not confirmed here | working copy       | founder    |
 | _unfilled_, offline escrow                                                                    | recovery authority | _unfilled_ |
 
@@ -1794,7 +1794,7 @@ with the current pins.
 
 A leaked private half lets anyone sign a manifest that every pinned install
 accepts, so a compromise unpins the key, deploys the website and replaces the
-secret before anything else.
+key in the keychain before anything else.
 
 ---
 

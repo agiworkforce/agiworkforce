@@ -30,7 +30,6 @@
     }
   },
   "signingSecrets": {
-    "AGI_CLI_RELEASE_SIGNING_KEY": "cli-release",
     "AGI_PUBLIC_REPOS_TOKEN": "public-repos"
   },
   "allowedWriteScopes": [
@@ -115,32 +114,8 @@
       "reason": "OIDC authenticates the Chrome Web Store publish"
     },
     {
-      "id": "release-cli.yml:sign-release-assets:id-token",
-      "reason": "OIDC signs the release assets without a stored key"
-    },
-    {
-      "id": "release-cli.yml:github-release:contents",
-      "reason": "it creates the GitHub release and uploads the binaries"
-    },
-    {
-      "id": "release-desktop-cloud.yml:prepare-release:contents",
-      "reason": "the workflow creates a release; the scope is declared once for all its jobs"
-    },
-    {
-      "id": "release-desktop-cloud.yml:validate:contents",
-      "reason": "same workflow-level grant; this job only validates"
-    },
-    {
-      "id": "release-desktop-cloud.yml:build-macos:contents",
-      "reason": "it uploads the signed macOS build to the draft release"
-    },
-    {
-      "id": "release-desktop-cloud.yml:publish-release:contents",
-      "reason": "it publishes the draft release"
-    },
-    {
-      "id": "release-desktop-cloud.yml:cleanup-on-failure:contents",
-      "reason": "it deletes the draft release a failed run left behind"
+      "id": "release-cli.yml:attest:id-token",
+      "reason": "OIDC has Sigstore confirm the checksums the release key already signed, without a stored key"
     },
     {
       "id": "release-desktop.yml:prepare-release:contents",
