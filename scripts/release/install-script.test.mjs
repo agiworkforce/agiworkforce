@@ -62,6 +62,9 @@ const INSTALLER_STATES = [
   ['pinned', PINNED],
 ];
 
+const { baseUrl: DOWNLOADS_BASE } = JSON.parse(
+  readFileSync(path.join(REPO_ROOT, 'apps/web/lib/releases/downloads.json'), 'utf8'),
+);
 const CURRENT_REPO = 'agiworkforce/agiworkforce';
 const PREVIOUS_REPO = 'siddharthanagula3/agiworkforce';
 
@@ -306,17 +309,14 @@ for (const [state, source] of INSTALLER_STATES) {
 }
 
 for (const [state, source] of INSTALLER_STATES) {
-  test(`${state} installer: downloads come from the organization repository, not the old path`, () => {
+  test(`${state} installer: downloads come from the downloads address, not the old path`, () => {
     const fixture = release({ source, agi: versionBinary('agi 2.0.0') });
     const result = fixture.run('2.0.0');
     assert.equal(result.status, 0, result.stderr);
     const downloads = fixture.downloads().trim().split('\n');
     assert.ok(downloads.length > 0);
     for (const url of downloads) {
-      assert.ok(
-        url.startsWith(`https://github.com/${CURRENT_REPO}/releases/download/v-cli-2.0.0/`),
-        url,
-      );
+      assert.ok(url.startsWith(`${DOWNLOADS_BASE}/v-cli-2.0.0/`), url);
     }
     assert.doesNotMatch(fixture.downloads(), /siddharthanagula3/);
   });

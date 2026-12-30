@@ -21,7 +21,7 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 # Set by scripts/release/downloads-base.mjs, never by hand.
-DOWNLOADS_BASE_URL="https://github.com/agiworkforce/agiworkforce/releases/download"
+DOWNLOADS_BASE_URL="https://downloads.agiworkforce.com"
 # A release is signed under the repository path it was built from. The
 # repository moved to the organization on 2026-12-03, so releases published
 # before that carry the old path in their Sigstore certificate. Exactly these

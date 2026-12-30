@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// These answers are read from GitHub, which `downloads.json` can point back to.
+vi.mock('@/lib/releases/downloads.json', () => ({
+  default: { baseUrl: 'https://github.com/agiworkforce/agiworkforce/releases/download' },
+}));
 type ScanModule0 = typeof import('../github-desktop-releases');
 
 vi.mock('../github-desktop-releases', async (importOriginal) => {
