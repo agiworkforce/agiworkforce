@@ -187,6 +187,10 @@ describe('the approval request context', () => {
     expect(shown({ labels: '[]' })).toBe('labels: "[]"');
   });
 
+  it('reads every underscore in the name of a field as a space', () => {
+    expect(shown({ reply_to_message_id: 7 })).toBe('reply to message id: 7');
+  });
+
   it('takes out characters that turn the reading direction', () => {
     expect(shown('safe\u202Egnp.exe')).toBe('safe�gnp.exe');
     expect(toolApprovalActionView({ body: 'safe\u202Egnp.exe' }).content[0]?.text).toBe(

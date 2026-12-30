@@ -125,7 +125,7 @@ function fieldText(key: string): string {
   const text = entryText(key);
   return /\s/u.test(text) && !text.startsWith('"')
     ? JSON.stringify(text)
-    : text.replaceAll('_', ' ');
+    : text.replace(/_/gu, ' ');
 }
 
 /** A record inside another value stands in brackets, so what follows it cannot pass for its own. */
