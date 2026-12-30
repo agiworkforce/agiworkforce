@@ -8,6 +8,7 @@ use rusqlite::{params, Connection, Row};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 
+use crate::data::db::like_literal;
 use crate::sys::error::{Error, Result};
 
 // =============================================================================
@@ -154,13 +155,7 @@ impl ProjectMemoryManager {
         let json_escaped_decision =
             serde_json::to_string(decision).unwrap_or_else(|_| format!("\"{}\"", decision));
         let json_inner_decision = &json_escaped_decision[1..json_escaped_decision.len() - 1];
-        let decision_pattern = format!(
-            "%\"decision\":\"{}\"%",
-            json_inner_decision
-                .replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_")
-        );
+        let decision_pattern = format!("%\"decision\":\"{}\"%", like_literal(json_inner_decision));
 
         // Wrap in a transaction to prevent TOCTOU UNIQUE constraint crashes.
         let tx = conn
@@ -265,14 +260,14 @@ impl ProjectMemoryManager {
             .lock()
             .map_err(|e| Error::Generic(e.to_string()))?;
 
-        let search_pattern = format!("%{}%", query);
+        let search_pattern = format!("%{}%", like_literal(query));
         let limit = limit as i32;
 
         let mut stmt = conn
             .prepare(
                 "SELECT id, project_folder, memory_type, content, importance, created_at, updated_at, last_accessed
                  FROM project_memories
-                 WHERE project_folder = ?1 AND content LIKE ?2
+                 WHERE project_folder = ?1 AND content LIKE ?2 ESCAPE '\\'
                  ORDER BY importance DESC, updated_at DESC
                  LIMIT ?3",
             )
@@ -439,6 +434,25 @@ mod tests {
             .search_project_memories("/another/project", "Rust", 10)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn a_wildcard_in_a_search_is_only_a_character() {
+        let (_temp_dir, manager) = setup_test_db();
+        for decision in ["Keep 100% of the rows", "Name it user_id", "Name it userXid"] {
+            manager
+                .save_architectural_decision("/p", decision, "why", None, None)
+                .unwrap();
+        }
+        let found = |query: &str| {
+            manager
+                .search_project_memories("/p", query, 10)
+                .unwrap()
+                .len()
+        };
+        assert_eq!(found("100%"), 1);
+        assert_eq!(found("%"), 1);
+        assert_eq!(found("user_id"), 1);
     }
 
     // =========================================================================

@@ -9,8 +9,8 @@ mod tests;
 pub use models::{Setting, SettingCategory, SettingValue};
 
 pub use repository::{
-    delete_setting, delete_settings_by_prefix, get_setting, get_settings_by_category,
-    get_settings_by_prefix, list_all_settings, setting_exists, upsert_setting,
+    delete_setting, get_setting, get_settings_by_category,
+    list_all_settings, setting_exists, upsert_setting,
     upsert_settings_batch,
 };
 

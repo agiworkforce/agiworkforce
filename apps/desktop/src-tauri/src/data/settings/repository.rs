@@ -98,32 +98,8 @@ pub fn list_all_settings(conn: &Connection) -> Result<Vec<Setting>> {
     Ok(settings)
 }
 
-pub fn get_settings_by_prefix(conn: &Connection, prefix: &str) -> Result<Vec<Setting>> {
-    let mut stmt = conn.prepare(
-        "SELECT key, value, category, encrypted, created_at, updated_at
-         FROM settings_v2
-         WHERE key LIKE ?1
-         ORDER BY key",
-    )?;
-
-    let pattern = format!("{}%", prefix);
-    let settings = stmt
-        .query_map(rusqlite::params![pattern], map_setting_row)?
-        .collect::<Result<Vec<_>>>()?;
-
-    Ok(settings)
-}
-
 pub fn delete_setting(conn: &Connection, key: &str) -> Result<usize> {
     conn.execute("DELETE FROM settings_v2 WHERE key = ?1", [key])
-}
-
-pub fn delete_settings_by_prefix(conn: &Connection, prefix: &str) -> Result<usize> {
-    let pattern = format!("{}%", prefix);
-    conn.execute(
-        "DELETE FROM settings_v2 WHERE key LIKE ?1",
-        rusqlite::params![pattern],
-    )
 }
 
 pub fn setting_exists(conn: &Connection, key: &str) -> Result<bool> {
@@ -284,36 +260,5 @@ mod tests {
         delete_setting(&conn, "delete_me").unwrap();
 
         assert!(!setting_exists(&conn, "delete_me").unwrap());
-    }
-
-    #[test]
-    fn test_prefix_operations() {
-        let conn = setup_test_db();
-
-        upsert_setting(
-            &conn,
-            "provider.openai.key".to_string(),
-            SettingValue::String("value".to_string()),
-            SettingCategory::Llm,
-            true,
-        )
-        .unwrap();
-
-        upsert_setting(
-            &conn,
-            "provider.anthropic.key".to_string(),
-            SettingValue::String("value".to_string()),
-            SettingCategory::Llm,
-            true,
-        )
-        .unwrap();
-
-        let provider_settings = get_settings_by_prefix(&conn, "provider.").unwrap();
-        assert_eq!(provider_settings.len(), 2);
-
-        delete_settings_by_prefix(&conn, "provider.openai").unwrap();
-
-        let remaining = get_settings_by_prefix(&conn, "provider.").unwrap();
-        assert_eq!(remaining.len(), 1);
     }
 }
