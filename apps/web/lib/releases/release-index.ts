@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
-import downloads from './downloads.json';
+import { isAtDownloadsAddress, RELEASE_DOWNLOADS_BASE_URL } from './downloads-address';
 
 const GITHUB_HOST = 'github.com';
 const SCHEMA_VERSION = 1;
@@ -31,28 +31,18 @@ const indexSchema = z.object({
   ),
 });
 
-export function releaseDownloadsBaseUrl(): string {
-  return downloads.baseUrl;
-}
-
 /** False while releases are read from GitHub; true once they come from our own download store. */
 export function releasesComeFromIndex(): boolean {
-  return new URL(releaseDownloadsBaseUrl()).hostname !== GITHUB_HOST;
+  return new URL(RELEASE_DOWNLOADS_BASE_URL).hostname !== GITHUB_HOST;
 }
 
 export function isReleaseDownloadUrl(rawUrl: string): boolean {
-  if (!releasesComeFromIndex()) return false;
-  try {
-    const url = new URL(rawUrl);
-    return url.protocol === 'https:' && url.href.startsWith(`${releaseDownloadsBaseUrl()}/v-`);
-  } catch {
-    return false;
-  }
+  return releasesComeFromIndex() && isAtDownloadsAddress(rawUrl);
 }
 
 /** The releases of one product, in the shape GitHub's release list has. Throws when unusable. */
 export async function fetchIndexedReleases(tagPrefix: string, revalidateSeconds: number) {
-  const base = releaseDownloadsBaseUrl();
+  const base = RELEASE_DOWNLOADS_BASE_URL;
   const response = await fetch(`${base}/index/${tagPrefix.replace(/-$/, '')}.json`, {
     next: { revalidate: revalidateSeconds },
     signal: AbortSignal.timeout(10_000),

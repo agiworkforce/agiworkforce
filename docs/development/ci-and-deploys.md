@@ -706,9 +706,8 @@ limits are in `tools/improvement-runner/README.md`. Neither of its two jobs is p
 `attest` job for the Sigstore signature, which waits for one approval in `cli-release`. A manual run
 without a manifest builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
 
-Release files reach people through one address, `apps/web/lib/releases/downloads.json`, still GitHub's.
-AGI Desktop
-and the CLI are put on our own store from the Mac (`docs/runbooks/private-repository.md`);
+Release files reach people through one address, `apps/web/lib/releases/downloads.json`: our own store on
+Cloudflare since 2026-12-30, live with the next website deploy. AGI Desktop and the CLI are put there from the Mac (`docs/runbooks/private-repository.md`);
 `publish-downloads.yml` does it for the retained Tauri workflows, which are off. The Sigstore signature does not
 depend on visibility: `cosign` signs with the public Sigstore instance, and the certificate still names
 this repository, the workflow and the tag. GitHub's own artifact attestations need Enterprise in a

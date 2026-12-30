@@ -45,6 +45,10 @@ Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with execut
    before the next. Build `<version>-rc.1` first and `<version>` second: the second build's files
    are the ones accepted and later uploaded. Publishing an `-rc.N` version puts it on the downloads
    address as a prerelease, ignored by the stable feed but not private.
+   Rehearsed unsigned on 2026-12-30 on the Mac Studio (`0.0.1-rc.0`, seven and a half minutes): installers and
+   archives for both Mac kinds are made, 501 MB together, each with programs of its own kind. Signing, Apple's check
+   and the acceptance below have not run.
+
 4. **Accept the packaged builds.** On Apple silicon, install the `<version>-rc.1` app under a
    temporary folder whose name starts with `agi-`, then run, with `AGI_ACCEPTANCE_OUTPUT_DIR` set:
 

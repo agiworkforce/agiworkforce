@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isAtDownloadsAddress } from '@/lib/releases/downloads-address';
+
 export const CLI_PLATFORM_LABELS: Record<string, string> = {
   'darwin-arm64': 'macOS, Apple silicon',
   'darwin-x64': 'macOS, Intel',
@@ -23,20 +25,6 @@ export type CliAvailability =
   | { state: 'empty' }
   | { state: 'error' };
 
-function isTrustedReleaseUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === 'https:' &&
-      url.hostname === 'github.com' &&
-      /^\/[^/]+\/[^/]+\/releases\/download\//.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
-}
-
 function parseCliAvailability(
   value: unknown,
 ): { version: string; downloads: CliDownload[] } | null {
@@ -54,15 +42,17 @@ function parseCliAvailability(
     const record = entry as Record<string, unknown>;
     const platform = record['platform'];
     const assetName = record['assetName'];
+    const downloadUrl = record['downloadUrl'];
     if (
       typeof platform !== 'string' ||
       !(platform in CLI_PLATFORM_LABELS) ||
       typeof assetName !== 'string' ||
-      !isTrustedReleaseUrl(record['downloadUrl'])
+      typeof downloadUrl !== 'string' ||
+      !isAtDownloadsAddress(downloadUrl)
     ) {
       continue;
     }
-    downloads.push({ platform, assetName, downloadUrl: record['downloadUrl'] });
+    downloads.push({ platform, assetName, downloadUrl });
   }
 
   return downloads.length > 0 ? { version, downloads } : null;
