@@ -157,6 +157,8 @@ describe('schedule triggers on mobile', () => {
     fireEvent.press(await screen.findByLabelText('Add trigger'));
     fireEvent.press(screen.getByText('Anything else (signed webhook)'));
     const wait = screen.getByLabelText('Wait before running (seconds)');
+    fireEvent.changeText(wait, '030s');
+    expect(screen.getByLabelText('Wait before running (seconds)').props.value).toBe('30');
     fireEvent.changeText(wait, '1,030s');
     expect(screen.getByLabelText('Wait before running (seconds)').props.value).toBe('1030');
     fireEvent.press(screen.getByText('Save trigger'));
@@ -247,6 +249,25 @@ describe('schedule triggers on mobile', () => {
       expect(share).toHaveBeenNthCalledWith(2, {
         message: expect.stringContaining('/api/webhooks/triggers/trig-2'),
       });
+    });
+
+    it('takes them away with the trigger they belong to, and keeps them otherwise', async () => {
+      const added = { ...TRIGGER, id: 'trig-2', source: 'connector', name: 'Webhook trigger' };
+      mockGet.mockResolvedValue({ triggers: [TRIGGER, added] });
+      mockDelete.mockResolvedValue({ success: true });
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
+        buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+      });
+      const { getAllByText, findAllByText, getByText, queryByText } = await renderCreatedSecrets();
+
+      fireEvent.press((await findAllByText('Delete trigger'))[0]!);
+      await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('/api/triggers/trig-1'));
+      expect(getByText('Trigger added')).toBeTruthy();
+
+      fireEvent.press(getAllByText('Delete trigger')[1]!);
+      await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('/api/triggers/trig-2'));
+      await waitFor(() => expect(queryByText('Trigger added')).toBeNull());
+      alert.mockRestore();
     });
   });
 
