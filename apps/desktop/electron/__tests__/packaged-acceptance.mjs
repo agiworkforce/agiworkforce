@@ -55,6 +55,8 @@ function prepareProfile() {
     fs.mkdirSync(path.join(profile, 'Library/Preferences'), { recursive: true });
     const security = (...args) =>
       execFileSync('/usr/bin/security', args, { env, encoding: 'utf8' });
+    if (security('list-keychains', '-d', 'user').includes(path.join(os.homedir(), 'Library')))
+      throw new Error('macOS names the keychains of this Mac to a home folder of its own.');
     security('create-keychain', '-p', '', keychain);
     security('set-keychain-settings', keychain);
     security('list-keychains', '-d', 'user', '-s', keychain);
