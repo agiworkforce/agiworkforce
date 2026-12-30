@@ -23,6 +23,7 @@ import {
   type ManagedCloudTriggerSource,
   type TriggerConditionDraft,
 } from '@agiworkforce/cloud-contracts';
+import { toAsciiDigits } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -442,7 +443,7 @@ function ScheduleTriggers({
               value={debounce}
               keyboardType={numberKeyboard('number-pad')}
               hint="Events that arrive inside this window start one run, not several."
-              onChangeText={setDebounce}
+              onChangeText={(text) => setDebounce(toAsciiDigits(text).replace(/\D/g, ''))}
             />
             <ConditionsEditor source={source} drafts={drafts} onChange={setDrafts} />
             <Button

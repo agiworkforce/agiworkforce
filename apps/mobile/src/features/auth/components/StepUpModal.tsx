@@ -192,7 +192,7 @@ export function StepUpModal(props: StepUpModalProps) {
       current() && lifecycle.current.operation === renderedOperation && !lifecycle.current.locked,
     [current, renderedOperation],
   );
-  const entered = toAsciiDigits(value.trim());
+  const entered = toAsciiDigits(value.replace(/\s/g, ''));
   const submit = useCallback(() => {
     if (!interactionCurrent() || !entered) return;
     if (prompt.kind === 'second_factor') {

@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { chatTypography, radii, spacing } from '@/src/ui/theme/tokens';
 import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
+import { withDecimalPoint } from '@/src/shared/utils/typedNumber';
 
 const TOUCH_TARGET = 44;
 const NAME_COLUMN_FLEX = 3;
@@ -64,7 +65,7 @@ function AmountField({
         keyboardType={numberKeyboard('decimal-pad')}
         onFocus={() => onEdit(true)}
         onBlur={() => onEdit(false)}
-        onChangeText={(next) => onChange(plainNumberInput(next))}
+        onChangeText={(next) => onChange(plainNumberInput(withDecimalPoint(next)))}
         style={{
           flex: 1,
           minWidth: 0,
