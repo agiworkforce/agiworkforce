@@ -6,6 +6,7 @@ import { HOST_OPEN_SETTINGS_EVENT } from '@agiworkforce/local-runtime-contract';
 import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 
 import { onDemand } from '@shared/components/OnDemand';
+import { useAuthStore } from '@shared/stores/authentication-store';
 import {
   buildSettingsHash,
   parseSettingsHash,
@@ -82,8 +83,22 @@ const SettingsModalContext = createContext<SettingsModalContextValue>({
   prepareSettings: () => undefined,
 });
 
+/**
+ * How often this page went from one account to another. The forms start anew each time, so nothing
+ * typed or loaded for one account can be saved to the next.
+ */
+function useAccountChanges(): number {
+  const account = useAuthStore((state) => state.user?.id ?? null);
+  const [seen, setSeen] = useState({ account, changes: 0 });
+  if (account !== null && account !== seen.account) {
+    setSeen({ account, changes: seen.account === null ? seen.changes : seen.changes + 1 });
+  }
+  return seen.changes;
+}
+
 export function SettingsModalProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const accountChanges = useAccountChanges();
   /** True until Settings closes, so the window that replaces the waiting one never plays an opening. */
   const [waitingWindowShown, setWaitingWindowShown] = useState(false);
   const reportWaitingWindow = useCallback(() => setWaitingWindowShown(true), []);
@@ -189,6 +204,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
       {isOpen ? (
         <WaitingWindowShownContext.Provider value={reportWaitingWindow}>
           <WebSettingsModal
+            key={accountChanges}
             open={isOpen}
             onClose={closeSettings}
             initialSection={request.section}

@@ -113,6 +113,7 @@ const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'forgetManagedUsageAccount',
   'forgetFreeModelPromotionAccount',
   'invalidateChatTabs',
+  'clearCsrfToken',
 ]);
 
 /**
@@ -242,6 +243,7 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/chat/stores/reported-responses-store'),
   },
   { label: 'last-picked-model', load: () => import('@/features/chat/lib/last-picked-model') },
+  { label: 'csrf-token', load: () => import('@/lib/client/csrf') },
   { label: 'chat-tab-strip', load: () => import('@/features/desktop-host/lib/chat-tab-strip') },
 ];
 

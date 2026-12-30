@@ -37,13 +37,14 @@ interface PendingRead {
 
 const pendingReads: PendingRead[] = [];
 
-const fetchMock = vi.fn((input: unknown) => {
+const answerFetch = (input: unknown) => {
   const url = String(input);
   if (url !== USAGE_PATH && url !== FREE_MODEL_PROMOTION_PATH) {
     return Promise.resolve(new Response('{}', { status: 503 }));
   }
   return new Promise<Response>((resolve) => pendingReads.push({ url, resolve }));
-});
+};
+const fetchMock = vi.fn(answerFetch);
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -118,7 +119,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.resetModules();
   vi.stubGlobal('fetch', fetchMock);
-  fetchMock.mockClear();
+  fetchMock.mockReset().mockImplementation(answerFetch);
   pendingReads.length = 0;
   localStorage.clear();
   sessionStorage.clear();
@@ -126,6 +127,28 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('the security token across an account change', () => {
+  it('asks for a new one, so the next account can save', async () => {
+    let made = 0;
+    fetchMock.mockImplementation((input: unknown) => {
+      if (String(input) !== '/api/csrf') {
+        return Promise.resolve(new Response('{}', { status: 503 }));
+      }
+      made += 1;
+      return Promise.resolve(
+        new Response(JSON.stringify({ token: `token-${made}`, expiresIn: 3_600_000 })),
+      );
+    });
+    const { getCsrfToken } = await import('@/lib/client/csrf');
+    expect(await getCsrfToken()).toBe('token-1');
+    expect(await getCsrfToken()).toBe('token-1');
+
+    await cleanupAllStores();
+
+    expect(await getCsrfToken()).toBe('token-2');
+  });
 });
 
 describe('the agent roster across an account change', () => {

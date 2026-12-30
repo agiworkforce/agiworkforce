@@ -4,7 +4,8 @@ import { savePreferenceNamespace } from './preferences-client';
 const steps = vi.hoisted(() => [] as string[]);
 const whileRenewing = vi.hoisted(() => ({ run: () => {} }));
 
-vi.mock('@/lib/identity/token', () => ({
+vi.mock('@/lib/identity/token', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   refreshIdentitySession: vi.fn(async () => {
     steps.push('renewed');
     whileRenewing.run();
@@ -89,7 +90,8 @@ describe('a save that lands while the sign-in is being renewed', () => {
     await getCsrfToken();
     signIn('second');
     await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
-    expect(saves).toHaveLength(1);
+    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
+    expect(saves.map(({ token }) => token)).toEqual(['token-1', 'token-1']);
   });
 
   it('knows the same sign-in by its mark while no session token can be read', async () => {

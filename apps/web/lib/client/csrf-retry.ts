@@ -19,13 +19,15 @@ function isSameSignIn(before: SignInIdentity, now: SignInIdentity): boolean {
  *
  * A refusal is also what a page gets that still shows one account after another one signed in from
  * a second tab. A new token would then save the first account's change to the second, so the write
- * is sent again only for the sign-in it was meant for.
+ * is sent again only for the sign-in it was meant for. The refused token stays until then, so that
+ * trying again on that page is refused as well.
  */
 export async function sendWithCsrfRetry(send: () => Promise<Response>): Promise<Response> {
   const meantFor = csrfTokenSignIn();
   const response = await send();
   if (!(await isCsrfRejection(response))) return response;
-  clearCsrfToken();
   await refreshIdentitySession();
-  return isSameSignIn(meantFor, currentSignIn()) ? send() : response;
+  if (!isSameSignIn(meantFor, currentSignIn())) return response;
+  clearCsrfToken();
+  return send();
 }

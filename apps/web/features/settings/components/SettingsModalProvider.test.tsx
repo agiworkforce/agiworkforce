@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const dynamicState = vi.hoisted(() => ({
@@ -10,11 +11,23 @@ vi.mock('@shared/components/OnDemand', () => ({
   onDemand: () =>
     function WebSettingsModalStub({ initialSection }: { initialSection?: string }) {
       dynamicState.renderCount += 1;
-      return <div data-testid="web-settings-modal" data-section={initialSection} />;
+      const [draft, setDraft] = useState('');
+      return (
+        <div data-testid="web-settings-modal" data-section={initialSection}>
+          <input aria-label="Draft" value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </div>
+      );
     },
 }));
 
+import { useAuthStore } from '@shared/stores/authentication-store';
 import { SettingsModalProvider, useSettingsModal } from './SettingsModalProvider';
+
+type AccountState = ReturnType<typeof useAuthStore.getState>;
+
+function signInAs(id: string | null): void {
+  act(() => useAuthStore.setState({ user: id ? ({ id } as AccountState['user']) : null }));
+}
 
 function Harness() {
   const { openSettings, closeSettings } = useSettingsModal();
@@ -52,6 +65,29 @@ describe('SettingsModalProvider', () => {
 
     expect(screen.getByTestId('web-settings-modal')).toBeVisible();
     expect(dynamicState.renderCount).toBeGreaterThan(0);
+  });
+});
+
+describe('Settings left open while another account signs in', () => {
+  afterEach(() => signInAs(null));
+
+  it('starts every form anew, and keeps them while the same account is looked up again', async () => {
+    const user = userEvent.setup();
+    signInAs('first');
+    render(
+      <SettingsModalProvider>
+        <Harness />
+      </SettingsModalProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: /open settings/i }));
+    await user.type(screen.getByLabelText('Draft'), 'for the first account');
+
+    signInAs(null);
+    signInAs('first');
+    expect(screen.getByLabelText('Draft')).toHaveValue('for the first account');
+
+    signInAs('second');
+    expect(screen.getByLabelText('Draft')).toHaveValue('');
   });
 });
 
