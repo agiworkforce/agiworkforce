@@ -32,14 +32,14 @@ describe('Live capability drive', () => {
   });
 
   it('clears first-run if the app is showing it', async () => {
-    const onAgeGate = await present(by.id('age-gate-root'), 20000);
+    const onAgeGate = await present(by.id('age-gate-input'), 20000);
     if (onAgeGate) {
       await element(by.id('age-gate-input')).typeText('30');
       await element(by.id('age-gate-continue-btn')).tap();
       record('first-run: age gate', 'CLEARED', 'entered age and continued');
     }
 
-    const onOnboarding = await present(by.id('onboarding-root'), 15000);
+    const onOnboarding = await present(by.id('hero-tagline'), 15000);
     if (onOnboarding) {
       if (await present(by.id('hero-start-chatting-btn'), 8000)) {
         await element(by.id('hero-start-chatting-btn')).tap();
