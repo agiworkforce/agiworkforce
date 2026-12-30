@@ -13,15 +13,6 @@ that travels with that code.
 - **Local integration**: none. Retained Tauri encryption tests verify the actual linked SQLite/SQLCipher versions and an encrypted database generated with the previous engine.
 - **Distribution**: Retained Tauri's bundle resource map ships the license at `licenses/sqlcipher-LICENSE.txt`.
 
-## zbus
-
-- **Upstream**: [z-galaxy/zbus](https://github.com/z-galaxy/zbus), commit `7518d73db4dbf830ec1c9c43865bf8aeae9a8ffd`, from which crates.io `zbus@5.19.0` was published
-- **License**: MIT (complete notice at `patches/zbus/LICENSE`)
-- **Copyright**: Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-- **Imported into**: `patches/zbus/`, used through `[patch.crates-io]`
-- **Source**: the published crate, archive SHA-256 `5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907`, without its tests, benchmarks and examples. The repair for RUSTSEC-2026-0724 follows zbus 6.9.0, which has the same license; `patches/zbus/README.md` lists every changed file.
-- **Distribution**: Linux builds of the native host and of retained Tauri link it. The native host's notices list it as the crate `zbus 5.19.0+agi.1` with this license.
-
 ## OpenClaw
 
 - **Upstream**: [openclaw/openclaw](https://github.com/openclaw/openclaw)

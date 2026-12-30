@@ -1,6 +1,6 @@
 //! The connection to D-Bus must outlive a message from a newer or a hostile peer
-//! (RUSTSEC-2026-0724). The window toolkit reaches the bus through zbus 5, for which no fixed
-//! release exists, so this runs against the repaired copy in `patches/zbus`.
+//! (RUSTSEC-2026-0724). The window toolkit reaches the bus through zbus 5, which has the repair
+//! since 5.19.1.
 #![cfg(target_os = "linux")]
 
 use std::io::Write;

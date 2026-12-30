@@ -12,7 +12,6 @@ members = [
 # app-server, command-registry and utils-image. What remains unconverged is the
 # desktop's two chat engines (core/agi/core.rs and
 # sys/commands/chat/send_message_execution.rs).
-exclude = ["patches/zbus"]
 resolver = "2"
 
 # Workspace-wide clippy lints (codex-rs `Cargo.toml#[workspace.lints.clippy]`
@@ -86,6 +85,3 @@ opt-level = 0
 # 0.4.22 still requires zip 8 on crates.io.
 docx-rs = { git = "https://github.com/bokuweb/docx-rs", rev = "ad7fede6a7f3b61a097c28d0c39dd04626e44701" }
 tauri-plugin-wdio-webdriver = { git = "https://github.com/webdriverio/desktop-mobile", rev = "fb4a544bcc49605f6c6fb34f04b292abf428a72a" }
-# zbus 5 is repaired for RUSTSEC-2026-0724 in a copy: only 6.9.0 has the fix, and the window
-# toolkit and two tauri plugins still require ^5. See patches/zbus/README.md.
-zbus = { path = "patches/zbus" }
