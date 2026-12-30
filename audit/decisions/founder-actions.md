@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,52 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## The launch in order (2026-12-29)
+
+The whole launch on one page. Each line names the place that explains it; where the two differ, that place is right.
+
+**Now, before the database is back**
+
+1. Answer: does a company use AGI for its work today? If yes, the notice has to stand for 30 days before the switch
+   (`docs/compliance/server-operator-checklist.md`). If no, the switch can come as soon as the database answers.
+2. This Mac: steps 1, 3, 5 and 6 of `docs/MAC_STUDIO_SETUP.md` (its own account for the server, a battery backup, the
+   Cloudflare bucket and tunnel, the settings). Save the backup key where you find it without this Mac.
+3. Rotate the exposed credentials ("Rotate the credentials printed on 2026-12-04" below).
+4. Remove the storage keys of production from the local env files (`DEV-LOCAL-ENV-PRODUCTION-STORAGE-01`).
+5. Give AGI Code a private repository. Its copies are all on this Mac.
+
+**When the database answers, about January 1**
+
+6. Step 8 and step 11 of the same guide: copy the data, run the waiting migrations, switch.
+7. Turn on the deleted-items purge before the new policy pages are public. They promise erasure after 30 days.
+8. In production, check that no plan can be bought: the checkout lever is off, `STRIPE_CHECKOUT_ENABLED` is not on and
+   `AGI_BILLING_WAITLIST_OPEN` is not `1`.
+9. Step 10: the outside monitor.
+
+**In the two calm weeks**
+
+10. CLI first, because Desktop and VS Code install it: approve the release of 0.0.11 (`docs/runbooks/cli-release.md`).
+11. Chrome and VS Code: upload the packages the agent hands you.
+12. Desktop: an Apple Developer ID certificate, then the first release (blocker 38).
+13. Phone: "First store release" and "Give Expo the push credentials" below. Leave France out of the App Store until
+    the export declaration is filed.
+14. Google: the connector client marked for an AI agent, the verification answer, the security assessment.
+
+**Launch day**
+
+15. Read the go or no-go list of `docs/runbooks/public-launch.md`. Only you may accept a Critical or High row, by a line in
+    `audit/registers/release-classification.csv`.
+16. Wipe test billing ("Wipe test billing at launch" below), then say go.
+
+**Three answers the launch work still needs**
+
+- Old chat messages hold full Google Places cards (`WEB-PLACES-OLD-ROWS-HOLD-FULL-CARDS-01`). May they be rewritten to
+  the place ids Google allows? It cannot be undone. Recommended: yes, after a backup and a report of the rows. The same
+  yes covers the stores of agent runs: `pnpm --filter @agiworkforce/web scrub:places-content report` shows them first.
+- May a card that had a trial start a second one? Not needed until plans are sold. Recommended: no.
+- One paid check of the newest models after the deploy, about 5 to 15 dollars
+  (`MODELS-STAGED-SUCCESSORS-NOT-CERTIFIED-01`). Recommended: yes.
 
 ## [Billing] Credits without a plan: migration, then the switch (2026-12-24)
 
