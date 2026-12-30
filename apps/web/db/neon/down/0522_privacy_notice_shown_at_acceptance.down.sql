@@ -8,6 +8,7 @@
 --   \copy (select id, privacy_notice_version, terms_accepted_at, terms_accepted_surface from public.profiles where privacy_notice_version is not null) to 'privacy-notices.csv' csv header
 
 begin;
+set local lock_timeout = '5s';
 
 alter table public.profiles
   drop column if exists privacy_notice_version;

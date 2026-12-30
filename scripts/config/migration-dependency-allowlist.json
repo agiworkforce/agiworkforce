@@ -540,6 +540,16 @@
       "file": "apps/web/lib/server/security-log-retention.ts",
       "migration": 520,
       "reason": "The function has been in the database since 0020 and works before and after 0520, which only puts the audit guard's setting around its delete; the code calls it the same way and needs neither order"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 522,
+      "reason": "migration before code: release-rollback.md applies 0522 before this code is promoted; without it a data export leaves out the profile"
+    },
+    {
+      "file": "apps/web/lib/server/terms.ts",
+      "migration": 522,
+      "reason": "migration before code: release-rollback.md applies 0522 before this code is promoted; without it nobody can accept the terms"
     }
   ]
 }
