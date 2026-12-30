@@ -963,7 +963,7 @@
     "expires": "Scade alle {{time}}",
     "reason": {
       "tool_set_to_ask": "Hai impostato questo strumento perché chieda prima di partire.",
-      "untrusted_content_can_send": "Questa azione potrebbe inviare fuori da questa chat dati da contenuti esterni.",
+      "untrusted_content_can_send": "Questa chat contiene contenuti esterni e questa azione potrebbe inviare i tuoi dati fuori dalla chat.",
       "always_asks": "Spendere denaro ed eliminare in modo definitivo richiede sempre il tuo consenso.",
       "cloud_computer_action": "Sul computer nel cloud, inviare moduli, spedire, pagare e modificare un account richiede sempre il tuo consenso."
     },

@@ -963,7 +963,7 @@
     "expires": "Expire à {{time}}",
     "reason": {
       "tool_set_to_ask": "Vous avez réglé cet outil pour qu’il demande avant de s’exécuter.",
-      "untrusted_content_can_send": "Cette action pourrait envoyer des données d’un contenu externe hors de cette discussion.",
+      "untrusted_content_can_send": "Cette discussion contient du contenu externe, et cette action pourrait envoyer vos données hors de la discussion.",
       "always_asks": "Dépenser de l’argent ou supprimer définitivement demande toujours votre accord.",
       "cloud_computer_action": "Sur l’ordinateur dans le cloud, valider, envoyer, payer et modifier un compte demandent toujours votre accord."
     },

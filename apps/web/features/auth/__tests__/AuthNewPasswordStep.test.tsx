@@ -74,7 +74,7 @@ describe('AuthNewPasswordStep', () => {
     renderStep({ purpose: 'sign_up' });
 
     const rule = screen.getByText(
-      `Use at least ${AUTH_PASSWORD_MIN_LENGTH} characters. Avoid common or leaked passwords.`,
+      `Use at least ${AUTH_PASSWORD_MIN_LENGTH} characters. Common or leaked passwords aren't accepted.`,
     );
     const describedBy = screen.getByLabelText('Password').getAttribute('aria-describedby') ?? '';
     expect(describedBy.split(' ')).toContain(rule.id);
@@ -85,7 +85,7 @@ describe('AuthNewPasswordStep', () => {
 
     expect(
       screen.getByText(
-        `Use at least ${AUTH_PASSWORD_MIN_LENGTH} characters. Avoid common or leaked passwords.`,
+        `Use at least ${AUTH_PASSWORD_MIN_LENGTH} characters. Common or leaked passwords aren't accepted.`,
       ),
     ).toBeInTheDocument();
   });

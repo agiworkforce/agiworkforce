@@ -2564,7 +2564,7 @@
     "description": "Empty option of an optional connector form choice"
   },
   "spConnectorInputPunycode": {
-    "message": "This address looks like another site's. Check it before you open it.",
+    "message": "This address has letters that can imitate another site. Check it before you open it.",
     "description": "Warning under a connector link whose domain uses lookalike characters"
   },
   "spConnectorInputOpenLink": {

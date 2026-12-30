@@ -91,11 +91,7 @@ describe('PrivacySection model-training copy', () => {
         /Cloud chats are encrypted in transit and at rest\. We don['’]t sell your data, and we do not use your prompts, responses, files or voice recordings to train or improve AGI-owned models\. Your messages go to the provider of the model you pick, under that provider['’]s terms\. See the list at/i,
       ),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(
-        /\. During a free model promotion, a chat on the promoted model goes to that model['’]s provider\. Each reply shows the model that answered\. To avoid providers that may train on chats, turn on Only use models that don['’]t train on your chats in your account['’]s privacy settings\./i,
-      ),
-    ).toBeNull();
+    expect(screen.queryByText(/There is no training opt-in/i)).toBeNull();
   });
 
   it('never promises a training opt-in the product does not implement', () => {
@@ -117,6 +113,7 @@ describe('PrivacySection model-training copy', () => {
     ).toHaveAttribute('aria-checked', 'false');
     expect(section.queryByRole('switch', { name: /Only use models/i })).toBeNull();
     expect(section.getByText(/Both are off unless you turn them on\./)).toBeTruthy();
+    expect(section.getByText(/doesn't train on your data today/)).toBeTruthy();
   });
 });
 

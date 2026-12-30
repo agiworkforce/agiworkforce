@@ -187,7 +187,7 @@ export function BillingPlanNotices({
           <p>
             Updating your payment method does not retry the payment by itself.
             {openInvoice
-              ? `Then use Pay ${formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now, or wait for the next automatic try.`
+              ? ` After you update it, use Pay ${formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now, or wait for the next automatic try.`
               : ' After you update it, the next automatic retry uses the new method.'}
           </p>
         ) : null}

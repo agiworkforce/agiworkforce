@@ -960,7 +960,7 @@
     "expires": "{{time}} 过期",
     "reason": {
       "tool_set_to_ask": "你已将此工具设为执行前先询问。",
-      "untrusted_content_can_send": "此操作可能会把外部内容中的数据发送到此聊天之外。",
+      "untrusted_content_can_send": "此聊天包含外部内容，此操作可能会把你的数据发送到聊天之外。",
       "always_asks": "花钱和无法恢复的删除总是先询问。",
       "cloud_computer_action": "在云端电脑上，提交、发送、付款和更改账户总是先询问。"
     },

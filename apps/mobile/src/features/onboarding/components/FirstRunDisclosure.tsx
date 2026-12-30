@@ -17,7 +17,7 @@ const DATA_NOTICES: readonly { id: string; title: string; text: string }[] = [
   {
     id: 'cloud',
     title: 'AGI Cloud',
-    text: 'Your name, email, messages, photos, files and a device ID go to AGI Cloud and the AI provider.',
+    text: 'Your name, email, a device ID, and the messages, photos and files you send go to AGI Cloud and the AI provider.',
   },
   {
     id: 'tracking',

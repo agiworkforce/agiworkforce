@@ -145,7 +145,7 @@ export function WorkspaceDataRegion() {
           <p style={{ color: 'var(--text-1)' }}>
             Stored in {labelOf(state.region.effective)}.
             {state.region.requested
-              ? `Moving to ${labelOf(state.region.requested)}, requested on ${formatDate(state.region.requestedAt)}. Data stays in ${labelOf(state.region.effective)} until the copy is verified.`
+              ? ` Moving to ${labelOf(state.region.requested)}, requested on ${formatDate(state.region.requestedAt)}. Data stays in ${labelOf(state.region.effective)} until the copy is verified.`
               : ''}
           </p>
 

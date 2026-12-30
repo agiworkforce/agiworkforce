@@ -209,7 +209,7 @@ describe('WorkspacePolicySection security controls', () => {
 
     expect(
       screen.getByText(
-        /Days since the last message\. Nothing is deleted until you turn it on below\./i,
+        /Days since a chat's last activity\. Nothing is deleted until you turn it on below\./i,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/Off\. Turning it on deletes chats for good\./i)).toBeInTheDocument();

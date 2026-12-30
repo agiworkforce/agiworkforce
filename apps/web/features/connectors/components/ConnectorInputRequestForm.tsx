@@ -31,7 +31,8 @@ const CHOOSE_PLACEHOLDER = 'Choose one';
 const NOT_SET_OPTION = 'Not set';
 const LINK_OPENED_COPY = 'Finish in the new tab, then continue here.';
 const OPEN_LINK_FIRST_COPY = 'Open the link to continue.';
-const PUNYCODE_WARNING = "This address looks like another site's. Check it before you open it.";
+const PUNYCODE_WARNING =
+  'This address has letters that can imitate another site. Check it before you open it.';
 const UNOPENABLE_LINK_COPY = 'This link can’t be opened from here.';
 const UNSUPPORTED_COPY = 'This request can’t be answered here.';
 const EXPIRED_COPY = 'This request is no longer active.';

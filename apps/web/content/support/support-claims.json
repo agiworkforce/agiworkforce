@@ -7827,7 +7827,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/auth/authContract.ts",
-          "text": "Avoid common or leaked passwords."
+          "text": "Common or leaked passwords aren't accepted."
         },
         {
           "kind": "copy",
@@ -9390,7 +9390,7 @@
       "doc": "usage-and-credits",
       "section": "Keeping going past a limit",
       "kind": "prose",
-      "sentence": "Settings, Billing carries **Keep going after a usage limit**: \"Spend your credits when a usage limit stops you.\" With no balance it says \"Buy credits above to use this\", because the switch has nothing to spend.",
+      "sentence": "Settings, Billing carries **Keep going after a usage limit**: \"Use credits when you reach a limit.\" With no balance it says \"Buy some above first\", because the switch has nothing to spend.",
       "implementation": [
         "apps/web/features/settings/sections/BillingSection.tsx",
         "apps/web/lib/server/spendable-credits.ts#overage_enabled"

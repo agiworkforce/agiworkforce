@@ -168,9 +168,7 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     expect(dialog).toHaveTextContent(
       `You have ${ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel`,
     );
-    expect(dialog).not.toHaveTextContent(
-      "Your AGI Cloud account, chats, projects, memory and artifacts are deleted for good, and you're signed out. To cancel, sign in before the deadline shown next. We keep only what the law or a legal hold requires. A paid plan ends too, without a refund for unused time. Local Mode data stays on this device. To keep a copy, export your data first.",
-    );
+    expect(dialog).not.toHaveTextContent('shown after scheduling');
     // Neither has a Spanish text, so each says it is English on a Spanish page.
     expect(dialog.closest('[lang]')).toHaveAttribute('lang', 'en');
     expect(screen.getByTestId('delete-account-trigger').closest('[lang]')).toHaveAttribute(
@@ -399,6 +397,9 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
         /files, shared links and published pages are deleted for good\. You have 24 hours to cancel/,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Some records are kept, including what the law or a legal hold requires.',
+    );
   });
 });
 

@@ -519,7 +519,9 @@ describe('ComposerFeedbackDialog', () => {
     render(<ComposerFeedbackDialog />);
     fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
     expect(
-      screen.getByText(/Also your operating system, its version and processor type\./),
+      screen.getByText(
+        /messages\. In the desktop app, also your operating system, its version and processor type\./,
+      ),
     ).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Something is broken' }));
     writeAndSend('The window went blank.');

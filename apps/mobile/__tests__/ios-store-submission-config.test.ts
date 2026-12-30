@@ -330,7 +330,7 @@ describe('iOS submission config', () => {
       'utf8',
     );
     expect(screen).not.toMatch(/bought on the web/i);
-    expect(screen).not.toMatch(/opens in a window from agiworkforce\.com\./i);
+    expect(screen).not.toMatch(/managed on agiworkforce\.com/i);
     expect(screen).not.toMatch(/agiworkforce\.com\/pricing/);
   });
 

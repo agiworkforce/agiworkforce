@@ -35,7 +35,7 @@ interface Connection {
 const STATUS_COPY: Record<ConnectionStatus, { label: string; detail: string }> = {
   awaiting_domain_verification: {
     label: 'Domain not verified',
-    detail: 'Publish the DNS TXT record below, then verify. Sign-in starts after that.',
+    detail: 'Publish the DNS TXT record below, then verify. After that you can activate sign-in.',
   },
   awaiting_provider_configuration: {
     label: 'Domain verified',

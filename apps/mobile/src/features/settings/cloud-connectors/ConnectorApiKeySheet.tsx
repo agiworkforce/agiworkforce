@@ -201,7 +201,7 @@ export function ConnectorApiKeySheet({
                 style={{ fontSize: typeScale.caption, lineHeight: 17, color: colors.textSecondary }}
               >
                 Sent as the {spec.headerName} header on every request.
-                {spec.connected ? 'A key is saved. A new one replaces it.' : ''}
+                {spec.connected ? ' A key is saved. A new one replaces it.' : ''}
               </Text>
               {spec.description ? (
                 <Text

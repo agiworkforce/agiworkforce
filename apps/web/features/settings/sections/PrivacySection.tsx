@@ -499,8 +499,8 @@ export function PrivacySection() {
               neither, app/settings/byok says so in as many words, and the
               three trust boundaries are the one thing that must not blur.
             */}
-            Everything you send on the web and in Desktop goes through Cloud. Local Mode and your
-            own keys work in the CLI. {BYOK_SURFACES.availability}
+            Chats on the web and in Desktop go through Cloud, except with a model on your device.
+            Local Mode and your own keys work in the CLI. {BYOK_SURFACES.availability}
           </p>
           <p style={{ margin: 0 }}>
             Cloud chats are encrypted in transit and at rest. We don&rsquo;t sell your data, and we

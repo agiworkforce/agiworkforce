@@ -136,7 +136,7 @@ export function DesktopUpgradeConfirmDialog({
             {previewing
               ? 'Calculating your exact charge…'
               : preview?.kind === 'prorated'
-                ? `You’ll be charged ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today, less credit for unused time on your current plan. Then ${formatBillingMoney(preview.recurringAmountCents, preview.currency)}/month.`
+                ? `You’ll be charged ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today, after credit for unused time on your current plan. Then ${formatBillingMoney(preview.recurringAmountCents, preview.currency)}/month.`
                 : preview?.kind === 'checkout-required'
                   ? `There's no paid subscription to credit. ${pricing.label} costs ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today.`
                   : 'Review the exact amount before any charge is made.'}

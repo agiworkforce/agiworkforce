@@ -63,7 +63,8 @@ const LINK_OPENED_NOTE = 'Finish in the browser, then continue here.';
 const OPEN_LINK_FIRST_NOTE = 'Open the link to continue.';
 const SENT_NOTE = 'Sent. The reply continues once every question is answered.';
 const EXPIRED_NOTE = 'This request expired.';
-const PUNYCODE_WARNING = "This address looks like another site's. Check it before you open it.";
+const PUNYCODE_WARNING =
+  'This address has letters that can imitate another site. Check it before you open it.';
 const UNOPENABLE_LINK_NOTE = "This link can't be opened from here.";
 const UNSUPPORTED_NOTE = "This question can't be shown here. Answer it on the web, or decline it.";
 

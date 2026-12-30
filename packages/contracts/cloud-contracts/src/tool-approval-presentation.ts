@@ -275,7 +275,7 @@ export function toolApprovalReasonText(
     case 'untrusted_content_can_send':
       return say(
         'approval.reason.untrusted_content_can_send',
-        'This action could send data from outside content out of this chat.',
+        'This chat contains outside content, and this action could send your data out of the chat.',
       );
     case 'always_asks':
       return say(

@@ -1435,7 +1435,7 @@ describe('useDirectoryAdapter plugins', () => {
     );
     expect(asked.message).toContain('Connectors it added are disconnected.');
     expect(asked.message).toContain(
-      "What this Google connector added to your chats is deleted too. This can't be undone.",
+      "What a Google connector added to your chats is deleted too. This can't be undone.",
     );
     expect(calls.filter((call) => call.startsWith('DELETE'))).toEqual([]);
     await act(async () => {

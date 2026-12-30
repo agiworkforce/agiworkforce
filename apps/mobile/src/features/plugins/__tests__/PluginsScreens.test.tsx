@@ -1161,7 +1161,7 @@ describe('mobile plugins', () => {
         'Its skills and agents stop loading, its settings are deleted and its connectors are disconnected.',
       );
       expect(alert.mock.calls[0]?.[1]).toContain(
-        "What this Google connector added to your chats is deleted too. This can't be undone.",
+        "What a Google connector added to your chats is deleted too. This can't be undone.",
       );
       expect(mockUninstall).not.toHaveBeenCalled();
     });

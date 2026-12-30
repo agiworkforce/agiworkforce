@@ -85,7 +85,7 @@ describe('support actions, nothing runs without a confirmation', () => {
     expect(told('gmail')).toContain('That does not bring back anything removed from your chats.');
     expect(told('slack')).toContain('Chats keep what it already fetched.');
     expect(told('custom-ab12cd34')).toContain(
-      "What this Google connector added to your chats is deleted too. This can't be undone.",
+      "What a Google connector added to your chats is deleted too. This can't be undone.",
     );
   });
 

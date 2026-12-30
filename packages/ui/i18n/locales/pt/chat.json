@@ -963,7 +963,7 @@
     "expires": "Expira às {{time}}",
     "reason": {
       "tool_set_to_ask": "Você definiu que esta ferramenta pergunta antes de agir.",
-      "untrusted_content_can_send": "Esta ação pode enviar dados de conteúdo externo para fora deste chat.",
+      "untrusted_content_can_send": "Este chat contém conteúdo externo, e esta ação pode enviar seus dados para fora do chat.",
       "always_asks": "Gastar dinheiro e excluir de forma definitiva sempre pedem sua permissão antes.",
       "cloud_computer_action": "No computador na nuvem, enviar formulários, publicar, pagar e alterar uma conta sempre pedem sua permissão antes."
     },

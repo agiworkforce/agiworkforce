@@ -93,9 +93,7 @@ describe('/privacy discloses how a breach notice would reach a reader', () => {
     render(<PrivacyPage />);
     const copy = flatCopy();
 
-    expect(copy).not.toMatch(
-      /Confirm your email first\. Sign in again and we['’]ll send you a code\./i,
-    );
+    expect(copy).not.toMatch(/we will email (you|every affected)/i);
     expect(copy).not.toMatch(/notify you by email/i);
   });
 });

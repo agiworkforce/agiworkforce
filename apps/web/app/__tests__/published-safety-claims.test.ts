@@ -692,9 +692,7 @@ describe('where a Free plan chat on the default model is sent', () => {
   it('app/faq/page.tsx names OpenAI as the provider of the default model', () => {
     const text = prose('app/faq/page.tsx');
     expect(text).toContain(STATEMENT);
-    expect(text).not.toMatch(
-      /\. During a free model promotion, a chat on the promoted model goes to that model['’]s provider\. Each reply shows the model that answered\. To avoid providers that may train on chats, turn on Only use models that don['’]t train on your chats in your account['’]s privacy settings\./iu,
-    );
+    expect(text).not.toMatch(/a provider AGI chooses/iu);
   });
 
   it('sends a Free Auto turn straight to the Free plan model, with no free quota lane first', () => {

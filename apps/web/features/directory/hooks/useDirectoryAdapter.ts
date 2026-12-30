@@ -1492,7 +1492,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         const names = dependentNames(outcome.dependents);
         throw new DirectoryActionConfirmation(
           PLUGIN_REMOVE_TOGETHER_TITLE,
-          `${outcome.message} Removing it together with ${names} deletes ${names} and their skills, and their connectors stop working. ${GOOGLE_CONNECTOR_DATA_NOTE} This can't be undone.`,
+          `${outcome.message} Removing it together with ${names} deletes ${names} and their skills, and their connectors stop working. ${GOOGLE_CONNECTOR_DATA_NOTE}`,
           PLUGIN_REMOVE_TOGETHER_LABEL,
           () => removePlugin(id, 'with-dependents'),
         );

@@ -35,7 +35,9 @@ describe('privacy copy names the surface each trust boundary applies to', () => 
 
   it('says plainly that hosted web has neither', () => {
     expect(privacy).toMatch(
-      new RegExp(`Everything you send on the web and in Desktop goes through ${CLOUD}\\.`),
+      new RegExp(
+        `Chats on the web and in Desktop go through ${CLOUD}, except with a model on your device\\.`,
+      ),
     );
   });
 

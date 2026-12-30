@@ -960,7 +960,7 @@
     "expires": "{{time}}에 만료",
     "reason": {
       "tool_set_to_ask": "이 도구는 실행 전에 물어보도록 설정되어 있습니다.",
-      "untrusted_content_can_send": "이 작업은 외부 콘텐츠의 데이터를 이 채팅 밖으로 보낼 수 있습니다.",
+      "untrusted_content_can_send": "이 채팅에는 외부 콘텐츠가 있으며, 이 작업은 내 데이터를 채팅 밖으로 보낼 수 있습니다.",
       "always_asks": "돈을 쓰는 작업과 복구할 수 없는 삭제는 항상 먼저 물어봅니다.",
       "cloud_computer_action": "클라우드 컴퓨터에서는 제출, 전송, 결제, 계정 변경을 항상 먼저 물어봅니다."
     },

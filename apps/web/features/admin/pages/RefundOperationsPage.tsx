@@ -802,9 +802,9 @@ export default function RefundOperationsPage() {
               Up to {formatPaymentAmount(target.charge.refundableCents, target.charge.currency)} can
               still be refunded.
               {target.statutoryCents !== null
-                ? `EU, EEA or UK customer within 14 days. Owed ${formatPaymentAmount(target.statutoryCents, target.charge.currency)}: less the credits used if they asked for immediate access, otherwise the whole payment.`
+                ? ` EU, EEA or UK customer within 14 days. Owed ${formatPaymentAmount(target.statutoryCents, target.charge.currency)}: less the credits used if they asked for immediate access, otherwise the whole payment.`
                 : target.owedCents !== null
-                  ? '14-day withdrawal without a known price. The whole payment is owed unless you record why not.'
+                  ? ' 14-day withdrawal without a known price. The whole payment is owed unless you record why not.'
                   : ''}
               {target.repayment
                 ? ` Refund it by ${formatDateTime(target.repayment.dueAt)} (${describeRepaymentClock(target.repayment)}).`

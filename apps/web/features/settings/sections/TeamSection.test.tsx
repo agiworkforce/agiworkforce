@@ -1014,7 +1014,7 @@ describe('TeamSection', () => {
     expect(leaveButton).toBeEnabled();
     fireEvent.click(leaveButton);
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only you can change or cancel it, and cancelling ends it for everyone in the workspace.',
+      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only the person who bought it can change or cancel it, and cancelling ends it for everyone in the workspace.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Transfer and leave' }));
     expect(state.leaveOrganization).toHaveBeenCalledWith({
@@ -1113,7 +1113,7 @@ describe('TeamSection', () => {
     expect(description.textContent).not.toContain('with billing');
     expect(description.textContent).toContain("Billing doesn't move.");
     expect(description.textContent).toContain(
-      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only you can change or cancel it, and cancelling ends it for everyone in the workspace.',
+      'If you bought the plan, your card is charged until you cancel in Settings > Billing. Only the person who bought it can change or cancel it, and cancelling ends it for everyone in the workspace.',
     );
     expect(description.textContent).toContain('You become Admin');
     expect(state.transferOwnership).not.toHaveBeenCalled();

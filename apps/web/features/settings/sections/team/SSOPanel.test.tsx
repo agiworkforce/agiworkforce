@@ -125,7 +125,7 @@ describe('SSOPanel for an entitled organization', () => {
     expect(screen.getByText(/Domain not verified/)).toBeVisible();
     expect(
       screen.getByText(
-        /Publish the DNS TXT record below, then verify\. Sign-in starts after that\./i,
+        /Publish the DNS TXT record below, then verify\. After that you can activate sign-in\./i,
       ),
     ).toBeVisible();
   });
@@ -436,7 +436,7 @@ describe('SSOPanel while single sign-on is coming soon', () => {
     expect(screen.getByText(/Your directory can then add people on this domain/)).toBeVisible();
     expect(
       screen.queryByText(
-        /Publish the DNS TXT record below, then verify\. Sign-in starts after that\./,
+        /Publish the DNS TXT record below, then verify\. After that you can activate sign-in\./,
       ),
     ).toBeNull();
   });

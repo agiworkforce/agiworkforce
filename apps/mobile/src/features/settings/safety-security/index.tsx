@@ -90,7 +90,11 @@ export default function SafetySecurityScreen() {
         />
       </SettingsGroup>
       <HelpArticleLink docId="crisis-resources" label="Learn more" />
-      <SettingsInfo title="Device boundary" body="Local chats stay on this device." icon={Shield} />
+      <SettingsInfo
+        title="Device boundary"
+        body="Local chats stay on this device unless you sync them."
+        icon={Shield}
+      />
       <SettingsGroup>
         <SettingsSwitchRow
           label="App Lock"

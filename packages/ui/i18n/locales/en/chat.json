@@ -963,7 +963,7 @@
     "expires": "Expires {{time}}",
     "reason": {
       "tool_set_to_ask": "You set this tool to Ask before it runs.",
-      "untrusted_content_can_send": "This action could send data from outside content out of this chat.",
+      "untrusted_content_can_send": "This chat contains outside content, and this action could send your data out of the chat.",
       "always_asks": "Spending money and deletes that can't be recovered always ask first.",
       "cloud_computer_action": "On the cloud computer, submitting, sending, paying and changing an account always ask first."
     },

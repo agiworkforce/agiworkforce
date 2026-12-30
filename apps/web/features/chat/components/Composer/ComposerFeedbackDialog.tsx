@@ -410,7 +410,7 @@ export function ComposerFeedbackDialog({
                         ? 'Includes app version, browser, page, task IDs and chat ID. Not your messages.'
                         : 'Includes app version, browser, page and chat ID. Not your messages.'}
                     {onDesktop
-                      ? 'Also your operating system, its version and processor type.'
+                      ? ' In the desktop app, also your operating system, its version and processor type.'
                       : null}
                   </p>
                 </div>

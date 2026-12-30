@@ -963,7 +963,7 @@
     "expires": "Läuft um {{time}} ab",
     "reason": {
       "tool_set_to_ask": "Du hast festgelegt, dass dieses Werkzeug vorher fragt.",
-      "untrusted_content_can_send": "Diese Aktion könnte Daten aus externen Inhalten aus diesem Chat hinaus senden.",
+      "untrusted_content_can_send": "Dieser Chat enthält externe Inhalte, und diese Aktion könnte deine Daten aus dem Chat hinaus senden.",
       "always_asks": "Geld ausgeben und endgültiges Löschen brauchen immer zuerst deine Zustimmung.",
       "cloud_computer_action": "Auf dem Cloud-Computer brauchen Absenden, Senden, Bezahlen und Kontoänderungen immer zuerst deine Zustimmung."
     },

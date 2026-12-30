@@ -568,7 +568,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Retention window"
-        description="Days since the last message. Nothing is deleted until you turn it on below."
+        description="Days since a chat's last activity. Nothing is deleted until you turn it on below."
         control={
           <input
             type="number"

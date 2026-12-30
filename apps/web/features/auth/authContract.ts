@@ -102,6 +102,6 @@ export const AUTH_PASSWORD_MIN_LENGTH = 8;
 /** The one rule for a new password, at sign-up, after a reset and in Settings: what the sign-in service enforces. */
 export const AUTH_PASSWORD_RULE_COPY = {
   key: 'flow.newPassword.rule',
-  label: 'Use at least {{minimum}} characters. Avoid common or leaked passwords.',
+  label: "Use at least {{minimum}} characters. Common or leaked passwords aren't accepted.",
 } as const;
 export const AUTH_ACCOUNT_CHECK_TIMEOUT_MS = 30_000;

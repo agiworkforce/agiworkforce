@@ -290,7 +290,7 @@ function ShareConversationDialogImpl({
                     : `Anyone with this link can read this ${activeShare.messageCount}-message snapshot until ${formatExpiry(activeShare.expiresAt)}.`
                   : 'Shares the chat as it is now. Later messages aren’t added.'}
               {activeShare && !inventoryIncomplete
-                ? 'New messages stay private until you update the link.'
+                ? ' New messages stay private until you update the link.'
                 : null}
             </DialogDescription>
           </DialogHeader>

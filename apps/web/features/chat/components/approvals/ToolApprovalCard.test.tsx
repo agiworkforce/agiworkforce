@@ -202,7 +202,9 @@ describe('ToolApprovalCard', () => {
   it('says why when the reason is about this action', () => {
     renderCard({ request: { reason: 'untrusted_content_can_send' } });
     expect(
-      screen.getByText(/This action could send data from outside content out of this chat\./),
+      screen.getByText(
+        /This chat contains outside content, and this action could send your data out of the chat\./,
+      ),
     ).toBeInTheDocument();
   });
 

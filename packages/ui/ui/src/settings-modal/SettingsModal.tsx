@@ -111,7 +111,7 @@ function isValidHttpsUrl(value: string): boolean {
 // confirm step, as connector Disconnect once did.
 
 const GOOGLE_CONNECTOR_DATA_NOTE =
-  "What this Google connector added to your chats is deleted too. This can't be undone.";
+  "What a Google connector added to your chats is deleted too. This can't be undone.";
 
 const REMOVE_PLUGIN_CONFIRM = {
   title: 'Remove plugin?',
