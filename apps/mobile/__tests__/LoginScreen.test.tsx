@@ -405,6 +405,23 @@ describe('LoginScreen', () => {
     await waitFor(() => expect(mockFinalizeSignUp).toHaveBeenCalledTimes(1));
   });
 
+  it('starts no second sign-up by itself after Back from the form of the sign-in service', async () => {
+    mockVerifyEmailCode.mockImplementationOnce(async () => {
+      mockSignUp.missingFields = ['password', 'username'];
+      return { error: null };
+    });
+    const screen = render(<LoginScreen />);
+    await reachSignUpCode(screen);
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '123456');
+    await waitFor(() => expect(screen.getByTestId('cloud-native-auth-back')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('cloud-native-auth-back'));
+
+    await waitFor(() => expect(screen.getByTestId('mobile-sign-up-email')).toBeTruthy());
+    await act(async () => {});
+    expect(mockSignUpCreate).toHaveBeenCalledTimes(1);
+    expect(mockSendEmailCode).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the password step and says why when the password is refused', async () => {
     mockVerifyEmailCode.mockImplementationOnce(async () => {
       mockSignUp.missingFields = ['password'];

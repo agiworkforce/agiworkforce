@@ -211,6 +211,8 @@ export default function LoginScreen() {
   };
   const showsServiceForm = authMode === 'signUp' ? nativeSignUpFallback : nativeSignInFallback;
   const leaveServiceForm = () => {
+    // Sign-up starts by itself with a handed-over email, so coming back must not hand it over again.
+    setSignupEmail(undefined);
     setNativeSignUpFallback(false);
     setNativeSignInFallback(false);
   };
@@ -441,7 +443,6 @@ export default function LoginScreen() {
                     label={authMode === 'signIn' ? 'Create an account' : 'Log in'}
                     onPress={() => {
                       leaveServiceForm();
-                      setSignupEmail(undefined);
                       setAuthMode(authMode === 'signIn' ? 'signUp' : 'signIn');
                     }}
                   />
