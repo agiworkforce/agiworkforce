@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ArtifactPreview } from './ArtifactPreview';
@@ -6,13 +6,13 @@ import { useArtifactsStore } from '../../stores/artifacts-store';
 
 const ARTIFACT_ID = 'b3d1c0a8-9e2f-4b6a-8c1d-7e5f4a3b2c19';
 
-function seed() {
+function seed(content = 'First line\n\nSecond line') {
   useArtifactsStore.getState().addArtifact({
     id: ARTIFACT_ID,
     type: 'document',
     title: 'Notes',
     language: 'markdown',
-    content: 'First line\n\nSecond line',
+    content,
     messageId: 'msg-1',
     conversationId: 'conv-1',
   });
@@ -48,6 +48,31 @@ describe('ArtifactDocumentEditor · formatting toolbar', () => {
     fireEvent.click(screen.getByTestId('artifact-save-source'));
     expect(stored().content.startsWith('## First line')).toBe(true);
     expect(useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)).toHaveLength(2);
+  });
+
+  // A phone and Safari take the focus in the middle of the editor's own command.
+  it('opens a document that ends in a list on a phone', async () => {
+    const phone = vi
+      .spyOn(window.navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Linux; Android 16)');
+    seed('First line\n\n- A point\n- Another point');
+    render(
+      <ArtifactPreview
+        artifact={stored()}
+        variant="panel"
+        versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('artifact-edit-document'));
+    const text = await screen.findByRole('textbox', { name: 'Document' });
+    await waitFor(() => expect(text).toHaveFocus());
+    expect(text).toHaveTextContent('Another point');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    fireEvent.click(screen.getByTestId('artifact-save-source'));
+    expect(stored().content.trimEnd()).toBe('First line\n\n- A point\n- Another point');
+    phone.mockRestore();
   });
 
   it('toggles bold and reports it as pressed', async () => {

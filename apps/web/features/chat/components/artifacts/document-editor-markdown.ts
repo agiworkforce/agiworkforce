@@ -1,4 +1,4 @@
-import type { AnyExtension } from '@tiptap/core';
+import type { AnyExtension, Editor } from '@tiptap/core';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { MarkdownManager } from '@tiptap/markdown';
@@ -11,6 +11,18 @@ export function documentEditorExtensions(): AnyExtension[] {
     TaskList,
     TaskItem.configure({ nested: true }),
   ];
+}
+
+/**
+ * A text that ends in a list, a table or code gets an empty line after it with the
+ * editor's first change. Phones and Safari take the focus in the middle of a command,
+ * so that line would arrive inside the command and the editor refuses the rest of it.
+ * Call this once the editor is there and before its first command.
+ */
+export function settleDocumentEnding(editor: Editor): void {
+  editor.view.dispatch(
+    editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true),
+  );
 }
 
 const MATH_SPAN = /\$\$|\\\(|\\\[|(^|[^\\$])\$[^\s$][^$\n]*\$/m;

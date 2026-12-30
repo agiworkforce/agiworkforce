@@ -10,6 +10,7 @@ import {
   createDocumentMarkdownManager,
   documentEditorExtensions,
   roundTripsAsDocument,
+  settleDocumentEnding,
 } from './document-editor-markdown';
 
 export interface ArtifactDocumentEditorProps {
@@ -45,6 +46,9 @@ function RichDocumentEditor({
     },
     onUpdate: ({ editor: current }) => onChangeRef.current(current.getMarkdown()),
   });
+  useEffect(() => {
+    if (editor) settleDocumentEnding(editor);
+  }, [editor]);
   useEffect(() => {
     if (editor && focusRequest > 0) editor.commands.focus('start', { scrollIntoView: false });
   }, [editor, focusRequest]);
