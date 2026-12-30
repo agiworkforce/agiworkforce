@@ -41,6 +41,7 @@ import {
 } from '@/lib/services/org-sharing-service';
 import { requireMemberPermission } from '@/lib/services/organization-permission-service';
 import { requireTeamAdminAccess } from '@/app/api/settings/team/team-admin-access';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -123,7 +124,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse | Response
 
   const ageRefusal = await refuseWithoutAdultEligibility({
     userId,
-    origin: new URL(request.url).origin,
+    origin: publicOrigin(request),
     returnTo: '/settings/team',
     gate: 'workspace-api-key-create',
   });

@@ -25,6 +25,7 @@ import { deviceAdultEligibilityRefusal } from '../adult-eligibility-refusal';
 import { accountAccessDecision } from '@/lib/auth/account-status';
 import { devicePairingFlow } from '@/lib/validations/device';
 import { DEVICE_POLL_INTERVAL_SECONDS } from '../grant-policy';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -44,7 +45,7 @@ const noStore = { headers: { 'Cache-Control': 'no-store' } };
 
 function termsAcceptanceUrl(request: NextRequest, userCode: string): string {
   const returnTo = `/auth/device?${new URLSearchParams({ user_code: userCode }).toString()}`;
-  const url = new URL('/login/complete', new URL(request.url).origin);
+  const url = new URL('/login/complete', publicOrigin(request));
   url.searchParams.set('redirectTo', returnTo);
   return url.toString();
 }
@@ -162,7 +163,7 @@ async function handleDeviceCodePoll(request: NextRequest): Promise<NextResponse>
         error_description: access.message,
         reason: access.reason,
         ...(access.recoveryPath
-          ? { recovery_url: new URL(access.recoveryPath, new URL(request.url).origin).toString() }
+          ? { recovery_url: new URL(access.recoveryPath, publicOrigin(request)).toString() }
           : {}),
       } satisfies DeviceTokenError,
       { status: 403, ...noStore },

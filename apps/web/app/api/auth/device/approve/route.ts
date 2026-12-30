@@ -23,6 +23,7 @@ import { mustAcceptTerms } from '@/lib/server/terms';
 import { refuseWithoutAdultEligibility } from '@/lib/server/adult-eligibility-gate';
 import { ADULT_ELIGIBILITY_REVIEW_PATH } from '@agiworkforce/cloud-contracts';
 import { CliUserCodeSchema } from '@/lib/validations/device';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const DeviceCodeApproveSchema = z.object({
   user_code: CliUserCodeSchema,
@@ -178,7 +179,7 @@ async function handleDeviceCodeApprove(request: NextRequest): Promise<NextRespon
 
   const ageRefusal = await refuseWithoutAdultEligibility({
     userId: authUser.userId,
-    origin: new URL(request.url).origin,
+    origin: publicOrigin(request),
     returnTo,
     gate: 'device-approve',
   });

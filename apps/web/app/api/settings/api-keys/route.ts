@@ -27,6 +27,7 @@ import {
   billingPlanCapabilityUpgradeMessage,
   canUseBillingPlanCapability,
 } from '@agiworkforce/types';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const MAX_ACTIVE_API_KEYS = 20;
 
@@ -83,7 +84,7 @@ async function handleCreate(request: NextRequest) {
   // 18 and over decision, so minting one for such an account only issues a key that cannot work.
   const ageRefusal = await refuseWithoutAdultEligibility({
     userId,
-    origin: new URL(request.url).origin,
+    origin: publicOrigin(request),
     returnTo: '/settings/account',
     gate: 'api-key-create',
   });

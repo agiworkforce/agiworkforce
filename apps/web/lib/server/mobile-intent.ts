@@ -36,6 +36,7 @@ import {
   UnattendedPolicyUnreadableError,
   selectUnattendedRoute,
 } from '@/lib/services/scheduled-agent-executor';
+import { publicOrigin } from '@/lib/server/public-origin';
 
 const TITLE_MAX_CHARS = 60;
 const SAVE_ATTEMPTS = 2;
@@ -144,7 +145,7 @@ export async function answerMobileIntentAsk(input: {
   }
   const ageRefusal = await refuseWithoutAdultEligibility({
     userId: owner.userId,
-    origin: new URL(request.url).origin,
+    origin: publicOrigin(request),
     returnTo: '/chat',
     gate: 'mobile_intent',
   });
