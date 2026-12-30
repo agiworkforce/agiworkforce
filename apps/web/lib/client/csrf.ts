@@ -7,7 +7,6 @@ import {
 } from '@agiworkforce/cloud-contracts/client-request';
 import { httpStatusMessage } from '@agiworkforce/ui/network-error';
 import { translateUi } from '@agiworkforce/ui/translate';
-import { clerkSessionSubject, clerkSignInMark } from '@/lib/clerk-session';
 
 interface CsrfTokenResponse {
   token: string;
@@ -37,19 +36,8 @@ export class CsrfTokenError extends Error {
   }
 }
 
-/** Who this browser is signed in as. The mark stands in while no session token can be read. */
-export interface SignInIdentity {
-  account: string | null;
-  mark: string | null;
-}
-
-export function currentSignIn(): SignInIdentity {
-  return { account: clerkSessionSubject(), mark: clerkSignInMark() };
-}
-
 let cachedToken: string | null = null;
 let tokenExpiry: number | null = null;
-let tokenSignIn: SignInIdentity | null = null;
 interface CsrfAcquisition {
   promise: Promise<string>;
   retire: () => void;
@@ -58,7 +46,6 @@ interface CsrfAcquisition {
 let inFlight: CsrfAcquisition | null = null;
 
 async function fetchCsrfToken(signal: AbortSignal): Promise<string> {
-  const signIn = currentSignIn();
   const response = await fetch('/api/csrf', {
     method: 'GET',
     signal,
@@ -78,7 +65,6 @@ async function fetchCsrfToken(signal: AbortSignal): Promise<string> {
 
   // Cache the token with a safety margin (refresh 5 minutes before expiry)
   cachedToken = data.token;
-  tokenSignIn = signIn;
   tokenExpiry = Date.now() + data.expiresIn - 5 * 60 * 1000;
 
   return data.token;
@@ -137,15 +123,9 @@ export async function addCsrfHeaders(
   return Object.fromEntries(snapshot.entries());
 }
 
-/** The sign-in the next write is meant for: the one its waiting token was made for. */
-export function csrfTokenSignIn(): SignInIdentity {
-  return tokenSignIn ?? currentSignIn();
-}
-
 export function clearCsrfToken(): void {
   cachedToken = null;
   tokenExpiry = null;
-  tokenSignIn = null;
   const acquisition = inFlight;
   inFlight = null;
   acquisition?.retire();

@@ -7,7 +7,6 @@ import {
   type RequestAuthority,
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
-import { addCsrfHeaders } from '@/lib/client/csrf';
 import { sendWithCsrfRetry } from '@/lib/client/csrf-retry';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 
@@ -308,10 +307,10 @@ export async function fetchPreferenceNamespace<T extends object>(
 }
 
 export async function saveDisplayName(displayName: string): Promise<void> {
-  const response = await sendWithCsrfRetry(async () =>
+  const response = await sendWithCsrfRetry({ 'Content-Type': 'application/json' }, (headers) =>
     fetch('/api/me', {
       method: 'PATCH',
-      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+      headers,
       credentials: 'include',
       body: JSON.stringify({ display_name: displayName }),
     }),
@@ -352,8 +351,7 @@ export async function savePreferenceNamespace<T extends object>(
 ): Promise<PreferenceSaveResult> {
   const authority = options?.authority;
   authority?.assertCurrent();
-  const response = await sendWithCsrfRetry(async () => {
-    const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
+  const response = await sendWithCsrfRetry({ 'Content-Type': 'application/json' }, (headers) => {
     authority?.assertCurrent();
     return (authority?.fetch ?? fetch)(MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH, {
       method: 'PUT',

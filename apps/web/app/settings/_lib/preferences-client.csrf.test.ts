@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
 import { savePreferenceNamespace } from './preferences-client';
 
 const steps = vi.hoisted(() => [] as string[]);
@@ -50,11 +51,12 @@ describe('a save that lands while the sign-in is being renewed', () => {
     clearCsrfToken();
     whileRenewing.run = () => {};
     signIn('first');
+    notePageAccount('first');
   });
 
   afterEach(() => {
     document.cookie = '__session=; Max-Age=0';
-    document.cookie = '__client_uat=; Max-Age=0';
+    __resetPageAccountForTests();
   });
 
   it('renews the sign-in and sends the same change once more with a new token', async () => {
@@ -84,19 +86,31 @@ describe('a save that lands while the sign-in is being renewed', () => {
     expect(saves).toHaveLength(1);
   });
 
-  it('keeps the change from an account that signed in after the token was made', async () => {
-    const { getCsrfToken } = await import('@/lib/client/csrf');
-    const saves = serve(['token-2']);
-    await getCsrfToken();
+  it('keeps the change from an account that signed in before it, on every try', async () => {
+    const saves = serve(['token-1', 'token-2']);
     signIn('second');
-    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
-    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
-    expect(saves.map(({ token }) => token)).toEqual(['token-1', 'token-1']);
+    for (let i = 0; i < 2; i += 1) {
+      await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow(
+        'Nothing was sent. Reload the page and try again.',
+      );
+    }
+    expect(saves).toHaveLength(0);
   });
 
-  it('knows the same sign-in by its mark while no session token can be read', async () => {
+  it('keeps it from that account after this page has let go of the first one', async () => {
+    const saves = serve(['token-1']);
+    signIn('second');
+    notePageAccount(null);
+    await expect(savePreferenceNamespace('time', { breaks: true })).rejects.toThrow();
+    notePageAccount('second');
+    await expect(savePreferenceNamespace('time', { breaks: true })).resolves.toEqual({
+      version: '2',
+    });
+    expect(saves).toHaveLength(1);
+  });
+
+  it('sends again when the session token could not be read before', async () => {
     document.cookie = '__session=; Max-Age=0';
-    document.cookie = '__client_uat=1767000000';
     const saves = serve(['token-2']);
     whileRenewing.run = () => signIn('first');
     await expect(savePreferenceNamespace('time', { breaks: true })).resolves.toEqual({

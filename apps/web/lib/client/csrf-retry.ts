@@ -1,33 +1,37 @@
-import {
-  clearCsrfToken,
-  csrfTokenSignIn,
-  currentSignIn,
-  type SignInIdentity,
-} from '@/lib/client/csrf';
+import { addCsrfHeaders, clearCsrfToken, CsrfTokenError } from '@/lib/client/csrf';
 import { isCsrfRejection } from '@/lib/client/csrf-rejection';
+import { clerkSessionSubject } from '@/lib/clerk-session';
 import { refreshIdentitySession } from '@/lib/identity/token';
+import { pageReaderId } from '@shared/stores/page-account';
 
-function isSameSignIn(before: SignInIdentity, now: SignInIdentity): boolean {
-  if (before.account !== null && now.account !== null) return before.account === now.account;
-  return before.mark !== null && before.mark === now.mark;
-}
+const REFUSED_STATUS = 403;
 
 /**
- * Sends a write, and once more if its token was refused. The token belongs to the signed-in
- * session, so a write that lands while the short-lived session cookie is being renewed is refused
- * before anything runs. `send` builds the whole request, so the second one carries a new token.
+ * Sends a write of the account this page shows, and once more if its token was refused. The token
+ * belongs to the signed-in session, so a write that lands while the short-lived session cookie is
+ * being renewed is refused before anything runs.
  *
- * A refusal is also what a page gets that still shows one account after another one signed in from
- * a second tab. A new token would then save the first account's change to the second, so the write
- * is sent again only for the sign-in it was meant for. The refused token stays until then, so that
- * trying again on that page is refused as well.
+ * All tabs share that cookie. While it names somebody who signed in from another tab, nothing is
+ * sent: it would save the change of the account on this page to theirs. It is read after the token
+ * is there, because a token made for the other account would be accepted.
  */
-export async function sendWithCsrfRetry(send: () => Promise<Response>): Promise<Response> {
-  const meantFor = csrfTokenSignIn();
-  const response = await send();
+export async function sendWithCsrfRetry(
+  headers: HeadersInit,
+  send: (headers: HeadersInit) => Promise<Response>,
+): Promise<Response> {
+  const account = pageReaderId();
+  const attempt = async () => {
+    const withToken = await addCsrfHeaders(headers);
+    const held = clerkSessionSubject();
+    if (account !== null && held !== null && held !== account) {
+      throw new CsrfTokenError(REFUSED_STATUS);
+    }
+    return send(withToken);
+  };
+  const response = await attempt();
   if (!(await isCsrfRejection(response))) return response;
   await refreshIdentitySession();
-  if (!isSameSignIn(meantFor, currentSignIn())) return response;
+  if (account === null || clerkSessionSubject() !== account) return response;
   clearCsrfToken();
-  return send();
+  return attempt();
 }
