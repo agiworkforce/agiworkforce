@@ -66,10 +66,13 @@ function publishedRecord(
 
 describe('mobile release-state registry', () => {
   it('does not claim a release the repository has no tag for', () => {
-    const tags = mobileReleaseTags();
-    expect({ tags, released: MOBILE_RELEASE_STATE.released }).toMatchObject({
-      released: tags.length > 0,
-    });
+    // The tag starts the store checks and builds, so it exists before anything is released.
+    const unreleased = { released: false };
+    expect(MOBILE_RELEASE_STATE).toMatchObject(mobileReleaseTags().length > 0 ? {} : unreleased);
+  });
+
+  it('counts as released exactly when a store has published it', () => {
+    expect(MOBILE_RELEASE_STATE.released).toBe(MOBILE_STORE_IDS.some(isStorePublished));
   });
 
   it('states the same availability the website states', () => {
