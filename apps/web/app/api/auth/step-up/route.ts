@@ -46,7 +46,7 @@ const VERIFICATION_PROMPT: Readonly<Record<StepUpLevel, string>> = {
 /** Clients that cannot ask for the code show the first text as it is, so it has to stand alone. */
 const EARLIER_CODE_REFUSALS = {
   [STEP_UP_EARLIER_CODE_REQUIRED]:
-    'Your authenticator app was set up before our sign-in changed, so this needs its code or a backup code. On the web, open Settings, Security, and turn that authenticator off with either code. If you have neither, contact support.',
+    'Your authenticator app was set up before our sign-in changed, so this needs its code or a backup code. On the web, open Settings, Account, Security, and turn that authenticator off with either code. If you have neither, contact support.',
   [STEP_UP_EARLIER_CODE_REJECTED]:
     'That code was not accepted. Wait for a new code in your authenticator app, or use a backup code you have not used. If you have neither, contact support.',
 } as const;
