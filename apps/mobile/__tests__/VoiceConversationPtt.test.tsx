@@ -243,6 +243,7 @@ import { colors, lightColors, type ColorScheme } from '@/src/ui/theme/tokens';
 import { useTheme } from '@/src/ui/theme';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { Screen } from 'react-native-screens';
+import { SceneStatusBar } from '@/src/ui/SceneStatusBar';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import {
   __resetCloudAccountSessionForTests,
@@ -1271,20 +1272,22 @@ describe.each<['light' | 'dark', ColorScheme]>([
   // On iOS the nearest native screen owns the status bar, whatever StatusBar asked.
   it('asks the native screen for light status bar text only while in front', () => {
     mockVoiceRouteFocused = true;
-    const screen = render(<VoiceScreen />);
+    const screen = render(<VoiceScreen />, { wrapper: SceneStatusBar });
     const requested = () => screen.UNSAFE_getByType(Screen).props.statusBarStyle;
     expect(requested()).toBe('light');
 
     mockVoiceRouteFocused = false;
     screen.rerender(<VoiceScreen />);
-    expect(requested()).toBe('auto');
+    expect(requested()).toBe(themeMode === 'dark' ? 'light' : 'dark');
   });
 
   it('leaves the status bar to the theme when a notice sits above the companion', () => {
     mockTopInset = 0;
-    const screen = render(<VoiceScreen />);
+    const screen = render(<VoiceScreen />, { wrapper: SceneStatusBar });
 
-    expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('auto');
+    expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe(
+      themeMode === 'dark' ? 'light' : 'dark',
+    );
   });
 
   it('draws light status bar text only while the companion is in front, then hands the bar back to the theme', async () => {

@@ -10,14 +10,20 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 type ScreenOptions = Record<string, unknown>;
 type DrawerContentRenderer = (props: unknown) => React.ReactElement;
+type ScreenLayout = (props: {
+  navigation: unknown;
+  children: React.ReactNode;
+}) => React.ReactElement;
 const mockDrawer: {
   screenOptions: ScreenOptions;
   screens: Record<string, ScreenOptions>;
   drawerContent: DrawerContentRenderer | null;
+  screenLayout: ScreenLayout | null;
 } = {
   screenOptions: {},
   screens: {},
   drawerContent: null,
+  screenLayout: null,
 };
 
 jest.mock('expo-router/drawer', () => {
@@ -26,13 +32,16 @@ jest.mock('expo-router/drawer', () => {
       children,
       screenOptions,
       drawerContent,
+      screenLayout,
     }: {
       children: React.ReactNode;
       screenOptions: ScreenOptions;
       drawerContent: DrawerContentRenderer;
+      screenLayout: ScreenLayout;
     }) => {
       mockDrawer.screenOptions = screenOptions;
       mockDrawer.drawerContent = drawerContent;
+      mockDrawer.screenLayout = screenLayout;
       return children;
     },
     {
@@ -66,10 +75,15 @@ jest.mock('@/src/features/edge-cases/components/LocalDataResetNotice', () => ({
 }));
 jest.mock('@/src/ui/theme', () => {
   const tokens = jest.requireActual('@/src/ui/theme/tokens');
-  return { useThemeColors: () => tokens.lightColors };
+  return {
+    useThemeColors: () => tokens.lightColors,
+    useTheme: () => ({ colors: tokens.lightColors, statusBarStyle: 'dark' }),
+  };
 });
 jest.mock('../app/(app)/error', () => ({ __esModule: true, default: () => null }));
 
+import { Text } from 'react-native';
+import { Screen } from 'react-native-screens';
 import AppLayout from '../app/(app)/_layout';
 
 // The drawer reads drawerType, swipeEnabled and the edge width from the focused
@@ -199,5 +213,20 @@ describe('an overlay drawer left open when the sidebar becomes permanent', () =>
     renderDrawerContent(drawerProps('closed', closeDrawer));
 
     expect(closeDrawer).not.toHaveBeenCalled();
+  });
+});
+
+describe('the status bar over the pages of the drawer', () => {
+  it('follows the theme of the app on every page', () => {
+    layoutAt(402);
+    const page = render(
+      mockDrawer.screenLayout!({
+        navigation: { getState: () => ({}) },
+        children: <Text>page</Text>,
+      }),
+    );
+
+    expect(page.getByText('page')).toBeTruthy();
+    expect(page.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('dark');
   });
 });

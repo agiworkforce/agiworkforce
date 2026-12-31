@@ -9,6 +9,7 @@ import { IdleAccountGate } from '@/src/features/auth/components/IdleAccountCover
 import { useDeviceRegistryHeartbeat } from '@/src/features/device-registry';
 import { useThemeColors } from '@/src/ui/theme';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
+import { SceneStatusBar } from '@/src/ui/SceneStatusBar';
 import { DrawerSceneTouchGuard, drawerGestureOptions, isDrawerOpen } from '@/src/features/shell';
 import { WorkspaceMfaBanner } from '@/src/features/settings/account-security/WorkspaceMfaBanner';
 import { useReleaseUpdateNotice } from '@/src/features/release-state/releaseUpdateNotice';
@@ -72,7 +73,7 @@ export default function AppLayout() {
                 navigation={navigation}
                 usesPersistentDrawer={usesPersistentDrawer}
               >
-                {children}
+                <SceneStatusBar>{children}</SceneStatusBar>
               </DrawerSceneTouchGuard>
             )}
             screenOptions={{
