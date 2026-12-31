@@ -73,7 +73,7 @@ async function reportRatingOutcome(
   if (outcome.status === 'sent') return;
   if (outcome.status === 'signed-out') {
     const choice = await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to rate answers from VS Code.`,
+      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to rate answers.`,
       'Sign in',
     );
     if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');

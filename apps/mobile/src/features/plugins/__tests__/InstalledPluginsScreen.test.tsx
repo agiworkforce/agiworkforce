@@ -350,9 +350,7 @@ describe('added plugins', () => {
   it('asks to continue in AGI Cloud when the person is in Local mode', () => {
     useChatAppModeStore.setState({ appMode: 'local' });
     const { getByText } = render(<InstalledPluginsScreen />);
-    expect(
-      getByText('Plugins live in AGI Cloud; switching won’t upload your local chats.'),
-    ).toBeTruthy();
+    expect(getByText('Plugins run in AGI Cloud. Your local chats aren’t uploaded.')).toBeTruthy();
     expect(mockInstallations).not.toHaveBeenCalled();
   });
 

@@ -44,7 +44,7 @@ export const PUSH_PREFERENCE_GROUP_COPY: Record<PushPreferenceGroup, PushPrefere
   },
   usage_resets: {
     label: 'Usage limit resets',
-    description: 'When you can send messages again after reaching a limit',
+    description: 'When you can send messages again',
   },
 };
 

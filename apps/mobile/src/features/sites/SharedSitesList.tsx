@@ -215,7 +215,7 @@ export function SharedSitesList({ access }: { access: CloudFeatureAccess }) {
                 onPress: () =>
                   void confirmIrreversible({
                     title: `Hide ${name}?`,
-                    consequence: 'It will no longer show in Shared with you on this device.',
+                    consequence: 'It leaves Shared with you on this device.',
                     actionLabel: 'Hide',
                   }).then((confirmed) => {
                     if (!confirmed) return;

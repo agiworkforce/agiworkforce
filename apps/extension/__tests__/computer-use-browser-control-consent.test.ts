@@ -156,9 +156,9 @@ describe('browser control consent record', () => {
   it('names the elevated risk and the exact place to grant it', () => {
     const message = browserControlConsentRequiredMessage(ACME);
     expect(message).toContain(ACME);
-    expect(message).toContain('Chrome DevTools Protocol');
+    expect(message).toContain('full browser control');
     expect(message).toContain('Grant full browser control');
-    expect(message).toContain('site-access prompt Chrome shows');
+    expect(message).toContain("accept Chrome's prompt");
   });
 });
 

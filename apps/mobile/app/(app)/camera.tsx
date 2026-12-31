@@ -84,7 +84,7 @@ export default function CameraScreen() {
         setCapturedUri(photo.uri);
       }
     } catch {
-      Alert.alert('Capture failed', 'The camera could not capture the image. Please try again.');
+      Alert.alert('Capture failed', "Couldn't take the photo. Try again.");
     } finally {
       setIsCapturing(false);
     }
@@ -140,7 +140,7 @@ export default function CameraScreen() {
         Alert.alert(
           'Send failed',
           useUploadLifecycleStore.getState().uploads[attachment.id]?.error ??
-            'The image could not be sent. Check your model and try again.',
+            "Couldn't send the image. Check your model and try again.",
         );
         setIsSending(false);
         return;
@@ -154,8 +154,7 @@ export default function CameraScreen() {
     } catch (error) {
       Alert.alert(
         'Send failed',
-        planLimitMessage(error) ??
-          'The image could not be sent. Check your connection and try again.',
+        planLimitMessage(error) ?? "Couldn't send the image. Check your connection and try again.",
       );
       setIsSending(false);
     }

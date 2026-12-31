@@ -86,7 +86,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
         <div>
           <PaneTitle>Reflect</PaneTitle>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-            Patterns in how you use AGI, without scores. Built only when you open this page.
+            How you use AGI. Built only when you open this page.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
         <div className="rounded-xl border border-border bg-card p-6">
           <h2 className="text-h4 text-foreground">Memory is off</h2>
           <p className="mt-2 text-xs text-muted-foreground">
-            Turn on Memory and Save memories from chats to create a recap.
+            Turn on Memory and Save memories from chats first.
           </p>
           <SettingsSectionLink
             section="personalization"
@@ -341,17 +341,15 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
 
           {recap.sampled ? (
             <p className="text-xs text-muted-foreground" role="note">
-              Activity, topic, and behavior patterns use the{' '}
-              {recap.sampledConversationCount.toLocaleString()} most recent eligible conversations
-              in this range. The conversation total is exact.
+              Based on your {recap.sampledConversationCount.toLocaleString()} most recent chats. The
+              total is exact.
             </p>
           ) : null}
         </>
       ) : null}
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Excludes Temporary Chats and tasks. Shows stats, topics and chat titles, never message text,
-        and uses no quota.
+        Stats, topics and chat titles only. Leaves out Temporary Chats and tasks.
       </p>
     </div>
   );

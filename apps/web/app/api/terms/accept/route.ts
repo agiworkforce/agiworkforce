@@ -154,7 +154,7 @@ async function handleAcceptTerms(request: NextRequest) {
       {
         error: {
           code: 'SIGN_UP_AGREEMENT_NOT_APPLICABLE',
-          message: 'This account was not created by this sign-up. Review the terms to continue.',
+          message: 'This account already existed. Review the terms to continue.',
         },
       },
       { status: SIGN_UP_AGREEMENT_NOT_APPLICABLE_STATUS },

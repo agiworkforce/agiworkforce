@@ -28,7 +28,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: `premium` has no schedules.
-- Anchors: the sidebar on the left with a "More" row; after step 2 the title "Scheduled", the line "Run a task once at a future time or on a recurring schedule." and a "New task" button with a small arrow beside it.
+- Anchors: the sidebar on the left with a "More" row; after step 2 the title "Scheduled", the line "Run a task once or on a schedule." and a "New task" button with a small arrow beside it.
 
 ### Steps
 
@@ -36,7 +36,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "More" in the sidebar | The list under "More" shows "Scheduled" with a calendar icon | 2 s |
 | 2 | Click "Scheduled" | The page "Scheduled" with "No scheduled tasks yet", "A task runs in the cloud at the times you choose.", the button "New task" and "Or start from one of these" | 10 s |
-| 3 | Click "New task" in the middle of the page | A dialog "New task" with "An unattended run can fail or be skipped, and behaviour may change." and "Scheduled runs use Cloud and return text, without research or media. Approvals pause a run." | 2 s |
+| 3 | Click "New task" in the middle of the page | A dialog "New task" with "An unattended run can fail or be skipped, and behaviour may change." and "Runs in Cloud and returns text. Pauses when it needs approval." | 2 s |
 | 4 | Click the field "Task instructions" | The cursor is in it. Its grey words were "Describe the text task to run…" | 1 s |
 | 5 | Type `QA short` | The words stand in the field | 1 s |
 | 6 | Scroll to the bottom of the dialog | "Active after save" is on, with "Cancel" and "Create task" under it | 2 s |
@@ -137,7 +137,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the arrow beside "New task" ("More ways to create a task") | "Create from scratch" and "Start from a template" | 2 s |
-| 2 | Click "Create from scratch" | The dialog "New task" with "Task name" (grey words "Daily priorities…"), "Description" (grey words "Why this task runs…", under it "Optional. This is visible only in your list of tasks.") and "Task instructions" (under it "Write it to stand alone. Recent chats are used only when selected below and Search past chats is on in Settings.") | 2 s |
+| 2 | Click "Create from scratch" | The dialog "New task" with "Task name" (grey words "Daily priorities…"), "Description" (grey words "Why this task runs…", under it "Optional. This is visible only in your list of tasks.") and "Task instructions" (under it "Write it so it stands alone. Recent chats are used only if you pick them below.") | 2 s |
 | 3 | Scroll to "Model" | "Auto" is chosen, with "Limited to the models that can run tasks in the cloud." | 2 s |
 | 4 | Click the list "Frequency" | "One time", "Daily", "Weekly", "Monthly", "Interval", "Custom (cron)", "Recurrence rule" and "When an event happens" | 2 s |
 | 5 | Choose "Daily" | A field "Local time" with 09:00, then "Time zone" (grey words "Search by city or region…", under it "Type a city or region. Daylight saving follows the zone you pick.") and "End date (optional)" | 2 s |
@@ -153,18 +153,18 @@ First run: to confirm
 | 15 | Choose "Recurrence rule" | A box "Recurrence rule" with grey words "FREQ=MONTHLY;BYDAY=-1FR;BYHOUR=17;BYMINUTE=0" | 2 s |
 | 16 | Type `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0` | The note under the box now ends "Reads as:" followed by words for every Monday at 9 | 2 s |
 | 17 | Click the list "Frequency" | The list opens | 1 s |
-| 18 | Choose "When an event happens" | "Runs when a trigger fires it. Add triggers after saving." The fold "When It May Run, And What Happens If It Fails" is gone | 2 s |
+| 18 | Choose "When an event happens" | "Runs when a trigger fires it. Add triggers after saving." The fold "When it may run, and what happens if it fails" is gone | 2 s |
 | 19 | Click the list "Frequency" | The list opens | 1 s |
 | 20 | Choose "Daily" | "Local time" is back | 2 s |
-| 21 | Click "When It May Run, And What Happens If It Fails" | "Only run during" with "Any time", "Retries After A Failed Run" with 0, "First Retry After (Minutes)" with 5, "If A Run Is Missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
+| 21 | Click "When it may run, and what happens if it fails" | "Only run during" with "Any time", "Retries after a failed run" with 0, "First retry after (minutes)" with 5, "If a run is missed" with "Run it once, late", and "Only run when this page changes" with grey words "https://example.com/status.json" | 2 s |
 | 22 | Click the list "Only run during" | "Any time", "Business hours (Mon to Fri, 09:00 to 17:00)", "Mornings (every day, 06:00 to 12:00)", "Evenings (every day, 18:00 to 23:00)" and "Weekends (Sat and Sun, 09:00 to 21:00)" | 2 s |
 | 23 | Press Escape | The list closes, the dialog stays | 1 s |
-| 24 | Click the list "If A Run Is Missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task that is more than a day late is paused instead of run." follows | 2 s |
+| 24 | Click the list "If a run is missed" | "Run it once, late" and "Skip it and wait for the next occurrence", and "A missed occurrence is recorded on the run history and written to the audit log either way."; with "One time" chosen, "A one-time task over a day late is paused." follows | 2 s |
 | 25 | Press Escape | The list closes | 1 s |
 | 26 | Scroll to "Routine notifications" | Switches "When completed", "When failed, skipped or paused", "When approval is needed", "Mobile push" and "Email", all on, under "Push and email also follow your account notification settings." | 2 s |
 | 27 | Click the switch "Email" | It is off | 1 s |
-| 28 | Scroll to "What Each Run Can Use" | "Sources" with "Saved memories", "The web" and "Recent chats", and under "Connectors" the line "Connectors for scheduled runs are coming soon." | 2 s |
-| 29 | Click "Execution Limits" | "Maximum runs" and "Credit cap", both with grey words "No limit…", and "Pauses once runs use this many credits. A run already started finishes." | 2 s |
+| 28 | Scroll to "What each run can use" | "Sources" with "Saved memories", "The web" and "Recent chats", and under "Connectors" the line "Connectors for scheduled runs are coming soon." | 2 s |
+| 29 | Click "Run limits" | "Maximum runs" and "Credit cap", both with grey words "No limit…", and "Pauses once runs use this many credits. A run already started finishes." | 2 s |
 | 30 | Click the x at the top right ("Close the task editor") | A question "Discard unsaved changes?" with "Keep editing" and "Discard changes" | 2 s |
 | 31 | Click "Keep editing" | The form is as you left it | 2 s |
 
@@ -174,12 +174,12 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 32 | Input limits | Click "Create task" | "Enter instructions for the scheduled task." under "Task instructions", "Enter a name for the task." under the name, the cursor jumps to the name, nothing is saved | 2 s |
 | 33 | Input limits | Type `QA form` in "Task instructions" | The words stand in the field, the cursor stays there and its red line is gone. The red line under "Task name" stays | 2 s |
-| 34 | Input limits | Type `7` in "Retries After A Failed Run" in place of 0 | The field shows 7 | 2 s |
-| 35 | Input limits | Click "When It May Run, And What Happens If It Fails" | The fold closes and its fields are gone | 2 s |
-| 36 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Retries After A Failed Run" with "Use a whole number of retries from 0 to 5." under it, nothing saved | 2 s |
-| 37 | Input limits | Clear the field "Retries After A Failed Run" | The field is empty, which counts as 0 | 2 s |
+| 34 | Input limits | Type `7` in "Retries after a failed run" in place of 0 | The field shows 7 | 2 s |
+| 35 | Input limits | Click "When it may run, and what happens if it fails" | The fold closes and its fields are gone | 2 s |
+| 36 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Retries after a failed run" with "Use a whole number of retries from 0 to 5." under it, nothing saved | 2 s |
+| 37 | Input limits | Clear the field "Retries after a failed run" | The field is empty, which counts as 0 | 2 s |
 | 38 | Input limits | Type `0` in "Maximum runs" | The field shows 0 | 2 s |
-| 39 | Input limits | Click "Execution Limits" | The fold closes | 2 s |
+| 39 | Input limits | Click "Run limits" | The fold closes | 2 s |
 | 40 | Input limits | Click "Create task" | The fold opens again, the cursor is in "Maximum runs" with "Use a whole number from 1 to 1,000,000." under it | 2 s |
 | 41 | Input limits | Clear the field "Maximum runs" | The grey words are back | 1 s |
 | 42 | Input limits | Type `1000001` in "Credit cap" | The field shows the number | 2 s |
@@ -275,7 +275,7 @@ First run: to confirm
 | 20 | Click the three dots on "QA one" | The menu opens | 2 s |
 | 21 | Click "Share" | After a short turning ring the field "Share link" with the same address, "Copy link", "Stop sharing" and "Update link"; no "Create link" | 5 s |
 | 22 | Click "Update link" | A toast "Link updated", the address does not change | 5 s |
-| 23 | Click "Stop sharing" | A question "Stop sharing this task?" with "The link stops working for everyone who has it. Copies people already made stay theirs. Sharing again creates a new link." | 2 s |
+| 23 | Click "Stop sharing" | A question "Stop sharing this task?" with "The link stops working for everyone. Copies people made stay theirs." | 2 s |
 | 24 | Click "Stop sharing" in the question | A toast "Sharing stopped", the field is gone and the dialog offers "Create link" again | 5 s |
 | 25 | Press Escape | The share dialog closes | 2 s |
 | 26 | Click the three dots on "QA one" | "Run history" is in the menu | 2 s |
@@ -404,6 +404,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | What | Why it cannot run here |
 | --- | --- |
 | A run that starts by itself at its time, "Skipped" rows, retries, "Run it once, late" | The local stack has no timer that starts scheduled runs. BLOCKED |
+| A task whose last run failed after all its retries: the tab "Failed" with its number, and "Failed" in its line | It needs runs that start by themselves and end badly. BLOCKED |
 | An event schedule whose run waits for approval: "A run needs your approval. Approve or deny it in the run history. New events still start runs until the request expires; after that they are skipped until you resume the schedule. To stop them now, turn off its triggers.", "Review" | It needs an event from GitHub or Slack and a tool that asks. BLOCKED |
 | A run that pauses for approval: "Paused: a run needed your approval. Approve or deny it in Run History; if the request expired, resume the schedule to run it again. If it has triggers, new events still start runs until the request expires.", "Review", "Waiting for your approval", "Needs approval". When its project is deleted meanwhile, the run ends as "Cancelled" with "The project of this task was deleted, so the task is paused. Resume it to run it without the project."; for a one-time task the second part is "If its time has passed, edit it to give it a new time. Then resume it to run it without the project." | It needs a tool that asks, from a connector, which is not released. BLOCKED |
 | "Run now" pressed in a second window while the first run is still going: "This schedule is already running. Its result will be in the run history." on the card | It needs a run that lasts long enough to press twice, which spends usage. BLOCKED |

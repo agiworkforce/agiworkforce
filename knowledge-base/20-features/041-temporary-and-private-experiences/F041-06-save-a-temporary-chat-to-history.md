@@ -90,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Failure toast with the server message or 'This chat could not be saved.' (WebChatPage.tsx:5004-5006).
 - 409 'This chat is already saved.' if already kept (keep route.ts:28).
 - Free daily message-write limit error if exhausted.
-- Mobile: alert 'Chat saved' / 'It is in your history. You can share it now.' or 'This chat could not be saved' (chat/[id].tsx:2154-2163).
+- Mobile: alert 'Chat saved' / 'Saved to your history. You can share it now.' or 'This chat could not be saved' (chat/[id].tsx:2154-2163).
 
 **Settings**
 
@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Mobile: the alert only says 'Saving moves it into your history like any other chat.' and does not list what will be kept, so the review step in S41.11 is not fully met (chat/[id].tsx:2140-2143).
+- Mobile: the alert only says 'Saves it to your history like any other chat.' and does not list what will be kept, so the review step in S41.11 is not fully met (chat/[id].tsx:2140-2143).
 - Mobile: reached only from 'Share link' in the chat menu; no plain 'Save chat' action (chat/[id].tsx:2186-2196).
 - Mobile keep drops messages with empty text, so an image-only assistant reply is not kept, and sends no message metadata or attachments info (chatMessageStore.ts:1034-1040); the web path keeps media-only assistant messages and attachment metadata (WebChatPage.tsx:905-926).
 - Web: cancel returns 'true' to the composer so no failure notice shows; a failed save shows a toast and the store stays temporary (WebChatPage.tsx:4985-5010).

@@ -348,7 +348,7 @@
       "keepAwake": "Keep this Mac awake for scheduled tasks",
       "keepAwakeDesc": "When on, uses caffeinate to prevent sleep during scheduled runs. Plug in for long tasks.",
       "keepAwakeTitle": "保持电脑唤醒",
-      "keepAwakeHint": "计划任务仅在 Desktop 打开时运行。如果在应用关闭或电脑睡眠期间错过了某次运行，且该运行在过去 7 天内到期，则会在应用再次打开时运行一次。",
+      "keepAwakeHint": "仅在 Desktop 打开时运行。过去 7 天内错过的运行会在您重新打开应用时运行一次。",
       "keepAwakeUnavailable": "不可用：{{reason}}",
       "loading": "Loading scheduled tasks…",
       "nextRun": "Next run",

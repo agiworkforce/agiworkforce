@@ -204,7 +204,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** From where the limit is hit, a purchase dialog lets the user buy extra credits and completes payment.
 - **Code:** partial. Evidence moved: apps/web/lib/server/billing-waitlist-access.ts:22 (quoted code not found in the file now)
 - **Known to be unfinished:** owner-held (lead ruling 2026-09-28): the billing waitlist stays on by owner decision; paid checkout, portal and store purchases need a redeemed access code. aaae88832e added AGI_BILLING_WAITLIST_OPEN, which stays unset at deploy until the owner opens paid upgrades
-- **Where to find it:** not found in the code. No credit-purchase dialog was found. Searched apps/web for credit purchase and top-up dialogs; the only code found is the billing waitlist gate in apps/web/lib/server/billing-waitlist-access.ts, whose message is 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (the file says the top-up panel exists in apps/web/features/billing/components/TopUpPanel.tsx but its opening control was not traced).
+- **Where to find it:** not found in the code. No credit-purchase dialog was found. Searched apps/web for credit purchase and top-up dialogs; the only code found is the billing waitlist gate in apps/web/lib/server/billing-waitlist-access.ts, whose message is 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (the file says the top-up panel exists in apps/web/features/billing/components/TopUpPanel.tsx but its opening control was not traced).
 - **Needs:** a Free account, and the owner must have opened paid upgrades (the billing waitlist is on by owner decision)
 
 ## S10.30 Upgrade comparison.

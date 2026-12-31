@@ -86,7 +86,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Web delete shows toast 'Slide deleted. Restore the previous version to bring it back.' (PresentationWorkspace.tsx:412)
-- Mobile delete shows an alert 'You can bring it back by restoring the previous version.' (PresentationDeckView.tsx:240-243)
+- Mobile delete shows an alert 'Restore the previous version to bring it back.' (PresentationDeckView.tsx:240-243)
 - A new version appears in artifact version history (store appends versions)
 
 **Settings**

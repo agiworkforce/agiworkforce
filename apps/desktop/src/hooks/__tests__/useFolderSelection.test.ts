@@ -93,7 +93,7 @@ describe('useFolderSelection', () => {
     expect(useProjectStore.getState().currentFolder).toBe('/private/tmp/project');
     expect(toastSuccessMock).toHaveBeenCalledWith(expect.stringContaining('/private/tmp/project'));
     expect(toastWarningMock).toHaveBeenCalledWith(
-      expect.stringContaining('/tmp/project goes through a link'),
+      expect.stringContaining('/tmp/project is a link, so the project uses the real folder'),
     );
   });
 

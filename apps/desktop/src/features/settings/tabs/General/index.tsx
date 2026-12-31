@@ -143,7 +143,7 @@ function RestartOnboardingSection() {
     <div>
       <h3 className="text-h3 mb-1">Onboarding</h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Re-run the first-run setup to choose Local Mode, Your key, or Cloud Mode.
+        Choose Local mode, your key or Cloud mode again.
       </p>
       <Button variant="outline" size="sm" onClick={restartOnboarding}>
         Restart Onboarding Wizard
@@ -205,8 +205,7 @@ export function MenuBarResidencySetting() {
         <div className="min-w-0 space-y-0.5">
           <Label htmlFor="keepInMenuBar">Show in menu bar</Label>
           <p className="text-xs text-muted-foreground">
-            Keep {PRODUCT_NAMES.desktop} in the macOS menu bar or system tray when the main window
-            is closed.
+            Keep {PRODUCT_NAMES.desktop} in the menu bar or system tray when the window is closed.
           </p>
         </div>
         <Switch
@@ -324,8 +323,8 @@ export function GeneralTab({
         <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-4 py-3 flex items-center gap-3">
           <Cloud className="h-4 w-4 text-blue-400 shrink-0" />
           <p className="text-sm text-blue-400">
-            You are using {PRODUCT_BRAND} {formatChatExecutionModeLabel('cloud_managed')}. Models
-            and billing are managed by your plan.
+            You’re using {PRODUCT_BRAND} {formatChatExecutionModeLabel('cloud_managed')}. Your plan
+            sets the models and billing.
           </p>
         </div>
       ) : (
@@ -431,8 +430,7 @@ export function GeneralTab({
         <div className="pt-6 border-t border-border">
           <h3 className="text-h3 mb-4">System Resources</h3>
           <p className="mb-4 text-sm text-muted-foreground">
-            Device-only CPU, memory, and runtime controls. These do not change your Managed Cloud
-            allowance or cloud sandbox resources.
+            CPU, memory and runtime on this device. AGI Cloud isn’t affected.
           </p>
           <Suspense fallback={<TabFallback label="Loading system resource settings..." />}>
             <LazyResourceMonitor showTools={true} />
@@ -444,8 +442,7 @@ export function GeneralTab({
         <div className="pt-6 border-t border-border">
           <h3 className="text-h3 mb-4">Agent Permissions</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            macOS permissions for actions performed on this device. Managed Cloud tool approvals and
-            sandbox permissions are enforced separately by your account policy.
+            What macOS lets AGI do on this device. AGI Cloud has its own approvals.
           </p>
           <Suspense fallback={<TabFallback label="Loading automation permissions..." />}>
             <LazyAutomationPermissionsSettings />

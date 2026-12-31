@@ -331,10 +331,9 @@ async function readActiveVoiceSession(
 function settleSession(session: LiveVoiceSession, closed: LiveSessionClosed): Promise<void> {
   return session.settle(closed).catch((error: unknown) => {
     console.warn('[voice] The live session close was not recorded:', error);
-    toast.error(
-      'This voice session did not close cleanly, so it may keep counting toward your voice usage for a few more minutes.',
-      { id: `voice-session-close-${session.sessionId}` },
-    );
+    toast.error('This voice session may keep counting toward your usage for a few minutes.', {
+      id: `voice-session-close-${session.sessionId}`,
+    });
   });
 }
 

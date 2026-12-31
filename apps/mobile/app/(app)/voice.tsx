@@ -546,7 +546,7 @@ function VoiceCompanion() {
 
           {!voiceInputEnabled ? (
             <Text testID="voice-input-disabled-notice" style={styles.sublabel}>
-              Turn Voice Input on in Settings, Voice to speak to AGI.
+              Turn on Voice Input in Settings, Voice.
             </Text>
           ) : null}
 

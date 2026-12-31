@@ -316,7 +316,7 @@ describe('LibraryView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions for report.pdf' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
-    expect(screen.getByText(/restorable for 30 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/It moves to Recently deleted for 30 days\./i)).toBeInTheDocument();
     const deleteCalls = fetchMock.mock.calls.filter((call) => call[1]?.method === 'DELETE');
     expect(deleteCalls).toHaveLength(0);
   });
@@ -737,9 +737,7 @@ describe('library downloads by size', () => {
     await chooseFromRowMenu('site-survey.zip', 'Add to chat');
 
     expect(
-      await screen.findByText(
-        'This file is too large to add from the Library. Download it, then add it from your device.',
-      ),
+      await screen.findByText('Too large to add from the Library. Upload it from your device.'),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
     expect(takeStagedLibraryAttachments()).toBeNull();

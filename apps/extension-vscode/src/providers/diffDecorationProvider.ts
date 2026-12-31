@@ -19,7 +19,7 @@ import {
 const MAX_REJECTED_STASH = 50;
 /** No document has this version, so an insertion that carries it stays refused. */
 const TOUCHED_VERSION = -1;
-const STALE_DIFF_MESSAGE = `${PRODUCT_NAMES.code}: this file changed since the edit was proposed, so nothing was applied. Ask again to get a fresh edit.`;
+const STALE_DIFF_MESSAGE = `${PRODUCT_NAMES.code}: this file changed since the edit was proposed, so nothing was applied. Ask again.`;
 
 export interface DiffSession {
   readonly id: string;

@@ -277,7 +277,7 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
           {
             error: {
               message: billingReadOnly
-                ? 'Your workspace is read-only: enterprise billing collection is past the read-only threshold. Ask your billing owner to resolve the outstanding invoice.'
+                ? 'Your workspace is read-only because an invoice is unpaid. Ask your billing owner to pay it.'
                 : `Subscription is ${subscription.status}. Please update your payment method.`,
               type: 'invalid_request_error',
               code: billingReadOnly ? 'billing_read_only' : 'subscription_inactive',

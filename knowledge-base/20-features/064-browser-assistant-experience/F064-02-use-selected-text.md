@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Chrome notices in the composer area; handoff preview shows result or error such as 'AGI Desktop did not return a handoff result. Select the context again.' (side_panel.ts:16690-16706).
+- Chrome notices in the composer area; handoff preview shows result or error such as 'AGI Desktop didn't answer. Select the text again.' (side_panel.ts:16690-16706).
 - Desktop: the quoted draft in the composer; failures 'No chat is open in <app>. Open a chat there, then try again.' (browserHandoff.ts:49-52).
 - VS Code warnings for expired or malformed links (context-handoff/index.ts:309-315).
 - Mobile alerts for status refused, invalid or uncertain (share-preview/index.tsx:317-328).

@@ -49,13 +49,13 @@ interface EventSpec {
 const EVENTS: ReadonlyArray<EventSpec> = [
   {
     row: 'replyReady',
-    subheading: 'When a reply finishes while this tab is in the background.',
+    subheading: 'When a reply finishes in the background.',
     channels: [{ id: 'browserReplyReady', channel: 'Browser', browserDependent: true }],
   },
   {
     row: 'scheduledFinished',
     subheading: 'When a scheduled task completes or fails.',
-    detail: 'Runs continue on the server while you are away. Results remain available in Tasks.',
+    detail: "Tasks keep running while you're away. Results are in Tasks.",
     channels: [
       { id: 'emailScheduleDone', channel: 'Email' },
       {
@@ -69,8 +69,7 @@ const EVENTS: ReadonlyArray<EventSpec> = [
   {
     row: 'securityAlerts',
     subheading: 'Always shown in-app, including quiet hours.',
-    detail:
-      'Sign-in, password, email, two-factor and device changes. Advanced Account Security needs email.',
+    detail: 'Sign-in, password, email and device changes. Advanced Account Security needs email.',
     channels: [{ id: 'emailSecurityAlerts', channel: 'Email' }],
   },
   {
@@ -447,7 +446,7 @@ function AgentRunRow({ browserStatusId }: { browserStatusId: string }) {
         <details className={styles['details']}>
           <summary className={styles['summary']}>Delivery details</summary>
           <p style={{ margin: 'var(--space-1) 0 0' }}>
-            Enable separately in each browser. Alerts show run status, not run output.
+            Turn on in each browser. Alerts never show results.
           </p>
         </details>
       </div>

@@ -170,7 +170,7 @@ describe('Memory screen list', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Delete memory?',
-      `This permanently deletes “${TEAL.fact}” from this device. It cannot be restored.`,
+      `This permanently deletes “${TEAL.fact}” from this device. It can't be restored.`,
       expect.any(Array),
     );
     expect(mockMemoryStore.deleteMemory).not.toHaveBeenCalled();
@@ -187,14 +187,14 @@ describe('Memory screen list', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Delete memory?',
-      `This permanently deletes “${TEAL.fact}” from this device. It cannot be restored.`,
+      `This permanently deletes “${TEAL.fact}” from this device. It can't be restored.`,
       expect.any(Array),
     );
   });
 
   it('says a Cloud memory leaves every synced device and shortens a long one', () => {
     expect(describeMemoryDeletion(`${'a'.repeat(90)}`, true)).toBe(
-      `This permanently deletes “${'a'.repeat(80)}…” from your account and every synced device. It cannot be restored.`,
+      `This permanently deletes “${'a'.repeat(80)}…” from your account and every synced device. It can't be restored.`,
     );
   });
 });

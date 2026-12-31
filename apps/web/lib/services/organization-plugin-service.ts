@@ -417,7 +417,7 @@ export async function updateMemberOrganizationPlugin(
   if (!current) return null;
   if (current.installPreference === PREFERENCE_REQUIRED) {
     throw createError
-      .forbidden('Your workspace requires this plugin, so it stays on with all its skills.')
+      .forbidden('Your workspace requires this plugin, so it stays on.')
       .asUserSafe();
   }
   if (patch.installed !== undefined && current.installPreference !== PREFERENCE_AVAILABLE) {

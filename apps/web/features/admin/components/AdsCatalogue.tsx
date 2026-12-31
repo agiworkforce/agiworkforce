@@ -194,22 +194,21 @@ export default function AdsCatalogue() {
       > = {
         review: {
           title: `Record a review of "${creative.title}"?`,
-          description:
-            'This records that you reviewed the ad, with the time. The ad is still not served until it is approved.',
+          description: "Records that you reviewed the ad. It isn't shown until it's approved.",
           label: 'Record review',
           done: 'Review recorded.',
         },
         approve: {
           title: `Approve "${creative.title}"?`,
           description:
-            'The ad can be served at once, inside its dates, to the accounts the switches and the holdout admit. Editing it later returns it to draft.',
+            'The ad can be shown now, within its dates, to accounts the switches and the holdout allow. Editing it returns it to draft.',
           label: creative.status === 'paused' ? 'Resume' : 'Approve',
           done: creative.status === 'paused' ? 'The ad is back in service.' : 'The ad is approved.',
         },
         pause: {
           title: `Pause "${creative.title}"?`,
           description:
-            'No new decision uses this ad, and a card already showing stays until the next message or a page reload. Its review no longer stands, so resuming it takes a fresh review and approval.',
+            'The ad stops for new requests. Cards already showing stay until the next message or reload. To resume it, review and approve it again.',
           label: 'Pause',
           done: 'The ad is paused.',
         },
@@ -242,9 +241,9 @@ export default function AdsCatalogue() {
         : 'Create this draft?',
       description: existing
         ? voidsReview
-          ? `This ad is ${existing.status}. Saving returns it to draft and voids its review: it stops being served until it is reviewed and approved again.`
-          : 'Saving voids any review of this draft. It is not served until it is reviewed and approved.'
-        : 'The new ad is a draft. Nothing is served until it is reviewed and approved.',
+          ? `This ad is ${existing.status}. Saving returns it to draft, and it stops until it's reviewed and approved again.`
+          : "Saving cancels any review. It isn't shown until it's reviewed and approved."
+        : "Starts as a draft. Nothing is shown until it's reviewed and approved.",
       confirmLabel: existing ? 'Save changes' : 'Create draft',
       destructive: voidsReview,
       onConfirm: () =>
@@ -267,8 +266,7 @@ export default function AdsCatalogue() {
         <div>
           <h3 className="text-base font-medium">House ads</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Draft, review, approve and pause. Nothing is served until an ad is reviewed and
-            approved.
+            Nothing is shown until an ad is reviewed and approved.
           </p>
         </div>
         <button

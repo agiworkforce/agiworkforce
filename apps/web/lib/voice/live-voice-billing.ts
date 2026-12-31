@@ -119,7 +119,7 @@ export function describeLiveSessionFailure(
     return {
       status: 429,
       code: 'live_voice_busy',
-      message: 'The live voice service is busy right now. Try again in a moment.',
+      message: 'Voice is busy right now. Try again in a moment.',
     };
   }
   if (status === 400 || status === 422) {

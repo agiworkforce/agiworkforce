@@ -174,7 +174,7 @@ function parsePendingApprovalArgs(preview: string): Record<string, unknown> {
  * conversation is reopened.
  */
 const SAVE_REPLY_FAILED_MESSAGE =
-  'This device could not save the Cloud reply. The answer above is on screen but will not be here when you reopen this conversation.';
+  "Couldn't save this reply on this device. It won't be here when you open the chat again.";
 
 /**
  * A save that fails after the turn already failed is a fault of this machine,
@@ -183,9 +183,8 @@ const SAVE_REPLY_FAILED_MESSAGE =
  * conversation will not show this turn, and stops there.
  */
 const SAVE_AFTER_FAILURE_MESSAGE =
-  'The Cloud task failed, and this device could not save that result. Reopening this conversation may not show the failed turn. Try again.';
-const SAVE_AFTER_STOP_MESSAGE =
-  'The Cloud task stopped, and this device could not save that result. Reopening this conversation may not show the stopped turn.';
+  "The task failed, and this device couldn't save that. Try again.";
+const SAVE_AFTER_STOP_MESSAGE = "The task stopped, but this device couldn't save that.";
 
 function cloudErrorEvent(err: Error): {
   type: 'error';

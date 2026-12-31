@@ -70,11 +70,7 @@ describe('WorkspaceUsageAnalytics settlement visibility', () => {
     expect(container.querySelector('time')).toHaveAttribute('dateTime', '2026-09-19T10:00:00.000Z');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        new RegExp(
-          `Settled ${CLOUD} usage only. Activity on local models or your own key is not included`,
-        ),
-      ),
+      screen.getByText(new RegExp(`${CLOUD} usage only, not local models or your own keys`)),
     ).toBeInTheDocument();
     expect(screen.queryByText(/never reaches our infrastructure/)).not.toBeInTheDocument();
   });
@@ -152,7 +148,7 @@ describe('WorkspaceUsageAnalytics settlement visibility', () => {
 
     const byMember = screen.getByRole('region', { name: 'By member' });
     expect(byMember).toHaveTextContent('Showing the top 1.');
-    expect(byMember).toHaveTextContent('1 more turns and 10 credits are not listed here');
+    expect(byMember).toHaveTextContent('The totals include 1 more turns and 10 credits.');
     expect(
       within(screen.getByRole('region', { name: 'By model' })).queryByText(/not listed here/),
     ).toBeNull();

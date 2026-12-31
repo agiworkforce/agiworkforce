@@ -101,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Alert for a failed payment with a link to Billing (page.tsx:978-987).
 - Toasts: 'Checkout is temporarily unavailable. Please try again later.', region unavailable, 'Your plan has been upgraded.' (page.tsx:632-640, 1303).
 - Server message 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (apps/web/app/api/checkout/route.ts:178-181).
-- A 403 with 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:20-21, 56-66).
+- A 403 with 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (billing-waitlist-access.ts:20-21, 56-66).
 
 **Settings**
 

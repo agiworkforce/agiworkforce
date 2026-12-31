@@ -907,8 +907,7 @@ export function ResearchActivity({
           aria-live="polite"
           data-testid="research-steer-queued"
         >
-          Your guidance is applied when the current step finishes, and the plan updates to follow
-          it.
+          Applied when the current step finishes.
         </p>
       )}
 

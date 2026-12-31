@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { Markdown } from '@tiptap/markdown';
 import { cn } from '@shared/lib/utils';
@@ -10,6 +10,7 @@ import {
   createDocumentMarkdownManager,
   documentEditorExtensions,
   roundTripsAsDocument,
+  settleDocumentEnding,
 } from '../document-editor-markdown';
 import { deckThemeStyle } from './SlideView';
 import type { DeckTheme } from './deck-themes';
@@ -44,6 +45,9 @@ function RichSlideEditor({
     },
     onUpdate: ({ editor: current }) => onChangeRef.current(current.getMarkdown()),
   });
+  useEffect(() => {
+    if (editor) settleDocumentEnding(editor);
+  }, [editor]);
 
   return (
     <div className="flex flex-col gap-2">

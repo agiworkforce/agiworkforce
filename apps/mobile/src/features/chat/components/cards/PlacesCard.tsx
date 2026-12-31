@@ -30,8 +30,7 @@ import { placesScope } from './placeFacts';
 import type { TileAccess } from '../../services/mapTiles';
 
 export const PLACES_EMPTY_MESSAGE = 'No places matched this search.';
-export const PLACES_STORED_MESSAGE =
-  'Place details are not saved with the chat. Ask again to see them.';
+export const PLACES_STORED_MESSAGE = "Place details aren't saved. Ask again to see them.";
 
 const THUMBNAIL_SIZE = 48;
 const TARGET = 44;

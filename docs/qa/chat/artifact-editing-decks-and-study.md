@@ -305,8 +305,8 @@ First run: to confirm
 | 9 | Click the three-dot button | The list opens | 2 s |
 | 10 | Click "New from template" | The menu again | 3 s |
 | 11 | Choose "Templates and brands" | A dialog "Templates and brands", "What you saved to start new work from.", with "Document templates" and "QA template" | 10 s |
-| 12 | Click the bin beside it (read aloud "Delete QA template") | A dialog "Delete QA template?": "It is removed from your saved templates and brands for good. Documents and decks already made from it keep their content.", with "Delete" and "Cancel" | 3 s |
-| 13 | Click "Delete" | "Nothing saved yet. Use Save as template on a document or deck, or New brand in a deck’s Theme menu." | 10 s |
+| 12 | Click the bin beside it (read aloud "Delete QA template") | A dialog "Delete QA template?": "It's deleted for good. Documents and decks made from it don't change.", with "Delete" and "Cancel" | 3 s |
+| 13 | Click "Delete" | "Nothing saved yet. Use Save as template, or New brand in a deck’s Theme menu." | 10 s |
 | 14 | Press Escape | The dialog closes | 3 s |
 | 15 | Set up MAKE-DECK | The deck "Test slides" in the panel | 30 s |
 | 16 | Click "Theme" | The list ends with "New brand" | 3 s |
@@ -322,7 +322,7 @@ First run: to confirm
 | 26 | Choose "Apply brand voice: QA brand" | A request goes into the chat | 15 s |
 | 27 | Click the three-dot button | The list opens | 2 s |
 | 28 | Click "New from template" | The menu | 3 s |
-| 29 | Choose "Design from a brief" | A dialog "Design from a brief", "The brief is kept with the design, so later changes can be checked against it.", "What you are designing", "Goal", "Audience", "Style" with "Minimal", "Bold", "Playful", "Corporate", "Editorial", "Technical", a box for style notes, "Content to include", "Layout", "Cancel" and a greyed-out "Create design" | 5 s |
+| 29 | Choose "Design from a brief" | A dialog "Design from a brief", "Saved with the design to check later changes against.", "What you are designing", "Goal", "Audience", "Style" with "Minimal", "Bold", "Playful", "Corporate", "Editorial", "Technical", a box for style notes, "Content to include", "Layout", "Cancel" and a greyed-out "Create design" | 5 s |
 | 30 | Type `QA goal` in "What should this design achieve?" | The words stand in the field | 2 s |
 | 31 | Press Return | "Create design" can be pressed: only the goal is needed | 3 s |
 | 32 | Type `QA audience` in "Who will see it?" | The box holds it | 3 s |
@@ -383,7 +383,7 @@ First run: to confirm
 | 82 | Empty | Click "New from template" | The menu | 3 s |
 | 83 | Empty | Choose "Templates and brands" | A dialog with what was saved | 10 s |
 | 84 | Empty | Click the bin beside "QA brand" | A dialog "Delete QA brand?" with "Delete" | 3 s |
-| 85 | Empty | Click "Delete" | "Nothing saved yet. Use Save as template on a document or deck, or New brand in a deck’s Theme menu." | 10 s |
+| 85 | Empty | Click "Delete" | "Nothing saved yet. Use Save as template, or New brand in a deck’s Theme menu." | 10 s |
 | 86 | Empty | Press Escape | The dialog closes | 3 s |
 | 87 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 88 | Error | Click the three-dot button | The list opens | 2 s |

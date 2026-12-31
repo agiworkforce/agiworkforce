@@ -225,8 +225,7 @@ function AgentEditor({
   const resetDraft = useCallback(() => setDraft(saved), [saved]);
   const { confirmDiscard, dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !readOnly,
-    description:
-      'Your changes to this agent have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to this agent aren't saved. Leaving discards them.",
     onDiscard: resetDraft,
   });
 

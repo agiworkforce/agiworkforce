@@ -81,7 +81,7 @@ describe('ConnectorCallLog', () => {
     mocks.fetch.mockResolvedValue(jsonResponse({ calls: [] }));
     render(<ConnectorCallLog connectorId="github" />);
 
-    expect(await screen.findByText(/has not been called yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Not used yet\./)).toBeInTheDocument();
   });
 
   it('offers a retry when the log could not be read', async () => {

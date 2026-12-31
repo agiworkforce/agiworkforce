@@ -168,8 +168,8 @@ function ShareConversationDialogImpl({
               ? `Limit all ${activeShare.linkCount} links to your workspace?`
               : 'Limit this to your workspace?',
             description: several
-              ? `All ${activeShare.linkCount} links stop opening, so anyone outside your workspace who already has one loses access. Your ${memberLabel} can open them instead. You can switch back, and the links stay the same.`
-              : `The link stops opening, so anyone outside your workspace who already has it loses access. Your ${memberLabel} can open it instead. You can switch back, and the link stays the same.`,
+              ? `All ${activeShare.linkCount} links stop opening for people outside your workspace. Your ${memberLabel} can open them instead.`
+              : `The link stops opening for people outside your workspace. Your ${memberLabel} can open it instead.`,
             confirmLabel: 'Share with workspace',
             onConfirm: apply,
           }
@@ -178,8 +178,8 @@ function ShareConversationDialogImpl({
               ? `Make all ${activeShare.linkCount} links readable by anyone who has one?`
               : 'Make this readable by anyone with the link?',
             description: several
-              ? `Anyone holding one of the ${activeShare.linkCount} links can read the transcript without signing in, including people outside your workspace and anyone they forward it to. Sharing them back cannot un-share a copy somebody has already taken.`
-              : 'Anyone holding the link can read the transcript without signing in, including people outside your workspace and anyone they forward it to. Sharing it back cannot un-share a copy somebody has already taken.',
+              ? `Anyone with one of the ${activeShare.linkCount} links can read this chat without signing in. You can't take back copies people saved.`
+              : "Anyone with the link can read this chat without signing in. You can't take back copies people saved.",
             confirmLabel: several ? 'Open all links' : 'Open the link',
             onConfirm: apply,
           },
@@ -205,7 +205,7 @@ function ShareConversationDialogImpl({
         : '';
     confirmForView({
       title: several ? `Update all ${activeShare.linkCount} links?` : 'Update the shared link?',
-      description: `${readers} will see this chat as it is now${added}. The snapshot ${several ? 'each link shows' : 'it shows'} today is replaced and cannot be restored.`,
+      description: `${readers} will see this chat as it is now${added}. The snapshot ${several ? 'each link shows' : 'it shows'} today is replaced and can't be restored.`,
       confirmLabel: several ? 'Update all links' : 'Update link',
       onConfirm: async () => {
         if ((await updateLink()) && isViewCurrent()) toast.success('Link updated');
@@ -219,21 +219,21 @@ function ShareConversationDialogImpl({
       ? {
           title: 'Revoke every link to this chat?',
           description:
-            'This request revokes the existing live links to this chat, including older ones that could not be checked, and withdraws their workspace grants. Revoked links cannot be restored. It does not prevent someone from creating another link.',
+            "This closes every live link to this chat, including ones that couldn't be checked. They can't be restored.",
           confirmLabel: 'Revoke all links',
         }
       : activeShare && activeShare.linkCount > 1
         ? {
             title: `Revoke all ${activeShare.linkCount} links?`,
-            description: `This chat has ${activeShare.linkCount} live links, and all of them stop working. Anyone holding one loses access immediately, and any workspace grant is withdrawn. A new link can be created, but it will be a different URL, and the old ones stay dead.`,
+            description: `This chat has ${activeShare.linkCount} live links. All of them stop working now and can't be restored.`,
             confirmLabel: 'Revoke all links',
           }
         : {
             title: 'Revoke this share?',
             description:
               activeShare?.audience === 'organization'
-                ? 'Everyone in your workspace loses access immediately, and the grant is withdrawn. A new share can be created, but it will be a different URL, the old one stays dead.'
-                : 'Anyone holding the link loses access immediately. A new link can be created, but it will be a different URL, the old one stays dead.',
+                ? "Your workspace loses access now. This link can't be restored, but you can create a new one."
+                : "The link stops working now and can't be restored. You can create a new one.",
             confirmLabel: 'Revoke share',
           };
     confirmForView({
@@ -286,20 +286,18 @@ function ShareConversationDialogImpl({
                 ? 'Some older links may not be shown. Their access could not be confirmed.'
                 : activeShare
                   ? activeShare.audience === 'organization'
-                    ? `Everyone in your workspace can read this ${activeShare.messageCount}-message snapshot until ${formatExpiry(activeShare.expiresAt)}. Nobody else can, link or not.`
+                    ? `Everyone in your workspace can read these ${activeShare.messageCount} messages until ${formatExpiry(activeShare.expiresAt)}.`
                     : `Anyone with this link can read this ${activeShare.messageCount}-message snapshot until ${formatExpiry(activeShare.expiresAt)}.`
-                  : 'Shares a read-only copy of the chat as it is now. Later messages aren’t added.'}
+                  : 'Shares the chat as it is now. Later messages aren’t added.'}
               {activeShare && !inventoryIncomplete
-                ? ' Messages added after it was shared stay private until you update the link, which keeps the same address.'
+                ? ' New messages stay private until you update the link.'
                 : null}
             </DialogDescription>
           </DialogHeader>
 
           {inventoryIncomplete ? (
             <p role="status" className="text-sm text-warning-text">
-              The full list of links could not be confirmed. Changing the audience and updating all
-              links are unavailable. You can revoke every existing live link to this chat. Creating
-              a new link does not close older links.
+              Your links couldn’t all be checked. You can still revoke every link to this chat.
             </p>
           ) : null}
 
@@ -350,25 +348,21 @@ function ShareConversationDialogImpl({
 
               {activeShare.linkCount > 1 && !inventoryIncomplete ? (
                 <p className="text-sm text-muted-foreground" data-testid="share-link-count">
-                  This chat has {activeShare.linkCount} live links. Update link and Revoke share act
-                  on all of them.
+                  This chat has {activeShare.linkCount} live links. Update and Revoke act on all of
+                  them.
                 </p>
               ) : null}
 
               {activeShare.audience === 'organization' ? (
                 <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>
-                    The link now refuses everyone outside your workspace. Your {memberLabel} can
-                    open it while signed in, until it expires.
-                  </p>
+                  <p>Only your {memberLabel} can open this link, signed in, until it expires.</p>
                 </div>
               ) : (
                 <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
                   <p>
-                    The link does not require sign-in. Remove secrets, personal data, and private
-                    files before sharing it.
+                    No sign-in is needed to open this link. Remove anything private before sharing.
                   </p>
                 </div>
               )}
@@ -439,7 +433,7 @@ function ShareConversationDialogImpl({
                       {translateUi(
                         'chat',
                         'shareAudience.publicLinksOff',
-                        'Your workspace has turned off public links. You can still share this chat with your workspace.',
+                        'Your workspace turned off public links. You can still share with your workspace.',
                       )}
                     </p>
                   ) : null}
@@ -460,7 +454,7 @@ function ShareConversationDialogImpl({
                     {translateUi(
                       'chat',
                       'shareAudience.workspaceNotice',
-                      'Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not.',
+                      'Only signed-in members of your workspace can open the link.',
                     )}
                   </p>
                 </div>

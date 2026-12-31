@@ -292,7 +292,9 @@ describe('evaluateConnectorPolicyForUser', () => {
     });
 
     expect(decision).toMatchObject({ allowed: false, code: 'email_unconfirmed' });
-    expect(decision.reason).toContain('Confirm your email address');
+    expect(decision.reason).toContain(
+      "Confirm your email first. Sign in again and we'll send you a code.",
+    );
     expect(readPrimaryEmailState).toHaveBeenCalledWith(USER);
     expect(connectorsAllowed).not.toHaveBeenCalled();
     expect(resolveActiveOrganizationId).not.toHaveBeenCalled();

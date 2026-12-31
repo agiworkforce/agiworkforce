@@ -61,7 +61,7 @@ import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-reques
 const RAW_BILLING_BODY =
   '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."},"request_id":"req_fixture"}';
 const BILLING_SENTENCE =
-  'This model is unavailable right now because of a problem on our side, not with your request. Choose another model, or try again shortly.';
+  'This model is unavailable because of a problem on our side. Pick another or try again shortly.';
 
 function makeProcessed(): ProcessedRequest {
   return {

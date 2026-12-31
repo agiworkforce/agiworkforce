@@ -105,8 +105,8 @@ export function environmentSummary(hook: Pick<Hook, 'env'>): string | null {
 
 function keptEnvironmentNote(count: number): string {
   return count === 1
-    ? 'Its 1 environment variable stays as it is. To change it, edit hooks.yaml and reload.'
-    : `Its ${count} environment variables stay as they are. To change them, edit hooks.yaml and reload.`;
+    ? 'Its 1 environment variable stays. To change it, edit hooks.yaml and reload.'
+    : `Its ${count} environment variables stay. To change them, edit hooks.yaml and reload.`;
 }
 
 export function guardsLeftOff(armed: readonly Hook[], next: readonly GuardShape[]): Hook[] {
@@ -118,14 +118,14 @@ export function guardsLeftOff(armed: readonly Hook[], next: readonly GuardShape[
 function disarmingConsequence(hooks: readonly Hook[]): string {
   const actions = [...new Set(hooks.flatMap(guardedActions))].join(' and ');
   const names = hooks.map((hook) => `"${hook.name}"`).join(', ');
-  return `${names} ${hooks.length === 1 ? 'stops' : 'stop'} checking ${actions} before they go ahead, so nothing ${hooks.length === 1 ? 'it refuses' : 'they refuse'} is refused until you add or turn ${hooks.length === 1 ? 'it' : 'them'} on again. A system dialog asks you once more, and nothing changes unless you agree there.`;
+  return `${names} ${hooks.length === 1 ? 'stops' : 'stop'} checking ${actions}, so nothing ${hooks.length === 1 ? 'it refuses' : 'they refuse'} is refused until you turn ${hooks.length === 1 ? 'it' : 'them'} on again. A system dialog asks you to confirm.`;
 }
 
 export function guardFailureNote(hook: Hook): string | null {
   if (guardedActions(hook).length === 0) return null;
   return hook.continue_on_error
-    ? 'Blocks the tool or message if it cannot start, runs out of time or is killed. An error exit other than 2 is let through.'
-    : 'Blocks the tool or message if it cannot start, runs out of time, is killed or exits with an error.';
+    ? "Blocks the tool or message if it can't start, times out or is killed. Error exits other than 2 don't block."
+    : "Blocks the tool or message if it can't start, times out, is killed or exits with an error.";
 }
 
 export function waitingSummary(waiting: WaitingHooks, armedCount: number): string {
@@ -135,12 +135,12 @@ export function waitingSummary(waiting: WaitingHooks, armedCount: number): strin
       ? 'the hooks you approved before keep running'
       : null;
   if (waiting.problem) {
-    return `hooks.yaml could not be read, so nothing in it runs${meanwhile ? `, and ${meanwhile}` : ''}. Fix the file, then choose Reload from hooks.yaml.`;
+    return `Couldn't read hooks.yaml, so nothing in it runs${meanwhile ? `, and ${meanwhile}` : ''}. Fix the file, then choose Reload from hooks.yaml.`;
   }
   if (waiting.hooks.length === 0) {
     return `hooks.yaml no longer lists any hooks${meanwhile ? `, and ${meanwhile} until you approve the change` : ''}.`;
   }
-  return `hooks.yaml is new or was changed outside this page, so none of its ${countOf(waiting.hooks.length, 'hook')} runs${meanwhile ? `, and ${meanwhile} until you approve` : ''}. Check the commands below. Approving shows them once more in a system dialog, and you are not asked again until the file changes.`;
+  return `hooks.yaml is new or was changed outside this page, so none of its ${countOf(waiting.hooks.length, 'hook')} runs${meanwhile ? `, and ${meanwhile} until you approve` : ''}. Check the commands below, then approve them.`;
 }
 
 function countOf(count: number, noun: string): string {
@@ -216,7 +216,7 @@ function HookEditor({
     }
     confirm({
       title: `Stop "${hook.name}" from guarding?`,
-      description: `With these events it no longer runs before a tool or a message. ${disarmingConsequence(leftOff)}`,
+      description: `It no longer runs before a tool or a message. ${disarmingConsequence(leftOff)}`,
       confirmLabel: 'Save and stop guarding',
       destructive: true,
       onConfirm: () => write(hook),
@@ -283,10 +283,9 @@ function HookEditor({
             onChange={(event) => setDraft({ ...draft, command: event.target.value })}
           />
           <p id={`${baseId}-command-hint`} className="text-sm text-muted-foreground">
-            Runs in a shell with your user rights each time a chosen event fires. The event arrives
-            as JSON on standard input, and also in HOOK_EVENT_JSON when it is under 16 KB. On
-            PreToolUse and UserPromptSubmit, exit code 2 blocks the tool or the message and the
-            first line of standard error is given as the reason.
+            Runs in a shell with your access when a chosen event happens. The event arrives as JSON
+            on standard input, and in HOOK_EVENT_JSON when under 16 KB. On PreToolUse and
+            UserPromptSubmit, exit code 2 blocks the tool or message.
           </p>
         </div>
 
@@ -333,8 +332,8 @@ function HookEditor({
             {draft.continueOnError
               ? 'Ticked: an error exit is logged and the tool or message goes ahead.'
               : 'Unticked: an error exit blocks the tool or message this hook runs before. On other events it skips the hooks after this one.'}{' '}
-            Exit code 2 blocks either way, and so does a PreToolUse or UserPromptSubmit hook that
-            cannot start, runs out of time or is killed.
+            Exit code 2 always blocks. So does a PreToolUse or UserPromptSubmit hook that can’t
+            start, times out or is killed.
           </p>
         </div>
 
@@ -450,7 +449,7 @@ export function HooksSettings({ isTauriHost = isTauri }: { isTauriHost?: boolean
       title: `Remove the hook "${hook.name}"?`,
       description: isGuard(hook)
         ? `It is deleted from hooks.yaml. ${disarmingConsequence([hook])}`
-        : `Its command stops running on ${hook.events.join(', ')} and is deleted from hooks.yaml. To use it again you have to add it again.`,
+        : `Its command stops running on ${hook.events.join(', ')} and is deleted from hooks.yaml.`,
       confirmLabel: 'Remove hook',
       destructive: true,
       onConfirm: async () => {
@@ -543,7 +542,7 @@ export function HooksSettings({ isTauriHost = isTauri }: { isTauriHost?: boolean
     }
     confirm({
       title: `Replace your ${countOf(hookList.length, 'hook')} with the ones in ${fileName}?`,
-      description: `Importing removes every hook listed here and overwrites hooks.yaml. The current hooks stop running and cannot be restored unless you exported them first.${hookList.some(isGuard) ? ' A guard among them stops checking tool calls and messages unless the file you import carries it too.' : ''} A system dialog shows the imported commands for approval next.`,
+      description: `Replaces every hook listed here. They can't be restored unless you exported them.${hookList.some(isGuard) ? ' A guard among them stops checking tool calls and messages unless the file you import carries it too.' : ''} You approve the imported commands next.`,
       confirmLabel: 'Replace hooks',
       destructive: true,
       onConfirm: () => {
@@ -568,9 +567,8 @@ export function HooksSettings({ isTauriHost = isTauri }: { isTauriHost?: boolean
             Hooks
           </h3>
           <p className="text-sm text-muted-foreground">
-            Shell commands that run automatically when a session starts, a tool runs or a prompt is
-            sent. Every new or changed command is shown to you in a system dialog and runs only if
-            you approve it there.
+            Shell commands that run when a session starts, a tool runs or a prompt is sent. You
+            approve every new or changed one in a system dialog.
           </p>
         </div>
         {editing === null ? (

@@ -225,7 +225,7 @@ describe('ArtifactFullScreen publish by account state', () => {
       await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
       expect(lastAlert().title).toBe('Publish to a public link?');
       expect(lastAlert().message).toBe(
-        '“Landing page” will be uploaded from this device to AGI Cloud, and anyone with the link can open it.',
+        '“Landing page” is uploaded to AGI Cloud, and anyone with the link can open it.',
       );
       expect(mockPost).not.toHaveBeenCalled();
       tapAlertButton('Publish');

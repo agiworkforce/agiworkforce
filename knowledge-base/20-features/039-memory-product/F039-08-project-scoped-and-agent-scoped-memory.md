@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Project list updates after Add; save failure text 'Could not save this memory. Try again.' and delete failure 'Could not delete this memory. Try again.' (ProjectMemoryPanel.tsx:14-15).
 - If a new fact is outranked by an existing one the web panel throws 'Kept an existing memory instead, because it outranks the new fact.' (cloud-memory-controller.ts:447).
-- Helper copy: web 'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.' or 'Chats here use only this project's memories.' (ProjectSettingsDialog.tsx:393-400); mobile uses the same idea (ProjectSettingsScreen.tsx:30).
+- Helper copy: web 'Chats here use your account memories. What's learned here stays here.' or 'Chats here use only this project's memories.' (ProjectSettingsDialog.tsx:393-400); mobile uses the same idea (ProjectSettingsScreen.tsx:30).
 - CLI prints 'Remembered in this project's memory; its conversations on every client draw on it.' (lib.rs add branch).
 
 **Settings**

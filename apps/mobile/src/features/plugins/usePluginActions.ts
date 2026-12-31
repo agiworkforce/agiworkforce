@@ -108,7 +108,7 @@ export function usePluginActions({ onChanged, onFailure }: PluginActionsOptions)
     async (entry: PluginDirectoryEntryWire) => {
       const confirmed = await confirmIrreversible({
         title: `Remove ${entry.name}?`,
-        consequence: `Its skills and agents stop loading in your Cloud chats and its settings are cleared. Connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE} You can install the plugin again later.`,
+        consequence: `Its skills and agents stop loading, its settings are deleted and its connectors are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE} You can install it again later.`,
         actionLabel: 'Remove',
       });
       if (!confirmed) return false;

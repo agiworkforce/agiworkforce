@@ -183,7 +183,7 @@ async function deliverSpendAlert(
               : `${member.workspace_name ?? 'Your workspace'} passed ${state.alertThresholdPct}% of its monthly spend limit`,
           message:
             kind === 'cap' && enforcement === 'block'
-              ? 'Managed Cloud requests from members are refused until the limit is raised or the month resets.'
+              ? "Members' cloud requests are refused until you raise the limit or the month resets."
               : 'Review or change the limit in the workspace console under Spend limit.',
           dedupeKey: `spend-alert:${organizationId}:${periodKey}:${kind}`,
         }),
@@ -320,7 +320,7 @@ export async function announceSpendCeilingCrossings(
             ? `${member.workspace_name ?? 'Your workspace'} reached its spending limit for the month`
             : `${member.workspace_name ?? 'Your workspace'} used ${crossing.threshold_pct}% of its spending limit for the month`,
           message: reached
-            ? `Members' Managed Cloud requests are refused until the month resets or the limit is raised. ${formatCredits(used)} of ${formatCredits(ceiling)} used.`
+            ? `Members' cloud requests are refused until you raise the limit or the month resets. ${formatCredits(used)} of ${formatCredits(ceiling)} used.`
             : `${formatCredits(used)} of ${formatCredits(ceiling)} used. Requests are refused once the limit is reached.`,
           dedupeKey: `spend-ceiling:${organizationId}:${crossing.period_start}:${crossing.threshold_pct}`,
         }),

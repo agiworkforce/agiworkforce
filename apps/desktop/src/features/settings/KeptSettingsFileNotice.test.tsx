@@ -43,7 +43,9 @@ describe('KeptSettingsFileNotice', () => {
     render(<KeptSettingsFileNotice />);
 
     const notice = await screen.findByRole('status');
-    expect(notice.textContent).toContain('could not be read');
+    expect(notice.textContent).toContain(
+      'Couldn’t read your settings, so the defaults are used. Your old file is kept as',
+    );
     expect(notice.textContent).toContain(KEPT);
   });
 

@@ -65,16 +65,16 @@ export function AccountRecoveryForm({
   if (received) {
     return (
       <p role="status" className={AUTH_HINT_CLASS}>
-        If that address belongs to an account, your request is recorded.{' '}
+        If the address has an account, we got your request.{' '}
         {emailDeliverable ? (
-          'A person checks that the account is yours before restoring access and replies to the address you gave, and the account owner is told a recovery was requested.'
+          'A person will check that the account is yours and reply to the address you gave. The account owner is told about the request.'
         ) : (
           <>
-            We cannot send email right now, so please also write to <ContactLink /> from the address
-            you want a reply at. A person checks that the account is yours before restoring access.
+            We can’t send email right now. Write to <ContactLink /> from the address where you want
+            a reply. A person will check that the account is yours.
           </>
         )}{' '}
-        An account with Advanced Account Security recovers only with a recovery key.
+        Accounts with Advanced Account Security need a recovery key.
       </p>
     );
   }
@@ -84,7 +84,7 @@ export function AccountRecoveryForm({
     if (sending) return;
     const reply = (lost === 'email' ? contactEmail : contactEmail || accountEmail).trim();
     if (!accountEmail.trim() || !reply || !details.trim()) {
-      setError('Fill in every field so a person can verify the account is yours.');
+      setError('Fill in every field so we can check the account is yours.');
       return;
     }
     if (!EMAIL_SHAPE.test(accountEmail.trim()) || !EMAIL_SHAPE.test(reply)) {
@@ -121,8 +121,7 @@ export function AccountRecoveryForm({
       if (await readProductIncidentOpen()) {
         setError(
           <>
-            We are having a problem right now, so your request may not have been recorded. Write to{' '}
-            <ContactLink /> from the address you want a reply at, or send this again later.
+            Your request may not have been saved. Write to <ContactLink />, or try again later.
           </>,
         );
         return;

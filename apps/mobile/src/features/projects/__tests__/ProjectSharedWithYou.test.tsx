@@ -366,7 +366,7 @@ describe('projects shared with the member', () => {
     await waitFor(() => expect(mockDeleteConversation).toHaveBeenCalledWith('copy-2'));
     await waitFor(() =>
       expect(alert.mock.calls.at(-1)?.[1]).toBe(
-        'The shared messages could not be copied, so no new conversation was kept.',
+        "Couldn't copy the messages. No new chat was made.",
       ),
     );
   });
@@ -390,15 +390,23 @@ describe('projects shared with the member', () => {
 
     await waitFor(() => expect(mockDeleteConversation).toHaveBeenCalledWith('copy-3'));
     await waitFor(() =>
-      expect(alert.mock.calls.at(-1)?.[1]).toContain('The partial copy is still in your chats'),
+      expect(alert.mock.calls.at(-1)?.[1]).toContain(
+        "A partial copy is in your chats. Delete it there if you don't want it.",
+      ),
     );
-    expect(alert.mock.calls.at(-1)?.[1]).not.toContain('no new conversation was kept');
+    expect(alert.mock.calls.at(-1)?.[1]).not.toContain(
+      "Couldn't copy the messages. No new chat was made.",
+    );
     mockConversations = [];
   });
 
   it.each([
     ['no copy was kept', [], 'No new conversation was kept.'],
-    ['a partial copy is left', [{ id: 'copy-4' }], 'The partial copy is still in your chats'],
+    [
+      'a partial copy is left',
+      [{ id: 'copy-4' }],
+      "A partial copy is in your chats. Delete it there if you don't want it.",
+    ],
   ])('says that the messages of the day are used up, and that %s', async (_, left, kept) => {
     const said = 'Free accounts can save 1,000 messages a day. Save more after midnight UTC.';
     (api.get as jest.Mock).mockImplementation(async (path: string) =>

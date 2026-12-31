@@ -208,7 +208,7 @@ export function useSessionIdleLimit(): SessionIdleLimit {
     if (last.endedAfter === null) return;
     Alert.alert(
       'Logged out',
-      `You were logged out after ${formatSessionTimeout(last.endedAfter)} without use, as your security settings ask.`,
+      `You were logged out after ${formatSessionTimeout(last.endedAfter)} without use.`,
     );
   }, [accountId, passed]);
 

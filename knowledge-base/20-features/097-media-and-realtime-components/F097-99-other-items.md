@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Image job statuses: queued then terminal; error text is categorised, for example 'The image provider did not respond before the request deadline. Please try again.' (apps/web/app/api/media/image/lib/image-generation-provider.ts:104-125).
+- Image job statuses: queued then terminal; error text is categorised, for example 'The image provider took too long. Try again.' (apps/web/app/api/media/image/lib/image-generation-provider.ts:104-125).
 - Mask errors: 'The mask must be a PNG image...', 'The mask needs transparency...', size mismatch text (apps/web/app/api/media/image/lib/edit-mask.ts:90-102).
 - Voice: call time, status line, reconnect banner, 'Weekly limit reached' and 'Monthly limit reached' messages (apps/web/features/chat/lib/live-voice-session.ts:261-262).
 - Speech route returns audio bytes, or 204 in one branch (apps/web/app/api/voice/speech/route.ts:244-255).

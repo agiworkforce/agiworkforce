@@ -235,7 +235,7 @@ describe('Settings home header', () => {
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
         'Diagnostics export failed',
-        'Could not prepare the diagnostics bundle. Try again.',
+        "Couldn't prepare diagnostics. Try again.",
       ),
     );
     alert.mockRestore();
@@ -654,12 +654,9 @@ describe('Settings home Help Center', () => {
     chooseInfoMenuItem(screen, 'help-center');
 
     await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Error',
-        'Could not open the link. Please try again.',
-        undefined,
-        { cancelable: true },
-      ),
+      expect(alert).toHaveBeenCalledWith('Error', "Couldn't open the link. Try again.", undefined, {
+        cancelable: true,
+      }),
     );
     expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1);
     expect(openURL).toHaveBeenCalledTimes(1);

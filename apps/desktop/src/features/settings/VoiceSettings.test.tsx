@@ -130,7 +130,9 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     mocks.api.voiceCheckLocalWhisper.mockResolvedValue(false);
     render(<VoiceSettings />);
     expect(
-      await screen.findByText(/Local Whisper is not compiled into this build/i),
+      await screen.findByText(
+        /Local Whisper isn['’]t in this version\. Choose OpenAI Whisper \(your key\) or AGI Cloud\./i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -141,7 +143,9 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     await screen.findByText('Transcription Provider');
     await vi.waitFor(() => {
       expect(
-        screen.queryByText(/Local Whisper is not compiled into this build/i),
+        screen.queryByText(
+          /Local Whisper isn['’]t in this version\. Choose OpenAI Whisper \(your key\) or AGI Cloud\./i,
+        ),
       ).not.toBeInTheDocument();
     });
   });
@@ -151,7 +155,11 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     const row = controlRow('System-wide Dictation');
-    expect(within(row).getByText(/Not available in this build/i)).toBeInTheDocument();
+    expect(
+      within(row).getByText(
+        /Not available in this version\. Use the hotkey above in the AGI window\./i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Hold the Fn key system-wide/i)).not.toBeInTheDocument();
 
     const button = within(row).getByRole('button', { name: /Unavailable/i });
@@ -165,7 +173,11 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     const row = controlRow('System-wide Dictation');
-    expect(within(row).getByText(/Not available in this build/i)).toBeInTheDocument();
+    expect(
+      within(row).getByText(
+        /Not available in this version\. Use the hotkey above in the AGI window\./i,
+      ),
+    ).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: /Unavailable/i })).toBeDisabled();
   });
 
@@ -174,7 +186,11 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     const row = controlRow('System-wide Dictation');
-    expect(within(row).queryByText(/Not available in this build/i)).not.toBeInTheDocument();
+    expect(
+      within(row).queryByText(
+        /Not available in this version\. Use the hotkey above in the AGI window\./i,
+      ),
+    ).not.toBeInTheDocument();
     const button = within(row).getByRole('button', { name: /Enable/i });
     expect(button).toBeEnabled();
     fireEvent.click(button);
@@ -186,10 +202,14 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     const row = controlRow('Wake Word Detection');
-    expect(within(row).getByText(/cannot recognise a wake phrase yet/i)).toBeInTheDocument();
+    expect(
+      within(row).getByText(/Not available in this version\. Use the hotkey above to dictate\./i),
+    ).toBeInTheDocument();
     const button = within(row).getByRole('button', { name: /Unavailable/i });
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription(/cannot recognise a wake phrase yet/i);
+    expect(button).toHaveAccessibleDescription(
+      /Not available in this version\. Use the hotkey above to dictate\./i,
+    );
     fireEvent.click(button);
     expect(mocks.voiceMode.enableWakeWord).not.toHaveBeenCalled();
   });
@@ -208,7 +228,11 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     const replies = controlRow('Speak Assistant Replies');
-    expect(within(replies).getByText(/No voice can speak on this device yet/i)).toBeInTheDocument();
+    expect(
+      within(replies).getByText(
+        /No voice on this device yet\. Download a Piper voice below to turn this on\./i,
+      ),
+    ).toBeInTheDocument();
     const repliesButton = within(replies).getByRole('button', { name: /Unavailable/i });
     expect(repliesButton).toBeDisabled();
     fireEvent.click(repliesButton);
@@ -263,7 +287,9 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
     expect(screen.getByText('Microphone')).toBeInTheDocument();
     expect(screen.getByText('System default')).toBeInTheDocument();
-    expect(screen.getByText(/falls back to the system default/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/If this microphone is unplugged, the system default is used\./i),
+    ).toBeInTheDocument();
   });
 
   it('names the saved microphone when device enumeration cannot see it', () => {
@@ -287,7 +313,11 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     mocks.voiceMode.listWhisperModels.mockResolvedValue([{ ...whisperModel }]);
     render(<VoiceSettings />);
 
-    expect(await screen.findByText(/does not include on-device Whisper/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /This version doesn['’]t include Whisper on this device\. Dictation uses AGI Cloud or OpenAI Whisper with your key\./i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText('base')).not.toBeInTheDocument();
   });
 
@@ -439,6 +469,10 @@ describe('VoiceSettings, honest system dictation presentation', () => {
     render(<VoiceSettings />);
 
     expect(await screen.findByText('base')).toBeInTheDocument();
-    expect(screen.queryByText(/does not include on-device Whisper/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /This version doesn['’]t include Whisper on this device\. Dictation uses AGI Cloud or OpenAI Whisper with your key\./i,
+      ),
+    ).not.toBeInTheDocument();
   });
 });

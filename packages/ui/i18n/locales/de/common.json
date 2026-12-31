@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Tastenkürzel",
   "navLogOut": "Abmelden",
   "logOutLosesWorkTitle": "Abmelden und nicht gespeicherte Änderungen verlieren?",
-  "logOutLosesArtifactChanges": "Noch nicht in Ihrem Konto gespeichert: {{titles}}. Beim Abmelden werden diese Änderungen aus diesem Browser gelöscht und können nicht wiederhergestellt werden.",
+  "logOutLosesArtifactChanges": "Noch nicht gespeichert: {{titles}}. Beim Abmelden werden diese Änderungen endgültig gelöscht.",
   "logOutAnyway": "Trotzdem abmelden",
   "logOutFailed": "Wir konnten Sie nicht abmelden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "loggingOut": "Sie werden abgemeldet…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} Dateien werden noch hochgeladen.",
     "helpPagesMatch_one": "{{count}} Seite stimmt überein.",
     "helpPagesMatch_other": "{{count}} Seiten stimmen überein.",
-    "omittedFiles_one": "Eine Datei, die kein Text ist, wurde ausgelassen: {{files}}. Skills können Textdateien wie Referenzen und Skripte bündeln.",
-    "omittedFiles_other": "{{count}} Dateien, die kein Text sind, wurden ausgelassen: {{files}}. Skills können Textdateien wie Referenzen und Skripte bündeln.",
+    "omittedFiles_one": "{{files}} wurde ausgelassen. Skills können nur Textdateien enthalten.",
+    "omittedFiles_other": "{{count}} Dateien wurden ausgelassen: {{files}}. Skills können nur Textdateien enthalten.",
     "pluginDependenciesInstalled_one": "{{plugin}} und das Plugin installiert, von dem es abhängt: {{names}}.",
     "pluginDependenciesInstalled_other": "{{plugin}} und die Plugins installiert, von denen es abhängt: {{names}}.",
     "projectDuplicatedFiles_one": "Projekt mit {{count}} Datei dupliziert.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "Ungespeicherte Änderungen verwerfen?",
-    "description": "Deine Änderungen wurden nicht gespeichert. Wenn du jetzt gehst, gehen sie verloren.",
+    "description": "Deine Änderungen sind nicht gespeichert. Beim Verlassen werden sie verworfen.",
     "discard": "Verwerfen",
     "keepEditing": "Weiter bearbeiten"
   },

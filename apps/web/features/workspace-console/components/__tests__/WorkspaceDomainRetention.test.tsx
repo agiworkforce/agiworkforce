@@ -69,7 +69,9 @@ describe('WorkspaceDomainRetention', () => {
 
     expect(mocks.mutate).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('cannot be recovered');
+    expect(dialog).toHaveTextContent(
+      'past the limit are deleted for good, with stored files, except under legal hold.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Enforce retention' }));
 
     await waitFor(() =>
@@ -88,7 +90,7 @@ describe('WorkspaceDomainRetention', () => {
     const days = screen.getByLabelText('Retention days for Projects');
     const row = days.closest('li') as HTMLElement;
     expect(row).toHaveTextContent(
-      'Deleted 90 days after the last chat, source or settings change, unless a schedule uses it',
+      'Deleted 90 days after the last activity, unless a schedule uses it',
     );
     await user.clear(days);
     await user.type(days, '30');

@@ -241,8 +241,7 @@ export interface DrainedTurn {
   error?: string;
 }
 
-const EMPTY_PROVIDER_TURN_MESSAGE =
-  'The model returned no answer and ran no commands. Nothing was changed in the environment.';
+const EMPTY_PROVIDER_TURN_MESSAGE = 'No answer came back, and no commands ran. Nothing changed.';
 
 export type CloudCodeTurnUsage = ObservedProviderUsage;
 

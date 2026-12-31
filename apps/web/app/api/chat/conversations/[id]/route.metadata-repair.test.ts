@@ -85,7 +85,7 @@ beforeEach(() => {
 
 describe('GET /api/chat/conversations/[id] with stored metadata that is not an object', () => {
   it('opens the conversation and sends each such row repaired, warning with ids only', async () => {
-    const suggestions = ['Try a smaller image', 'Use another style'];
+    const suggestions = ['This image is too large. Use one under 10MB.', 'Use another style'];
     const rows = [
       messageRow(1, { sources: [] }),
       {
@@ -130,6 +130,8 @@ describe('GET /api/chat/conversations/[id] with stored metadata that is not an o
       expect.objectContaining({ messageId: rows[2]!.id }),
     ]);
     expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain('secret answer text');
-    expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain('Try a smaller image');
+    expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain(
+      'This image is too large. Use one under 10MB.',
+    );
   });
 });

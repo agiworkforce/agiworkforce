@@ -2,7 +2,7 @@
 id: "F079-06"
 type: "feature"
 title: "Privacy-first routing"
-aliases: ["privacy-first routing", "privacy-first profile", "zero data retention", "Zero data retention only", "no-training opt-out", "Only use models that do not train on your chats", "trust boundary", "privacy boundary", "Local / Your own keys / Cloud", "US-only provider routing", "validate_privacy_boundary"]
+aliases: ["privacy-first routing", "privacy-first profile", "zero data retention", "Zero data retention only", "no-training opt-out", "Only use models that don’t train on your chats", "trust boundary", "privacy boundary", "Local / Your own keys / Cloud", "US-only provider routing", "validate_privacy_boundary"]
 area: "79 Routing and model-neutral orchestration"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "n/a"}
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Turn on 'Only use models that do not train on your chats'.
+- Turn on 'Only use models that don’t train on your chats'.
 - An admin turns on 'Zero data retention only'.
 - A CLI Local session refuses a cloud model and points to /continue-with-cloud.
 - A Mobile Local Mode chat refuses a Cloud model.
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web settings, Privacy section: toggle 'Only use models that do not train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:62-66).
+- Web settings, Privacy section: toggle 'Only use models that don’t train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:62-66).
 - Web workspace policy: privacy modes 'Local', 'Your own keys', 'Cloud' and toggle 'Zero data retention only' (WorkspacePolicySection.tsx:73-86, 663-674).
 - Web settings: US-only provider routing panel (apps/web/features/settings/components/UsOnlyRoutingPanel.tsx).
 - Mobile: separate Local Mode and AGI Cloud chats (chatExecutionStore.ts:2262-2270; capabilities screen 'On this device' apps/mobile/src/features/settings/capabilities/index.tsx:86-100).
@@ -170,7 +170,7 @@ From reading the code. Not a test result.
 | service | provider-training-opt-out | `apps/web/lib/server/provider-training-opt-out.ts` | readProviderTrainingOptOut and model keeps-out check. |
 | service | chat route privacy handling | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Opt-out read, 403 text, free-plan model, credit swap guard (3214-3250, 3590-3673, 4690-4730, 6052-6075). |
 | service | managed-failover | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` | Re-checks no-training on every hop. |
-| component | PrivacySection | `apps/web/features/settings/sections/PrivacySection.tsx` | Toggle 'Only use models that do not train on your chats'. |
+| component | PrivacySection | `apps/web/features/settings/sections/PrivacySection.tsx` | Toggle 'Only use models that don’t train on your chats'. |
 | component | WorkspacePolicySection | `apps/web/features/settings/sections/WorkspacePolicySection.tsx` | Privacy modes and zero data retention toggle. |
 | component | UsOnlyRoutingPanel | `apps/web/features/settings/components/UsOnlyRoutingPanel.tsx` | US-only provider routing control. |
 | service | organization-policy-gate | `apps/web/lib/services/organization-policy-gate.ts` | resolveZeroDataRetentionPolicy. |
@@ -249,7 +249,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **No-training opt-out**
-  1. Turn on 'Only use models that do not train on your chats'.
+  1. Turn on 'Only use models that don’t train on your chats'.
   2. Send on Auto, then name a model you know may train.
   - Expected: Auto answers from a no-training provider; the named model is refused with the may-train message.
 - **No provider left**

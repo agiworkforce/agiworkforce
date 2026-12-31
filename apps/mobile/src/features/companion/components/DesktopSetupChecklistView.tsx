@@ -79,7 +79,7 @@ export function DesktopSetupChecklistView({ onContinue }: DesktopSetupChecklistV
     } catch {
       Alert.alert(
         'No mail app',
-        'Set up a mail app on this device, or visit agiworkforce.com/download on your computer.',
+        'Set up a mail app, or open agiworkforce.com/download on your computer.',
       );
     }
   }, [accountEmail]);

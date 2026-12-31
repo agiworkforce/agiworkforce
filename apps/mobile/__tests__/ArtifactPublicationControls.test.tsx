@@ -189,7 +189,7 @@ describe('published artifact controls', () => {
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Unpublish this artifact?',
-      expect.stringContaining('cannot be undone'),
+      expect.stringContaining("can't be undone"),
       expect.any(Array),
       expect.any(Object),
     );

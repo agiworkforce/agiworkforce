@@ -289,7 +289,7 @@ describe('GitHub connector tools when GitHub gives no token', () => {
 
     expect(result.isError).toBe(true);
     expect(result.content).toBe(
-      'GitHub tool error: The AGI app is no longer installed on GitHub for docs. Reconnect GitHub to continue.',
+      'GitHub tool error: The AGI app was removed from GitHub for docs. Reconnect GitHub to continue.',
     );
   });
 });

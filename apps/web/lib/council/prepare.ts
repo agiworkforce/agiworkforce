@@ -245,29 +245,28 @@ export async function prepareCouncil(input: {
       : unpriced
         ? {
             code: 'council_unpriced',
-            message: 'One of the models has no price right now, so a limit cannot be kept.',
+            message: "One of the models has no price right now, so a limit can't be set.",
           }
         : wanted && chosen === null
           ? {
               code: 'council_limit_unusable',
-              message: 'This limit does not fit how your usage is paid for. Set it again.',
+              message: "This limit doesn't match how you pay for usage. Set it again.",
             }
           : limitMicrousd < cost.necessaryMicrousd && input.limit && !config.limits.spend
             ? {
                 code: 'council_limit_outdated',
                 message:
-                  'What you are sending is larger than what this limit was worked out for. Look at the new estimate, then send it again.',
+                  'This is larger than the estimate. Check the new estimate, then send it again.',
               }
             : limitMicrousd < cost.necessaryMicrousd
               ? {
                   code: 'council_limit_too_low',
-                  message:
-                    'This limit is lower than what a council of this size needs. Raise it, or take somebody out.',
+                  message: 'This limit is too low for this council. Raise it or remove someone.',
                 }
               : starved
                 ? {
                     code: 'council_share_too_low',
-                    message: `${starved.name} needs more than the share of the limit one agent may use. Raise that share, or the limit.`,
+                    message: `${starved.name} needs more than one agent's share. Raise the share or the limit.`,
                   }
                 : null;
   return {

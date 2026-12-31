@@ -86,11 +86,7 @@ describe('Voice settings', () => {
   it('explains the reply model and transcript destination', () => {
     const { getByText, queryByText } = render(<VoiceSettingsScreen />);
 
-    expect(
-      getByText(
-        'Replies use the current chat model; in Cloud Mode, your transcript goes to AGI Cloud.',
-      ),
-    ).toBeTruthy();
+    expect(getByText('In Cloud Mode, your transcript goes to AGI Cloud.')).toBeTruthy();
     expect(queryByText("Cloud voice isn't available on mobile yet.")).toBeNull();
     expect(queryByText('Requires AGI Cloud access.')).toBeNull();
   });
@@ -121,7 +117,7 @@ describe('Voice settings', () => {
 
     expect(
       getByText(
-        'Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch applies to read aloud and on-device voice; live voice keeps its natural pitch.',
+        'Speed applies to spoken replies, and to live voice from the next call. Pitch doesn’t change live voice.',
       ),
     ).toBeTruthy();
   });
@@ -130,7 +126,7 @@ describe('Voice settings', () => {
     const { getByText, queryByRole } = render(<VoiceSettingsScreen />);
 
     expect(getByText('Foreground conversations only')).toBeTruthy();
-    expect(getByText('Voice stops when AGI leaves the screen or the device locks.')).toBeTruthy();
+    expect(getByText('Voice stops when you leave AGI or lock the device.')).toBeTruthy();
     expect(queryByRole('switch', { name: /background conversations/i })).toBeNull();
   });
 

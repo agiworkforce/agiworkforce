@@ -131,10 +131,20 @@ describe('the report form', () => {
   });
 
   it.each<[string, ReportDelivery, string, boolean]>([
-    ['kept offline', { kind: 'queued' }, 'saved in this browser', true],
+    [
+      'kept offline',
+      { kind: 'queued' },
+      "Couldn't send your report. It's saved here and goes out by itself.",
+      true,
+    ],
     ['over the limit', { kind: 'rate-limited', kept: true }, 'last hour', true],
-    ['refused', { kind: 'refused' }, 'was not accepted', false],
-    ['without room', { kind: 'not-sent', reason: 'queue-full' }, 'already holds 20', false],
+    [
+      'refused',
+      { kind: 'refused' },
+      'Report not accepted. Shorten it or leave out the diagnostics, then try again.',
+      false,
+    ],
+    ['without room', { kind: 'not-sent', reason: 'queue-full' }, 'holds 20 unsent reports', false],
   ])('says what became of a report %s', async (_name, delivery, words, taken) => {
     outbox.submitReport.mockResolvedValue(delivery);
     openForm();
@@ -183,7 +193,9 @@ describe('the report form', () => {
       refused: [{ reportId: 'report-1', message: 'It broke twice' }],
     });
     await show();
-    expect(document.body.textContent).toContain('AGI did not accept this report');
+    expect(document.body.textContent).toContain(
+      "This report wasn't accepted. Copy what you need into a new one, then resend or delete it.",
+    );
     expect(document.body.textContent).toContain('It broke twice');
 
     control<HTMLButtonElement>('.opt-btn-secondary').click();
@@ -192,7 +204,9 @@ describe('the report form', () => {
     await vi.waitFor(() => expect(control('.opt-btn-danger').textContent).toBe('Delete'));
     control<HTMLButtonElement>('.opt-btn-danger').click();
     expect(outbox.deleteReport).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('cannot be recovered');
+    expect(document.body.textContent).toContain(
+      "It hasn't been sent. Deleting it can't be undone.",
+    );
     control<HTMLButtonElement>('.opt-btn-danger').click();
     expect(outbox.deleteReport).toHaveBeenCalledWith('report-1');
   });

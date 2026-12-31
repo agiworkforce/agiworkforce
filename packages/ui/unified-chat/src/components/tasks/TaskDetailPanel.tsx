@@ -367,7 +367,7 @@ function TaskCostSection({ run }: { run: CloudAgentRun }) {
           </p>
           {live ? (
             <p className="mt-1.5 text-caption text-muted-foreground">
-              This is what has settled so far. The total grows while the task keeps working.
+              Total so far. It grows while the task runs.
             </p>
           ) : null}
         </>
@@ -701,7 +701,7 @@ export function TaskDetailPanel({
             <p className="mt-2 text-xs text-muted-foreground">
               {loading
                 ? 'Loading the failure reason…'
-                : 'The engine recorded no reason for this failure. Open the source chat for the full transcript.'}
+                : 'No reason was recorded. Open the chat for details.'}
             </p>
           )}
         </section>
@@ -758,7 +758,7 @@ export function TaskDetailPanel({
             </ul>
           ) : null}
           <p className="mt-3 text-xs text-muted-foreground">
-            This record does not copy input filenames or folder paths. See the source chat for them.
+            File names and folders aren’t shown here. See the chat.
           </p>
           {run.conversationId ? (
             <Button

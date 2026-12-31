@@ -78,24 +78,24 @@ First run: to confirm
 | 13 | Swipe the share sheet down | The artifact screen again | 5 s |
 | 14 | Tap the three dots ("More artifact actions") | A sheet titled "Test page" with "Refresh preview", "Ask for changes", "Edit source", "Save to Library", "Regenerate" and "Report this artifact" | 3 s |
 | 15 | Tap "Save to Library" | "Saved to Library" with "“Test page” is in your Library." | 10 s |
-| 16 | Tap "OK" | The artifact screen, with the line "Private. Only you can open it until you publish it." | 3 s |
+| 16 | Tap "OK" | The artifact screen, with the line "Private. Only you can open it." | 3 s |
 | 17 | Tap the three dots | The sheet no longer has "Save to Library" | 3 s |
 | 18 | Tap outside the sheet ("Dismiss artifact actions") | The artifact screen | 3 s |
 | 19 | Tap the globe ("Publish artifact to a public link") | "Publish to a public link?" with "“Test page” will be uploaded from this device to AGI Cloud, and anyone with the link can open it.", "Cancel" and "Publish" | 3 s |
-| 20 | Tap "Cancel" | No link appears; the line "Private. Only you can open it until you publish it." stays | 3 s |
+| 20 | Tap "Cancel" | No link appears; the line "Private. Only you can open it." stays | 3 s |
 | 21 | Tap the globe | "Publish to a public link?" again | 3 s |
 | 22 | Tap "Publish" | A link, the globe now read aloud "Republish artifact link", then "Who can open this" with "Anyone with the link" marked, "Only people you invite", and "Unpublish" ("Unpublish artifact"). A team account also has "Everyone in this workspace (2)" | 20 s |
 | 23 | Tap "Copy publication link" (the copy mark beside the link) | The mark turns into a tick | 5 s |
 | 24 | Tap "Share publication link" (the share mark beside the link) | The share sheet with the link | 8 s |
 | 25 | Swipe the share sheet down | The artifact screen | 5 s |
 | 26 | Tap "Only people you invite" | "Limit to invited people?" with "Only people you invite can open the link; anyone else using it loses access.", "Cancel" and "Limit to invited people" | 5 s |
-| 27 | Tap "Limit to invited people" | "Only people you invite" is marked; under it "Invited people", a field "Email address" (read aloud "Email address to invite"), "Invite" greyed out and "No one is invited yet. Only you can open it." | 10 s |
+| 27 | Tap "Limit to invited people" | "Only people you invite" is marked; under it "Invited people", a field "Email address" (read aloud "Email address to invite"), "Invite" greyed out and "Only you can open it." | 10 s |
 | 28 | Type `agi-dev-team-member+clerk_test@example.com` in "Email address" | The address is in the field and "Invite" is no longer greyed out | 5 s |
 | 29 | Tap "Invite" | The address is listed with "Remove" and the field is empty | 10 s |
 | 30 | Tap "Remove" | "Remove agi-dev-team-member+clerk_test@example.com?" with "They will lose access to the link right away.", "Cancel" and "Remove" | 3 s |
-| 31 | Tap "Remove" in the question | The list reads "No one is invited yet. Only you can open it." | 8 s |
+| 31 | Tap "Remove" in the question | The list reads "Only you can open it." | 8 s |
 | 32 | Tap "Unpublish" | "Unpublish this artifact?" with "Anyone using the link for “Test page” will immediately lose access, and its visitor data will be deleted. This cannot be undone.", "Cancel" and "Unpublish" | 3 s |
-| 33 | Tap "Unpublish" in the question | "Unpublishing…", then the link and "Who can open this" are gone and "Private. Only you can open it until you publish it." is back | 15 s |
+| 33 | Tap "Unpublish" in the question | "Unpublishing…", then the link and "Who can open this" are gone and "Private. Only you can open it." is back | 15 s |
 | 34 | Tap the x ("Close") | The chat with the card | 3 s |
 | 35 | Run `xcrun simctl openurl booted agiworkforce:///artifacts` again (on Android the `adb` line of step 2) | "Artifacts" with one tile: "HTML", "Test page" and its age (read aloud "Open artifact Test page," and the age) | 10 s |
 | 36 | Tap the tile "Test page" | The same full screen. The three dots now offer no "Ask for changes" and no "Regenerate" | 8 s |
@@ -106,7 +106,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 38 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 5 s |
-| 39 | Loading | Tap the tile "Test page" | The full screen opens at once with the page; the line "Private. Only you can open it until you publish it." appears about 5 seconds later | 15 s |
+| 39 | Loading | Tap the tile "Test page" | The full screen opens at once with the page; the line "Private. Only you can open it." appears about 5 seconds later | 15 s |
 | 40 | Loading | Tap the globe | "Publish to a public link?" | 3 s |
 | 41 | Loading | Tap "Publish" | A ring ("Publishing…") replaces the globe while it works, and then the link appears | 30 s |
 | 42 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
@@ -120,7 +120,7 @@ First run: to confirm
 | 50 | Session ends mid-action | Tap the globe | "Publish to a public link?" | 3 s |
 | 51 | Session ends mid-action | Set up SESSION-REVOKED | The second browser has logged the account out of all devices | 30 s |
 | 52 | Session ends mid-action | Wait 90 s | "Log in or sign up" is shown. No link was made | 90 s |
-| 53 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The start chat; the artifact opened from "Artifacts" shows "Private. Only you can open it until you publish it." | 90 s |
+| 53 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The start chat; the artifact opened from "Artifacts" shows "Private. Only you can open it." | 90 s |
 | 54 | Input limits | Tap the globe on that artifact | "Publish to a public link?" | 3 s |
 | 55 | Input limits | Tap "Publish" | The link and "Who can open this" | 20 s |
 | 56 | Input limits | Tap "Only people you invite" | "Limit to invited people?" | 5 s |
@@ -129,27 +129,27 @@ First run: to confirm
 | 59 | Input limits | Tap "Invite" | Nothing happens and no name is listed | 3 s |
 | 60 | Input limits | Clear the field | The grey words "Email address" are back | 3 s |
 | 61 | Input limits | Type `مرحبا 😀 <b>` in "Email address" | The text is shown as typed and "Invite" stays greyed out | 5 s |
-| 62 | Empty | Look at the "Invited people" list | "No one is invited yet. Only you can open it." | 3 s |
+| 62 | Empty | Look at the "Invited people" list | "Only you can open it." | 3 s |
 | 63 | Error | Tap "Unpublish" | The unpublish question | 3 s |
-| 64 | Error | Tap "Unpublish" in the question | The link is gone and "Private. Only you can open it until you publish it." is shown | 15 s |
+| 64 | Error | Tap "Unpublish" in the question | The link is gone and "Private. Only you can open it." is shown | 15 s |
 | 65 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
 | 66 | Error | Tap the globe | "Publish to a public link?" | 3 s |
-| 67 | Error | Tap "Publish" | "Publish not confirmed" with "The network gate answered instead of the server. The sharing change could not be confirmed. It may have completed. Check the current publication before trying again." | 20 s |
+| 67 | Error | Tap "Publish" | "Publish not confirmed" with "The network gate answered instead of the server. Couldn't confirm the change. Check who can see it before trying again." | 20 s |
 | 68 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 69 | Error | Tap "OK" | "A publish is unconfirmed. Any link shown is the last known publication and may contain an earlier version. No automatic retry was made." and "Check publication status" | 3 s |
-| 70 | Error | Tap "Check publication status" | "Checking publication…", then "The last check found no published link. Publish again, or check once more in a moment." and "Check publication status" again | 15 s |
+| 69 | Error | Tap "OK" | "We couldn't confirm the publish. The link shown may open an earlier version." and "Check publication status" | 3 s |
+| 70 | Error | Tap "Check publication status" | "Checking publication…", then "No published link found. Publish again, or check once more in a moment." and "Check publication status" again | 15 s |
 | 71 | Offline | Tap the x ("Close") | The "Artifacts" screen | 3 s |
 | 72 | Offline | Tap the tile "Test page" | The full screen with no unconfirmed words | 8 s |
 | 73 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 74 | Offline | Tap the download arrow | The share sheet with the HTML file: the file is made on the phone | 10 s |
 | 75 | Offline | Swipe the share sheet down | The artifact screen | 5 s |
 | 76 | Offline | Tap the globe | "Publish to a public link?" | 3 s |
-| 77 | Offline | Tap "Publish" | "Publish not confirmed" with "The sharing change could not be confirmed. It may have completed. Check the current publication before trying again." | 40 s |
+| 77 | Offline | Tap "Publish" | "Publish not confirmed" with "Couldn't confirm the change. Check who can see it before trying again." | 40 s |
 | 78 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 79 | Offline | Tap "OK" | "Check publication status" is shown | 3 s |
 | 80 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
 | 81 | Refresh | Run `xcrun simctl openurl booted agiworkforce:///artifacts` (on Android the `adb` line of step 2) | The tile "Test page" is there | 20 s |
-| 82 | Refresh | Tap the tile "Test page" | The page, and "Private. Only you can open it until you publish it."; the unconfirmed words are gone | 15 s |
+| 82 | Refresh | Tap the tile "Test page" | The page, and "Private. Only you can open it."; the unconfirmed words are gone | 15 s |
 | 83 | Refresh | Tap the three dots on an artifact of a Local chat that an earlier version of the app deleted (BLOCKED on a new install: a deleted Local chat now takes its artifacts with it) | The sheet ends with a red "Delete". It is not there while the chat is on the phone | 3 s |
 | 84 | Refresh | Tap "Delete" | "Delete this artifact?" with the name, "is deleted from this device and cannot be restored.", "Cancel" and "Delete". "Delete" removes the tile | 5 s |
 
@@ -413,7 +413,7 @@ First run: to confirm
 | 4 | Look at a workbook file | The sheet names as tabs above a grid, or "This workbook is too large to show here" | 10 s |
 | 5 | Look at a presentation | Slides with "1 / " and the count, arrows, dots, a speech mark, three dots and a full-screen mark ("Present") | 10 s |
 | 6 | Tap the three dots ("Slide 1 actions") | "Edit slide", "New slide after this", "Duplicate slide", "Move later", "Delete slide" and "Cancel"; "Move earlier" is absent on slide 1 | 5 s |
-| 7 | Tap "Delete slide" | "Delete slide 1?" with "You can bring it back by restoring the previous version.", "Cancel" and "Delete" | 5 s |
+| 7 | Tap "Delete slide" | "Delete slide 1?" with "Restore the previous version to bring it back.", "Cancel" and "Delete" | 5 s |
 | 8 | Tap "Cancel" | The slide is still there | 3 s |
 | 9 | Tap the speech mark ("Ask about slide 1") | A field "What should change on slide 1?" whose grey words read "What should change on slide (its number)?", "Rewrite slide" and a greyed tick | 5 s |
 | 10 | Type `shorter` in "What should change on slide 1?" | The tick is no longer greyed | 3 s |
@@ -445,7 +445,7 @@ First run: to confirm
 | 31 | Session ends mid-action | Wait 90 s | "Log in or sign up" is shown; the quiz and its answers are gone from the screen | 90 s |
 | 32 | Input limits | Look at the last card of a flashcard set | The right arrow ("Next card") is greyed out | 3 s |
 | 33 | Empty | Look at a presentation with no slides | "No slides found" | 5 s |
-| 34 | Error | Look at a protected PDF | "This file could not be shown here" with "It is protected by a password. Share it to open it in another app." | 10 s |
+| 34 | Error | Look at a protected PDF | "This file could not be shown here" with "Password protected. Share it to open it in another app." | 10 s |
 | 35 | Offline | Look at a file the phone never opened, with the connection off | "Could not open this file" with "This file could not be opened. Check your connection." and "Retry" | 20 s |
 | 36 | Refresh | Look at a quiz again after PHONE-KILL | It starts at question 1 with nothing answered | 10 s |
 

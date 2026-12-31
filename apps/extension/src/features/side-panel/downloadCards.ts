@@ -19,24 +19,24 @@ function outcomeWords(outcome: DownloadCardOutcome, name: string): SettledCardWo
     case 'found':
       return {
         title: `Already saved: ${name}`,
-        text: 'Chrome finished this download before your answer. AGI did not open it.',
+        text: "Chrome finished this download before you answered. AGI didn't open it.",
       };
     case 'asked-again':
       return {
         title: `Not saved: ${name}`,
-        text: 'The site sent something else this time. AGI asks about that on a new card.',
+        text: 'The site sent a different file this time. AGI asks about it on a new card.',
       };
     case 'blocked':
       return { title: `Not saved: ${name}`, text: 'Its site is blocked.' };
     case 'not-again':
       return {
         title: `Not saved: ${name}`,
-        text: `The download had ended before you said yes, and AGI could not fetch it again. ${PRESS_AGAIN}`,
+        text: `The download had already ended, and AGI couldn't fetch it again. ${PRESS_AGAIN}`,
       };
     case 'unanswered':
       return {
         title: `Not saved: ${name}`,
-        text: 'The download is still paused. Resume it from your downloads if you want it.',
+        text: 'The download is paused. Resume it from your downloads if you want it.',
       };
     case 'declined':
       return { title: `Not saved: ${name}`, text: 'You said no, so AGI cancelled the download.' };
@@ -166,7 +166,7 @@ export class DownloadCards {
     this.cards.delete(requestId);
     entry.card.say({
       title: `Not approved: ${entry.name}`,
-      text: 'AGI could not take your answer any more. Look in your downloads before you press the button on the page again.',
+      text: 'Too late to answer here. Check your downloads before you try again on the page.',
     });
   }
 }

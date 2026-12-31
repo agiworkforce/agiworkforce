@@ -31,7 +31,7 @@
    },
    {
     "file": "apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx",
-    "text": "Add a remote MCP server by its HTTPS URL to use its tools in chat."
+    "text": "Add a remote MCP server by its HTTPS URL."
    }
   ],
   "needs": "a signed-in AGI Cloud account with Connectors access, and a remote MCP server HTTPS URL to test with",

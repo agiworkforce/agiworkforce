@@ -82,8 +82,8 @@ function confirmRemovals(removals: readonly ProjectMemoryRemovalCandidate[]): Pr
     Alert.alert(
       single ? 'Delete this project memory?' : `Delete ${removals.length} project memories?`,
       single
-        ? `Chats in this project stop using ${quoted}. It cannot be restored and would have to be added again.`
-        : `Chats in this project stop using ${quoted}. They cannot be restored and would have to be added again.`,
+        ? `Chats in this project stop using ${quoted}. This can't be undone.`
+        : `Chats in this project stop using ${quoted}. This can't be undone.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         {

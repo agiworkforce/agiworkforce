@@ -198,7 +198,7 @@ export default function AgeGateScreen() {
           style={styles.action}
         />
         <EntryNote testID="age-gate-policy-note" style={styles.note}>
-          AGI keeps only whether you meet the age, not your age.
+          AGI saves only whether you’re old enough, not your age.
         </EntryNote>
       </EntryCard>
     </EntryPage>

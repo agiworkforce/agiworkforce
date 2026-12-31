@@ -2,7 +2,7 @@
 id: "F094-09"
 type: "feature"
 title: "Personal recap and scheduled-run context"
-aliases: ["Reflect", "recap", "Personal recap", "Building your recap...", "Daily briefing", "Daily brief", "What Each Run Can Use", "ScheduleAccessFields", "schedule sources", "recent chats source"]
+aliases: ["Reflect", "recap", "Personal recap", "Building your recap...", "Daily briefing", "Daily brief", "What each run can use", "ScheduleAccessFields", "schedule sources", "recent chats source"]
 area: "94 Memory and personalization components"
 available_on: []
 implementation: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Settings > Wellbeing > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).
 - Desktop: Cloud account settings > Reflect (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx:86).
 - Mobile: Settings > Reflect, Cloud mode and signed in (apps/mobile/src/features/settings/index.tsx:838-844; apps/mobile/app/(app)/settings/reflect.tsx:136).
-- Schedules (web): the schedule form has a block 'What Each Run Can Use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).
+- Schedules (web): the schedule form has a block 'What each run can use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).
 - Schedules (desktop): a similar block with project, saved memories and the web only (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx:29-38).
 - Mobile: Settings > Notifications daily brief creates a 'Daily brief' schedule from the 'daily-briefing' template with recent chats on (apps/mobile/src/features/settings/notifications/dailyBrief.ts:27-28,78-84; packages/contracts/cloud-contracts/src/schedules.ts:843-855).
 - CLI, VS Code and Chrome: no Reflect screen found.
@@ -91,10 +91,10 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Loading: 'Building your recap...' (ReflectSection.tsx:127-130).
-- Memory off: 'Memory is off. Turn on Memory and Save memories from chats to create a recap.' (ReflectSection.tsx:138-142).
+- Memory off: 'Memory is off. Turn on Memory and Save memories from chats first.' (ReflectSection.tsx:138-142).
 - Empty: 'No conversation activity yet' / 'There are no eligible conversations in your <range>.' (reflect-service.ts:196-205).
 - Summary body ends 'This recap describes patterns without scoring them.' (reflect-service.ts:250).
-- Mobile error: 'Reflect could not load. Check your connection and try again.' (apps/mobile/app/(app)/settings/reflect.tsx:104).
+- Mobile error: 'Couldn't load Reflect. Check your connection and try again.' (apps/mobile/app/(app)/settings/reflect.tsx:104).
 - Scheduled run notices given to the model: 'The user had no chats in the last 24 hours...' or 'The user’s recent chats were not available to this run...' (apps/web/lib/services/past-chat-context-service.ts:51-55).
 
 **Settings**

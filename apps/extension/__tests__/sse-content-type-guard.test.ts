@@ -40,7 +40,7 @@ describe('managed chat response must be an event stream', () => {
     const error = chunks.find((c) => c.type === 'error');
     expect(error).toBeDefined();
     expect(error?.code).toBe('auth_required');
-    expect(error?.message).toContain('session has expired');
+    expect(error?.message).toContain('Your session expired. Sign in again to continue.');
     expect(error?.message).not.toContain('Malformed response');
   });
 
@@ -59,9 +59,7 @@ describe('managed chat response must be an event stream', () => {
     const chunks = await collect(streamFreeChat([{ role: 'user', content: 'hi' }], 'a-token'));
     const error = chunks.find((c) => c.type === 'error');
     expect(error?.code).toBe('protocol_error');
-    expect(error?.message).toBe(
-      'AGI Cloud did not return a response stream for this turn. Try again.',
-    );
+    expect(error?.message).toBe("AGI Cloud didn't answer. Try again.");
     expect(error?.message).not.toContain('application/json');
     expect(warn).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'application/json');
     warn.mockRestore();

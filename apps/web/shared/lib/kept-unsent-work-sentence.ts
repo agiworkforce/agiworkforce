@@ -8,7 +8,7 @@ export function keptUnsentWorkSentence(): string | null {
   return translateUi(
     'auth',
     'unsentWorkKept',
-    'Anything you had not sent stays on this device for {{days}} days, or until another account signs in here.',
+    'Unsent text stays on this device for {{days}} days, or until another account signs in here.',
     { days: UNSENT_WORK_KEPT_DAYS },
   );
 }

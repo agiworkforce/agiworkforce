@@ -110,7 +110,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/UsageSection.tsx",
-    "text": "A reset brings your 5-hour and weekly limits back to full."
+    "text": "Fills your 5-hour and weekly limits again."
    }
   ],
   "needs": "a paid account, to see plan-scaled limits",

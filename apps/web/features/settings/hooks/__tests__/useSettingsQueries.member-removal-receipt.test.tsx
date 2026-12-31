@@ -82,7 +82,7 @@ describe('removing a team member reports what the server could not revoke', () =
     expect(result.current.data).toEqual({ cleanup: 'incomplete' });
     expect(toastMock.success).not.toHaveBeenCalled();
     expect(toastMock.warning).toHaveBeenCalledTimes(1);
-    expect(toastMock.warning.mock.calls[0]?.[0]).toMatch(/could not be revoked/);
+    expect(toastMock.warning.mock.calls[0]?.[0]).toMatch(/couldn['’]t be revoked/);
     expect(toastMock.warning.mock.calls[0]?.[1]).toEqual({ duration: Infinity });
     expect(String(toastMock.warning.mock.calls[0]?.[0])).not.toContain('api key revocation failed');
   });
@@ -97,7 +97,9 @@ describe('removing a team member reports what the server could not revoke', () =
     expect(result.current.data).toEqual({ cleanup: 'unconfirmed' });
     expect(toastMock.success).not.toHaveBeenCalled();
     expect(toastMock.error).not.toHaveBeenCalled();
-    expect(toastMock.warning.mock.calls[0]?.[0]).toMatch(/could not be confirmed/);
+    expect(toastMock.warning.mock.calls[0]?.[0]).toMatch(
+      /Member removed, but we couldn['’]t confirm their sessions, devices and API keys were revoked\. Check their access\./,
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

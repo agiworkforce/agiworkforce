@@ -102,8 +102,12 @@ describe('GAP-009 authoritative memory controls', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete all 1 memory?');
-    expect(dialog).toHaveTextContent('cannot be recovered');
-    expect(dialog).toHaveTextContent('Your system asks you once more before anything is deleted');
+    expect(dialog).toHaveTextContent(
+      "All memories on this device are deleted. This can't be undone unless you exported them. Your system asks once more.",
+    );
+    expect(dialog).toHaveTextContent(
+      "All memories on this device are deleted. This can't be undone unless you exported them. Your system asks once more.",
+    );
     expect(deleteAll).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete all memories' }));

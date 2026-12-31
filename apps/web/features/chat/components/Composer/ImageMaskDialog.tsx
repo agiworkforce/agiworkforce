@@ -100,8 +100,7 @@ export function ImageMaskDialog({ file, onClose, onDone }: ImageMaskDialogProps)
         <DialogHeader>
           <DialogTitle>Select the area to change</DialogTitle>
           <DialogDescription>
-            Paint over the part of the image to redraw, then describe the change in the message.
-            Everything you leave unpainted stays as it is.
+            Paint over the part to change, then describe the change.
           </DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[60vh] items-center justify-center overflow-hidden rounded-xl bg-muted p-3">

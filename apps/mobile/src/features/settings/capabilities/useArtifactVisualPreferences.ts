@@ -98,10 +98,7 @@ export function useArtifactVisualPreferences(active: boolean) {
         if (!isCloudAccountEpochCurrent(account)) return;
         const restored = (saved.current ?? DEFAULT_VALUES)[key];
         setValues((shown) => ({ ...shown, [key]: restored }));
-        Alert.alert(
-          'Not saved',
-          'This setting could not be saved to your account. Check your connection and try again.',
-        );
+        Alert.alert('Not saved', "Couldn't save. Check your connection and try again.");
       },
     );
   }, []);

@@ -49,7 +49,7 @@ describe('logging out with artifact changes that are only in this browser', () =
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Trip plan');
-    expect(dialog).toHaveTextContent(/erases these changes.*cannot be brought back/i);
+    expect(dialog).toHaveTextContent(/\. Logging out deletes these changes for good\./i);
     expect(logOut).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(logOut).not.toHaveBeenCalled();

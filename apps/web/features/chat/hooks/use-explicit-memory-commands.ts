@@ -21,7 +21,7 @@ const MEMORY_COMMAND_KIND_HINT: ReadonlyArray<[MemoryCommandKind, RegExp]> = [
   ['remember', /\bremember/i],
 ];
 const MEMORY_UNAVAILABLE_MESSAGE =
-  'Memory did not answer, so it is unknown whether anything was saved or deleted. Check Memory in Settings.';
+  "Memory didn't respond. Check Memory in Settings to see what changed.";
 const STATUS_RECEIPTS: Readonly<Record<ManagedMemoryCommandStatus, string>> = {
   stored: 'Saved to memory.',
   already_known: 'Already in memory, so nothing changed.',
@@ -123,9 +123,7 @@ export function useExplicitMemoryCommands(): {
       if (!controller) {
         const kind = MEMORY_COMMAND_KIND_HINT.find(([, pattern]) => pattern.test(message))?.[0];
         if (!kind) return null;
-        toast.error(
-          'Cloud memory is unavailable until your account and workspace are ready. This command was not sent to memory.',
-        );
+        toast.error("Memory isn't ready yet. Try again in a moment.");
         return { kind, status: 'failed' };
       }
       const viewCurrent = capture();
@@ -177,8 +175,8 @@ export function useExplicitMemoryCommands(): {
           'counts.forgetMemoriesBody',
           matches.length,
           {
-            one: '{{memories}} Chats stop using it, and it cannot be restored.',
-            other: '{{memories}} Chats stop using them, and they cannot be restored.',
+            one: "{{memories}} Chats stop using it, and it can't be restored.",
+            other: "{{memories}} Chats stop using them, and they can't be restored.",
           },
           { memories: matches.map((memory) => `“${memory.content}”`).join(' ') },
         ),

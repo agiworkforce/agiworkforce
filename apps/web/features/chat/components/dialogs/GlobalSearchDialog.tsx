@@ -205,7 +205,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
   const requestClearHistory = useCallback(() => {
     confirmClearHistory({
       title: 'Clear search history?',
-      description: 'This removes your recent searches. This cannot be undone.',
+      description: "This removes your recent searches. This can't be undone.",
       confirmLabel: 'Clear',
       onConfirm: handleClearHistory,
     });

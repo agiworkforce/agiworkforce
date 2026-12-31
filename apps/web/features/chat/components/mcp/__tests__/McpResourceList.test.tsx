@@ -88,7 +88,9 @@ describe('McpResourceList', () => {
     });
     render(<McpResourceList connectorId="orgmcp-p0123456789" />);
 
-    expect(screen.getByText(/did not finish listing/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/didn['’]t finish loading, so this list may be incomplete\./),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 

@@ -281,7 +281,7 @@ First run: to confirm
 | 10 | Click the line "Auto" | The model name reads "Auto" | 2 s |
 | 11 | Click the model name | "Models" opens; "Filters" now also offers "Quick" ("Answers faster on a cheaper route, good for summaries and quick lookups" when you rest on it) | 3 s |
 | 12 | Click the x ("Close model picker") | The picker closes and the cursor is on the model name | 2 s |
-| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Council" ("Very high cost", a moment later than the rest), "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
+| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Council" ("Very high cost", a moment later than the rest; its tip "Several models work as a team. This uses much more than one reply."), "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
 | 14 | Choose "Upload from device" | The file window opens | 3 s |
 | 15 | Choose `notes.txt` | A chip "notes.txt" with "Uploading…", then "Ready to send" | 15 s |
 | 16 | Click the x of the chip ("Remove notes.txt") | The chip is gone | 2 s |

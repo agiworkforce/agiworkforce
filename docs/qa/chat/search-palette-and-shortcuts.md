@@ -160,9 +160,9 @@ First run: to confirm
 | 21 | Press Escape | The dialog closes | 3 s |
 | 22 | Type `/` in the message box | A list with a group "Commands" holding "/search", "/think" and, where the model and the server can, "/image" and "/code". "/browser", "/terminal" and "/database" are not in it | 5 s |
 | 23 | Click "/think" | The list closes and the box is empty: extended thinking is on for the next message | 3 s |
-| 24 | Type `/search cats` | Under the box "/search runs on send with: cats", or "/search needs a model that can search the web. Switch to Auto or a search-capable model, then try again." Write which | 3 s |
+| 24 | Type `/search cats` | Under the box "/search runs on send with: cats", or "/search needs a model with web search. Try Auto." Write which | 3 s |
 | 25 | Clear the message box | The line under it is gone | 2 s |
-| 26 | Type `/code print 2` | "/code runs on send with: print 2", or "/code needs a model that can run code on this deployment. Switch models, then try again." Write which | 3 s |
+| 26 | Type `/code print 2` | "/code runs on send with: print 2", or "/code needs a model that can run code. Switch models." Write which | 3 s |
 | 27 | Clear the message box | It is empty | 2 s |
 | 28 | Type `/terminal ls` | No "runs on send" line: the web chat has no such command | 3 s |
 | 29 | Clear the message box | It is empty | 2 s |
@@ -242,7 +242,7 @@ First run: to confirm
 | 1 | Press Command Shift H | The Settings window on Personalization: these keys open the instructions for all chats, not for this one | 10 s |
 | 2 | Press Escape | It closes | 3 s |
 | 3 | Click the arrow beside the title ("Conversation options") | The menu has "Add chat instructions" | 3 s |
-| 4 | Click "Add chat instructions" | "Instructions for this chat", "AGI follows these in every reply in this chat, on top of your account and project instructions. Other chats are not affected.", a field "Instructions" with "For example: answer in Spanish, and keep every reply under 150 words.", "0 / 4000", "Cancel" and "Save" greyed out | 3 s |
+| 4 | Click "Add chat instructions" | "Instructions for this chat", "AGI follows these in this chat only, on top of your account and project instructions.", a field "Instructions" with "For example: answer in Spanish, and keep every reply under 150 words.", "0 / 4000", "Cancel" and "Save" greyed out | 3 s |
 | 5 | Type `Answer briefly.` | "15 / 4000" and "Save" is dark | 2 s |
 | 6 | Click "Save" | The dialog closes | 10 s |
 | 7 | Click the arrow beside the title | The line now reads "Edit chat instructions" | 3 s |
@@ -251,11 +251,11 @@ First run: to confirm
 | 10 | Click "Remove instructions" | The dialog closes | 10 s |
 | 11 | Click the account button | The account menu | 3 s |
 | 12 | Hover "Get help" | "Send feedback" in the side list | 3 s |
-| 13 | Click "Send feedback" | "Share feedback" with "General feedback", "Something is broken", "Feature request", "Screenshot" with "Capture screen" and "Upload image" and "Optional. A screenshot goes to the AGI team with your note; blur anything private first.", "Details" with "What happened, what did you expect, or what should we build?" and "We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.", "Cancel" and "Send feedback" greyed out | 5 s |
+| 13 | Click "Send feedback" | "Share feedback" with "General feedback", "Something is broken", "Feature request", "Screenshot" with "Capture screen" and "Upload image" and "Optional. Blur anything private first.", "Details" with "What happened, what did you expect, or what should we build?" and "Includes app version, browser, page and chat ID. Not your messages.", "Cancel" and "Send feedback" greyed out | 5 s |
 | 14 | Click "Upload image" | The file window opens | 3 s |
 | 15 | Choose `picture.png` | The picture with a round x on it ("Remove screenshot") | 5 s |
 | 16 | Click the x ("Remove screenshot") | "Capture screen" and "Upload image" are back | 2 s |
-| 17 | Click "Something is broken" | It is marked, and a ticked box appears: "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off." | 2 s |
+| 17 | Click "Something is broken" | It is marked, and a ticked box appears: "Include diagnostics: build, platform, language, time zone, window size and recent errors." | 2 s |
 | 18 | Click "Details" | The cursor is in the field | 2 s |
 | 19 | Type `QA test feedback` | "Send feedback" is dark | 2 s |
 | 20 | Click "Send feedback" | A ring in the button, then "Thanks, your feedback was sent." and "Done" | 20 s |
@@ -302,9 +302,9 @@ First run: to confirm
 | 54 | Input limits | Choose `notes.txt`, showing all files if needed | "Attach a PNG, JPEG or WebP image." BLOCKED if the file window will not let you pick it | 5 s |
 | 55 | Error | Type `QA failing report` | "Send feedback" is dark | 2 s |
 | 56 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 57 | Error | Click "Send feedback" | "Saved. AGI could not take it just now, so it will be sent again soon.", a box "Waiting to be sent (1)" with "Send now", a line "QA failing report" with "Delete", and "Done" | 40 s |
+| 57 | Error | Click "Send feedback" | "Saved. It will be sent again soon.", a box "Waiting to be sent (1)" with "Send now", a line "QA failing report" with "Delete", and "Done" | 40 s |
 | 58 | Error | Click the line "QA failing report" | It opens: the whole text and "Written" with the date and time | 3 s |
-| 59 | Error | Click "Delete" (read aloud "Delete the unsent feedback: QA failing report") | "Delete this unsent feedback?" with "It has not reached AGI. What you wrote is removed from this browser and cannot be recovered." and "Delete" | 3 s |
+| 59 | Error | Click "Delete" (read aloud "Delete the unsent feedback: QA failing report") | "Delete this unsent feedback?" with "It hasn't been sent. Deleting it can't be undone." and "Delete" | 3 s |
 | 60 | Error | Press Escape | The question closes and the report is still listed | 3 s |
 | 61 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 62 | Error | Click "Send now" | "Thanks, your feedback was sent." and no box "Waiting to be sent". When it already went by itself, the same words show without your press | 30 s |
@@ -318,12 +318,12 @@ First run: to confirm
 | 70 | Refresh | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 71 | Refresh | Open the feedback form again from the account button | "Share feedback" | 10 s |
 | 72 | Refresh | Type `QA kept report` | The words are in "Details" | 2 s |
-| 73 | Refresh | Click "Send feedback" | "Saved. AGI could not take it just now, so it will be sent again soon." | 40 s |
+| 73 | Refresh | Click "Send feedback" | "Saved. It will be sent again soon." | 40 s |
 | 74 | Refresh | Reload | The page loads with no dialog | 30 s |
 | 75 | Refresh | Open the feedback form again from the account button | "Waiting to be sent (1)" above the form, and "Details" is empty | 10 s |
 | 76 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 77 | Refresh | Click "Send now" | The box "Waiting to be sent" is gone | 30 s |
-| 78 | Error | Look in the feedback form | A report AGI refused stays in the box with "AGI did not accept this one. Copy what you need, then delete it or send it again.", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". BLOCKED: the gate cannot make these | 3 s |
+| 78 | Error | Look in the feedback form | A report AGI refused stays in the box with "This report couldn't be sent. Copy what you need, then delete it or try again.", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". BLOCKED: the gate cannot make these | 3 s |
 | 79 | Refresh | Press Escape | The dialog closes; saved chat instructions are still behind "Edit chat instructions" | 10 s |
 
 ### Pass

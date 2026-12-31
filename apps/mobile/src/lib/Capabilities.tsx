@@ -153,8 +153,7 @@ export function useCapabilityDenialReason(
   return switchedOff ? SWITCHED_OFF_REASON : null;
 }
 
-export const CAPABILITY_SWITCHED_OFF_BODY =
-  'It’s paused while we fix an issue and will come back without an update.';
+export const CAPABILITY_SWITCHED_OFF_BODY = 'Paused while we fix an issue. No update needed.';
 
 const PURCHASE_REMEDY_REASONS: ReadonlySet<CapabilityDenialReason> = new Set([
   'requires_upgrade',

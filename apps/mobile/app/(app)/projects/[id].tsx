@@ -76,7 +76,7 @@ function LocalOnlyFallback({
         {localProject?.name ?? projectId}
       </Text>
       <Text style={{ fontSize: typeScale.footnote, color: colors.textSecondary }}>
-        Local project. Details, chats, and sources stay on this device.
+        Everything in this project stays on this device.
       </Text>
     </View>
   );
@@ -488,9 +488,9 @@ export default function ProjectDetailScreen() {
             message={
               appMode === 'cloud' && isClerkSignedIn
                 ? cloudLoadFailed
-                  ? 'This project could not be opened. It may have been removed, or the connection failed.'
+                  ? "Couldn't open this project. It may be deleted, or you're offline."
                   : 'Checking this project in your Cloud account.'
-                : 'This project is no longer available on this device or in the current account.'
+                : 'This project is no longer available here.'
             }
             action={
               appMode === 'cloud' && isClerkSignedIn

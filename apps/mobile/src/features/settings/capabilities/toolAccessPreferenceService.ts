@@ -22,11 +22,11 @@ const TOOL_ACCESS_COPY: Record<ToolAccessMode, { label: string; description: str
   auto: { label: 'Auto', description: 'AGI chooses for you' },
   on_demand: {
     label: 'On demand',
-    description: 'Load tools when needed. More steps, lower accuracy',
+    description: 'Loads tools when needed. Slower, less accurate',
   },
   always: {
     label: 'Always available',
-    description: 'Ready from the start. Fewer messages, better accuracy',
+    description: 'Always ready. Fewer messages, more accurate',
   },
 };
 

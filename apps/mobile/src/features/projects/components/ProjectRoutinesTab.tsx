@@ -64,7 +64,7 @@ export function ProjectRoutinesTab({ projectId }: { projectId: string }) {
             marginTop: 16,
           }}
         >
-          Routines you create here run with this project&rsquo;s instructions and files.
+          Routines here use this project’s instructions and files.
         </Text>
       ) : (
         routines.map((routine) => (

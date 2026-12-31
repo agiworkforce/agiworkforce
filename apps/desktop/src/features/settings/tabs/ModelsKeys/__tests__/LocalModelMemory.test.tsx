@@ -111,7 +111,11 @@ describe('OllamaMemorySettings', () => {
         allowPrivateNetwork: false,
       });
     });
-    expect(await screen.findByText(/No model is in memory/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /No model in memory\. Ollama loads one with your first message, or load one now\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('loads an installed model that is not in memory yet', async () => {

@@ -17,7 +17,11 @@ describe('SharedScheduleNotFound', () => {
     expect(
       within(main).getByRole('heading', { level: 1, name: 'Shared schedule unavailable' }),
     ).toBeVisible();
-    expect(within(main).getByText(/revoked or entered incorrectly/i)).toBeVisible();
+    expect(
+      within(main).getByText(
+        /This link may be revoked or mistyped\. Ask the sender for a new one\./i,
+      ),
+    ).toBeVisible();
     expect(within(main).getByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/');
   });
 });

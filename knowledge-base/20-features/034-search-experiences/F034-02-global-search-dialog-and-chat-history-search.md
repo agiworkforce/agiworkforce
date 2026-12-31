@@ -98,7 +98,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Failure: 'Search could not be completed' with a Retry button (role alert) (GlobalSearchDialog.tsx:757-770).
 - A crash of the dialog shows 'Search unavailable' (GlobalSearchDialog.tsx:445-452).
 - Region problem: an error naming the data region, or 'Search is unavailable because this workspace's data region could not be confirmed.' (route.ts:135-148).
-- Mobile after a failed Cloud call: 'Search could not be completed. Showing matches already on this device.' (ChatsListScreen.tsx:791).
+- Mobile after a failed Cloud call: 'Search didn't finish. Showing matches on this device.' (ChatsListScreen.tsx:791).
 - CLI: 'No sessions matching "<q>".' and, for more than 50 matches, a notice to narrow the query or use JSON (apps/cli/src/sessions.rs:944-950).
 
 **Settings**

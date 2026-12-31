@@ -46,7 +46,7 @@ First run: to confirm
 | 5 | Type `Photosynthesis` | "Start studying" is no longer faded | 3 s |
 | 6 | Tap "Practise it" | It is marked and "Learn it" is not | 3 s |
 | 7 | Tap "Start studying" | A ring on the button, then a chat with a line "Studying: Photosynthesis · Practise it" and "Leave study mode" | 20 s |
-| 8 | Tap "Leave study mode" | The line says "Study mode is off. This chat and its messages stay." with "Turn back on" | 10 s |
+| 8 | Tap "Leave study mode" | The line says "Study mode is off. This chat stays." with "Turn back on" | 10 s |
 | 9 | Tap "Turn back on" (read as "Turn study mode back on") | "Studying: Photosynthesis · Practise it" again | 10 s |
 | 10 | Tap the plus | The sheet | 5 s |
 | 11 | Tap "Study and learn" | The screen with an empty field, "Learn it" and "New to it" marked, and under "Recent" a row "Photosynthesis" with "Practise it" | 10 s |
@@ -67,7 +67,7 @@ First run: to confirm
 | 21 | Repeated press | Rapid-tap "Start studying" | A ring after the first press; one chat opens | 20 s |
 | 22 | Repeated press | Tap the menu button | One chat "Learn it: Rivers", not two | 8 s |
 | 23 | Repeated press | Tap the chat "Learn it: Rivers" | "Studying: Rivers · Learn it" | 8 s |
-| 24 | Repeated press | Rapid-tap "Leave study mode" | The button fades and the line changes: an odd number of presses that counted leaves "Study mode is off. This chat and its messages stay.", and nothing flickers back by itself | 10 s |
+| 24 | Repeated press | Rapid-tap "Leave study mode" | The button fades and the line changes: an odd number of presses that counted leaves "Study mode is off. This chat stays.", and nothing flickers back by itself | 10 s |
 | 25 | Session ends while idle | Set up SESSION-REVOKED | The second browser has logged the account out everywhere | 60 s |
 | 26 | Session ends while idle | Wait 90 seconds | "Log in or sign up" | 100 s |
 | 27 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
@@ -99,10 +99,10 @@ First run: to confirm
 | 53 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
 | 54 | Offline | Tap "Leave study mode" | A red "Could not reach the server. Check your connection and try again." under the study line, which still says "Studying: Clouds" | 30 s |
 | 55 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 56 | Offline | Tap "Leave study mode" | "Study mode is off. This chat and its messages stay." | 10 s |
+| 56 | Offline | Tap "Leave study mode" | "Study mode is off. This chat stays." | 10 s |
 | 57 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 | 58 | Refresh | Tap the menu button | The side menu with the study chat in the list | 5 s |
-| 59 | Refresh | Tap the chat "Learn it: Clouds" | "Study mode is off. This chat and its messages stay." with "Turn back on", as before the restart | 10 s |
+| 59 | Refresh | Tap the chat "Learn it: Clouds" | "Study mode is off. This chat stays." with "Turn back on", as before the restart | 10 s |
 | 60 | Refresh | Tap "Turn back on" | "Studying: Clouds · Learn it" | 10 s |
 | 61 | Refresh | Tap "Leave study mode" | The words that study mode is off | 10 s |
 | 62 | Refresh | Set up PHONE-LINK study | Its row reads "Clouds" with "Learn it · ended" | 15 s |

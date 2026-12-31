@@ -599,8 +599,7 @@ export function ThemeSettings() {
             <span className="font-medium text-foreground">
               {getThemeById(selectedTheme)?.name ?? selectedTheme}
             </span>
-            . To revert to the default dark/light system setting, select a base theme in{' '}
-            <strong>General</strong> settings.
+            . To go back, choose a base theme in <strong>General</strong>.
           </p>
         </div>
       )}
@@ -614,7 +613,7 @@ export function ThemeSettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this theme?</AlertDialogTitle>
-            <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>This can’t be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -707,8 +706,7 @@ export function ThemeSettings() {
             <div className="flex-1 pr-4">
               <p className="text-sm font-medium text-foreground">Dyslexic Friendly Font</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Uses OpenDyslexic, a typeface designed to improve readability for people with
-                dyslexia. Applies to all text in the application.
+                Uses OpenDyslexic, a typeface that can make reading easier for people with dyslexia.
               </p>
             </div>
             <button

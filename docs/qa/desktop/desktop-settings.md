@@ -83,8 +83,8 @@ First run: to confirm
 | 21 | Click "Use the built-in CLI" | The line says "Bundled with the app." or "From PATH." again | 15 s |
 | 22 | Click the switch "Menu bar" | Off, and the AGI symbol at the top right of the screen is gone | 3 s |
 | 23 | Click the switch "Menu bar" | On, and the symbol is back | 3 s |
-| 24 | Click "Manage storage" beside "Storage", whose line says that your chats are in your account | The entry "Storage" opens: "What AGI keeps on this computer, and what you can clear." | 5 s |
-| 25 | Look at the row "Voice shortcut" | "Press it to start speaking and again to stop. With Quick Write on, it also works over other apps." | 3 s |
+| 24 | Click "Manage storage" beside "Storage", whose line says that your chats are in your account | The entry "Storage" opens: "What AGI keeps on this computer." | 5 s |
+| 25 | Look at the row "Voice shortcut" | "Press to speak, press again to stop. With Quick Write on, it works in other apps too." | 3 s |
 | 26 | Look at the heading "Quick Write" below "AGI Desktop on macOS" | The switch "Write anywhere", off. Its steps are in `desktop/quick-write.md` | 3 s |
 | 27 | Click the switch "Keep computer awake" | It changes. Leave it on at the end | 3 s |
 | 28 | Choose "Always" in the list "Agent notifications" | The list shows it. The others are "Only when AGI Desktop is in the background" and "Never" | 3 s |
@@ -109,7 +109,7 @@ First run: to confirm
 | 47 | Set up DESK-SETTINGS "General" | The page again | 5 s |
 | 48 | Click "Use Downloads" | "Downloads" stands in the row again | 3 s |
 | 49 | Click the switch "Ask where to save downloads" | On, and the row "Download folder" is gone. A download asks for a place again | 3 s |
-| 50 | Look for "Pause updates on low-data networks" | BLOCKED: only a packaged AGI Desktop updates itself, so only there the row shows, on, with "New versions download later while this Mac uses Low Data Mode or a personal hotspot." | 2 s |
+| 50 | Look for "Pause updates on low-data networks" | BLOCKED: only a packaged AGI Desktop updates itself, so only there the row shows, on, with "New versions wait while you use Low Data Mode or a hotspot." | 2 s |
 
 ### Edge cases
 
@@ -163,7 +163,7 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop`, Set up DESK-SETTINGS "Computer use", gate on Normal.
 - State: "Any app" is off. A person allows Screen Recording and Accessibility in macOS when asked; then the program is started again.
-- Anchors: "Computer use" with "Let AGI see your screen and use the mouse and keyboard in apps you allow."; the headings "Control", "Allowed apps" and "Refused apps".
+- Anchors: "Computer use" with "Let AGI see your screen and use apps you allow."; the headings "Control", "Allowed apps" and "Refused apps".
 
 ### Steps
 
@@ -307,7 +307,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | "No MCP servers yet. Add one, or edit the config file." or the servers this Mac has. With no approved folder: "Approve a folder for coding sessions first." and "Add server" greyed out | 15 s |
-| 2 | Click "Add server" | A dialog "Add server" with "The app asks once more before the CLI runs anything you add.", "Name", the two choices "Program on this computer" and "Server address", "Command" with the grey word "npx", "Arguments, one per line" and "Environment, NAME=value per line" | 3 s |
+| 2 | Click "Add server" | A dialog "Add server" with "You're asked once more before it runs.", "Name", the two choices "Program on this computer" and "Server address", "Command" with the grey word "npx", "Arguments, one per line" and "Environment, NAME=value per line" | 3 s |
 | 3 | Type `qa` in "Name" | The word is there | 2 s |
 | 4 | Type `node` in "Command" | The word is there | 2 s |
 | 5 | Type `--version` in "Arguments, one per line" | The word is there | 2 s |
@@ -353,7 +353,7 @@ First run: to confirm
 | 40 | Input limits | Type `http://example.com/mcp` in "Address" | The words are there | 2 s |
 | 41 | Input limits | Click "Add server" in the dialog | A red line in the dialog: "Use an https address, or http only on this computer." or that the name does not fit. Write which | 10 s |
 | 42 | Input limits | Press Escape | The dialog closes | 2 s |
-| 43 | Empty | Look at a server that came with a project | "Project" and "From a project. Review it in the Code rail before it can run.", without a switch or "Remove". BLOCKED unless a folder has one | 3 s |
+| 43 | Empty | Look at a server that came with a project | "Project" and "From a project. Review it in the Code rail first.", without a switch or "Remove". BLOCKED unless a folder has one | 3 s |
 | 44 | Error | Look at a server that a workspace forbids | BLOCKED: "Blocked by policy" and a red reason need a workspace rule | 2 s |
 | 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 46 | Offline | Click the switch "Copy on select" | It changes | 5 s |
@@ -385,7 +385,7 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop`, Set up DESK-SETTINGS "Storage", gate on Normal.
 - State: "Coding sessions" counts the sessions of the CLI on this Mac, not only those of this test.
-- Anchors: "Storage" with "What AGI keeps on this computer, and what you can clear."; "Refresh"; the heading "Clean up".
+- Anchors: "Storage" with "What AGI keeps on this computer."; "Refresh"; the heading "Clean up".
 
 ### Steps
 

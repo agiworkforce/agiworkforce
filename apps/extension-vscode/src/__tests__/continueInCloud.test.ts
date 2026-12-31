@@ -86,7 +86,9 @@ describe('Continue in the cloud', () => {
     await continueInCloud(first.host);
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('may still be working on the task'),
+      expect.stringContaining(
+        ': stopped waiting. The cloud session may still be working; open it to follow along.',
+      ),
       'Open session',
     );
     expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
@@ -121,7 +123,9 @@ describe('Continue in the cloud', () => {
     await continueInCloud({ ...host, readSource: async () => ({ ...source, branch: 'feature' }) });
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('may still be working on the task'),
+      expect.stringContaining(
+        ': stopped waiting. The cloud session may still be working; open it to follow along.',
+      ),
       'Open session',
     );
     expect(vscode.window.showErrorMessage).not.toHaveBeenCalledWith(

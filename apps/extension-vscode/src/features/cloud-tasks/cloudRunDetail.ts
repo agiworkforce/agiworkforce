@@ -320,8 +320,7 @@ export async function showCloudRunDetail(
       {
         modal: true,
         detail:
-          'The cloud executor stops where it is. Work already done stays in the conversation, ' +
-          'unfinished steps are lost, and the task cannot be resumed from here.',
+          "The task stops now and can't be resumed here. Finished work stays in the conversation.",
       },
       STOP_CONFIRMATION,
     );

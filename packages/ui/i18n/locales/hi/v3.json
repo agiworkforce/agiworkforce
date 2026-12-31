@@ -348,7 +348,7 @@
       "keepAwake": "Keep this Mac awake for scheduled tasks",
       "keepAwakeDesc": "When on, uses caffeinate to prevent sleep during scheduled runs. Plug in for long tasks.",
       "keepAwakeTitle": "कंप्यूटर को जागृत रखें",
-      "keepAwakeHint": "शेड्यूल किए गए कार्य केवल तब चलते हैं जब Desktop खुला हो। ऐप बंद रहने या कंप्यूटर के स्लीप में रहने के दौरान छूटा हुआ रन, यदि वह पिछले 7 दिनों में देय था, तो ऐप दोबारा खुलने पर एक बार चलता है।",
+      "keepAwakeHint": "केवल तब चलता है जब Desktop खुला हो। पिछले 7 दिनों का छूटा रन ऐप दोबारा खोलने पर एक बार चलता है।",
       "keepAwakeUnavailable": "उपलब्ध नहीं: {{reason}}",
       "loading": "Loading scheduled tasks…",
       "nextRun": "Next run",

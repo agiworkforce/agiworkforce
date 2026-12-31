@@ -107,7 +107,7 @@
    },
    {
     "file": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx",
-    "text": "Kept out of your Library and deleted with this temporary chat."
+    "text": "Not saved to your Library. Deleted with this chat."
    }
   ],
   "needs": "none",
@@ -162,7 +162,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Only use models that do not train on your chats"
+    "text": "Only use models that don’t train on your chats"
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
@@ -172,7 +172,7 @@
   "needs": "none",
   "note": "The Settings label Privacy comes from packages/ui/i18n/locales/en/settings.json; how the user reaches Settings was not traced.",
   "reachable": "yes",
-  "where": "Settings > Privacy: Start new chats as temporary, Only use models that do not train on your chats, How we protect your data"
+  "where": "Settings > Privacy: Start new chats as temporary, Only use models that don’t train on your chats, How we protect your data"
  },
  "S41.19": {
   "labels": [
@@ -182,7 +182,7 @@
    },
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Only use models that do not train on your chats"
+    "text": "Only use models that don’t train on your chats"
    }
   ],
   "needs": "none",
@@ -194,12 +194,12 @@
   "labels": [
    {
     "file": "apps/web/features/settings/sections/PrivacySection.tsx",
-    "text": "Where each feature processes your data"
+    "text": "Where your data goes"
    }
   ],
   "needs": "none",
   "note": "Rows are built from a PROCESSING_LOCATIONS list in the same file; the full list was not read.",
   "reachable": "yes",
-  "where": "Settings > Privacy > Where each feature processes your data"
+  "where": "Settings > Privacy > Where your data goes"
  }
 }

@@ -228,7 +228,7 @@ describe('continuing a shared conversation', () => {
     await confirmCopy();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The shared messages could not be copied, so no new conversation was kept.',
+      "Couldn't copy the messages. No new chat was made.",
     );
     expect(calls(`/api/chat/conversations/${CREATED}`, 'DELETE')).toHaveLength(1);
     expect(replace).not.toHaveBeenCalled();

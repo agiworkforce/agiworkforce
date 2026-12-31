@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Answer text plus chips naming file and location.
-- If project context cannot load, an error: 'Project context could not be loaded. No unscoped response was generated; retry when project sources are available.' (request-processor.ts:1785-1799).
+- If project context cannot load, an error: 'Couldn't load the project's files, so no answer was written. Try again in a moment.' (request-processor.ts:1785-1799).
 - If the project is archived or deleted: 'This project is archived, deleted, or unavailable...' (request-processor.ts:~3865).
 - CLI notice when the chat cannot be filed: 'This turn runs without your project's knowledge files...' (apps/cli/src/agent/chat.rs:889).
 

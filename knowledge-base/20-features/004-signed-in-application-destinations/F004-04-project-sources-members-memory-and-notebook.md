@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - File list with index status and the account's storage use returned by the list route (knowledge-files/route.ts:52-66).
 - Storage refusal: '<Plan> accounts include X of file storage, shared by your Library and project sources. Delete a file or upgrade to add another.' (free-plan-entitlements.ts:37-51).
-- Share dialog notes: 'Instructions and files are shared. Each person's chats stay private.' (ProjectShareDialog.tsx:98-100); 'Viewers can only get Can view. Change their role to Member to let them edit.' (ProjectSharingControls.tsx:46-48).
+- Share dialog notes: 'Instructions and files are shared. Each person's chats stay private.' (ProjectShareDialog.tsx:98-100); 'Viewers can't edit. Change their role to Member first.' (ProjectSharingControls.tsx:46-48).
 - Memory error texts 'Could not save this memory. Try again.' and 'Could not delete this memory. Try again.' (ProjectMemoryPanel.tsx:13-14).
 - 'Cloud memory is unavailable until your account and workspace are ready.' (ProjectMemoryPanel.tsx:28).
 

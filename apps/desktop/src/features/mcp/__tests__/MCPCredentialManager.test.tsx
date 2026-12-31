@@ -115,8 +115,12 @@ describe('MCPCredentialManager', () => {
     expect(mcpMock.deleteCredential).not.toHaveBeenCalled();
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('will fail to authenticate the next time it starts');
-    expect(dialog).toHaveTextContent('cannot be recovered');
+    expect(dialog).toHaveTextContent(
+      "and can't sign in the next time it starts. To use it again, enter the value again.",
+    );
+    expect(dialog).toHaveTextContent(
+      "and can't sign in the next time it starts. To use it again, enter the value again.",
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Remove key' }));
 
     await waitFor(() =>

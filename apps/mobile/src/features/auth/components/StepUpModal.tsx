@@ -316,7 +316,7 @@ export function StepUpModal(props: StepUpModalProps) {
             ) : null}
             {prompt.kind === 'unavailable' ? (
               <Text style={[styles.body, { color: colors.textPrimary }]}>
-                This account has no way to confirm it is you here. Sign in again, then retry.
+                Sign in again to confirm it’s you, then retry.
               </Text>
             ) : null}
 

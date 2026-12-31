@@ -94,8 +94,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Explanatory copy: 'New memories with these terms are discarded. Existing memories stay until you delete them.' and 'Suppressed sources stay saved but are kept out of answers.' (MemoryExclusions.tsx:165,297).
-- Empty list: 'No exclusions yet. Everything the assistant learns is eligible to be remembered.' (MemoryExclusions.tsx:228).
+- Explanatory copy: 'New memories with these terms aren't saved. Existing ones stay.' and 'Suppressed sources stay saved but are kept out of answers.' (MemoryExclusions.tsx:165,297).
+- Empty list: 'No exclusions yet.' (MemoryExclusions.tsx:228).
 - Refused write message: 'Not saved. This memory contains "<term>", which you asked AGI never to remember.' returned as HTTP 403 (apps/web/lib/services/memory-write-service.ts:25-33).
 - Unreadable list message: 'Could not read your never remember list, so nothing was saved.' (memory-write-service.ts:41).
 - Credential or card refusal: 'Memory never stores a password, key or token, so I left that out.' and the matching text for payment cards (packages/contracts/context/src/memory-content-policy.ts:553-565).
@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | A signed-in account is needed; the lists live in account settings and are read with the signed-in user's scope (apps/web/lib/services/managed-memory-context-service.ts:299-310). VS Code says 'Sign in to AGI Cloud to choose what your memory never keeps.' (apps/extension-vscode/src/memory/memoryExclusions.ts:30). |
+| Account | A signed-in account is needed; the lists live in account settings and are read with the signed-in user's scope (apps/web/lib/services/managed-memory-context-service.ts:299-310). VS Code says 'Sign in to AGI Cloud to choose what memory never keeps.' (apps/extension-vscode/src/memory/memoryExclusions.ts:30). |
 | Permissions | Workspace policy can turn memory off for members (managed-memory-context-service.ts:635-642). Rows are read through a user-scoped database connection (apps/web/app/api/memory/local-context/route.ts:21). |
 | Subscription | none found in the code for the lists, the source switches or the temporary-chat rules. |
 | Limits and metering | 50 terms, 3-character minimum (managed-memory-context-service.ts:283-284). The memory read returns at most 30 memories out of 500 candidates and about 8,000 characters (managed-memory-context-service.ts:67-71). The local-context route is rate limited under 'chat-conversation' (local-context/route.ts:14). Temporary chats are purged after 30 days (apps/web/lib/server/temporary-files/retention.ts:8). |

@@ -10,7 +10,7 @@ interface StopNarrationOptions {
 
 function microphoneErrorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
-    return 'Microphone access was denied. Allow it in System Settings to narrate this recording.';
+    return 'Microphone access is off. Allow it in System Settings to add narration.';
   }
   if (error instanceof DOMException && error.name === 'NotFoundError') {
     return 'No microphone was found.';

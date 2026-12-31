@@ -29,7 +29,7 @@ const CHEVRON_SIZE = 14;
 const EXPANDED_ROTATION = '90deg';
 const REPLY_ACTION_ICON_SIZE = 16;
 const SHARE_FAILED_TITLE = 'Could not share';
-const SHARE_FAILED_BODY = 'Sharing is not available right now. Try again, or copy the reply.';
+const SHARE_FAILED_BODY = "Couldn't share. Try again, or copy the reply.";
 const REPORT_THIS_REPLY = 'Report this reply';
 
 function firstLine(output: string): string {

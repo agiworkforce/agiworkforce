@@ -314,7 +314,9 @@ describe('version 1 without in-app purchases', () => {
     expect(screen.queryByText(/credits left/)).toBeNull();
     expect(screen.queryByText(/purchase/i)).toBeNull();
     expect(screen.queryByText('Bonus credits')).toBeNull();
-    expect(screen.queryByText(/bonus credits go first/)).toBeNull();
+    expect(
+      screen.queryByText(/Past your plan limit, bonus credits are used first, then bought ones\./),
+    ).toBeNull();
     expect(screen.queryByText(/expire/)).toBeNull();
     expect(pushedBilling()).toBe(false);
   });

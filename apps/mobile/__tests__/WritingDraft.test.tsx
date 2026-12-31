@@ -132,9 +132,7 @@ describe('writing drafts', () => {
   it('says edits cannot be saved here when no save path exists', () => {
     const view = render(<Reply content={writing(ORIGINAL)} />);
     fireEvent.changeText(startEditing(), EDITED);
-    expect(
-      screen.getByText('Edits stay in this preview. Copy or share to keep them.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Copy or share to keep your edits.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     view.unmount();
     render(<Reply content={writing(ORIGINAL)} />);
@@ -397,9 +395,7 @@ describe('email drafts', () => {
     });
     expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith(body);
     expect(
-      screen.getByText(
-        'This message is too long for a mail link, so it was copied. Paste it into the new email.',
-      ),
+      screen.getByText('Too long for a mail link, so it was copied. Paste it into your email.'),
     ).toBeOnTheScreen();
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Open in Mail?',

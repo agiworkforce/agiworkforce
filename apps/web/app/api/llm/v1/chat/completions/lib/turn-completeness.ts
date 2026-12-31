@@ -141,7 +141,7 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
         code: REASONING_BUDGET_EXHAUSTED_CODE,
         retryable: true,
         fallbackable: true,
-        message: 'The model spent its whole output budget reasoning and never wrote an answer.',
+        message: 'The model used its whole limit on thinking and wrote no answer.',
       };
     }
     return {

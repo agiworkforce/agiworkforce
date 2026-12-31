@@ -129,7 +129,7 @@ describe('Memory summary screen', () => {
 
     const { getByText } = render(<MemorySummaryScreen />);
 
-    expect(getByText(/Memory is off, so none of these are used in new chats/)).toBeTruthy();
+    expect(getByText(/Memory is off\. New chats don['’]t use these\./)).toBeTruthy();
   });
 
   it('names the Cloud trust boundary when the app is in Cloud mode', () => {

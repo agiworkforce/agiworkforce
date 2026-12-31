@@ -257,7 +257,7 @@ describe('readServiceNotices', () => {
     expect(scopes(notices)).toEqual([{ kind: 'maintenance', scope: 'product', tone: 'info' }]);
     expect(notices[0]?.href).toBe('/maintenance');
     expect(notices[0]?.message).toBe(
-      'Planned maintenance from Oct 2, 2026, 8:00 AM UTC to Oct 2, 2026, 9:00 AM UTC. New chats will be paused while it runs, and open chats may be interrupted.',
+      'Maintenance from Oct 2, 2026, 8:00 AM UTC to Oct 2, 2026, 9:00 AM UTC. New chats will be paused, and open chats may be interrupted.',
     );
   });
 
@@ -269,7 +269,7 @@ describe('readServiceNotices', () => {
 
     expect(scopes(notices)).toEqual([{ kind: 'maintenance', scope: 'product', tone: 'warning' }]);
     expect(notices[0]?.message).toBe(
-      'Planned maintenance is under way until Oct 2, 2026, 9:00 AM UTC. New chats are paused, and chats already open may be interrupted.',
+      'Maintenance until Oct 2, 2026, 9:00 AM UTC. New chats are paused, and open chats may be interrupted.',
     );
   });
 

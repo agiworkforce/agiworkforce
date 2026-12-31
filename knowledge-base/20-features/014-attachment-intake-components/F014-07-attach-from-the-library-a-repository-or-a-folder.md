@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Library and repository lists need a signed-in cloud account [inferred from the /api/library and /api/github/repositories routes, which are account scoped].
 - Repository list needs a connected GitHub installation; states are unconfigured, linking-unavailable, no-installation, authorization-pending, reauthorization-required, ready, error (apps/web/features/code/hooks/use-code-repositories.ts:11-26).
-- Desktop folder dialog needs an approved folder; the dialog says 'No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside.' (LocalFolderAttachDialog.tsx:26).
+- Desktop folder dialog needs an approved folder; the dialog says 'No folders approved. Choose one, and Desktop asks before reading it.' (LocalFolderAttachDialog.tsx:26).
 - CLI folder mention sends the listing only in a trusted workspace; otherwise only the path (apps/cli/src/mentions.rs:336-342).
 
 **Screens and controls**

@@ -152,7 +152,7 @@ export function DowngradeReviewDialog({
                   ? blockedMessage(state.downgradeBlock, state)
                   : !target
                     ? 'No smaller plan is available in your billing currency right now.'
-                    : `${targetLabel} starts ${effectiveOn ? `on ${effectiveOn}, ` : ''}at the end of your current billing period. You keep ${currentLabel} and its credits until then, and nothing is charged today.`}
+                    : `${targetLabel} starts ${effectiveOn ? `on ${effectiveOn}, ` : ''}at the end of this billing period. You keep ${currentLabel} until then. No charge today.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -236,8 +236,8 @@ export function DowngradeReviewDialog({
               </div>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Your chats, projects and files stay. You can keep {currentLabel} any time before the
-              switch from Settings, Billing.
+              Your chats, projects and files stay. You can keep {currentLabel} until the switch in
+              Settings, Billing.
             </p>
           </section>
         ) : null}

@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web: failure text The deletion could not be confirmed. Check your saved memories before trying again. (MemorySection.tsx:34-35).
+- Web: failure text We couldn't confirm the deletion. Check your memories first. (MemorySection.tsx:34-35).
 - Mobile: if reset fails a card says Deletion didn't finish. Some memories may still be saved. with Try again (MemoryControlsCard.tsx:30,100-140).
 - VS Code: All memory forgotten or a message listing what was kept (commandSetup.ts:2024-2026).
 - Chat forget: confirmation request listing matching memories before deletion (side_panel.ts:9044; use-explicit-memory-commands.ts:25).

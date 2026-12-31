@@ -324,7 +324,7 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
           </View>
           {hasLegacyCadence ? (
             <Text className="mb-2.5 text-sm leading-5 text-amber-400">
-              Edit this cadence on Web, or switch to Once, Daily, Weekly or Monthly.
+              Edit this on the web, or pick Once, Daily, Weekly or Monthly.
             </Text>
           ) : null}
           {schedule.pausedReason === 'chat_removed' ? (
@@ -336,7 +336,7 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
             <Text className="mb-2.5 text-sm leading-5" style={{ color: colors.agentWarning }}>
               {schedule.recurrence === 'event'
                 ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
-                : `Paused for your approval, so approve or deny it in History. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
+                : `Waiting for your approval in History. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
             </Text>
           ) : null}
 

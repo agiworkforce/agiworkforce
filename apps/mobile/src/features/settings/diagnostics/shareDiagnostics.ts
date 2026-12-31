@@ -15,7 +15,7 @@ const DIAGNOSTICS_DIR = `${cacheDirectory}diagnostics/`;
 
 const CONSENT_TITLE = 'Share diagnostics?';
 const CONSENT_BODY =
-  'Creates a file of app, device and error details. AGI Workforce removes secrets from it first, then you choose where to send it. It never includes your messages, files or passwords.';
+  'A file with app, device and error details, without secrets, messages, files or passwords. You choose where to send it.';
 
 export function confirmMobileDiagnosticsShare(): Promise<boolean> {
   return new Promise((resolve) => {

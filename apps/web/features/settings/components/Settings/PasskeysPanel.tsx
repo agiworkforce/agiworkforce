@@ -364,8 +364,8 @@ function OwnedPasskeysPanel({
           </h2>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
             {isSupported
-              ? 'Sign in with your fingerprint, face or device PIN instead of a password.'
-              : 'This browser cannot create passkeys. Use a browser with passkey support to add one.'}
+              ? 'Sign in with your fingerprint, face or device PIN.'
+              : "This browser doesn't support passkeys. Use another one."}
           </p>
         </div>
         {isSupported ? (

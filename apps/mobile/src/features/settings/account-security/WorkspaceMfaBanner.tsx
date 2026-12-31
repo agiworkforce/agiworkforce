@@ -73,7 +73,7 @@ export function WorkspaceMfaBanner() {
       >
         <ShieldAlert size={18} color={colors.agentWarning} />
         <Text style={[styles.message, { color: colors.textPrimary }]}>
-          Your workspace requires two-factor authentication. Turn it on to keep using AGI.
+          Your workspace requires two-factor authentication. Turn it on to continue.
         </Text>
         {offerTurnOn ? (
           <Button title="Turn on" size="sm" variant="outline" onPress={turnOn} />

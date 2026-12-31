@@ -293,7 +293,7 @@ describe('Mobile Cloud tasks screen', () => {
   });
 
   describe('the note about approval alerts', () => {
-    const NOTE = 'Approval alerts are off. Paused tasks wait silently while the app is closed.';
+    const NOTE = 'Approval alerts are off. Paused tasks wait without telling you.';
 
     it('stays away while alerts can reach this phone', async () => {
       const { findByText, queryByText } = render(<CloudTasksScreen />);

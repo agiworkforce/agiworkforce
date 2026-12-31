@@ -84,10 +84,7 @@ export function useCloudCodeExecutionPreference(active: boolean) {
         (error: unknown) => {
           if (isStaleCloudAccountOperation(error) || writes.current !== write) return;
           setFeature('codeExecution', saved.current ?? previous);
-          Alert.alert(
-            'Not saved',
-            'This setting could not be saved to your account. Check your connection and try again.',
-          );
+          Alert.alert('Not saved', "Couldn't save. Check your connection and try again.");
         },
       );
     };

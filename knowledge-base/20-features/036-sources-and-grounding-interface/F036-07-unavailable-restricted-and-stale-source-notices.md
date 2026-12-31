@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 | Marker number above citation count | Left as plain text and counted as failed | apps/web/features/chat/lib/citation-links.ts |
 | Mobile chip without openable URL | Disabled, accessibility role text, no explanation | CitationChip.tsx:86,94 |
 | Mobile open fails | Alert 'Could not open citation' with retry advice | CitationChip.tsx:48; sourceDisplay.ts:30-33 |
-| Mobile report list loading, error | Error text 'Could not load reports. Check your connection and try again.' | ReportsScreen.tsx:547-549 |
+| Mobile report list loading, error | Error text 'Couldn't load reports. Check your connection and try again.' | ReportsScreen.tsx:547-549 |
 | Restricted or stale source | not handled in the code | No match in the files listed under implementation_map |
 | Offline | not handled in the code for the notices beyond the load error above | ReportsScreen.tsx:547 |
 

@@ -148,7 +148,9 @@ describe('regenerate replay decisions', () => {
     });
 
     expect(decision.ok).toBe(false);
-    expect(decision.ok ? '' : decision.message).toMatch(/skill-guided/i);
+    expect(decision.ok ? '' : decision.message).toMatch(
+      /This older reply used a skill, so it can['’]t be regenerated\. Send the prompt again\./i,
+    );
   });
 
   it('regenerates a skill turn that names its skill, keeping the skill', () => {
@@ -187,7 +189,9 @@ describe('regenerate replay decisions', () => {
     });
 
     expect(decision.ok).toBe(false);
-    expect(decision.ok ? '' : decision.message).toMatch(/older tool-assisted/i);
+    expect(decision.ok ? '' : decision.message).toMatch(
+      /This older reply can['’]t be regenerated\. Send the prompt again\./i,
+    );
   });
 
   it('allows legacy plain turns without replay metadata', () => {

@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Atalhos de teclado",
   "navLogOut": "Sair",
   "logOutLosesWorkTitle": "Sair e perder as alterações não salvas?",
-  "logOutLosesArtifactChanges": "Ainda não salvo na sua conta: {{titles}}. Ao sair, essas alterações são apagadas deste navegador e não podem ser recuperadas.",
+  "logOutLosesArtifactChanges": "Ainda não salvo: {{titles}}. Sair da conta exclui essas alterações permanentemente.",
   "logOutAnyway": "Sair mesmo assim",
   "logOutFailed": "Não foi possível sair da sua conta. Verifique sua conexão e tente novamente.",
   "loggingOut": "Saindo da sua conta…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} arquivos ainda estão sendo enviados.",
     "helpPagesMatch_one": "{{count}} página corresponde.",
     "helpPagesMatch_other": "{{count}} páginas correspondem.",
-    "omittedFiles_one": "Um arquivo que não é texto foi deixado de fora: {{files}}. Skills podem empacotar arquivos de texto como referências e scripts.",
-    "omittedFiles_other": "{{count}} arquivos que não são texto foram deixados de fora: {{files}}. Skills podem empacotar arquivos de texto como referências e scripts.",
+    "omittedFiles_one": "{{files}} ficou de fora. Skills só podem incluir arquivos de texto.",
+    "omittedFiles_other": "{{count}} arquivos ficaram de fora: {{files}}. Skills só podem incluir arquivos de texto.",
     "pluginDependenciesInstalled_one": "Instalou {{plugin}} e o plugin do qual depende: {{names}}.",
     "pluginDependenciesInstalled_other": "Instalou {{plugin}} e os plugins dos quais depende: {{names}}.",
     "projectDuplicatedFiles_one": "Projeto duplicado com {{count}} arquivo.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "Descartar alterações não salvas?",
-    "description": "Suas alterações não foram salvas. Se você sair agora, elas serão perdidas.",
+    "description": "Suas alterações não foram salvas. Sair as descarta.",
     "discard": "Descartar",
     "keepEditing": "Continuar editando"
   },

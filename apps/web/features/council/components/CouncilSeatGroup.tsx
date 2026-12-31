@@ -174,7 +174,7 @@ function SeatRow({
             onChange={(event) => change({ instructions: event.target.value })}
             placeholder={t(
               'council.seat.instructionsPlaceholder',
-              'What this role should look at, and what it should leave to others',
+              'What this role looks at, and what it leaves to others',
             )}
             aria-label={t('council.seat.instructions', 'Instructions for this role')}
           />

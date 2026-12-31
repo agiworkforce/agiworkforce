@@ -25,13 +25,12 @@ const JSON_CONTENT_TYPE = 'application/json';
 const SAME_ORIGIN: RequestCredentials = 'same-origin';
 
 export const PERMISSION_SAVE_FAILED_COPY =
-  'That permission was not saved, so the assistant still follows the level shown here. Try again.';
-export const PERMISSION_PARTIAL_SAVE_COPY =
-  'Part of that change was saved. The levels shown are what is saved on your account. Try again to finish.';
+  "Couldn't save. The level shown still applies. Try again.";
+export const PERMISSION_PARTIAL_SAVE_COPY = 'Only part of this was saved. Try again to finish.';
 export const PERMISSION_PARTIAL_UNVERIFIED_COPY =
-  'Part of that change was saved, but the saved levels could not be checked. Reload to see what is saved.';
+  'Only part of this was saved. Reload to see what.';
 export const PERMISSION_RESET_FAILED_COPY =
-  'These permissions were not reset, so the assistant still follows the levels shown here. Try again.';
+  "Couldn't reset. The levels shown still apply. Try again.";
 
 interface ToolPermissionsState {
   permissions: ToolPermissionsMap;

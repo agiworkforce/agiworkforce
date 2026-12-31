@@ -495,9 +495,7 @@ export async function generateCloudImage(input: {
     throw new Error(message);
   }
   if (record['persisted'] !== true) {
-    throw new Error(
-      'The image provider returned an inline result, but durable Cloud media storage is not configured.',
-    );
+    throw new Error("The image couldn't be saved to AGI Cloud.");
   }
 
   const images = Array.isArray(record['images']) ? record['images'] : [];

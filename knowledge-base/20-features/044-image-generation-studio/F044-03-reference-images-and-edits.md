@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop: attach a picture in image mode (the composer attachments); the pill 'What to do with the attached image' (menu 'Attached image action') lists Edit, Variation, Mask edit and 'Select an area' (ChatComposerNew.tsx:6364-6430; operations defined at 282-286). On a finished image card, the 'Revise this image' panel has a change box, 'Variation' and a mask control (apps/web/features/chat/components/ImageGenerationCard.tsx:603,738-752).
-- Mobile: Add to chat sheet; with Create image active the hint reads 'Attach up to 4 photos. The first is edited; the rest guide it.' or 'This model uses text only. Pick an editing model to edit a photo.' (AddToChatSheet.tsx:983-994).
+- Mobile: Add to chat sheet; with Create image active the hint reads 'Attach up to 4 photos. The first is edited; the rest guide it.' or 'This model uses text only. Pick another to edit a photo.' (AddToChatSheet.tsx:983-994).
 - CLI and Chrome: not available.
 
 **Before you start**
@@ -216,7 +216,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Model cannot edit | Web blocks send with a notice; Mobile alert offers to switch to an editing model; the server returns 422 as a backstop. | ChatComposerNew.tsx:3756-3760; alertBlockedImageRequest.ts:9-19; managed-image-generation.ts:684-699 |
 | Unreadable file | Web notice 'That image could not be read...'; Mobile fails the turn with 'The reference image could not be read from this device.' | ChatComposerNew.tsx:3812; runImageGenerationTurn.ts:286-294 |
-| Source cannot be resolved on the server | 422 'The source image for this edit could not be read. Upload the image again and retry.' | managed-image-generation.ts:574-587 |
+| Source cannot be resolved on the server | 422 'Couldn't read the image to edit. Upload it again and retry.' | managed-image-generation.ts:574-587 |
 | Unsafe or malformed upload | 422 content_policy_violation or invalid_source_image; nothing is charged. | managed-image-generation.ts:597-650 |
 | Retry after failure | Web keeps the typed change and the mask; Mobile replays from memory for 3 edits, else says the reference is unavailable. | ImageGenerationCard.test.tsx:494; imageRetryFallback.ts:5-13 |
 | Fresh generation vs edit | A regenerate on a model with no edit support does not claim to edit the source. | ImageGenerationCard.test.tsx:184; ImageGenerationCard.tsx:506-513 |

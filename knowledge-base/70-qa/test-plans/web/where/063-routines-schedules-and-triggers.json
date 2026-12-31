@@ -193,7 +193,7 @@
   "needs": "a Premium or higher paid plan",
   "note": "The Recurrence Rule field was located but its inner behaviour was not read; run windows are the Only Run During setting.",
   "reachable": "yes",
-  "where": "Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When It May Run, And What Happens If It Fails"
+  "where": "Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When it may run, and what happens if it fails"
  },
  "S63.15": {
   "labels": [
@@ -387,7 +387,7 @@
   "labels": [
    {
     "file": "apps/web/features/schedules/components/ScheduleForm.tsx",
-    "text": "Execution Limits"
+    "text": "Run limits"
    },
    {
     "file": "apps/web/features/schedules/components/ScheduleForm.tsx",
@@ -401,7 +401,7 @@
   "needs": "a Premium or higher paid plan and enough credits to reach the cap",
   "note": "The cap pauses the routine after current credits are used; a run already started finishes (helper text in the form).",
   "reachable": "yes",
-  "where": "Sidebar > Scheduled > New task > Create from scratch > Execution Limits > Credit Cap (or Maximum Runs)"
+  "where": "Sidebar > Scheduled > New task > Create from scratch > Run limits > Credit Cap (or Maximum Runs)"
  },
  "S63.32": {
   "labels": [

@@ -5898,7 +5898,7 @@ describe('the environment the composer starts a session in', () => {
 
       await user.click(within(notice).getByRole('button', { name: 'Delete them too' }));
       const dialog = await screen.findByRole('alertdialog');
-      expect(dialog).toHaveTextContent('uncommitted work in them cannot be recovered');
+      expect(dialog).toHaveTextContent("uncommitted work in them can't be recovered");
       expect(deleteDeveloperThread).toHaveBeenCalledTimes(1);
 
       await user.click(within(dialog).getByRole('button', { name: 'Delete archives' }));

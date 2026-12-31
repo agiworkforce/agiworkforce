@@ -483,7 +483,7 @@
    }
   ],
   "needs": "an owner or admin account, and a member account to test",
-  "note": "Same switch as S87.20; the card text reads Members may publish a chat or an artifact to an anonymous public link.",
+  "note": "Same switch as S87.20; the card text reads Members can share chats and artifacts with a public link.",
   "reachable": "yes",
   "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Public sharing"
  },

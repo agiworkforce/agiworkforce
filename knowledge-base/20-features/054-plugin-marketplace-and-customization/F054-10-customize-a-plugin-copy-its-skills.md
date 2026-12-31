@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- 'Customize' button; confirm dialog 'Customize <name>?' with body 'You get your own copy with the same skills and files, which you can edit. The original is turned off so your chats use your copy; you can turn it back on from its page.' and confirm 'Make my copy' (constants.ts:456-459; DirectoryPanel.tsx:669-686).
+- 'Customize' button; confirm dialog 'Customize <name>?' with body 'You get your own copy to edit, and the original is turned off. You can turn it back on from its page.' and confirm 'Make my copy' (constants.ts:456-459; DirectoryPanel.tsx:669-686).
 - 'Edit plugin' button and form with Name, Description and Skills, button 'Save changes' (constants.ts:429-452).
 - Draft card buttons 'Save plugin' and 'Save as a skill'; saved text 'Saved as a plugin. Its skills are on in your chats.' (PluginDraftCard.tsx:29-35).
 

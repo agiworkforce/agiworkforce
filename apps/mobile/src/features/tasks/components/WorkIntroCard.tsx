@@ -36,7 +36,7 @@ export function WorkIntroCard({
       </Text>
       <Text style={{ color: colors.textMuted, textAlign: 'center', lineHeight: 20, marginTop: 7 }}>
         {offered
-          ? 'A task can read your email and calendar when you connect them'
+          ? 'Tasks can read your email and calendar once you connect them'
           : 'It keeps running when you close the app.'}
       </Text>
       <Button title="New chat" onPress={onNewChat} size="lg" style={{ marginTop: 24 }} />

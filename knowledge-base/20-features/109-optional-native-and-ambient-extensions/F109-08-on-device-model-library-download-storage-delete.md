@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Confirmation alert 'Download <name>?' with 'Cancel' and 'Download'; on mobile data without consent the alert 'Wi-Fi needed' appears with 'OK' (apps/mobile/src/features/model-picker/downloadConfirmation.ts:29-70).
 - 'Cancel download' button under a downloading row, accessibility label 'Cancel downloading <name>' (ModelRow.tsx:324-331).
 - Storage: switch 'Download over cellular' (hint 'Off waits for Wi-Fi. Models are several gigabytes.'), card 'Downloaded Models' with 'Estimated <size>' per model, trash button 'Delete <name>' (storage.tsx:385-451).
-- Delete confirmation 'Delete <name>?' with 'This removes the downloaded model files. You can re-download the model later.' (storage.tsx:246-249).
+- Delete confirmation 'Delete <name>?' with 'You can download the model again later.' (storage.tsx:246-249).
 
 **Journey**
 
@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Progress percentage in the row; a 'Loading models…' indicator while installed models are read (ModelPickerSheet.tsx:355-358, :876-883).
 - Error texts: 'This download needs Wi-Fi. Connect to Wi-Fi, or turn on Settings, Storage, Download over cellular to use mobile data.'; 'This device is offline, so the download cannot start. Reconnect and try again.'; 'This model needs <size> free and this device has <size>. Free up space and try again.'; 'Integrity check failed for <name>. The downloaded file is corrupt. Please try again.'; 'Download was cancelled.' (modelDownload.ts:193-227, :522, :544).
-- Delete errors: 'Model removal failed' with 'This model is replying now. Try again when it finishes.' for ExecuTorch busy case, otherwise 'Could not remove the model. Refresh Storage and try again.' (storage.tsx:262-272; modelDownload.ts:68).
+- Delete errors: 'Model removal failed' with 'This model is replying now. Try again when it finishes.' for ExecuTorch busy case, otherwise 'Couldn't remove the model. Refresh and try again.' (storage.tsx:262-272; modelDownload.ts:68).
 
 **Settings**
 
@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 | Subscription | none found in the code; local inference is intended to be free of any paid subscription. |
 | Limits and metering | Free space plus 256 MB headroom; Wi-Fi only by default. No usage metering found. |
 | Feature flags | Per-model 'availability' (locked, unavailable) and a RAM lock for multimodal models (installStore.ts:117-134). Cellular consent setting. |
-| Model compatibility | Only catalog models with a runnable GGUF file or an ExecuTorch preset can install; others show 'The native package for this model is not bundled yet.' (installStore.ts:467-474). Models with the system runtime need no download. |
+| Model compatibility | Only catalog models with a runnable GGUF file or an ExecuTorch preset can install; others show 'This version can't run this model yet.' (installStore.ts:467-474). Models with the system runtime need no download. |
 | Provider restrictions | None found; hosting service is fixed in the catalog. |
 | Local mode | Fully usable in Local mode; this feature exists for it. Download needs a network once; after install, chat needs none. |
 
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Picker shows 'Loading models…' and rows wait until installed models are read so none flash 'download required'. | ModelPickerSheet.tsx:353-368, :876-883 |
-| Empty | Storage says 'No models downloaded. Get one in Settings → General → Models.' | storage.tsx:428-431 |
+| Empty | Storage says 'No models yet. Get one in Settings → General → Models.' | storage.tsx:428-431 |
 | Offline | Download refused with the offline message. | modelDownload.ts:193-203 |
 | Wi-Fi required | Refused on cellular unless the switch is on; the alert names the setting. | modelDownload.ts:204-210; downloadConfirmation.ts:40-47 |
 | Storage full | Refused before writing, with both sizes; also mapped from disk-space errors during write. | modelDownload.ts:213-227, :376-381 |

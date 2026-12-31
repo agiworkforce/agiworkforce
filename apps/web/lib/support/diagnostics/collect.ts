@@ -31,7 +31,7 @@ export interface DiagnosticsInput {
  * to leave it out. Review diagnostics shows the bundle itself before it is sent.
  */
 export const ATTACH_DIAGNOSTICS_NOTICE =
-  'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
+  'Include diagnostics: build, platform, language, time zone, window size and recent errors.';
 
 /** What the bundle's schema allows; a longer user agent would have the whole bundle refused. */
 export const DIAGNOSTIC_PLATFORM_MAX_CHARS = 200;

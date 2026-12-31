@@ -362,7 +362,7 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Private data from this chat could be sent outside AGI. Check where it goes before you allow it."
+    "text": "This could send private data from this chat outside AGI. Check where it goes first."
    },
    {
     "file": "apps/desktop/electron/runtime/permissionManager.ts",

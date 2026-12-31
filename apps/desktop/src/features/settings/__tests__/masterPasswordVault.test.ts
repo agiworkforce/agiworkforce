@@ -273,9 +273,15 @@ describe('what the interface says a master password protects', () => {
 
     expect(owned?.[1]).toBe('"api_key_"');
     expect(released?.[1]).toBe('"mcp_oauth_config_"');
-    expect(MASTER_PASSWORD_SCOPE).toContain('seals your saved provider API keys and nothing else');
-    expect(MASTER_PASSWORD_SCOPE).toContain('connector app credentials');
-    expect(MASTER_PASSWORD_SCOPE).toContain('stay under this device');
+    expect(MASTER_PASSWORD_SCOPE).toContain(
+      'A master password protects only your saved provider API keys. Connectors, MCP servers and tool permissions keep working while locked.',
+    );
+    expect(MASTER_PASSWORD_SCOPE).toContain(
+      'A master password protects only your saved provider API keys. Connectors, MCP servers and tool permissions keep working while locked.',
+    );
+    expect(MASTER_PASSWORD_SCOPE).toContain(
+      'A master password protects only your saved provider API keys. Connectors, MCP servers and tool permissions keep working while locked.',
+    );
   });
 });
 
@@ -287,8 +293,10 @@ describe('an unlock that left saved keys behind', () => {
       keys_not_upgraded: ['openai', 'anthropic'],
     });
 
-    expect(told).toContain('the saved keys for openai, anthropic could not be read');
-    expect(told).toContain('nothing was removed');
+    expect(told).toContain("Unlocked, but the saved keys for openai, anthropic couldn't be read.");
+    expect(told).toContain(
+      "couldn't be read. Your master password keeps its older, weaker protection until you save those keys again or delete them in Settings, under Models & Keys, then lock and unlock.",
+    );
     expect(told).toContain('Models & Keys');
   });
 

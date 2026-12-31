@@ -197,7 +197,7 @@ export function SharedLinksSection() {
     if (!navigator.clipboard?.writeText) {
       publish(lane, {
         notice: null,
-        error: 'Clipboard access is unavailable. Open the link and copy it from the address bar.',
+        error: "Couldn't copy. Open the link and copy it from the address bar.",
       });
       return;
     }
@@ -218,7 +218,7 @@ export function SharedLinksSection() {
         lane.operation = null;
         publish(lane, {
           busy: false,
-          error: 'Could not copy the link. Open it and copy from the address bar.',
+          error: "Couldn't copy. Open the link and copy it from the address bar.",
         });
       }
     } finally {
@@ -272,7 +272,7 @@ export function SharedLinksSection() {
           actionToken: null,
           confirmation: null,
           error: dispatched
-            ? 'Could not confirm whether the link was revoked. Reload the list to check.'
+            ? "We couldn't confirm the link was revoked. Reload to check."
             : toUserMessage(caught, 'Could not start revoking the link. Please try again.'),
         });
       }
@@ -356,7 +356,7 @@ export function SharedLinksSection() {
               Shared links could not be loaded
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              This is not the same as having no shared links. Retry above to load them.
+              Shared links couldn’t be loaded. Try again above.
             </p>
           </div>
         ) : shares.length === 0 ? (
@@ -365,7 +365,7 @@ export function SharedLinksSection() {
             description={
               complete
                 ? 'Links you create from a conversation will appear here.'
-                : 'An empty list does not confirm that all shared links have been revoked.'
+                : 'Links not shown here may still work.'
             }
           />
         ) : (
@@ -473,7 +473,7 @@ export function SharedLinksSection() {
             <AlertDialogTitle>Revoke this public link?</AlertDialogTitle>
             <AlertDialogDescription>
               {shareToRevoke
-                ? `Anyone using the link for “${shareToRevoke.title}” will immediately lose access. This cannot be undone.`
+                ? `The link for “${shareToRevoke.title}” stops working now. This can't be undone.`
                 : 'Anyone using this link will immediately lose access.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

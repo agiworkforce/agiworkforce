@@ -225,7 +225,7 @@ export function ProjectMemorySheet({
                   textAlign: 'center',
                 }}
               >
-                AGI saves what it learns in this project's chats here.
+                What AGI learns in this project’s chats is saved here.
               </Text>
             </View>
           ) : (

@@ -148,14 +148,14 @@ beforeEach(() => {
 describe('browser-tool permission gate', () => {
   it('refuses a tab whose origin is not on the approved-site list', async () => {
     await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
-      /approved-sites list/,
+      /an approved site/,
     );
   });
 
   it('refuses an approved site that has not granted full browser control', async () => {
     store['agi_site_allowlist'] = [SITE];
     await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
-      /has not been granted full Chrome DevTools Protocol control/,
+      /full browser control on/,
     );
   });
 
@@ -163,7 +163,7 @@ describe('browser-tool permission gate', () => {
     store['agi_site_allowlist'] = [SITE];
     store['agi_cu_browser_control_consent'] = [SITE];
     await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
-      /DevTools Protocol control/,
+      /full browser control on/,
     );
   });
 
@@ -171,7 +171,7 @@ describe('browser-tool permission gate', () => {
     approveSite();
     tabs.set(TAB_ID, { id: TAB_ID, url: `${OTHER}/moved-here` });
     await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
-      /approved-sites list/,
+      /an approved site/,
     );
   });
 
@@ -201,7 +201,7 @@ describe('downloads', () => {
     approveSite();
     await expect(
       resolveDownloadUrl(`${OTHER}/payload.exe`, `${SITE}/article`, { task: undefined }),
-    ).rejects.toThrow(/approved-sites list/);
+    ).rejects.toThrow(/an approved site/);
   });
 
   it('refuses a non-http scheme', async () => {
@@ -221,7 +221,7 @@ describe('downloads', () => {
   it('refuses to start before the gate passes, and never calls Chrome', async () => {
     await expect(
       startBrowserToolDownload(TAB_ID, `${SITE}/f.pdf`, undefined, { run: { task: undefined } }),
-    ).rejects.toThrow(/approved-sites list/);
+    ).rejects.toThrow(/an approved site/);
     expect(chrome.downloads.download).not.toHaveBeenCalled();
   });
 
@@ -558,7 +558,7 @@ describe('network capture', () => {
 describe('page watch lifecycle', () => {
   it('refuses to start on a tab that has not passed the gate', async () => {
     await expect(startPageWatch(TAB_ID, 'user', { task: undefined })).rejects.toThrow(
-      /approved-sites list/,
+      /an approved site/,
     );
     expect(isPageWatchActive(TAB_ID)).toBe(false);
   });

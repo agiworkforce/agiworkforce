@@ -53,7 +53,7 @@ export function RemainingCreditsNotice() {
       {state.status === 'loading' && `${LOST} Reading your balance…`}
       {state.status === 'failed' && LOST}
       {state.status === 'ready' &&
-        `You have ${formatCredits(state.credits)} left. They end with your account and cannot be brought back.`}
+        `You have ${formatCredits(state.credits)} left. They are lost with your account.`}
     </p>
   );
 }

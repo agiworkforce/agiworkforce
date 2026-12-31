@@ -195,7 +195,7 @@ describe('deep-link camera target conversation', () => {
 
       expect(alert).toHaveBeenCalledWith(
         'Send failed',
-        'The image could not be sent. Check your model and try again.',
+        "Couldn't send the image. Check your model and try again.",
       );
       expect(mockReplace).not.toHaveBeenCalled();
       expect(mockBack).not.toHaveBeenCalled();

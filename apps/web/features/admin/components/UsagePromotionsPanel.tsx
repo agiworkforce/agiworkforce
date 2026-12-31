@@ -259,7 +259,7 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
         form.enabled
           ? 'It is on, so every account on the chosen plans gets it between the start and end times.'
           : 'It is off, so nothing changes for anyone until it is switched on.'
-      } It may give away up to ${ceiling} credits of usage at our cost. Turning it off later stops new grants but does not take back what was already granted.`,
+      } It can give away up to ${ceiling} credits of usage at our cost. Turning it off later doesn't take back what was given.`,
       confirmLabel: creating ? 'Create promotion' : 'Save promotion',
       destructive: false,
       onConfirm: () => save(input, editingVersion),
@@ -270,8 +270,8 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
     confirm({
       title: on ? 'Turn usage promotions on?' : 'Turn usage promotions off?',
       description: on
-        ? 'Every enabled promotion starts to act: accounts can use the resets banked for them and uplifts raise their limits, up to each promotion\u2019s credit ceiling. It takes effect on the next request.'
-        : 'No account can use a banked reset and no uplift raises a limit until this is on again. Promotions and the resets already banked are kept.',
+        ? 'Accounts can use their banked resets, and uplifts raise their limits, up to each promotion’s ceiling. Applies from the next request.'
+        : 'Banked resets and uplifts stop until you turn this on again. Promotions and banked resets are kept.',
       confirmLabel: on ? 'Turn promotions on' : 'Turn promotions off',
       destructive: !on,
       onConfirm: async () => {
@@ -311,8 +311,7 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
           Usage promotions
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          A time-boxed raise of the limit or a granted reset for paid plans. Each one has a ceiling
-          on the credits it may give away.
+          Raises a limit or grants a reset on paid plans for a limited time, up to a credit ceiling.
         </p>
       </div>
       {dialog}
@@ -354,7 +353,7 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
               ? 'Could not read the switch, so whether promotions act is not known.'
               : list.switch.on
                 ? 'Enabled promotions act: banked resets can be used and uplifts raise limits.'
-                : 'Off: no banked reset can be used and no uplift raises a limit, even for an enabled promotion.'}
+                : 'Off: no banked reset or uplift works, even for an active promotion.'}
             {list.switch && list.switch.targetingRules > 0
               ? ` ${list.switch.targetingRules} targeting rule${list.switch.targetingRules === 1 ? '' : 's'} narrow it for some accounts.`
               : ''}

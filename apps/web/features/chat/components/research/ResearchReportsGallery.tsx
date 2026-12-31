@@ -21,7 +21,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, Telescope, TriangleAlert } from 'lucide-react';
-import { isPausedResearchReport, type ResearchReport } from '@agiworkforce/types';
+import {
+  isPausedResearchReport,
+  modelDisplayNameById,
+  type ResearchReport,
+} from '@agiworkforce/types';
 import { Button, translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { saveTextFileToLibrary } from '../../services/library-save';
@@ -70,7 +74,7 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
               one: '{{count}} source',
               other: '{{count}} sources',
             })}`}
-            {report.model ? `, ${report.model}` : ''}
+            {report.model ? `, ${modelDisplayNameById(report.model)}` : ''}
           </span>
         </span>
         {incomplete && (

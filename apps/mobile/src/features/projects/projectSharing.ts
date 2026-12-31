@@ -61,7 +61,7 @@ export type SharedProject = z.infer<typeof SharedProjectSchema>;
 export type SharingMember = z.infer<typeof MemberSchema>;
 
 export const PROJECT_SHARED_CONTEXT_COPY =
-  'Members see its instructions and files, but each person’s chats stay private.';
+  'Members see its instructions and files. Each person’s chats stay private.';
 
 export const ACCESS_LABELS: Readonly<Record<ProjectMemberAccess, string>> = {
   read: 'Can view',

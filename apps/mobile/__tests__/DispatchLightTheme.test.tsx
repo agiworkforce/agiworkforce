@@ -115,7 +115,9 @@ describe('Dispatch surfaces in light theme', () => {
     mockCameraGranted = false;
     const screen = render(<QRScanner onScan={jest.fn()} onClose={jest.fn()} />);
 
-    const instructions = screen.getByText(/Pairing needs the QR code/);
+    const instructions = screen.getByText(
+      /Turn on camera access in Settings, then scan the QR code in the pairing window on Desktop\./,
+    );
     expect(instructions.props.style).toMatchObject({ color: lightColors.textSecondary });
     expect(instructions.props.style).not.toMatchObject({
       color: lightColors.cameraOverlayTextMuted,

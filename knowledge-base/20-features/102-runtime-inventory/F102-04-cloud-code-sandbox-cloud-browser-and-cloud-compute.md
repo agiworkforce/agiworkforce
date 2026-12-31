@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
+- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'AGI Cloud is temporarily unavailable. Try again shortly, or use a local model or your own key.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
 - Code-run route says 'Running code is not available on this deployment.' (chat code-runs route.ts:76).
 
 **Settings**

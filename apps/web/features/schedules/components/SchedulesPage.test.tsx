@@ -494,12 +494,12 @@ describe('SchedulesPage', () => {
     expect(offered).toEqual(unitsOfferedAt(SWEEP_INTERVAL_MS));
     expect(offered).toContain(unitSelect.value);
     expect(
-      within(dialog).getByText(new RegExp(`swept ${describeSweepCadence().cadence}`)),
+      within(dialog).getByText(new RegExp(`hecked ${describeSweepCadence().cadence}`)),
     ).toBeInTheDocument();
 
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'custom');
     expect(
-      within(dialog).getByText(new RegExp(`swept ${describeSweepCadence().cadence}`)),
+      within(dialog).getByText(new RegExp(`hecked ${describeSweepCadence().cadence}`)),
     ).toBeInTheDocument();
   });
 
@@ -521,9 +521,7 @@ describe('SchedulesPage', () => {
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'interval');
 
     expect(
-      within(dialog).getByText(
-        'Scheduled tasks are swept once an hour, so the shortest supported interval is 1 hour.',
-      ),
+      within(dialog).getByText('Checked once an hour, so the shortest interval is 1 hour.'),
     ).toBeInTheDocument();
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
     expect([...unitSelect.options].map((option) => option.value)).not.toContain('minutes');
@@ -1189,8 +1187,8 @@ describe('SchedulesPage shared schedules and refused fields', () => {
   }
 
   it.each([
-    ['Execution Limits', 'Maximum runs', '0'],
-    ['When It May Run, And What Happens If It Fails', 'Retries After A Failed Run', '7'],
+    ['Run limits', 'Maximum runs', '0'],
+    ['When it may run, and what happens if it fails', 'Retries after a failed run', '7'],
   ])('opens the fold "%s" and focuses the refused field', async (fold, label, value) => {
     const api = createApi();
     const { user, dialog } = await openCreateDialog(api);

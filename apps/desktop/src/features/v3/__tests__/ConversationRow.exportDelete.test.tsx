@@ -181,7 +181,7 @@ describe('ConversationRow export and delete', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Budget review');
-    expect(dialog).toHaveTextContent('all of its messages will be permanently removed');
+    expect(dialog).toHaveTextContent("” and all its messages are deleted. This can't be undone.");
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onDelete).not.toHaveBeenCalled();

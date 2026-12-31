@@ -314,7 +314,7 @@ First run: to confirm
 | 33 | Press Escape | It closes | 2 s |
 | 34 | Choose "Start Performance Trace" in the menu "Help" | Nothing is shown. Write it if anything does | 5 s |
 | 35 | Choose "Open Logs" under "Troubleshooting" | Finder opens the folder with the program's logs | 5 s |
-| 36 | Choose "Copy Diagnostics" under "Troubleshooting" | A notification "Diagnostics copied" with "A summary of this session is on your clipboard. Paste it into your support message." | 5 s |
+| 36 | Choose "Copy Diagnostics" under "Troubleshooting" | A notification "Diagnostics copied" with "A summary is on your clipboard. Paste it into your support message." | 5 s |
 | 37 | Press Command V in the message box | Lines of counts and the version. No name, address, folder, file or chat is in them | 5 s |
 | 38 | Clear the message box | The grey words are back | 2 s |
 | 39 | Choose "Open-Source Licenses" in the menu "Help" | A long text file opens in a text program. If it cannot: "The licenses file could not be opened" with "OK" | 10 s |

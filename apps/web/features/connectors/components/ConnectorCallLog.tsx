@@ -30,7 +30,7 @@ const OUTCOME_CLASS: Record<ConnectorCallOutcome, string> = {
 
 const HEADING = 'Recent calls';
 const LOADING_COPY = 'Reading the call log';
-const EMPTY_COPY = 'This connector has not been called yet, so there is nothing to show.';
+const EMPTY_COPY = 'Not used yet.';
 const FAILED_COPY = 'The call log could not be read.';
 const RETRY_LABEL = 'Retry';
 const EXPLANATION =

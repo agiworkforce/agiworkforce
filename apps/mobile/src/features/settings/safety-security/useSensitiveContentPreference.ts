@@ -120,10 +120,7 @@ export function useSensitiveContentPreference() {
         if (isStaleCloudAccountOperation(error) || writes.current !== write) return;
         if (!isCloudAccountEpochCurrent(active)) return;
         setReduceSensitiveContent(previous);
-        Alert.alert(
-          'Not saved',
-          'Reduce sensitive content could not be saved to your account. Check your connection and try again.',
-        );
+        Alert.alert('Not saved', "Couldn't save. Check your connection and try again.");
       });
     },
     [status],

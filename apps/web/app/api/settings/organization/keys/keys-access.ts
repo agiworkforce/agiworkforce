@@ -32,10 +32,7 @@ async function requireKeyEntitlement(organizationId: string): Promise<BillingPla
   const plan = await resolveOrganizationEntitlementPlan(organizationId);
   if (!canUseBillingPlanCapability(plan, 'enterprise_controls')) {
     throw createError
-      .forbidden(
-        'Managing your own encryption key requires an active Enterprise plan. Contact sales to ' +
-          'scope an enterprise contract.',
-      )
+      .forbidden('Your own encryption key needs an Enterprise plan. Contact sales.')
       .asUserSafe();
   }
   return plan;

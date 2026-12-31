@@ -129,10 +129,8 @@ export function BillingPlanNotices({
             {openedOn ? `, opened on ${openedOn}` : ''}.
           </p>
           <p>
-            While a dispute is open, your account is on Free limits and your {planLabel} credits are
-            on hold. Your chats, projects and files stay. If the dispute is decided in your favour,
-            your plan and credits are restored. The plan cannot be resumed from this page until
-            then.
+            During a dispute, your account has Free limits and your {planLabel} credits are on hold.
+            Your chats, projects and files stay. If you win, your plan and credits come back.
           </p>
           <p>
             <a href="/support" className="font-medium underline underline-offset-2">
@@ -177,19 +175,19 @@ export function BillingPlanNotices({
         }
       >
         <p className="font-medium">
-          Your last {planLabel} payment didn&rsquo;t go through, so the plan is{' '}
+          Your last {planLabel} payment failed, so the plan is{' '}
           {status === 'unpaid' ? 'unpaid' : 'past due'}.
         </p>
         {disputeUnknown ? (
           <p>
-            We could not check whether a card dispute is open on this account, so payment actions
-            are hidden. Reload this page to check again, or contact support.
+            We couldn’t check for a card dispute, so payment actions are hidden. Reload this page or
+            contact support.
           </p>
         ) : stripeBilled ? (
           <p>
             Updating your payment method does not retry the payment by itself.
             {openInvoice
-              ? ` After you update it, use Pay ${formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now to pay the open invoice, or wait for the next automatic retry.`
+              ? ` After you update it, use Pay ${formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now, or wait for the next automatic try.`
               : ' After you update it, the next automatic retry uses the new method.'}
           </p>
         ) : null}
@@ -226,21 +224,17 @@ export function BillingPlanNotices({
           {trialEnd ? ` ends on ${trialEnd}.` : ' is active.'}
         </p>
         {billingSource === 'manual' ? (
-          <p>
-            When it ends, your account moves to Free; your chats, projects and files stay. You can
-            then choose a paid plan on the plans page.
-          </p>
+          <p>After that you’re on Free. Your chats, projects and files stay.</p>
         ) : !stripeBilled ? null : endingSoon ? (
           <p>
-            The trial won&rsquo;t turn into a paid plan. After it ends, your account moves to Free;
-            your chats, projects and files stay.
+            You won’t be charged. After the trial you’re on Free. Your chats, projects and files
+            stay.
           </p>
         ) : (
           <p>
-            After the trial, {planLabel} renews
-            {renewalPrice ? ` at ${renewalPrice}` : ''} on{' '}
+            {planLabel} renews {renewalPrice ? ` at ${renewalPrice}` : ''} on{' '}
             {paymentMethodLabel ?? 'your payment method'} unless you cancel before{' '}
-            {trialEnd ?? 'it ends'}. Cancel any time from this page.
+            {trialEnd ?? 'it ends'}.
           </p>
         )}
       </Notice>,
@@ -256,8 +250,8 @@ export function BillingPlanNotices({
           Your {planLabel} plan ends on {endsOn}.
         </p>
         <p>
-          You keep {planLabel} features and credits until then. After that, your account moves to
-          Free; your chats, projects and files stay.
+          You keep {planLabel} until then. After that you’re on Free. Your chats, projects and files
+          stay.
         </p>
       </Notice>,
     );

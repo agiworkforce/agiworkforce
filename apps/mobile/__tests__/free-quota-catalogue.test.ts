@@ -141,7 +141,7 @@ describe('mobile provider-funded Free catalogue', () => {
     getMock.mockRejectedValueOnce(new Error('offline'));
     expect(await ensureReadyFreeQuotaChatOffering(offeringKey!)).toBeNull();
     expect(useFreeQuotaCatalogueStore.getState().error).toBe(
-      'Could not check Free models. Check your connection and retry.',
+      "Couldn't check Free models. Check your connection and try again.",
     );
   });
 
@@ -200,7 +200,7 @@ describe('mobile provider-funded Free catalogue', () => {
     getMock.mockRejectedValueOnce(new ApiHttpError('Internal route detail', 404));
     await useFreeQuotaCatalogueStore.getState().refresh();
     expect(useFreeQuotaCatalogueStore.getState().error).toBe(
-      'Free models are unavailable from AGI Cloud right now.',
+      'Free models are unavailable right now.',
     );
   });
 

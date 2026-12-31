@@ -33,7 +33,7 @@ const OAUTH_CLIENT_SECRET_MAX_LENGTH = 4096;
 const AUDIT_RESOURCE_TYPE = 'custom_mcp_connector';
 const DEFAULT_AUDIT_SOURCE = 'custom_mcp';
 const OAUTH_CLIENT_WITH_TOKEN_MESSAGE =
-  'Use either an access token or OAuth client credentials for a custom connector, not both.';
+  'Use an access token or OAuth client credentials, not both.';
 const OAUTH_SECRET_WITHOUT_ID_MESSAGE = 'An OAuth client secret needs its OAuth client ID.';
 
 export interface CreateCustomConnectorInput {

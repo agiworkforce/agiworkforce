@@ -324,7 +324,7 @@ describe('GlobalSearchDialog', () => {
     await user.click(screen.getByRole('button', { name: /^clear$/i }));
 
     expect(await screen.findByText('Clear search history?')).toBeInTheDocument();
-    expect(screen.getByText(/cannot be undone/i)).toBeInTheDocument();
+    expect(screen.getByText(/can['’]t be undone/i)).toBeInTheDocument();
     expect(service.clearSearchHistory).not.toHaveBeenCalled();
   });
 });

@@ -184,8 +184,8 @@ export function CustomInstructionsDialog({
               <TabsContent value="conversation" className="mt-4 flex-1 space-y-4">
                 <p className="text-sm text-muted-foreground">
                   {localId === null
-                    ? 'Send a first message in this chat, then add instructions that apply only here.'
-                    : 'These apply only to this chat and take priority over your instructions for all conversations.'}
+                    ? 'Send a message first, then add instructions for this chat.'
+                    : 'For this chat only. They come before your general instructions.'}
                 </p>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">

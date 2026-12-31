@@ -71,7 +71,7 @@ export async function installCli(): Promise<boolean> {
   const release = await cliReleaseState(origin);
   if (release.state === 'unpublished') {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: No signed AGI CLI release is published yet, so there is nothing to install. Set agiWorkforce.cliPath to an AGI CLI you built from source.`,
+      `${PRODUCT_NAMES.code}: no signed AGI CLI release yet. Set agiWorkforce.cliPath to one you built from source.`,
     );
     return false;
   }
@@ -99,7 +99,7 @@ export async function installCli(): Promise<boolean> {
     `Install AGI CLI ${release.version}?`,
     {
       modal: true,
-      detail: `This downloads the signed ${release.version} release from agiworkforce.com, checks its signature, and puts agi in ${INSTALL_DIRECTORY}. It also adds ${INSTALL_DIRECTORY} to PATH in your shell profile, unless you choose to leave PATH alone. You can remove it later by deleting that folder and the line.`,
+      detail: `Downloads the signed ${release.version} release from agiworkforce.com, checks its signature and puts agi in ${INSTALL_DIRECTORY}. It also adds ${INSTALL_DIRECTORY} to PATH in your shell profile, unless you decline.`,
     },
     INSTALL_WITH_PATH,
     INSTALL_WITHOUT_PATH,
@@ -110,7 +110,7 @@ export async function installCli(): Promise<boolean> {
   );
   if (exitCode !== 0) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: The AGI CLI installer did not finish. Its terminal output says why.`,
+      `${PRODUCT_NAMES.code}: the AGI CLI installer didn't finish. See the terminal for why.`,
     );
     return false;
   }

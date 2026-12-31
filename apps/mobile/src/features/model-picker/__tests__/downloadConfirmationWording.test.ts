@@ -37,7 +37,7 @@ describe('model download confirmation wording', () => {
   it('names the device when Wi-Fi is needed first', async () => {
     const message = await messageFor('cellular', false);
 
-    expect(message).toContain('your device is on mobile data');
+    expect(message).toContain("you're on mobile data. Connect to Wi-Fi or turn on");
     expect(message).not.toMatch(/phone/i);
   });
 });

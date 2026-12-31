@@ -103,12 +103,14 @@ describe('connectorsStore', () => {
     mcpMock.listConnectedProviders.mockResolvedValue([]);
 
     await expect(useConnectorsStore.getState().completeOAuth('gmail')).rejects.toThrow(
-      /not active/i,
+      /Signed in, but the connector isn['’]t active yet\. Refresh MCP Tools or reconnect\./i,
     );
 
     const state = useConnectorsStore.getState();
     expect(state.connectedIds).not.toContain('gmail');
-    expect(state.error['gmail']).toMatch(/not active/i);
+    expect(state.error['gmail']).toMatch(
+      /Signed in, but the connector isn['’]t active yet\. Refresh MCP Tools or reconnect\./i,
+    );
   });
 
   describe('in-flight OAuth state is not carried across restarts', () => {

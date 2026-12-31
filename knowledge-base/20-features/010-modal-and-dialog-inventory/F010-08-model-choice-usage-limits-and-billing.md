@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web context text: 'This conversation is about N tokens and <model> holds N. Older messages will be left out of the next reply.' (apps/web/features/chat/components/Composer/model-compatibility.ts:183)
 - CLI: 'Context is N% full. /compact summarizes earlier turns to make room before the window runs out.' (apps/cli/src/tui/tui_app.rs:8686)
-- Waitlist message: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (apps/web/lib/server/billing-waitlist-access.ts:11)
+- Waitlist message: 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (apps/web/lib/server/billing-waitlist-access.ts:11)
 - Portal error 'cancellation_unavailable' with a message to open Manage billing or contact support (apps/web/app/api/portal/route.ts:414)
 - Mobile rows 'Access ends', 'Renews', 'Trial ends' (apps/mobile/src/features/settings/cloud-billing/index.tsx:370)
 

@@ -180,7 +180,7 @@ describe('AutomationBuilder engine rules', () => {
     expect(example).toHaveTextContent(`curl -X POST ${HOOK_URL}`);
     expect(example).toHaveTextContent(`Authorization: Bearer ${TOKEN}`);
     expect(screen.getByText(/up to 256 KB/)).toHaveTextContent(
-      'a repeat of the same key within 10 minutes is answered without starting another run',
+      'the same key within 10 minutes doesn’t start another run.',
     );
     expect(screen.getByText(/answers only programs on this computer/)).toBeInTheDocument();
   });
@@ -244,11 +244,13 @@ describe('AutomationBuilder engine rules', () => {
 
     const dialog = await openNewTrigger('cron');
     expect(within(dialog).getByLabelText('Time zone')).toHaveValue(zone);
-    expect(within(dialog).getByText(/This schedule is read in/)).toHaveTextContent(
-      `This schedule is read in ${zone}.`,
-    );
+    expect(
+      within(dialog).getByText(
+        /\. Use a zone name such as Europe\/Berlin, or leave it blank for this computer['’]s time zone\./,
+      ),
+    ).toHaveTextContent(`Times are in ${zone}.`);
     expect(within(dialog).getByText(/runs once when the app is back/)).toHaveTextContent(
-      'a notification says how many runs were missed. Turning the trigger on or changing its schedule never runs a time that has already passed.',
+      'If a run is missed while the app is closed or asleep, it runs once when the app is back, and you get a notification.',
     );
     expect(within(dialog).getByText(/0 and 7 are Sunday/)).toBeInTheDocument();
     expect(within(dialog).getByText(/One run at a time/)).not.toHaveTextContent('60 seconds');
@@ -289,9 +291,11 @@ describe('AutomationBuilder engine rules', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1] as HTMLElement);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByLabelText('Time zone')).toHaveValue('');
-    expect(within(dialog).getByText(/This schedule is read in/)).toHaveTextContent(
-      "This schedule is read in this computer's time zone.",
-    );
+    expect(
+      within(dialog).getByText(
+        /\. Use a zone name such as Europe\/Berlin, or leave it blank for this computer['’]s time zone\./,
+      ),
+    ).toHaveTextContent("Times are in this computer's time zone.");
   });
 
   it('keeps what was typed in the edit form when the page re-renders', async () => {
@@ -396,13 +400,21 @@ describe('AutomationBuilder engine rules', () => {
     serve([webhook({ runLive: true, coalescedCount: 2 })]);
     render(<AutomationBuilder />);
 
-    expect(await screen.findByText(/going or waiting in background agents/)).toHaveTextContent(
-      'Firings that arrive before it ends are counted, not started.',
+    expect(
+      await screen.findByText(
+        /This trigger is already running or waiting\. New events are counted, not started\./,
+      ),
+    ).toHaveTextContent(
+      'This trigger is already running or waiting. New events are counted, not started.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/A run starts paused/)).toHaveTextContent(
-      'While one is waiting, later firings are counted on the trigger, not started.',
+    expect(
+      within(dialog).getByText(
+        /Each run waits until you resume it in background agents\. Later events are counted, not started\./,
+      ),
+    ).toHaveTextContent(
+      'Each run waits until you resume it in background agents. Later events are counted, not started.',
     );
   });
 

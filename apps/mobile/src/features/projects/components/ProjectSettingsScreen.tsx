@@ -39,7 +39,7 @@ export function confirmDelete(
 ): void {
   Alert.alert(
     'Delete this project memory?',
-    `Chats in this project stop using “${content}”. It cannot be restored and would have to be added again.`,
+    `Chats in this project stop using “${content}”. This can't be undone.`,
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -152,7 +152,7 @@ export function ProjectSettingsScreen({ projectId }: { projectId: string }) {
       <SettingsScreenShell title="Project settings" backHref="/(app)/(tabs)/projects">
         <SettingsInfo
           title="Project unavailable"
-          body="This project is not in your Cloud account on this device. Open Projects and pick it again."
+          body="This project isn't in your account. Open Projects and pick it again."
         />
       </SettingsScreenShell>
     );

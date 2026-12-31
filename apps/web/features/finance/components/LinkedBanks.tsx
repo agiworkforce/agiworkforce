@@ -86,7 +86,7 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
     confirm({
       title: `Remove ${name}?`,
       description:
-        'Its accounts stop appearing in chats and the finance view, and the link is removed at Plaid. Past chats are not changed.',
+        "Its accounts leave chats and this view, and the link is removed at Plaid. Past chats don't change.",
       confirmLabel: 'Remove bank',
       destructive: true,
       onConfirm: async () => {
@@ -137,11 +137,11 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
             </div>
             {item.status === 'reconnect' ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                The bank asks you to sign in again before it shares its accounts.
+                Sign in to the bank again to see its accounts.
               </p>
             ) : item.status === 'unavailable' ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                The bank did not answer, so its accounts could not be listed.
+                The bank didn’t respond. Try again later.
               </p>
             ) : (
               <ul className="mt-2 space-y-1">
@@ -166,7 +166,7 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        Unchecked accounts stay linked but are left out of chats and this view.
+        Unchecked accounts stay linked but aren’t used in chats or shown here.
       </p>
       {dialog}
     </section>

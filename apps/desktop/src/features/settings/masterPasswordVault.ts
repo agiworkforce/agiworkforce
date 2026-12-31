@@ -74,7 +74,7 @@ export function describePasswordPolicy(policy: PasswordPolicy): string {
 export function describeKeysNotUpgraded(response: MasterPasswordResponse): string | null {
   const providers = response.keys_not_upgraded ?? [];
   if (providers.length === 0) return null;
-  return `Unlocked, but the saved keys for ${providers.join(', ')} could not be read, so your master password was left on its older, weaker protection and nothing was removed. Save each of those keys again or delete it in Settings, under Models & Keys, then lock and unlock.`;
+  return `Unlocked, but the saved keys for ${providers.join(', ')} couldn't be read. Your master password keeps its older, weaker protection until you save those keys again or delete them in Settings, under Models & Keys, then lock and unlock.`;
 }
 
 /** What to show when the native side turned a request down. */

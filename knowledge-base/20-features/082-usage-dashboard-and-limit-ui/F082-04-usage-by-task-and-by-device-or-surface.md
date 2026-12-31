@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Cost as formatted credits (formatTaskCost) in large text.
 - '<n> in · <n> out · <n> reasoning · <n> model calls'.
-- 'This is what has settled so far. The total grows while the task keeps working.' for live tasks.
+- 'Total so far. It grows while the task runs.' for live tasks.
 - 'Cost and token usage are recorded when this task settles.' or 'No settled cost was recorded for this task.' when none.
 
 **Settings**

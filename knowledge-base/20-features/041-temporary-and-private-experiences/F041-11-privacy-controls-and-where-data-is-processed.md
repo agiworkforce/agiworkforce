@@ -2,7 +2,7 @@
 id: "F041-11"
 type: "feature"
 title: "Privacy controls and where data is processed"
-aliases: ["Privacy controls", "Privacy center", "Settings, Privacy", "Where each feature processes your data", "Data use & access", "Model improvement toggles", "Where your data goes", "Privacy and data handling", "/privacy-settings", "S41.18", "S41.20"]
+aliases: ["Privacy controls", "Privacy center", "Settings, Privacy", "Where your data goes", "Data use & access", "Model improvement toggles", "Where your data goes", "Privacy and data handling", "/privacy-settings", "S41.18", "S41.20"]
 area: "41 Temporary and private experiences"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -61,9 +61,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings, Privacy; expandable rows 'How we protect your data', 'Where each feature processes your data', 'How we use your data'; heading 'Help improve AGI models' with switches 'Use my chats' and 'Use my voice'; switch 'Only use models that do not train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:486; apps/web/features/settings/sections/PrivacySection.tsx:526; apps/web/features/settings/sections/PrivacySection.tsx:62).
+- Web: Settings, Privacy; expandable rows 'How we protect your data', 'Where your data goes', 'How we use your data'; heading 'Help improve AGI models' with switches 'Use my chats' and 'Use my voice'; switch 'Only use models that don’t train on your chats' (apps/web/features/settings/sections/PrivacySection.tsx:486; apps/web/features/settings/sections/PrivacySection.tsx:526; apps/web/features/settings/sections/PrivacySection.tsx:62).
 - Desktop: the public Desktop shows the hosted web app, so the same Settings, Privacy page (doc: AGENTS.md section 5).
-- Mobile: Settings, Privacy (cloud privacy screen): sections 'Explore your options' (Personalization, Chat privacy, Data use & access), 'Our approach to privacy' cards, then Cloud controls; 'Data use & access' lists 'Where each feature processes your data' (apps/mobile/src/features/settings/index.tsx:815; apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx:128).
+- Mobile: Settings, Privacy (cloud privacy screen): sections 'Explore your options' (Personalization, Chat privacy, Data use & access), 'Our approach to privacy' cards, then Cloud controls; 'Data use & access' lists 'Where your data goes' (apps/mobile/src/features/settings/index.tsx:815; apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx:128).
 - CLI: type /privacy-settings (also /privacy-mode with no argument) (apps/cli/src/claude_parity.rs:224).
 - VS Code: settings page, card 'Where your data goes', buttons 'Privacy settings', 'Memory', 'Who processes AGI Cloud requests' (apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1596).
 - Chrome: extension options page, section 'Privacy and data handling' (apps/extension/src/features/options/data-handling-section.ts:151).
@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web switches: 'Share crash and error reports', 'Only use models that do not train on your chats', 'Use my chats', 'Use my voice', 'Start new chats as temporary'.
+- Web switches: 'Share crash and error reports', 'Only use models that don’t train on your chats', 'Use my chats', 'Use my voice', 'Start new chats as temporary'.
 - Mobile: Model training card, Telemetry off by default card, and in Cloud mode a 'Data retention' card (apps/mobile/src/features/settings/cloud-privacy/index.tsx:22).
 - CLI /privacy-settings prints lines Active mode, Provider route, Local file access, Telemetry, Sync, History, Model training and Retention (apps/cli/src/claude_parity.rs:443).
 - VS Code dl list: Local models, Your own provider key, AGI Cloud, Session history, Memory.
@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Open the privacy page on the app.
-2. Read what each feature does with data; open 'Where each feature processes your data' (Web, Mobile).
+2. Read what each feature does with data; open 'Where your data goes' (Web, Mobile).
 3. Change a switch if offered; Web shows a save status and a retry on failure.
 4. Follow links to the Privacy Policy, /subprocessors or data requests.
 
@@ -144,7 +144,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. Web Settings, Privacy shows 'Use my chats' and 'Use my voice' off for a new account.
-2. The Web 'Where each feature processes your data' list names a destination for every feature row.
+2. The Web 'Where your data goes' list names a destination for every feature row.
 3. Mobile in Local Mode hides the Data retention card; in Cloud mode shows it.
 4. Mobile 'Data use & access' has 'Chat in Local Mode' with 'On this device, unless you sync your chats to AGI Cloud.'
 5. CLI /privacy-settings prints separate History, Model training and Retention lines.
@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | config | temporary-chat-policy | `apps/web/lib/temporary-chat-policy.ts` | Shared Temporary chat copy and labels. |
 | config | BYOK_SURFACES | `apps/web/lib/marketing-constants.ts` | Which apps accept provider keys, used in Web privacy copy. |
 | screen | CloudPrivacyScreen | `apps/mobile/src/features/settings/cloud-privacy/index.tsx` | Mobile Privacy screen and approach cards. |
-| screen | DataUseScreen | `apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx` | Mobile 'Where each feature processes your data' list and export. |
+| screen | DataUseScreen | `apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx` | Mobile 'Where your data goes' list and export. |
 | screen | ChatPrivacyScreen | `apps/mobile/src/features/settings/cloud-privacy/ChatPrivacyScreen.tsx` | Temporary Chat switch and retention footnote. |
 | component | TrainingPreferenceGroups | `apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroups.tsx` | Mobile training and improvement switches. |
 | component | PrivacyCloudControls | `apps/mobile/src/features/settings/cloud-privacy/PrivacyCloudControls.tsx` | Shows Cloud controls only when signed in and in Cloud mode. |
@@ -259,13 +259,13 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in to a new Web account; open Settings, Privacy.
   - Expected: 'Use my chats' and 'Use my voice' off; note says nothing is used today.
 - **Toggle and reload**
-  1. Switch on 'Only use models that do not train on your chats'; reload.
+  1. Switch on 'Only use models that don’t train on your chats'; reload.
   - Expected: Switch stays on; a failed save shows an error and Retry.
 - **Mobile Local vs Cloud**
   1. In Local Mode open Settings, Privacy; then switch to Cloud, signed in.
   - Expected: Local: no Data retention card; Cloud: retention card and training switches.
 - **Processing list**
-  1. Open Mobile Data use & access and Web 'Where each feature processes your data'.
+  1. Open Mobile Data use & access and Web 'Where your data goes'.
   - Expected: Each feature has a destination; web search names a third-party search service.
 - **CLI statement**
   1. Start the CLI; run /privacy-settings.

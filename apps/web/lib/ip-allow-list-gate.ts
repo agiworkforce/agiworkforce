@@ -13,7 +13,7 @@ import { isIpAllowed } from '@/lib/services/ip-allow-list';
 
 const IP_NOT_ALLOWED_ERROR_REASON = 'ip_not_allowed';
 const IP_NOT_ALLOWED_MESSAGE =
-  'Your workspace has restricted access to a specific set of networks, and your current connection is not one of them. Connect from an allowed network or contact your administrator.';
+  "Your workspace only allows certain networks, and yours isn't one of them. Connect from an allowed network or ask your administrator.";
 
 export class IpNotAllowedError extends AppError {
   constructor(message: string = IP_NOT_ALLOWED_MESSAGE) {

@@ -398,7 +398,7 @@ export function ArtifactCommentsPanel({
                       thread.replies.length > 0
                         ? ` and its ${thread.replies.length} replies are`
                         : ' is'
-                    } removed for good and cannot be recovered.`,
+                    } removed for good and can’t be recovered.`,
                     confirmLabel: 'Delete',
                     destructive: true,
                     onConfirm: () =>

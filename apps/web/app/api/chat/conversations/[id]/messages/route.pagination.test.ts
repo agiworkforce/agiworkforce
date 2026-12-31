@@ -124,7 +124,7 @@ describe('GET /api/chat/conversations/[id]/messages', () => {
   });
 
   it('opens a conversation holding metadata that is not an object, sending that row repaired', async () => {
-    const suggestions = ['Try a smaller image', 'Use another style'];
+    const suggestions = ['This image is too large. Use one under 10MB.', 'Use another style'];
     mocks.query.mockResolvedValueOnce([{ id: CONVERSATION_ID }]).mockResolvedValueOnce([
       { ...messageRow(1), metadata: { sources: [] } },
       {
@@ -159,7 +159,9 @@ describe('GET /api/chat/conversations/[id]/messages', () => {
       expect.objectContaining({ messageId: messageRow(3).id }),
     ]);
     expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain('secret answer text');
-    expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain('Try a smaller image');
+    expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain(
+      'This image is too large. Use one under 10MB.',
+    );
   });
 
   it('answers 404 for a direct link to a deleted conversation', async () => {

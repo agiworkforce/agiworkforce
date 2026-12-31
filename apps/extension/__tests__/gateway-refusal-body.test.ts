@@ -3,7 +3,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { streamFreeChat } from '../src/features/cloud-bridge/freeTrialClient';
 
 const REFUSAL_SENTENCE =
-  'This model is unavailable right now because of a problem on our side, not with your request. Choose another model, or try again shortly.';
+  'This model is unavailable because of a problem on our side. Pick another or try again shortly.';
 
 function refusal(status: number, body: string): Response {
   return new Response(body, { status, headers: { 'content-type': 'application/json' } });
@@ -46,8 +46,7 @@ describe('a gateway refusal before the stream opens', () => {
   it.each([503, 409])(
     'marks a turn the gateway kept running elsewhere (status %i) so nothing resends it',
     async (status) => {
-      const sentence =
-        'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.';
+      const sentence = 'This reply is still in progress. Reload the chat in a moment to see it.';
       vi.stubGlobal(
         'fetch',
         vi.fn(async () =>

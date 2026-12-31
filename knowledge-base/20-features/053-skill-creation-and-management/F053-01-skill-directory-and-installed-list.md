@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web and Desktop list: a card list with source chips 'Made by AGI' and 'Yours' (apps/web/features/directory/constants.ts:13-14, apps/web/features/directory/services/skills-directory.ts:165), a Status filter (installed or not installed) and a lifecycle filter shown only when both included and draft skills exist (apps/web/features/directory/services/skills-directory.ts:172-196), sort by name or by popularity when install counts exist (apps/web/features/directory/services/skills-directory.ts:74-75, 244-255).
 - Web and Desktop manage view: rows grouped by how the skill reached the account; drafts are left out; only built-in (AGI group) rows get an on/off switch (apps/web/features/directory/services/skills-directory.ts:200-243).
-- Mobile: search box 'Search skills' with 'Clear skill search' button; intro card 'Managed Cloud catalog' ('Install a Skill to use it in your AGI Cloud messages.'); count line 'N SKILLS INSTALLED'; row with source badge (Built in, Managed, Personal, Project, Workspace, Added), description (3 lines), status label (Installed, Not installed, Coming later), buttons Install/Uninstall, Details, Use in chat; 'New skill' and 'Import' buttons only when authoring is on (apps/mobile/src/features/skills/SkillsScreen.tsx:247-400, 800-900).
+- Mobile: search box 'Search skills' with 'Clear skill search' button; intro card 'Managed Cloud catalog' ('Install a skill to use it in Cloud chats.'); count line 'N SKILLS INSTALLED'; row with source badge (Built in, Managed, Personal, Project, Workspace, Added), description (3 lines), status label (Installed, Not installed, Coming later), buttons Install/Uninstall, Details, Use in chat; 'New skill' and 'Import' buttons only when authoring is on (apps/mobile/src/features/skills/SkillsScreen.tsx:247-400, 800-900).
 - CLI: '/skills' prints 'Skills (N):' then name and description per line; '/skills-toggle' overlay 'Skills (up/down navigate, Space toggle, Enter save, Esc cancel)' (apps/cli/src/tui/tui_app.rs:6198-6212, 6556).
 - VS Code quick pick: placeholder 'Select a skill to see its actions'; rows show the skill name, a scope description and a detail with the description and any missing requirements (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:224-226, 301-303).
 
@@ -288,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - HTTP 500 'Failed to load skills' and the server log line 'Managed Skill catalog load failed' (apps/web/lib/services/skill-catalog-service.ts:239-258).
 - Rate-limit headers on GET /api/skills (apps/web/app/api/skills/route.ts:261).
-- Mobile text 'Could not load Skills. Check your connection and try again.' (apps/mobile/src/features/skills/SkillsScreen.tsx:766).
+- Mobile text 'Couldn't load skills. Check your connection and try again.' (apps/mobile/src/features/skills/SkillsScreen.tsx:766).
 - CLI: 'using the account skills this device already had' warning on a failed sync (apps/cli/src/agent/mod.rs:712-720).
 
 **Hands-on test plans**

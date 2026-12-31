@@ -63,8 +63,7 @@ export interface OpenedSecurityScanReport {
   issuedAt: string;
 }
 
-export const SECURITY_SCAN_REPLAY_MESSAGE =
-  'This scan report is not the latest one saved for this session. Run the scan again.';
+export const SECURITY_SCAN_REPLAY_MESSAGE = 'This report is outdated. Run the scan again.';
 
 export class SecurityScanReportReplayError extends Error {
   readonly scanId: string;

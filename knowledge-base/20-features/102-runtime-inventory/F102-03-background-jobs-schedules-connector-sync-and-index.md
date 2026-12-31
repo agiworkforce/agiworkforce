@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Index state on knowledge files; keyword-only note when embeddings fail ('The embedding provider did not respond; keyword search still works and indexing retries automatically.', retrieval-index-service.ts:118).
+- Index state on knowledge files; keyword-only note when embeddings fail ('Keyword search only for now. Retry indexing if this stays.', retrieval-index-service.ts:118).
 - Schedule run history, completion notifications and email (job kinds notifications.schedule-completed, email.schedule-completed, job-handlers.ts:347-367).
 - Quota message: '<plan> plans do not include scheduled tasks. Upgrade to schedule unattended runs.' (schedule-service.ts:884-889).
 

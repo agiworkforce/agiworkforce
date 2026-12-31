@@ -48,7 +48,7 @@ async function addSource(request: MarketplaceRequest): Promise<boolean> {
     'Add this marketplace source to AGI Cloud?',
     {
       modal: true,
-      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : `, ${body.ref}`}\n\nAdding an existing repository updates its catalog. Entries removed by the publisher can also remove their installations.`,
+      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : `, ${body.ref}`}\n\nAdding it again updates its catalog. Plugins the publisher removed may be uninstalled.`,
     },
     add,
   );
@@ -79,8 +79,8 @@ async function changeSource(
     {
       modal: true,
       detail: refresh
-        ? 'AGI Cloud will fetch the latest catalog. Entries removed by the publisher can also remove their installations.'
-        : 'This removes the source and the plugins installed from it in your AGI Cloud account.',
+        ? 'Gets the latest catalog. Plugins the publisher removed may be uninstalled.'
+        : 'Removes this source and its plugins from your account.',
     },
     action,
   );

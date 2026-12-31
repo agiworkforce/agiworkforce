@@ -111,7 +111,7 @@ describe('scheduling a workspace deletion', () => {
     expect(
       screen.getByText(/The audit trail is kept without its link to the workspace/),
     ).toBeVisible();
-    expect(screen.getByText(/All 12 members lose it/)).toBeVisible();
+    expect(screen.getByText(/All 12 members lose access\./)).toBeVisible();
     expect(screen.getByText(/cancel from this page until the scheduled date/)).toBeVisible();
     expect(screen.getByText(/We tell every member now and again before that date/)).toBeVisible();
     expect(writeCalls()).toHaveLength(0);
@@ -165,7 +165,7 @@ describe('scheduling a workspace deletion', () => {
     typeConfirmation(WORKSPACE.name);
 
     expect(screen.getByRole('button', { name: 'Schedule deletion' })).toBeDisabled();
-    expect(screen.getByText(/Only the workspace owner can delete it/)).toBeVisible();
+    expect(screen.getByText(/Only the owner can delete this workspace\./)).toBeVisible();
   });
 });
 
@@ -260,7 +260,7 @@ describe('uncertain workspace deletion responses', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      `Could not confirm whether workspace deletion was ${action === 'schedule' ? 'scheduled' : 'cancelled'}.`,
+      `Couldn't confirm that the deletion was ${action === 'schedule' ? 'scheduled' : 'cancelled'}.`,
     );
     expect(alert).not.toHaveTextContent(/Nothing was scheduled|The deletion is still scheduled/);
     expect(writeCalls()).toHaveLength(1);

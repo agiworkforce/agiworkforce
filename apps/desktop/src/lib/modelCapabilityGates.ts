@@ -17,8 +17,7 @@ export function getAgiTaskModelEligibility(
   if (!model) {
     return {
       eligible: false,
-      reason:
-        'Choose a model verified for agentic planning and tool execution. Project chat still works.',
+      reason: 'Choose a model that can run Tasks. Project chat still works.',
     };
   }
 
@@ -30,7 +29,7 @@ export function getAgiTaskModelEligibility(
   return {
     eligible: false,
     reason: model.supportsTools
-      ? `${model.name} supports function tools, but it is not verified for Tasks. Tasks require verified agentic planning and tool execution. Project chat still works.`
-      : `${model.name} is not verified for agentic planning and tool execution. Project chat still works.`,
+      ? `${model.name} can't run Tasks yet. Choose another model. Project chat still works.`
+      : `${model.name} can't run Tasks yet. Project chat still works.`,
   };
 }

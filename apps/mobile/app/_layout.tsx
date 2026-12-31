@@ -652,7 +652,7 @@ export default function RootLayout() {
   const resetAppLockKeepingLocalData = useCallback(() => {
     Alert.alert(
       'Reset app lock and sign out?',
-      'This turns off App Lock and signs you out; local chats stay on this device.',
+      'This turns off App Lock and signs you out. Local chats stay on this device.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -716,7 +716,7 @@ export default function RootLayout() {
     };
     Alert.alert(
       'Erase AGI data on this device?',
-      'Local chats, memory, settings and downloaded models are deleted and you are signed out. Cloud chats stay in your account.',
+      "Local chats, memory, settings and models are deleted and you're signed out. Cloud chats stay in your account.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Erase and reset', style: 'destructive', onPress: erase },

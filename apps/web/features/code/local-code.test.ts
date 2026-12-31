@@ -351,7 +351,7 @@ describe('local code surface', () => {
         retryable: false,
       }),
     ).toBe(
-      "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
+      "The answer reached this model's length limit. Ask for a shorter answer or split the request.",
     );
     expect(
       localTurnFailureSentence({

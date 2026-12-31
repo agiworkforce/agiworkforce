@@ -71,7 +71,7 @@ function upgradeOpenNotice(account: WaitlistedAccount): BillingNotice {
     userId: account.user_id,
     title: plans ? `You can now upgrade to ${plans}` : 'Paid upgrades are open',
     message: plans
-      ? `Paid upgrades are open on ${PRODUCT_BRAND}. You joined the waitlist for ${plans}, and you can upgrade now.`
+      ? `Paid upgrades are open on ${PRODUCT_BRAND}. You joined the waitlist for ${plans} and can upgrade now.`
       : `Paid upgrades are open on ${PRODUCT_BRAND}, and you can upgrade now.`,
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `${UPGRADE_WAITLIST_OPEN_NOTICE}${account.user_id}`,

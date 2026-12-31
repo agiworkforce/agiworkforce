@@ -104,10 +104,7 @@ export function useToolAccessPreference(active: boolean) {
           if (isStaleCloudAccountOperation(error) || writes.current !== write) return;
           if (!isCloudAccountEpochCurrent(account)) return;
           setShownMode(saved.current ?? DEFAULT_TOOL_ACCESS_MODE);
-          Alert.alert(
-            'Not saved',
-            'This setting could not be saved to your account. Check your connection and try again.',
-          );
+          Alert.alert('Not saved', "Couldn't save. Check your connection and try again.");
         },
       );
     },

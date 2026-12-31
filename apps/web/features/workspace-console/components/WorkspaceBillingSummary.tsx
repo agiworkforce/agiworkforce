@@ -85,8 +85,7 @@ export function WorkspaceBillingSummary() {
           No workspace selected
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Seats and workspace billing belong to a shared workspace. Personal billing lives in
-          account settings.
+          You’re in your personal account. See its billing in account settings.
         </p>
       </div>
     );

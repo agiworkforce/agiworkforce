@@ -142,7 +142,7 @@
  "S37.38": {
   "labels": [],
   "needs": "a second app signed into the same account (for example web or desktop)",
-  "note": "Known unfinished and flag-off per the audit; no feature flag was found in the mobile project files, and the mobile app keeps local projects on the device (\"Local project. Details, chats, and sources stay on this device.\" in apps/mobile/app/(app)/projects/[id].tsx).",
+  "note": "Known unfinished and flag-off per the audit; no feature flag was found in the mobile project files, and the mobile app keeps local projects on the device (\"Everything in this project stays on this device.\" in apps/mobile/app/(app)/projects/[id].tsx).",
   "reachable": "not_from_ui",
   "where": "Seen only as the same project list and sources in another app signed into the same account (none is shown in the mobile app itself)"
  }

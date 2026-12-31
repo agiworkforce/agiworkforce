@@ -88,8 +88,7 @@ function MissingConversation({
   return (
     <div className={styles['notice']}>
       <p role="status">
-        You started this conversation in this browser before you signed in. Add it to your account
-        to read it and go on with it.
+        You started this conversation before signing in. Add it to your account to continue.
       </p>
       <button
         type="button"

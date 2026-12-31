@@ -80,14 +80,14 @@ describe('a request that can no longer be answered', () => {
     lapsed();
     expect(screen.getByRole('button', { name: 'Send email in Gmail, Did not run' })).toBeTruthy();
     expect(screen.queryByText(/Partial/)).toBeNull();
-    expect(screen.getByText(/This approval request expired/)).toBeTruthy();
+    expect(screen.getByText(/This request expired\./)).toBeTruthy();
   });
 
   it('leaves the reason to a surface that gives it, and still offers Resend', () => {
     const onResend = vi.fn();
     lapsed({ renderApprovalRequest: () => null, onResend });
     expect(screen.getByRole('button', { name: 'Send email in Gmail, Did not run' })).toBeTruthy();
-    expect(screen.queryByText(/This approval request expired/)).toBeNull();
+    expect(screen.queryByText(/This request expired\./)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resend' }));
     expect(onResend).toHaveBeenCalledWith('mail');
   });

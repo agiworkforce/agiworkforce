@@ -123,7 +123,7 @@ First run: to confirm
 | 11 | Click the x of `plugin-key` (read as "Remove plugin-key from approved plugins") | "None approved, so every plugin that is not blocked can be installed." | 3 s |
 | 12 | Look at a catalog connector | A badge "Available", "Approve", "Block", and "Read-only tools" and "Write tools" lists; "No catalog connectors are configured" when the server has none | 5 s |
 | 13 | Choose "Needs approval" in "Write tools" | The list shows it (the lines are "Member decides", "Always allow", "Needs approval", "Blocked"); BLOCKED when there is no catalog connector | 5 s |
-| 14 | Click "Save policy" | "Saving…", then "A blocked connector is never offered to the model in chat, schedules or agent runs." | 30 s |
+| 14 | Click "Save policy" | "Saving…", then "Blocked connectors are never used." | 30 s |
 
 ### Edge cases
 
@@ -294,7 +294,7 @@ First run: to confirm
 | 26 | Session ends mid-action | Set up SESSION-END | The first tab has no name or has moved to sign-in | 30 s |
 | 27 | Session ends mid-action | Choose `qa-skill.zip` | Nothing is published | 30 s |
 | 28 | Input limits | Choose `~/agi-qa-files/notes.txt` in the file window | A red line that the file could not be published | 30 s |
-| 29 | Empty | Look at the group part when the workspace has no group | "Create a group under Roles to give this plugin a different setting for some members." | 5 s |
+| 29 | Empty | Look at the group part when the workspace has no group | "Create a group under Roles for a different setting." | 5 s |
 | 30 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
 | 31 | Error | Reload | "We could not load this workspace’s plugins" with "Try again" | 40 s |
 | 32 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |

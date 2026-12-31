@@ -92,7 +92,7 @@ describe('a council at work', () => {
     control('stop')!.click();
     expect(handlers.act).not.toHaveBeenCalled();
     expect(root.querySelector('[role="alertdialog"]')!.textContent).toContain(
-      'Answers still being written are lost and no final answer is written.',
+      'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
     );
     expect(document.activeElement).toBe(control('stop-keep'));
 
@@ -172,7 +172,7 @@ describe('a council that waits', () => {
     control('finish')!.click();
     expect(handlers.act).not.toHaveBeenCalled();
     expect(root.querySelector('[role="alertdialog"]')!.textContent).toContain(
-      'Reviews and checks still open are skipped.',
+      'No new task starts. The final answer uses what is there.',
     );
     expect(document.activeElement).toBe(control('finish-keep'));
     control('finish-keep')!.click();

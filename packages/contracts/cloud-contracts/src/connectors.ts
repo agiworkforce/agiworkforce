@@ -208,7 +208,7 @@ export function isGoogleApiUrl(url: string): boolean {
 
 /** For a question asked where the server's address is not known, such as a custom one's. */
 export const GOOGLE_CONNECTOR_DATA_NOTE =
-  'What a Google connector sent to your chats is removed too and cannot be brought back.';
+  "What a Google connector added to your chats is deleted too. This can't be undone.";
 
 /**
  * What a disconnect does with what the connector already returned, for the question every

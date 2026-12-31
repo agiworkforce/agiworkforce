@@ -78,7 +78,7 @@ Requirement items for this area: [10-requirements/capabilities/085-personalizati
 Plan gates, flags and settings that turn parts of this area on or off.
 
 - **Start new chats temporary**: New chats are made temporary: not saved to history and not used for memory. Default off. (apps/web/shared/stores/web-settings-store.ts:71,128,159; read at apps/web/features/settings/sections/PrivacySection.tsx:219)
-- **Only use models that do not train on your chats (keepOutOfProviderTraining)**: Keeps chats off free models whose terms may allow training. Default off. (PrivacySection.tsx TOGGLES list (near lines 46-60))
+- **Only use models that don’t train on your chats (keepOutOfProviderTraining)**: Keeps chats off free models whose terms may allow training. Default off. (PrivacySection.tsx TOGGLES list (near lines 46-60))
 - **Use my chats to improve models (allowChatsForModelImprovement) and voice equivalent**: Model improvement consent. Default off. (PrivacySection.tsx MODEL_IMPROVEMENT_TOGGLES (near lines 60-70); provider opt-out read in apps/web/lib/server/provider-training-opt-out.ts)
 - **Share crash and error reports (shareTelemetry)**: Off requests a telemetry opt-out immediately. Default off. (PrivacySection.tsx TOGGLES; apps/web/lib/sentry-shared.ts:81)
 - **Account memory on or off, and past-chat search policy**: Turns memory and past-chat search on or off for a turn. Organization policy can also remove sources. (apps/web/lib/services/turn-context-service.ts:186-196 (policy.enabled, policy.searchPastChats, memoryEnabled, organizationContextPolicy))

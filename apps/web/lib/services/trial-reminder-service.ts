@@ -142,11 +142,7 @@ async function remindTrial(
   const { recorded, emailed, settled } = await sendBillingNotice(db, {
     userId: trial.user_id,
     title: `Your ${plan} trial ends on ${formatDay(trialEnd)}`,
-    message:
-      `Your free ${plan} trial ends on ${formatTrialEnd(trialEnd)}. At that time your card is ` +
-      `charged ${formatChargeAmount(preview.amount_due, preview.currency)}, and again every ` +
-      `${interval} until you cancel. Cancel before then and you will not be charged. You can ` +
-      'also cancel in Settings > Billing.',
+    message: `Your free ${plan} trial ends on ${formatTrialEnd(trialEnd)}. Your card is then charged ${formatChargeAmount(preview.amount_due, preview.currency)}, and again every ${interval} until you cancel. Cancel before then in Settings > Billing to pay nothing.`,
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `${TRIAL_ENDING_NOTICE}${subscription.id}`,
     action: cancelUrl
@@ -259,9 +255,7 @@ async function confirmTrialCancelled(
     await sendBillingNotice(db, {
       userId: link.userId,
       title: `Your ${plan} trial is cancelled`,
-      message:
-        `You will not be charged. ${plan} stays on until ${formatTrialEnd(trialEnd)}, then ` +
-        'your account moves to the Free plan.',
+      message: `You won't be charged. ${plan} stays on until ${formatTrialEnd(trialEnd)}, then you're on Free.`,
       target: { kind: 'settings', id: 'billing' },
       dedupeKey: `${TRIAL_CANCELLED_NOTICE}${link.subscriptionId}`,
     });

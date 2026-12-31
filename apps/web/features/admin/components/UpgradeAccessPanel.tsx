@@ -119,7 +119,7 @@ function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
     confirm({
       title: 'Open paid upgrades to everyone?',
       description:
-        'Every signed-in person can start checkout and store purchases immediately, with no access code and no waitlist. Real cards are charged from that moment. It takes effect within a few minutes, with no deployment and no new app build, and you can close upgrades again here.',
+        'Everyone signed in can pay and buy now, without a code or waitlist. Real cards are charged. Takes effect in a few minutes, and you can close it again here.',
       confirmLabel: 'Open paid upgrades',
       destructive: false,
       onConfirm: () => change(true),
@@ -129,7 +129,7 @@ function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
     confirm({
       title: 'Close paid upgrades?',
       description:
-        'New upgrades need an access code again, and everyone without one is offered the waitlist instead of checkout. Existing subscribers are unaffected: they keep their plan, their billing portal and their renewals. It takes effect within a few minutes, and you can open upgrades again here.',
+        'New upgrades need an access code again, and others see the waitlist. Current subscribers keep their plan and renewals. Takes effect in a few minutes.',
       confirmLabel: 'Close paid upgrades',
       onConfirm: () => change(false),
     });
@@ -156,8 +156,8 @@ function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             {state.open
-              ? 'Any signed-in account can start checkout, open the billing portal and buy in the mobile stores. No screen asks for an access code.'
-              : 'Only an account that redeemed an access code can start checkout or a store purchase. Everyone else is offered the upgrade waitlist. Existing subscribers are unaffected.'}
+              ? 'Any signed-in account can pay, open the billing portal and buy in the mobile stores.'
+              : "Only accounts with an access code can buy. Others see the waitlist. Current subscribers aren't affected."}
           </p>
         </div>
         {state.switchOpen ? (
@@ -192,15 +192,14 @@ function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
       </p>
       {state.forcedOpenByEnvironment ? (
         <p className="mt-2 text-sm">
-          This deployment sets <span className="font-mono">{FORCE_OPEN_SETTING}</span>, which holds
-          upgrades open whatever this switch says. Remove that setting and redeploy before relying
-          on this switch to close them.
+          <span className="font-mono">{FORCE_OPEN_SETTING}</span> on this deployment keeps upgrades
+          open whatever this switch says. Remove it and redeploy first.
         </p>
       ) : null}
       {state.targetingRules > 0 ? (
         <p className="mt-2 text-sm">
-          {formatCount(state.targetingRules)} targeting rule(s) on this switch also admit or refuse
-          particular accounts. Review them in the flags tab.
+          {formatCount(state.targetingRules)} rule(s) on this switch also allow or refuse some
+          accounts. See the flags tab.
         </p>
       ) : null}
       {error ? (
@@ -287,7 +286,7 @@ function AccessCodes() {
     event.preventDefault();
     confirm({
       title: 'Issue an access code?',
-      description: `Whoever redeems it can start a paid upgrade while upgrades are behind the waitlist, up to ${maxRedemptions} time(s)${expiresAt ? ' before it expires' : ' and until it is disabled'}. Redeemed access cannot be taken back here.`,
+      description: `Whoever redeems it can upgrade while upgrades are closed, up to ${maxRedemptions} time(s)${expiresAt ? ' before it expires' : ' and until it is disabled'}. Redeemed access can't be taken back.`,
       confirmLabel: 'Issue code',
       onConfirm: issue,
     });
@@ -322,9 +321,8 @@ function AccessCodes() {
       <div>
         <h3 className="text-h5">Access codes</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          A code lets the accounts that redeem it upgrade while paid upgrades are behind the
-          waitlist. It grants access to checkout only, never a plan or a trial. Each creation and
-          each disabling is written to the audit log with your account, never the code itself.
+          A code lets an account upgrade while upgrades are closed. It gives access to checkout,
+          never a plan or trial. Changes go to the audit log, never the code itself.
         </p>
       </div>
 
@@ -431,8 +429,7 @@ function AccessCodes() {
         )
       ) : list.codes.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No access code exists yet. Until one does, nobody can pass the waitlist while paid
-          upgrades are closed.
+          No access codes. Nobody can pass the waitlist until you create one.
         </p>
       ) : (
         <>
@@ -491,7 +488,7 @@ function AccessCodes() {
                           onClick={() =>
                             confirm({
                               title: `Disable ${entry.code}?`,
-                              description: `Nobody else can redeem this code, so anyone still holding it unredeemed is back on the waitlist. The ${formatCount(entry.redemptions)} account(s) that already redeemed it keep their upgrade access. A disabled code cannot be switched back on here; you would issue a new one.`,
+                              description: `Nobody else can redeem this code. The ${formatCount(entry.redemptions)} account(s) that did keep their access. It can't be turned back on.`,
                               confirmLabel: 'Disable code',
                               onConfirm: () => disable(entry),
                             })
@@ -523,10 +520,8 @@ export default function UpgradeAccessPanel({
           Paid upgrade access
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          One switch decides whether paid upgrades are open to everyone or held behind the waitlist
-          and access codes. It is read on every checkout, portal and store request, so a change
-          needs no deployment and no new app build. Each change is written to the audit log with
-          your account.
+          Opens paid upgrades to everyone, or keeps them behind the waitlist and access codes. No
+          deploy needed. Changes go to the audit log.
         </p>
       </div>
       <UpgradeSwitch readOnly={switchReadOnly} />

@@ -271,9 +271,7 @@ describe('GET /api/code/repositories/branches', () => {
     const body = await response.json();
 
     expect(response.status).toBe(422);
-    expect(body.error.message).toBe(
-      "GitHub has not given AGI access to read app. Review the AGI app's access on GitHub.",
-    );
+    expect(body.error.message).toBe("AGI can't read app. Check the AGI app's access on GitHub.");
     expect(body.error.details).toEqual({ reason: GITHUB_ACCESS_REVIEW_REQUIRED_REASON });
     expect(mocks.listGitHubRepositoryBranches).not.toHaveBeenCalled();
   });

@@ -316,7 +316,7 @@ describe('owned privacy preference persistence', () => {
     await waitFor(() => expect(control()).toBeEnabled());
     await userEvent.click(control());
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(/could not confirm whether your change/),
+      expect(screen.getByRole('alert')).toHaveTextContent(/couldn't confirm that your change/),
     );
     expect(control()).toHaveAttribute('aria-checked', 'false');
     expect(control()).toBeEnabled();

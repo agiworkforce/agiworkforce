@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web detail: when installed and the skill is not editable, button reads 'Installed' and a switch 'Enable skill' with the hint 'Turn this off to keep it in the catalogue without offering it.'; when not installed the button reads 'Install' (packages/ui/ui/src/directory/SkillDetailView.tsx:203-236; packages/ui/ui/src/directory/constants.ts:353-354).
 - Web manage view: row switch labelled with the prefix 'Use' for built-in skills only (packages/ui/ui/src/directory/constants.ts:347; apps/web/features/directory/services/skills-directory.ts:216-240).
-- Mobile row: 'Install' or 'Uninstall' with a loading state; detail: 'Turned on' with the description 'Turned-on skills load in your Cloud chats when a task needs them.' (apps/mobile/src/features/skills/SkillDetailScreen.tsx:259-267).
+- Mobile row: 'Install' or 'Uninstall' with a loading state; detail: 'Turned on' with the description 'Loads in your Cloud chats when a task needs it.' (apps/mobile/src/features/skills/SkillDetailScreen.tsx:259-267).
 - CLI overlay: 'Skills (up/down navigate, Space toggle, Enter save, Esc cancel)' (apps/cli/src/tui/tui_app.rs:6556).
 - VS Code: tooltip 'Turn off' or 'Turn on' on a row; a project's skills show 'Allow this folder's project skills' first (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:250-256, 276-283).
 

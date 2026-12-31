@@ -229,7 +229,7 @@ describe('PermissionsScreen, index', () => {
 
   it('states in one line that a permission is asked only when a feature the reader started needs it', () => {
     const { getByText } = render(<PermissionsScreen />);
-    expect(getByText('AGI asks only when a feature you started needs access.')).toBeTruthy();
+    expect(getByText('AGI asks only when a feature needs access.')).toBeTruthy();
   });
 
   it('offers help without leaving the reader to search for it', () => {

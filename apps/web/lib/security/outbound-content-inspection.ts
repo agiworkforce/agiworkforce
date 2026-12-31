@@ -74,7 +74,7 @@ export type OutboundVerdict<T> =
   | { action: 'blocked'; findings: OutboundFinding[]; message: string };
 
 export const OUTBOUND_BLOCKED_MESSAGE =
-  'This was not sent because it appears to contain sensitive data, such as an API key or access token. Remove it and try again.';
+  "This looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.";
 
 export interface InspectOutboundInput<T> {
   channel: OutboundChannel;

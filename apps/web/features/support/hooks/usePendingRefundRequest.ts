@@ -7,7 +7,7 @@ const REFUND_REQUESTS_PATH = '/api/billing/refund-requests';
 
 /** The sentence account deletion adds when a refund request is still pending (D-2026-12-13-12). */
 export const PENDING_REFUND_DELETION_NOTICE =
-  'Your pending refund request will be closed and can no longer be reviewed after your account is deleted.';
+  'Your pending refund request is closed when your account is deleted.';
 
 /**
  * Whether the signed-in account has a refund request still pending, read when

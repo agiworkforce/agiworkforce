@@ -516,7 +516,7 @@
   "labels": [
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Private data from this chat could be sent outside AGI. Check where it goes before you allow it."
+    "text": "This could send private data from this chat outside AGI. Check where it goes first."
    }
   ],
   "needs": "a task that sends chat data outside, such as a connector or web action",

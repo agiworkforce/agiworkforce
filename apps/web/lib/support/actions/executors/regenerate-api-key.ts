@@ -116,7 +116,7 @@ export async function executeRegenerateApiKey(args: {
   return {
     kind: 'secret_once',
     message:
-      'Your old key is revoked and a new one is issued with the same name, scopes, expiry and project. Copy it now, it is not shown again and is not stored in plain text.',
+      "Your old key is revoked. The new one has the same name, scopes, expiry and project. Copy it now; it isn't shown again.",
     apiKey: { id: apiKey.id, name: apiKey.name, keyPrefix: apiKey.key_prefix },
     fullKey: rawKey,
     doNotPersist: true,

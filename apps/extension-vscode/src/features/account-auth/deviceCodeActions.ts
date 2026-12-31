@@ -55,7 +55,7 @@ export function cancelPendingSignIn(): boolean {
   return true;
 }
 
-const ENDED_NOTICE = 'That sign-in has ended. Start it again to get a new code.';
+const ENDED_NOTICE = 'That sign-in ended. Start again for a new code.';
 
 async function copyPending(
   pick: (sign: PendingSignIn) => string | undefined,

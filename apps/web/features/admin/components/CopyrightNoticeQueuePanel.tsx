@@ -141,7 +141,7 @@ export default function CopyrightNoticeQueuePanel() {
           confirm({
             title: `Record ${notice.reference} as unpublished?`,
             description:
-              'Nothing is published at this link any more, so there is nothing left to delete. This only records the notice as unpublished with your note; it does not remove anything. Use it when the copy is already gone because an earlier unpublish went through or its owner removed it.',
+              'Nothing is published at this link any more. This only records the notice as unpublished, with your note.',
             confirmLabel: 'Record as unpublished',
             onConfirm: async () => {
               setPendingReference(notice.reference);
@@ -171,7 +171,7 @@ export default function CopyrightNoticeQueuePanel() {
   ) {
     const note = (notes[notice.reference] ?? '').trim();
     if (!note) {
-      setMessage('Write a note first; it is recorded with the decision and the audit entry.');
+      setMessage("Write a note first. It's saved with the decision.");
       return;
     }
     if (status !== 'actioned') {
@@ -181,7 +181,7 @@ export default function CopyrightNoticeQueuePanel() {
     confirm({
       title: `Unpublish the ${TARGET_LABEL[notice.targetKind].toLowerCase()} named in ${notice.reference}?`,
       description:
-        'The public link stops resolving for everyone who holds it and the published copy is deleted rather than hidden, so nothing here can restore it; only the owner can publish again. Their own conversation and files are untouched. Your account, the note and the time are written to the audit log.',
+        'The public link stops working and the published copy is deleted for good. Only the owner can publish it again. Their chat and files stay. Your note goes to the audit log.',
       confirmLabel: 'Unpublish',
       onConfirm: () => record(notice, status, note),
     });
@@ -195,9 +195,8 @@ export default function CopyrightNoticeQueuePanel() {
             Rights notices
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Copyright, trademark and impersonation notices filed from public share pages. Unpublish
-            removes the named public link; reject and counter-notice record the decision without
-            removing anything.
+            Copyright, trademark and impersonation notices from public share pages. Unpublish
+            removes the link. Reject and counter-notice only record the decision.
           </p>
         </div>
         <div className="flex gap-2" role="group" aria-label="Notices to show">

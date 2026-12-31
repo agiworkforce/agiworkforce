@@ -123,8 +123,7 @@ const MINIMUM_BILLED_TURN_CENTS = 1;
 
 const UNKNOWN_TOOL_NAME = 'unknown';
 
-const GENERIC_TURN_FAILURE_MESSAGE =
-  'This turn could not be completed. Try running it again, or start a new session.';
+const GENERIC_TURN_FAILURE_MESSAGE = "Couldn't finish this turn. Try again or start a new session.";
 
 const READER_FACING_FAILURES = [
   CloudCodeValidationError,

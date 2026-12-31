@@ -57,7 +57,9 @@ describe('Reflect privacy footer', () => {
 
     expect(screen.queryByText(/never reads message text/i)).toBeNull();
     expect(
-      screen.getByText(/worked out on our servers from chat titles and your first few messages/),
+      screen.getByText(
+        /Topics come from chat titles and your first few messages, worked out on our servers, never by an AI model\. Leaves out temporary chats and tasks\./,
+      ),
     ).toBeTruthy();
   });
 });

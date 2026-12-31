@@ -195,7 +195,7 @@ function SharedProjects({ overview }: { overview: OrgSharedOverview }) {
     <SectionCard
       icon={<FolderGit2 size={14} aria-hidden />}
       title="Shared projects"
-      description="Members with access read its instructions and files; Can edit lets them change it. Chats stay private."
+      description="Members can read its instructions and files. Can edit lets them change it. Chats stay private."
     >
       {canShareProjects && ownProjects.isError ? (
         <LoadError
@@ -303,7 +303,7 @@ function SharedProjects({ overview }: { overview: OrgSharedOverview }) {
                       onClick={() =>
                         confirm({
                           title: `Stop sharing ${project.name}?`,
-                          description: `${everyoneHere(overview.members.length)} loses access to the project's instructions and knowledge files. You keep the project and can share it again.`,
+                          description: `${everyoneHere(overview.members.length)} loses access to the project's instructions and files. You can share it again.`,
                           confirmLabel: 'Stop sharing',
                           onConfirm: () => unshareProject.mutate(project.projectId),
                         })
@@ -339,12 +339,10 @@ function SharedArtifacts({ overview }: { overview: OrgSharedOverview }) {
     <SectionCard
       icon={<FileCode2 size={14} aria-hidden />}
       title="Shared artifacts"
-      description="Every member can open it without a public link. Only the publisher or a sharing manager can withdraw it."
+      description="Every member can open it. Only the publisher or a sharing manager can remove it."
     >
       {artifacts.length === 0 ? (
-        <Empty>
-          No artifacts are shared yet. Publish one from a chat and choose your workspace.
-        </Empty>
+        <Empty>No shared artifacts yet. Publish one from a chat.</Empty>
       ) : (
         <ul
           style={{
@@ -405,7 +403,7 @@ function SharedArtifacts({ overview }: { overview: OrgSharedOverview }) {
                       onClick={() =>
                         confirm({
                           title: `Stop sharing ${name}?`,
-                          description: `${everyoneHere(overview.members.length)} loses access to this artifact, and any workspace link to it stops opening. It is not made public in its place: it stays yours until you choose an audience again from the artifact panel.`,
+                          description: `${everyoneHere(overview.members.length)} loses access and any workspace link stops opening. The artifact stays yours.`,
                           confirmLabel: 'Stop sharing',
                           onConfirm: () => unshareArtifact.mutate(artifact.publishedArtifactId),
                         })
@@ -440,12 +438,10 @@ function SharedConversations({ overview }: { overview: OrgSharedOverview }) {
     <SectionCard
       icon={<MessagesSquare size={14} aria-hidden />}
       title="Shared conversations"
-      description="A read-only snapshot every member can open. It still expires; only the sharer or a sharing manager can withdraw it."
+      description="A read-only copy for every member until it expires. The sharer or a sharing manager can remove it."
     >
       {conversations.length === 0 ? (
-        <Empty>
-          No conversations are shared yet. Share one from a chat and choose your workspace.
-        </Empty>
+        <Empty>No shared chats yet. Share one from a chat.</Empty>
       ) : (
         <ul
           style={{
@@ -513,7 +509,7 @@ function SharedConversations({ overview }: { overview: OrgSharedOverview }) {
                       onClick={() =>
                         confirm({
                           title: `Stop sharing ${name}?`,
-                          description: `${everyoneHere(overview.members.length)} loses access to this transcript, and any workspace link to it stops opening. It is not reopened to the public in its place: it stays yours until you choose an audience again from the share dialog.`,
+                          description: `${everyoneHere(overview.members.length)} loses access and any workspace link stops opening. The chat stays yours.`,
                           confirmLabel: 'Stop sharing',
                           onConfirm: () => unshareConversation.mutate(conversation.sharedSessionId),
                         })
@@ -556,7 +552,7 @@ function SharedConnectors({ overview }: { overview: OrgSharedOverview }) {
     <SectionCard
       icon={<Plug size={14} aria-hidden />}
       title="Shared connectors"
-      description="Every member can use it in chat but cannot see its credential, change or remove it."
+      description="Members can use it in chat. They can't see its credential, change it or remove it."
     >
       {overview.canManageSharing && ownConnectors.isError ? (
         <LoadError
@@ -646,7 +642,7 @@ function SharedConnectors({ overview }: { overview: OrgSharedOverview }) {
                   onClick={() =>
                     confirm({
                       title: `Stop sharing ${connector.name}?`,
-                      description: `${everyoneHere(overview.members.length)} loses orgmcp-${connector.orgShortId} in chat, and any tool call already relying on it stops working. Your stored credential is untouched and you can share it again.`,
+                      description: `${everyoneHere(overview.members.length)} loses orgmcp-${connector.orgShortId} in chat, and tool calls using it stop. You can share it again.`,
                       confirmLabel: 'Stop sharing',
                       onConfirm: () => unshareConnector.mutate(connector.connectorRowId),
                     })
@@ -705,8 +701,7 @@ export function OrganizationSharingSection() {
               marginTop: 'var(--space-1)',
             }}
           >
-            Create an organization in Settings, Workspace to share projects, chats, artifacts and
-            connectors.
+            Create an organization in Settings, Workspace to start sharing.
           </div>
         </div>
       </section>
@@ -722,7 +717,7 @@ export function OrganizationSharingSection() {
           overview.canManageSharing
             ? 'You can change what the organization shares.'
             : overview.canShareOwnProjects
-              ? 'You can share your own projects. An owner or admin manages the rest.'
+              ? 'You can share your own projects. Owners and admins manage the rest.'
               : 'Only an owner or admin can change what is shared.'
         }
       >

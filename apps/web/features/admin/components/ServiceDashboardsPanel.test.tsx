@@ -66,7 +66,11 @@ describe('ServiceDashboardsPanel', () => {
     render(<ServiceDashboardsPanel />);
 
     expect(await screen.findByText('No metrics backend is configured.')).toBeInTheDocument();
-    expect(screen.getByText(/has a series to draw/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /This deployment exports no metrics yet, so there is nothing to draw\. Set an OpenTelemetry endpoint first\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('says so when the deployment defines no dashboards', async () => {

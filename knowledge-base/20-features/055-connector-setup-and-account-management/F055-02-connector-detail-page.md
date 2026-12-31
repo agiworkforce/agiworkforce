@@ -48,7 +48,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Unclear risk: the sentence for read-only, read-write or high-impact tells what the connector can change. (connector-trust-copy.ts:51-58)
 - Hidden tools: the Tools list shows operations a connector exposes. (ConnectorDetailView.tsx:347; packages/ui/ui/src/directory/constants.ts:144)
-- Trust: 'Only use connectors you trust. AGI cannot verify what their tools do or whether they change.' (packages/ui/ui/src/directory/constants.ts:270-271)
+- Trust: 'Only use connectors you trust. AGI can't check what their tools do.' (packages/ui/ui/src/directory/constants.ts:270-271)
 
 **Use cases**
 

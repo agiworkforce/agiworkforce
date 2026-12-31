@@ -55,7 +55,7 @@ describe('ErrorBoundary', () => {
 
       expect(screen.getByText('Something went wrong')).toBeInTheDocument();
       expect(
-        screen.getByText(/The application encountered an unexpected error/),
+        screen.getByText(/Something went wrong\. Reload the page or reset the view\./),
       ).toBeInTheDocument();
 
       consoleError.mockRestore();
@@ -323,7 +323,7 @@ describe('ErrorBoundary', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText(/Something went wrong/i)).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong\. Reload/i)).toBeInTheDocument();
       });
 
       consoleError.mockRestore();

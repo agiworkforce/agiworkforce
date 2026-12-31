@@ -74,7 +74,7 @@ const CHECKOUT_ATTEMPT_METADATA_KEY = 'checkout_attempt';
 const BILLING_UNVERIFIED_MESSAGE =
   'Billing details could not be verified. No checkout was created; please retry.';
 const LIVE_SUBSCRIPTION_CONFLICT_MESSAGE =
-  'This account already has an active subscription with our payment provider. Open Billing to manage it, or contact support if your plan is not showing yet.';
+  "This account already has a subscription. Open Billing to manage it, or contact support if your plan isn't showing.";
 
 function trialDisclosure(input: {
   trialDays: number;

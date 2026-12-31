@@ -294,7 +294,11 @@ describe('starting a council', () => {
     changeCouncilStart(rows()[1]!.id, { stopped: true });
     await vi.advanceTimersByTimeAsync(130_000);
     expect(await turn).toEqual({ started: false, stopped: true });
-    expect(said).toHaveBeenCalledWith(expect.stringContaining('it is still running'));
+    expect(said).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'No answer came back. The council may be running. Reload this chat to check.',
+      ),
+    );
   });
 
   it('holds the council to the limit that was shown, unless the configuration sets its own', async () => {
@@ -360,9 +364,7 @@ describe('starting a council', () => {
     act.mockRejectedValue(LOST);
     changeCouncilStart(rows()[1]!.id, { stopped: true });
     await answer();
-    expect(said).toHaveBeenCalledWith(
-      'Your stop did not reach the council, so it is running. Stop it again.',
-    );
+    expect(said).toHaveBeenCalledWith("Couldn't stop the council. Try again.");
     expect(busy()).toBe(true);
     expect(rows()[1]!.metadata).toMatchObject({ council: { status: 'running' } });
   });

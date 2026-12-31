@@ -166,15 +166,14 @@ describe('VS Code sidebar attachment generations', () => {
         data: {
           type: 'sessionNotice',
           payload: {
-            message:
-              'This resumed transcript shows only the bounded newest-message window. Earlier persisted messages are not displayed here.',
+            message: "Only the newest messages are shown. Earlier ones aren't displayed here.",
           },
         },
       }),
     );
 
     expect(document.querySelector('.message.system')?.textContent).toContain(
-      'bounded newest-message window',
+      "Only the newest messages are shown. Earlier ones aren't displayed here.",
     );
   });
 });

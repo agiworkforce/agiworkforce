@@ -46,11 +46,11 @@ import { RefuseAppPicker } from './RefuseAppPicker';
 const CLOUD = PROVIDER_DISPLAY['agi-cloud'].label;
 
 const HEADING = 'Quick Write';
-const HEADING_HINT = 'Dictate and write in the app you are using, with a held key.';
-const ENABLE_HINT = 'Hold a key in any app to dictate there, or to have text written for you.';
+const HEADING_HINT = 'Dictate and write in any app with a held key.';
+const ENABLE_HINT = 'Hold a key in any app to dictate or have text written.';
 
 const ACCESSIBILITY_LABEL = 'macOS does not allow it yet';
-const ACCESSIBILITY_HINT = `Allow ${PRODUCT_NAMES.desktop} in System Settings, Privacy & Security, under Accessibility. From macOS 27.3 it also needs System & App Protection Override, for all apps.`;
+const ACCESSIBILITY_HINT = `Allow ${PRODUCT_NAMES.desktop} in System Settings, Privacy & Security, Accessibility. macOS 27.3 also needs System & App Protection Override for all apps.`;
 const OPEN_SYSTEM_SETTINGS = 'Open System Settings';
 const OPEN_SYSTEM_SETTINGS_FAILED = 'System Settings could not be opened.';
 const LISTENER_LABEL = 'Quick Write is not listening';
@@ -65,12 +65,12 @@ const WRITE_HEADING = 'Write for me';
 const KEY_ROWS: Record<QuickWriteMode, { label: string; hint: string; action: string }> = {
   dictate: {
     label: 'Dictate key',
-    hint: 'Hold it, speak and let go. Your words go in at the cursor.',
+    hint: 'Hold, speak and let go. Your words appear at the cursor.',
     action: 'Dictate',
   },
   speak: {
     label: 'Speak key',
-    hint: 'Hold it and say what to write, or how to change the text you selected.',
+    hint: 'Hold and say what to write or how to change the selected text.',
     action: 'Speak',
   },
   type: {
@@ -88,12 +88,11 @@ const GLOBE_NOTE =
   'macOS uses this key too. In System Settings, Keyboard, set the Globe key to Do Nothing.';
 
 const HANDS_FREE_LABEL = 'Tap twice to keep listening';
-const HANDS_FREE_HINT =
-  'Tap the Dictate key twice and talk without holding it. Tap once more to finish.';
+const HANDS_FREE_HINT = 'Tap Dictate twice to talk hands-free. Tap once to finish.';
 const HANDS_FREE_CLASH =
   'macOS starts its own dictation with two taps of this key. Choose another Dictate key, or change Dictation in System Settings, Keyboard.';
 const CLEAN_UP_LABEL = 'Clean up dictation';
-const CLEAN_UP_HINT = 'Tidies what you said before it goes in. Counts toward your usage limits.';
+const CLEAN_UP_HINT = 'Cleans up what you said. Counts toward your usage.';
 const SHOW_WORDS_LABEL = 'Show words as you speak';
 const SHOW_WORDS_HINT = 'Your words appear while you hold the key.';
 const SHOW_WORDS_UNAVAILABLE = 'This Mac cannot recognize your dictation language.';
@@ -107,7 +106,7 @@ const MORE_SUBJECT = 'more Quick Write settings';
 
 const WRITING_HEADING = 'Writing';
 const WINDOW_LABEL = 'Read the window for context';
-const WINDOW_HINT = 'When a request needs it, Quick Write reads the text of the window in front.';
+const WINDOW_HINT = "Reads the front window's text when a request needs it.";
 const WINDOW_CHOICES: Record<QuickWritePreferences['windowText'], string> = {
   ask: 'Ask for each app and site',
   never: 'Never',
@@ -115,7 +114,7 @@ const WINDOW_CHOICES: Record<QuickWritePreferences['windowText'], string> = {
 
 const SPEECH_HEADING = 'Speech';
 const ENGINE_LABEL = 'Recognize speech';
-const ENGINE_HINT = `Automatic uses this Mac when it can, and ${CLOUD} when it cannot.`;
+const ENGINE_HINT = `Automatic uses this Mac when it can, otherwise ${CLOUD}.`;
 const ENGINE_NAMES: Record<QuickWriteEngine, string> = {
   auto: 'Automatic',
   device: 'On this Mac only',
@@ -139,7 +138,7 @@ const KEEP_LABEL = 'Keep a list of requests';
 const KEEP_HINT = 'What you dictate and ask, encrypted, on this computer only.';
 
 const APPS_HEADING = 'Apps Quick Write never types into';
-const APPS_HINT = 'What you say in an app you add is copied, not typed.';
+const APPS_HINT = 'In these apps, your words are copied, not typed.';
 const APPS_REMOVE = 'Remove';
 const APPS_ADDED = 'Added by you';
 const APPS_NONE_LEFT = 'Every installed app is already in the list.';

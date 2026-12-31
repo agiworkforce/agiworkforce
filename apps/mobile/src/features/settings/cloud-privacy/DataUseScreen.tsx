@@ -24,28 +24,28 @@ interface ProcessingLocation {
 const PROCESSING_LOCATIONS: readonly ProcessingLocation[] = [
   {
     feature: 'Chat in Local Mode',
-    where: 'On this device, unless you sync your chats to AGI Cloud.',
+    where: 'On this device, unless you sync your chats.',
   },
   {
     feature: 'Chat in AGI Cloud',
-    where: 'AGI Cloud, then the AI provider that serves the model you chose.',
+    where: 'AGI Cloud, then the provider of your model.',
   },
   {
     feature: 'Files you attach in AGI Cloud',
-    where: 'Stored by AGI Cloud in Cloudflare R2 and sent with your message to the model provider.',
+    where: 'Stored in Cloudflare R2 and sent with your message to the model provider.',
   },
   {
     feature: 'Calendar in AGI Cloud chats',
     where:
-      'When a chat reads your calendar, the events it reads, with their titles, times, places and notes, go to AGI Cloud and the model provider.',
+      'Events a chat reads, with titles, times, places and notes, go to AGI Cloud and the model provider.',
   },
   {
     feature: 'Memory',
-    where: 'On this device in Local Mode. In AGI Cloud it is stored in your account.',
+    where: 'On this device in Local Mode, in your account in AGI Cloud.',
   },
   {
     feature: 'Web search and Deep Research',
-    where: 'Your search queries go from AGI Cloud to Perplexity’s search service.',
+    where: 'Your searches go to Perplexity.',
   },
   {
     feature: 'Image and video generation',
@@ -53,22 +53,21 @@ const PROCESSING_LOCATIONS: readonly ProcessingLocation[] = [
   },
   {
     feature: 'Dictation',
-    where: 'Speech recognition runs on this device.',
+    where: 'On this device.',
   },
   {
     feature: 'Voice mode',
-    where: `AGI Cloud sets up the call, then your audio streams directly between this device and ${liveVoiceDestinationLabel()}.`,
+    where: `Your audio goes straight from this device to ${liveVoiceDestinationLabel()}.`,
   },
   {
     feature: 'Ask from Siri',
-    where:
-      'Siri passes your question to AGI Cloud, then the AI provider of the model that answers. The answer is saved as a chat.',
+    where: 'Your question goes to AGI Cloud and the model provider. The answer is saved as a chat.',
     iosOnly: true,
   },
   {
     feature: 'Read aloud',
     where: serverReadAloudServed()
-      ? 'In AGI Cloud, the answer’s text goes from AGI Cloud to OpenAI’s speech service. In Local Mode, this device’s voice reads it.'
+      ? 'In AGI Cloud, the answer’s text goes to OpenAI. In Local Mode, this device reads it.'
       : 'On this device, with its own voice.',
   },
   {
@@ -127,7 +126,7 @@ export default function DataUseScreen() {
         </SettingsGroup>
       </PrivacyCenterSection>
 
-      <PrivacyCenterSection title="Where each feature processes your data">
+      <PrivacyCenterSection title="Where your data goes">
         <SettingsGroup>
           {locations.map((entry, index) => (
             <View
@@ -172,7 +171,7 @@ export default function DataUseScreen() {
             paddingHorizontal: 2,
           }}
         >
-          AGI Cloud runs in the US; every provider is listed at agiworkforce.com/subprocessors.
+          AGI Cloud runs in the US. See every provider at agiworkforce.com/subprocessors.
         </Text>
       </PrivacyCenterSection>
     </SettingsScreenShell>

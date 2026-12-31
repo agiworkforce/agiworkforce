@@ -616,7 +616,7 @@ function isGeneratedTextArtifact(file: GeneratedFileMetadataEntry): boolean {
 
 const LOCAL_BOUNDARY_LABEL = 'Local';
 const LOCAL_BOUNDARY_TITLE =
-  'Answered by a model running on this device. Nothing you wrote in this chat was sent to Cloud or a provider, and it used none of your plan.';
+  'Answered on this device. Nothing left it, and none of your plan was used.';
 const LOCAL_PERSONAL_CONTEXT_MISSING =
   'Answered without your instructions and memory: they could not be loaded onto this device.';
 
@@ -1073,8 +1073,8 @@ const MessageBubbleComponent = function MessageBubble({
       // Only this one message is removed (deletePersistedMessages([id])), the
       // rest of the turn stays, so the copy must not imply a cascade.
       description: isUser
-        ? 'This message is removed from the conversation. The reply it produced stays. This cannot be undone.'
-        : 'This response is removed from the conversation. The message that prompted it stays. This cannot be undone.',
+        ? "This message is deleted. The reply stays. This can't be undone."
+        : "This response is deleted. Your message stays. This can't be undone.",
       confirmLabel: 'Delete message',
       onConfirm: () => onDelete(message.id),
     });
@@ -4044,7 +4044,7 @@ const MessageBubbleComponent = function MessageBubble({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {message.metadata.videoRetryable === true
                       ? 'This task is terminally failed. Trying again starts a new generation.'
-                      : 'Resend the prompt to start a new generation. This older attempt cannot be replayed safely.'}
+                      : "Send the prompt again to start over. This attempt can't be resumed."}
                   </p>
                 </div>
                 {message.metadata.videoRetryable === true && onRetryVideo && (
@@ -4076,8 +4076,8 @@ const MessageBubbleComponent = function MessageBubble({
               >
                 <p className="text-sm font-medium text-foreground">Video start was not confirmed</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Reload this chat once to recover a task that was accepted. If this message
-                  remains, the video did not start and you can safely try again.
+                  Reload this chat once. If this stays, the video didn’t start and you can try
+                  again.
                 </p>
               </div>
             )}
@@ -4242,10 +4242,7 @@ const MessageBubbleComponent = function MessageBubble({
               className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
             >
               <CircleAlert className="mt-[1px] h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="flex-1">
-                This task is running in this tab, not in the background. Closing or reloading the
-                page stops it.
-              </span>
+              <span className="flex-1">This task stops if you close or reload the page.</span>
             </div>
           )}
 
@@ -4316,7 +4313,7 @@ const MessageBubbleComponent = function MessageBubble({
                 message={
                   approvalTurnExpired
                     ? TOOL_APPROVAL_EXPIRED
-                    : 'Waiting for approval. This response is partial; review the tool request to continue.'
+                    : 'Waiting for your approval. Review the request to continue.'
                 }
               />
             </div>

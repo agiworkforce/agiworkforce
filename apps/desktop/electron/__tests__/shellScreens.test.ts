@@ -19,7 +19,7 @@ function decode(url: string): string {
 describe('the page the shell draws when it cannot show the app', () => {
   it('blames this device only when the error is this device', () => {
     expect(offlineScreen(-106).heading).toBe("You're offline");
-    expect(offlineScreen(-106).body).toContain('not connected to the internet');
+    expect(offlineScreen(-106).body).toContain("You're offline. Reconnect and try again.");
   });
 
   it('does not call a device offline on an error that does not say so', () => {
@@ -48,7 +48,9 @@ describe('the page the shell draws when it cannot show the app', () => {
   it('tells a reader what a crash cost them before offering the reload', () => {
     const screen = crashScreen('renderer-oom');
     expect(screen.heading).toBe('This window stopped responding');
-    expect(screen.body).toContain('a message you were still typing is kept on this device');
+    expect(screen.body).toContain(
+      "It stopped twice, so it wasn't reloaded. Sent messages are saved to your account, and your draft is kept on this device. You may need to add attachments again.",
+    );
     expect(screen.body).not.toMatch(/is not\.|lost/);
     expect(screen.action).toBe('Reload');
   });

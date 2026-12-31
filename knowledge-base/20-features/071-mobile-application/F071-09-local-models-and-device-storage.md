@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading totals | 'Measuring…'. | apps/mobile/app/(app)/settings/storage.tsx:61-65, 89 |
 | Read failed | 'Unavailable' and a 'Try again' button. | storage.tsx:61-64, 315-327 |
-| No models | 'No models downloaded. Get one in Settings → General → Models.' | storage.tsx:420-425 |
+| No models | 'No models yet. Get one in Settings → General → Models.' | storage.tsx:420-425 |
 | Offline download | 'This device is offline, so the download cannot start. Reconnect and try again.' | apps/mobile/services/modelDownload.ts:194-199 |
 | Storage full | States needed and free space. | apps/mobile/services/modelDownload.ts:216-225 |
 | Mid-download cancel | Job cleared and Download offered again. | apps/mobile/src/features/model-picker/installStore.ts:565-578 |

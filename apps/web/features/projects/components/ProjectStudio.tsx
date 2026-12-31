@@ -131,7 +131,7 @@ export function ProjectStudio({ onCreate }: { onCreate: (request: ProjectStudioR
         Create from your sources
       </h2>
       <p style={{ margin: '0 0 var(--space-3)', fontSize: 12, color: 'var(--agi-ink-2)' }}>
-        Each opens a new chat in this project, grounded in its sources.
+        Opens a new chat based on this project’s sources.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
         {STUDIO_OUTPUTS.map(({ id, label, icon: Icon, prompt, officeCreationEnabled }) => (

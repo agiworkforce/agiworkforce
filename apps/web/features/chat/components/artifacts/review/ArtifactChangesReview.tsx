@@ -27,8 +27,7 @@ export function ArtifactChangesReview({
   if (!review) {
     return (
       <div className="p-6 text-sm text-muted-foreground" role="status">
-        These versions differ too much to review change by change. Use Show changes, or restore a
-        version from the history.
+        Too many differences to review one by one. Use Show changes or restore a version.
       </div>
     );
   }

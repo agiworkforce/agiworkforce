@@ -286,7 +286,7 @@ export function ModelRow({
           >
             {outage.reason
               ? `Unavailable right now: ${outage.reason}`
-              : 'Unavailable right now. Try again soon or pick another model.'}
+              : 'Unavailable right now. Try again soon or pick another.'}
           </Text>
         </View>
       ) : null}

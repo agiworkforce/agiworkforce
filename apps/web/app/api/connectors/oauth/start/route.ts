@@ -107,14 +107,11 @@ interface DiscoveredServer {
 }
 
 export function registrationRejectedMessage(serverName: string): string {
-  return `${serverName} refused to register this app, so it cannot be connected here.`;
+  return `${serverName} refused to register AGI, so it can’t be connected here.`;
 }
 
 function authorizationServerChangedMessage(serverName: string): string {
-  return (
-    `${serverName} now signs in through a different authorization server than the one this ` +
-    'deployment registered its app with, so it cannot be connected until that app is registered again.'
-  );
+  return `${serverName} changed how it signs in, so it can't be connected until AGI is registered with it again.`;
 }
 
 async function resolveCredentialReconnectTarget(

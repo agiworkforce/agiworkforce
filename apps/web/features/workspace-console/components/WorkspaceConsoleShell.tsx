@@ -74,7 +74,7 @@ export function WorkspaceConsoleShell({
       <EmptyFrame
         icon={<AlertTriangle aria-hidden className="h-5 w-5" />}
         title="Workspace administration is temporarily unavailable"
-        body="We could not read your workspace membership. This is a service fault on our side, not a change to your access. Try again in a moment."
+        body="We couldn't load your workspace membership. Your access hasn't changed. Try again in a moment."
         action={<PrimaryLink href="/workspace">Retry</PrimaryLink>}
       />
     );
@@ -85,7 +85,7 @@ export function WorkspaceConsoleShell({
       <EmptyFrame
         icon={<Building2 aria-hidden className="h-5 w-5" />}
         title="No workspace selected"
-        body="This console administers a shared workspace. You are currently in your personal account, which has no members, roles, or shared resources to administer. Switch to a workspace, or create one in workspace settings."
+        body="You're in your personal account. Switch to a workspace, or create one in workspace settings."
         action={
           <PrimaryLink href={settingsSectionPath('team')}>Open workspace settings</PrimaryLink>
         }
@@ -99,7 +99,7 @@ export function WorkspaceConsoleShell({
       <EmptyFrame
         icon={<Lock aria-hidden className="h-5 w-5" />}
         title="You do not administer this workspace"
-        body={`Workspace administration is for owners, admins and people whose role includes it. Your role here is "${role}". An owner or admin can change that.`}
+        body={`Only owners, admins and roles with access can manage this workspace. Your role is "${role}".`}
         action={<PrimaryLink href="/chat">Back to chat</PrimaryLink>}
       />
     );

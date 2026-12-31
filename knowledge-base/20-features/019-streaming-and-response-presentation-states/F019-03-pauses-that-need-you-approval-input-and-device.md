@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web announcement strings: 'Response paused, waiting for your approval', 'Generating response', then 'Response complete' (ChatMessageList.tsx:1144-1169,1750-1759).
-- Mobile notice: 'Waiting for approval. This response is partial; review the tool request to continue.' or 'This response is partial. The approval request can no longer be resumed; send a new message to try again.' (MessageBubble.tsx:2776-2782).
+- Mobile notice: 'Waiting for your approval. Review the request to continue.' or 'This reply is partial and can't be resumed. Send a new message.' (MessageBubble.tsx:2776-2782).
 - VS Code outcome texts: 'The turn ended before this was answered.' (webviewContent.ts:8406).
 - Web interactive cards: send buttons disabled with 'Available when the reply finishes.' while streaming, and 'Buttons that send a message work in saved chats.' in temporary chats (InteractiveCardBlock.tsx:60-61).
 

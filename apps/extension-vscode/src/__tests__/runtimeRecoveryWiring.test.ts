@@ -88,7 +88,9 @@ describe('the developer-runtime banner has a way out', () => {
           'Apply the changed agent permissions?',
           expect.objectContaining({
             modal: true,
-            detail: expect.stringContaining('stops running local turns'),
+            detail: expect.stringContaining(
+              'Restarting stops running replies in this window. Cancel keeps them running. You can restart later with',
+            ),
           }),
           'Restart Local Runtime',
         ),

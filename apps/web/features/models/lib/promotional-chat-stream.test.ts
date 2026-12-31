@@ -35,7 +35,9 @@ describe('promotional free chat stream validation', () => {
   ])('turns %s into an actionable empty-response error', async (_label, source) => {
     const result = await output(source);
     expect(result).toContain('free_model_empty_response');
-    expect(result).toContain('choose another free model');
+    expect(result).toContain(
+      'No answer. Try again or pick another free model. No paid model was used.',
+    );
     expect(result.match(/data: \[DONE\]/g)).toHaveLength(1);
   });
 

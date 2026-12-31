@@ -51,7 +51,9 @@ describe('BillingSettings scheduled cancellation', () => {
     render(<BillingSettings />);
 
     expect(screen.getByText('Apple')).toBeInTheDocument();
-    expect(screen.getByText(/managed by Apple/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/You bought this subscription through Apple\. Change or cancel it there\./i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage billing' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
   });

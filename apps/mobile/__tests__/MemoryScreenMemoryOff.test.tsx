@@ -90,9 +90,7 @@ describe('Memory screen while Memory is off', () => {
 
     expect(screen.queryByLabelText('Add memory')).toBeNull();
     expect(screen.queryByLabelText('Import memories')).toBeNull();
-    expect(
-      screen.getByText("Memory is off, so new memories can't be added or imported."),
-    ).toBeTruthy();
+    expect(screen.getByText('Turn on Memory to add or import memories.')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Turn on Memory'));

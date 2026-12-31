@@ -2,7 +2,7 @@
 id: "F063-09"
 type: "feature"
 title: "Missed runs, retries and held runs"
-aliases: ["Missed runs, retries and held runs", "Missed-run explanation (S63.33)", "Deferred execution after allowance reset (S63.34, not built)", "Connection-expiry repair flow (S63.35, not built)", "If A Run Is Missed / missedExecutionPolicy", "run_once / skip", "Retries After A Failed Run / retryMaxAttempts", "First Retry After (Minutes) / retryBackoffSeconds", "Ran late / Skipped note (describeScheduleRunTiming)"]
+aliases: ["Missed runs, retries and held runs", "Missed-run explanation (S63.33)", "Deferred execution after allowance reset (S63.34, not built)", "Connection-expiry repair flow (S63.35, not built)", "If a run is missed / missedExecutionPolicy", "run_once / skip", "Retries after a failed run / retryMaxAttempts", "First retry after (minutes) / retryBackoffSeconds", "Ran late / Skipped note (describeScheduleRunTiming)"]
 area: "63 Routines, schedules, and triggers"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -38,7 +38,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 ## 1. Purpose and user value
 
-**What it does.** Records why an occurrence ran late or was skipped, applies the owner's 'If A Run Is Missed' choice, retries failed or timed-out runs a chosen number of times with doubling waits, and writes an audit event for missed runs. On Electron Desktop, Local routines have their own missed-run choice and a 2 minute grace.
+**What it does.** Records why an occurrence ran late or was skipped, applies the owner's 'If a run is missed' choice, retries failed or timed-out runs a chosen number of times with doubling waits, and writes an audit event for missed runs. On Electron Desktop, Local routines have their own missed-run choice and a 2 minute grace.
 
 **Why it exists.** The Cloud sweep runs about every 15 minutes, machines sleep, and models fail. People need to see what happened to an occurrence instead of guessing (doc: knowledge-base/data/area-briefs/063-routines-schedules-and-triggers.md, S63.33 to S63.35).
 
@@ -55,14 +55,14 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Morning digest that is pointless after noon: set 'Skip it and wait for the next occurrence'.
 - Billing report that must still happen: keep 'Run it once, late'.
-- Flaky external site: Retries After A Failed Run 3, first retry after 5 minutes.
+- Flaky external site: Retries after a failed run 3, first retry after 5 minutes.
 - Check why a routine did not run overnight in the run history.
 
 ## 2. User experience
 
 **Where to find it**
 
-- Web: card History button, each run row shows a badge ('skipped' when skipped) and a grey note; the 'If A Run Is Missed' choice sits in the form section 'When It May Run, And What Happens If It Fails' (apps/web/features/schedules/components/ScheduleRunHistory.tsx:76-87, :165-169; ScheduleForm.tsx:555-557, :644-662).
+- Web: card History button, each run row shows a badge ('skipped' when skipped) and a grey note; the 'If a run is missed' choice sits in the form section 'When it may run, and what happens if it fails' (apps/web/features/schedules/components/ScheduleRunHistory.tsx:76-87, :165-169; ScheduleForm.tsx:555-557, :644-662).
 - Desktop (Electron): the same Web page; Local routines dialog has 'If a run is missed' (apps/web/features/schedules/components/LocalRoutinesSection.tsx:553-560 region, label at 'local-routine-missed').
 - Desktop (internal Tauri): run history rows show the same note via describeScheduleRunTiming (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:997, :1422); no missed or retry fields in its form.
 - Mobile: note under the run status in run history (apps/mobile/src/features/schedules/components/ScheduleRunHistory.tsx:213-216; apps/mobile/src/features/schedules/service.ts:142).
@@ -77,8 +77,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Screens and controls**
 
-- 'If A Run Is Missed' select: 'Run it once, late' or 'Skip it and wait for the next occurrence'; helper: 'A missed occurrence is recorded on the run history and written to the audit log either way.' (ScheduleForm.tsx:644-662).
-- 'Retries After A Failed Run' (0 to 5) and 'First Retry After (Minutes)' (1 to 1440); helper: 'A failed or timed-out run is tried again after this wait, doubling each time, before the schedule moves on to its next occurrence.' (ScheduleForm.tsx:592-640).
+- 'If a run is missed' select: 'Run it once, late' or 'Skip it and wait for the next occurrence'; helper: 'A missed occurrence is recorded on the run history and written to the audit log either way.' (ScheduleForm.tsx:644-662).
+- 'Retries after a failed run' (0 to 5) and 'First retry after (minutes)' (1 to 1440); helper: 'A failed or timed-out run is tried again after this wait, doubling each time, before the schedule moves on to its next occurrence.' (ScheduleForm.tsx:592-640).
 - 'Only Run During' window: an occurrence outside the window is not run late; it moves to the next one inside it (ScheduleForm.tsx:561-585).
 - Run row badge and note (Web ScheduleRunHistory.tsx:87, :165-169).
 
@@ -157,7 +157,7 @@ From reading the code. Not a test result.
 2. With 'Run it once, late' the run executes and its history note reads 'Ran late: scheduled for <time>, started <duration> later.'
 3. With 'Skip it...' no model call happens, the run shows as skipped with the skip note, and the routine's run counter is not increased by that occurrence.
 4. Both policies create a schedule_missed_execution audit event.
-5. With Retries After A Failed Run 2 and first retry 5 minutes, a failed run is tried again after 5 minutes, then 10 minutes, then the routine moves on; a manual run is not retried.
+5. With Retries after a failed run 2 and first retry 5 minutes, a failed run is tried again after 5 minutes, then 10 minutes, then the routine moves on; a manual run is not retried.
 6. A retry does not reduce the Maximum Runs allowance.
 7. Run history on Web, Mobile, VS Code and Chrome shows the same note text for the same run.
 8. A Local routine on Electron with skip and a due time more than 2 minutes old shows state 'skipped'.
@@ -286,7 +286,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Repeat the delay and sweep.
   - Expected: Run is skipped, no output, no credits; Runs counter unchanged; next occurrence is scheduled.
 - **Retries with doubling**
-  1. Set Retries After A Failed Run 2 and First Retry After 5 minutes.
+  1. Set Retries after a failed run 2 and First Retry After 5 minutes.
   2. Make the run fail (invalid connector or forced error in a test).
   3. Watch the runs and the next-run time.
   - Expected: Retry after about 5 minutes, then about 10; attempt counts rise; after the last retry the next normal occurrence is scheduled.

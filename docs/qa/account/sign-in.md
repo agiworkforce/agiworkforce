@@ -60,7 +60,7 @@ First run: to confirm
 | 4 | Click "Continue" | "Continue" turns into a small moving AGI mark and "Checking your account and running a security check" shows below the agreement line | 2 s |
 | 5 | Look | The heading "Check your inbox" and "We sent a code to" with the address of `free` | 30 s |
 | 6 | Look | Beside the address "Edit"; below it the field "Code" with the cursor in it, "Continue", and "Resend code in 30s" with the number counting down | 5 s |
-| 7 | Type `111111` | It sends itself at the sixth digit: "Checking what you entered", then in red under the field "Check the last code we emailed you and enter its six digits again." Nobody is signed in | 15 s |
+| 7 | Type `111111` | It sends itself at the sixth digit: "Checking what you entered", then in red under the field "Enter the six digits from the latest email." Nobody is signed in | 15 s |
 | 8 | Clear the field "Code" | The field is empty | 2 s |
 | 9 | Type `424242` | It sends itself: "Checking what you entered", then "Loading sign in"; "Signing you in" may flash too briefly to read | 15 s |
 | 10 | Look | The chat page with a greeting and the message box, with no terms or age step | 30 s |
@@ -99,7 +99,7 @@ First run: to confirm
 | 38 | Input limits | Clear the field | The field is empty | 2 s |
 | 39 | Input limits | Type the address of `free` | The address is in the field | 2 s |
 | 40 | Input limits | Click "Continue" | "Check your inbox" with the field "Code" empty | 30 s |
-| 41 | Input limits | Type `12ab 3456` in "Code" | The letters and the space never appear. At the sixth digit "123456" sends itself and is refused with "Check the last code we emailed you and enter its six digits again." | 15 s |
+| 41 | Input limits | Type `12ab 3456` in "Code" | The letters and the space never appear. At the sixth digit "123456" sends itself and is refused with "Enter the six digits from the latest email." | 15 s |
 | 42 | Empty | Click "Edit" beside the address on the code screen | The heading "Log In" with an empty "Email address" | 10 s |
 | 43 | Empty | Click "Back" | The first screen "Log in or sign up" with "Log In" and "Sign Up"; the address is gone | 3 s |
 | 44 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -168,7 +168,7 @@ First run: to confirm
 | 19 | Press Return | "Enter your password" with the cursor in "Password" | 30 s |
 | 20 | Type the password of `with-second-factor` | Dots in the password field | 2 s |
 | 21 | Press Return | "Confirm it is you", "Enter the code from your authenticator app", the field "Authenticator code", "Lost the device with your codes?" and "Use a different email" | 30 s |
-| 22 | Look | Signed in with a password as `with-second-factor`, this screen is "Confirm it is you". Its other forms, "Enter the code we sent by text message", "Enter the code we emailed you" and "Enter one of your backup codes", with "Use your authenticator app", "Text me a code instead", "Email me a code instead", "Use a backup code" and "Lost your device and backup codes?", need accounts that do not exist: BLOCKED. On a new device a password sign-in may ask first: "Verify this device", "You are signing in on a new device. We emailed a code to" with the address. BLOCKED without a second device. The words "This account does not use a password, so we emailed a code to" exist in the product, but nothing on the web shows them | 3 s |
+| 22 | Look | Signed in with a password as `with-second-factor`, this screen is "Confirm it is you". Its other forms, "Enter the code we sent by text message", "Enter the code we emailed you" and "Enter one of your backup codes", with "Use your authenticator app", "Text me a code instead", "Email me a code instead", "Use a backup code" and "Lost your device and backup codes?", need accounts that do not exist: BLOCKED. On a new device a password sign-in may ask first: "Verify this device", "New device. We emailed a code to" with the address; an account with an unconfirmed address reads "Confirm your email. We sent a code to" with the address and "This signs you out everywhere else." BLOCKED without a second device. The words "This account does not use a password, so we emailed a code to" exist in the product, but nothing on the web shows them | 3 s |
 | 23 | Type `000000` in "Authenticator code" | The six digits stand in the field; they do not send themselves | 2 s |
 | 24 | Click "Continue" | In red, words that the code is not right and that name the authenticator app; words about a code that was emailed are FAIL. The screen stays | 15 s |
 | 25 | Clear "Authenticator code" | The field is empty | 2 s |
@@ -246,7 +246,7 @@ First run: to confirm
 | 2 | Click "Sign in again" | "Finishing signing in" may show for a moment, then the sign-in page "Log in or sign up" | 30 s |
 | 3 | Open `http://localhost:3000/auth/sso-callback?error=access_denied` | "Sign-in was cancelled", "You closed the provider window before it finished. Nothing was changed." and "Try again" | 15 s |
 | 4 | Click "Try again" | The sign-in page | 15 s |
-| 5 | Open `http://localhost:3000/auth/sso-callback?error=server_error` | "That provider is not responding", "We could not reach the provider. Your account is fine, the provider is not." and "Try another way" | 15 s |
+| 5 | Open `http://localhost:3000/auth/sso-callback?error=server_error` | "That provider is not responding", "Couldn't reach the provider. Your account is fine. Try again." and "Try another way" | 15 s |
 | 6 | Open `http://localhost:3000/login/not-me` | "Was this not you?" and "This link is incomplete. Open it again from the email." | 15 s |
 | 7 | Open `http://localhost:3000/login/not-me#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` (43 letters A) in a new tab | "Was this not you?" and the button "Turn off Advanced Account Security"; the letters are gone from the address | 15 s |
 | 8 | Click "Turn off Advanced Account Security" | A dialog "Turn off Advanced Account Security?" with "Turn off and remove registrations" and "Cancel" | 5 s |

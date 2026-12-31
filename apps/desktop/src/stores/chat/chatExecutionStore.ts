@@ -229,15 +229,14 @@ export const useChatExecutionStore = create<ChatExecutionState>()(
               const msgIdx = messages.findIndex((m) => m.id === currentStreamingMessageId);
               if (msgIdx !== -1 && messages[msgIdx]) {
                 messages[msgIdx]!.streaming = false;
-                messages[msgIdx]!.error =
-                  'Stream timed out due to inactivity. You can retry by sending your message again.';
+                messages[msgIdx]!.error = 'The reply stopped arriving. Send your message again.';
               }
               const convoMsgIdx =
                 convoMessages?.findIndex((m) => m.id === currentStreamingMessageId) ?? -1;
               if (convoMsgIdx !== -1 && convoMessages?.[convoMsgIdx]) {
                 convoMessages[convoMsgIdx]!.streaming = false;
                 convoMessages[convoMsgIdx]!.error =
-                  'Stream timed out due to inactivity. You can retry by sending your message again.';
+                  'The reply stopped arriving. Send your message again.';
               }
             });
           }
@@ -248,7 +247,7 @@ export const useChatExecutionStore = create<ChatExecutionState>()(
             // eslint-disable-next-line @typescript-eslint/no-require-imports
             const { toast } = require('sonner') as { toast: typeof import('sonner').toast };
             toast.warning(
-              'Stream timed out due to inactivity. The response may be incomplete. You can retry by sending your message again.',
+              'The reply stopped arriving and may be incomplete. Send your message again to retry.',
             );
           } catch {
             // toast not available in test environment

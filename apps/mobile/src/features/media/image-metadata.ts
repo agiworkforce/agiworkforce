@@ -4,7 +4,7 @@ import { stripImageMetadata, type ImageMetadataFormat } from '@agiworkforce/util
 import { attachmentCopyUri, discardPickerCopy } from '@/src/features/media/pickerCache';
 
 export const PICTURE_METADATA_RECOVERY_MESSAGE =
-  'This photo’s location data couldn’t be removed, so save a copy from Photos and attach that.';
+  'Couldn’t remove this photo’s location data. Save a copy from Photos and attach that.';
 
 const FORMAT_EXTENSION: Readonly<Record<ImageMetadataFormat, string>> = {
   jpeg: 'jpg',

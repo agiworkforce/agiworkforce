@@ -27,7 +27,8 @@ vi.mock('@/lib/identity/client', () => ({
 
 import { StepUpDialog } from '../StepUpDialog';
 
-const CONSEQUENCE = 'Ownership of this workspace moves to another member.';
+const CONSEQUENCE =
+  "Another member becomes the owner of this workspace. You can't take it back yourself.";
 const AUTHENTICATOR_ONLY = { kind: 'second_factor', methods: ['authenticator'] } as const;
 
 function jsonResponse(status: number, body: unknown) {

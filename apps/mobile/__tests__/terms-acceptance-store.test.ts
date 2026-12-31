@@ -146,7 +146,7 @@ describe('native Terms acceptance', () => {
 
     expect(useTermsAcceptanceStore.getState()).toMatchObject({
       status: 'error',
-      error: expect.stringContaining('service update'),
+      error: expect.stringContaining('AGI Cloud is being updated. Use Local Mode for now.'),
     });
   });
 
@@ -156,8 +156,8 @@ describe('native Terms acceptance', () => {
     await useTermsAcceptanceStore.getState().verify('person-a');
 
     expect(useTermsAcceptanceStore.getState()).toMatchObject({ status: 'error' });
-    expect(useTermsAcceptanceStore.getState().error).toContain('passkeys');
-    expect(useTermsAcceptanceStore.getState().error).toContain('Retry');
+    expect(useTermsAcceptanceStore.getState().error).toContain('passkey');
+    expect(useTermsAcceptanceStore.getState().error).toContain('Try again');
     expect(useTermsAcceptanceStore.getState().error).toContain('continue in your browser');
   });
 
@@ -176,7 +176,7 @@ describe('native Terms acceptance', () => {
 
     expect(useTermsAcceptanceStore.getState()).toMatchObject({
       status: 'error',
-      error: expect.stringContaining('device session'),
+      error: expect.stringContaining("Couldn't verify this session. Try again, or use Local Mode."),
     });
   });
 

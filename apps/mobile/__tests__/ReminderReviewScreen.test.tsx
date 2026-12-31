@@ -80,7 +80,7 @@ describe('Apple Reminder review screen', () => {
     expect(screen.getByDisplayValue('Call the dentist')).toBeTruthy();
     expect(screen.getByDisplayValue('2031-05-06')).toBeTruthy();
     expect(screen.getByDisplayValue('14:07')).toBeTruthy();
-    expect(screen.getByText(/does not send it to a model/i)).toBeTruthy();
+    expect(screen.getByText(/This reminder isn['’]t sent to a model\./i)).toBeTruthy();
     expect(mockCreateIOSReminder).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByLabelText('Create Reminder'));

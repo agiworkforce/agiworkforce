@@ -140,7 +140,7 @@ describe('a GitHub token the issues route could not get', () => {
       error: { message: string; details?: { reason?: string } };
     };
     expect(body.error.message).toBe(
-      'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+      'The AGI app was removed from GitHub for widgets. Reconnect GitHub to continue.',
     );
     expect(body.error.details?.reason).toBe('github_reconnect_required');
   });

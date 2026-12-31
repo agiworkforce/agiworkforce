@@ -18,7 +18,7 @@ import type {
 const CONNECTORS_SECTION: DirectorySectionKey = 'connectors';
 
 export const PLUGIN_CONNECTORS_COMING_SOON_NOTE =
-  'Connectors are coming soon, so these servers are not added when you install it.';
+  "Connectors are coming soon, so these servers aren't added yet.";
 
 export function lockConnectorEntry(entry: DirectoryEntry): DirectoryEntry {
   if (connectorReleased(entry.id)) return entry;

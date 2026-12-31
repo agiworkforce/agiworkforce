@@ -268,9 +268,7 @@ describe('owned analytics choices', () => {
     const saved = ownerHandler(screen.getByLabelText('Product analytics'), 'onValueChange');
     mockFetch.mockResolvedValueOnce(receipt(false)).mockRejectedValueOnce(new Error('read failed'));
     act(() => saved(true));
-    await waitFor(() =>
-      expect(screen.getByText(/Product analytics was saved as off, but/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/Saved as off, but/)).toBeTruthy());
     expect(screen.getByLabelText('Product analytics').props.value).toBe(false);
     expect(screen.getByLabelText('Product analytics').props.disabled).toBe(true);
     act(() => saved(true));

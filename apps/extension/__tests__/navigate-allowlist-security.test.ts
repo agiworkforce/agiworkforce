@@ -92,14 +92,14 @@ describe('cdpDriver.assertDestinationAllowlisted, P0 security fix', () => {
     setAllowlist(['https://example.com']);
     await expect(
       assertDestinationAllowlisted('https://evil.com/steal', { task: undefined }),
-    ).rejects.toThrow(/not on your AGI approved-sites list/);
+    ).rejects.toThrow(/an approved site/);
   });
 
   it('rejects off-allowlist even if host is similar to an allowlisted host', async () => {
     setAllowlist(['https://example.com']);
     await expect(
       assertDestinationAllowlisted('https://evilexample.com', { task: undefined }),
-    ).rejects.toThrow(/not on your AGI approved-sites list/);
+    ).rejects.toThrow(/an approved site/);
   });
 
   it('accepts a URL whose origin IS on the allowlist', async () => {
@@ -136,7 +136,7 @@ describe('cdpDriver.assertDestinationAllowlisted, P0 security fix', () => {
     setAllowlist([]);
     await expect(
       assertDestinationAllowlisted('https://example.com', { task: undefined }),
-    ).rejects.toThrow(/not on your AGI approved-sites list/);
+    ).rejects.toThrow(/an approved site/);
   });
 
   it('rejects when chrome.storage is unavailable (fail-closed)', async () => {

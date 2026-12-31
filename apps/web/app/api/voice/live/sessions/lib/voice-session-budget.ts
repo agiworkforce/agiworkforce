@@ -39,8 +39,7 @@ export interface VoiceBudget {
 
 export const VOICE_USAGE_NOT_IN_PLAN = {
   code: 'voice_usage_not_in_plan',
-  message:
-    "Voice needs usage your plan doesn't include. Upgrade to talk with voice, or continue in text.",
+  message: "Your plan doesn't include more voice. Upgrade, or continue in text.",
 } as const;
 
 export interface VoiceReservationState {

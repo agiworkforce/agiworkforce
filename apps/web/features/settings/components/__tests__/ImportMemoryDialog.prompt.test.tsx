@@ -51,7 +51,7 @@ describe('Unexecuted cloud ImportMemoryDialog prompt', () => {
       screen.getByRole('heading', { name: 'Import memory from other AI providers' }),
     ).toBeVisible();
     expect(
-      screen.getByText(/^Send the prompt below to your other assistant, then paste its reply/),
+      screen.getByText(/^Send this prompt to your other assistant, then paste its reply here\./),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',
@@ -83,7 +83,9 @@ describe('Unexecuted cloud ImportMemoryDialog prompt', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
     });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('The prompt was not copied.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't copy the prompt. Select it and copy it yourself.",
+    );
     expect(screen.getByRole('button', { name: 'Copy prompt' })).toBeVisible();
   });
 });

@@ -212,7 +212,7 @@ export function CreateTaskModal({ isOpen, editingTask, onClose }: CreateTaskModa
               id="task-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="What should the AI do? e.g. 'Summarize the top 5 AI news stories from today and format them as bullet points'"
+              placeholder="What should the AI do? For example: summarize today's top 5 AI news stories as bullet points"
               disabled={isSaving}
               rows={4}
               className={fieldClass()}

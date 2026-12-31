@@ -17,8 +17,12 @@ describe('offline Cloud attachment refusal source shape', () => {
     expect(onlineSendStart).toBeGreaterThan(offlineBranchStart);
     expect(attachmentRefusal).not.toBeNull();
     expect(attachmentRefusal?.[0]).toContain('Connect to send attachments');
-    expect(attachmentRefusal?.[0]).toContain('Attachments cannot be queued offline.');
-    expect(attachmentRefusal?.[0]).toContain('Reconnect and send again.');
+    expect(attachmentRefusal?.[0]).toContain(
+      "You're offline. Reconnect to send attachments. Your message is saved here.",
+    );
+    expect(attachmentRefusal?.[0]).toContain(
+      "You're offline. Reconnect to send attachments. Your message is saved here.",
+    );
   });
 
   it('returns false before clearing the quote or skill and before queuing a message', () => {

@@ -99,8 +99,10 @@ describe('Data controls, Delete all chats in Local mode', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Delete all local chats' }));
     const ask = alerts.at(-1)!;
     expect(ask.title).toBe('Delete all local chats?');
-    expect(ask.message).toContain('Memory, settings, projects and downloaded models stay');
-    expect(ask.message).toContain('cannot be undone');
+    expect(ask.message).toContain(
+      "Every chat on this device is deleted. Memory, settings, projects and models stay. This can't be undone.",
+    );
+    expect(ask.message).toContain("can't be undone");
     expect(useChatMessageStore.getState().conversations).toHaveLength(3);
   });
 

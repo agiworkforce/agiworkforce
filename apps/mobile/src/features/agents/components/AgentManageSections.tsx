@@ -116,7 +116,7 @@ function AgentFilesSection({ agent }: { agent: ManagedCloudAgent }) {
     async (file: AgentFile) => {
       const confirmed = await confirmIrreversible({
         title: `Remove ${file.name}?`,
-        consequence: `${agent.name} will stop using this file in new chats. You can add it again later.`,
+        consequence: `${agent.name} won't use this file in new chats. You can add it again.`,
         actionLabel: 'Remove',
       });
       if (!confirmed) return;
@@ -209,7 +209,7 @@ function AgentPublishSection({
       if (dirty) {
         const confirmed = await confirmIrreversible({
           title: 'Replace your unsaved changes?',
-          consequence: `Restoring version ${version.version} replaces the edits you have not saved. They cannot be brought back.`,
+          consequence: `Version ${version.version} replaces your unsaved edits. This can't be undone.`,
           actionLabel: 'Restore',
         });
         if (!confirmed) return;
@@ -229,7 +229,7 @@ function AgentPublishSection({
   return (
     <SectionCard
       title="Publish"
-      description="Others use the published version. Saving keeps a draft until you publish."
+      description="Others see the published version. Saving keeps a draft."
     >
       <MetaText>{agentStateLabel(agent)}</MetaText>
       <TextField
@@ -381,7 +381,7 @@ function AgentShareSection({
           ))
         : null}
       {share.visibility === 'people' && share.members.length === 0 ? (
-        <MetaText>Join or create a workspace to share with specific people.</MetaText>
+        <MetaText>Join or create a workspace to share with people.</MetaText>
       ) : null}
       {error ? <ErrorBanner message={error} /> : null}
     </SectionCard>
@@ -515,8 +515,7 @@ function AgentLifecycleSection({
   const retire = useCallback(async () => {
     const confirmed = await confirmIrreversible({
       title: `Retire ${agent.name}?`,
-      consequence:
-        'Nobody can start new chats with it, including people you shared it with. Its existing chats stay readable.',
+      consequence: 'Nobody can start new chats with it. Existing chats stay readable.',
       actionLabel: 'Retire',
     });
     if (!confirmed) return;
@@ -533,7 +532,7 @@ function AgentLifecycleSection({
     if (!member) return;
     const confirmed = await confirmIrreversible({
       title: `Give ${agent.name} to ${member.name}?`,
-      consequence: `${member.name} becomes the owner and can edit, share or delete it. You lose edit access and cannot take it back yourself.`,
+      consequence: `${member.name} becomes the owner. You lose edit access and can't take it back yourself.`,
       actionLabel: 'Transfer',
     });
     if (!confirmed) return;
@@ -557,7 +556,7 @@ function AgentLifecycleSection({
     const confirmed = await confirmIrreversible({
       title: `Delete ${agent.name}?`,
       consequence:
-        'The agent, its files and its version history are deleted for everyone it is shared with. This cannot be undone.',
+        "The agent, its files and its history are deleted for everyone. This can't be undone.",
       actionLabel: 'Delete',
     });
     if (!confirmed) return;

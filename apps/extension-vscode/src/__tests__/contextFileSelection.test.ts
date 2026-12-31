@@ -101,7 +101,7 @@ describe('workspace context-file selection', () => {
 
     expect(result).toEqual({
       ok: false,
-      message: 'Choose a file. Folder context is not supported by the local runtime.',
+      message: "Choose a file. Folders aren't supported here.",
     });
   });
 

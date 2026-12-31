@@ -181,7 +181,7 @@ exports[`Mobile project-detail screen snapshots (round-17) requires an explicit 
               }
             }
           >
-            Local project. Details, chats, and sources stay on this device.
+            Everything in this project stays on this device.
           </Text>
         </View>
       </View>
@@ -489,7 +489,7 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
               }
             }
           >
-            Local project. Details, chats, and sources stay on this device.
+            Everything in this project stays on this device.
           </Text>
         </View>
         <View

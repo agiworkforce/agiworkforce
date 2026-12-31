@@ -85,11 +85,11 @@
     "thinkingState": "Pensamiento: {{state}}",
     "unavailable": "No disponible",
     "useYourApiKey": "Usar un modelo con tu clave de API",
-    "useYourApiKeyHint": "Abre un chat independiente con tu clave. Este chat local se queda en este dispositivo.",
+    "useYourApiKeyHint": "Inicia un chat nuevo con tu clave. Este chat local se queda en este dispositivo.",
     "visionCapability": "Visión"
   },
   "counts": {
-    "concurrentAnswers_one": "Tu plan ejecuta {{count}} respuesta a la vez, así que el resto empieza en cuanto una termina.",
-    "concurrentAnswers_other": "Tu plan ejecuta {{count}} respuestas a la vez, así que el resto empieza en cuanto una termina."
+    "concurrentAnswers_one": "Tu plan ejecuta {{count}} respuesta a la vez. El resto espera.",
+    "concurrentAnswers_other": "Tu plan ejecuta {{count}} respuestas a la vez. El resto espera."
   }
 }

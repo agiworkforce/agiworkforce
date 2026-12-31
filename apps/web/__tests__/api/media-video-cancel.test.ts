@@ -205,7 +205,7 @@ describe('POST /api/media/video/cancel', () => {
   it('says no seconds were used when the provider never got the video', async () => {
     expect(
       await cancelledMessage(job({ providerTaskId: null, providerStartedAt: null })),
-    ).toContain('no video seconds were used');
+    ).toContain("Cancelled before it started. You aren't charged.");
   });
 
   it.each([

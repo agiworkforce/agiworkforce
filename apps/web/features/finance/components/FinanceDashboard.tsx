@@ -112,7 +112,7 @@ function StateNotice({ overview }: { overview: Exclude<FinanceOverviewResponse, 
     case 'reconnect':
       return (
         <Notice>
-          <p>Your bank asks you to sign in again before it shares new data.</p>
+          <p>Sign in to your bank again to get new data.</p>
           <ConnectionsLink label="Reconnect bank accounts" />
         </Notice>
       );
@@ -355,7 +355,7 @@ export function FinanceDashboard() {
     <PageFrame>
       <PageHeader
         title="Finances"
-        description="A read-only view of your banks through Plaid. Nothing here can move money."
+        description="See your banks through Plaid. Nothing here can move money."
       />
 
       <div

@@ -191,7 +191,7 @@ export function StudyPage({
     <PageFrame>
       <PageHeader
         title="Study"
-        description="Work through a subject one idea at a time. Sessions stay in your chat history."
+        description="Learn a subject one idea at a time. Sessions stay in your chat history."
       />
 
       <section aria-labelledby="study-start" className="flex flex-col gap-4">
@@ -277,7 +277,7 @@ export function StudyPage({
               ))}
             </select>
             <span className="text-xs text-muted-foreground">
-              Add notes, a syllabus or slides to a project, and the session teaches from them.
+              Add notes, a syllabus or slides to a project to learn from them.
             </span>
           </label>
         )}

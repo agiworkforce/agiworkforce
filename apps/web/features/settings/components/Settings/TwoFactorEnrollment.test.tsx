@@ -287,7 +287,11 @@ describe('TwoFactorEnrollmentPanel owned lifetime (source-authored, unrun fixtur
       expect(screen.queryByRole('list', { name: /Backup codes/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /verify and enable/i })).toBeNull();
       expect(screen.queryByTestId('totp-secret')).toBeNull();
-      expect(screen.getByText(/only clears the local warning/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /This only hides the warning here\. It changes nothing on your account\./i,
+        ),
+      ).toBeInTheDocument();
     },
   );
 
@@ -324,7 +328,7 @@ describe('TwoFactorEnrollmentPanel owned lifetime (source-authored, unrun fixtur
     expect(
       await screen.findByText(/Could not read your current two-factor status/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/These are shown once. Each code works a single time/i)).toBeVisible();
+    expect(screen.getByText(/Shown only once\. Each code works one time\./i)).toBeVisible();
     expect(screen.getByRole('button', { name: /^Done$/i })).toBeDisabled();
     statusFailure = false;
     await user.click(screen.getByLabelText(/I have saved these backup codes/i));

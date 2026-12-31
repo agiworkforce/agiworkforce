@@ -94,7 +94,9 @@ describe('AgentComputerView', () => {
     await waitFor(() => expect(take).toBeEnabled());
     await user.click(take);
     await user.click(await screen.findByRole('button', { name: 'Return control' }));
-    await screen.findByText(/Send it a message in its thread/);
+    await screen.findByText(
+      /has control again but couldn['’]t continue by itself\. Send it a message\./,
+    );
   });
 
   it('offers Try again after a dropped connection even while the person holds control', async () => {

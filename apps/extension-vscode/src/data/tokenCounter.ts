@@ -217,8 +217,7 @@ export function activateTokenCounter(context: vscode.ExtensionContext): void {
               {
                 label: `$(graph) Total Tokens`,
                 description: formatTokenCount(counter.totalTokens),
-                detail:
-                  'Combined input + output usage this session on your own key or a local model',
+                detail: 'Input and output this session on your own key or a local model',
               },
             ]
           : []),
@@ -227,8 +226,7 @@ export function activateTokenCounter(context: vscode.ExtensionContext): void {
               {
                 label: `$(credit-card) Billed Credits`,
                 description: formatBilledCredits(counter),
-                detail:
-                  'Credits you bought or were given that AGI Cloud spent this session; usage your plan covers is not shown in credits',
+                detail: "Credits spent this session. Usage your plan covers isn't shown.",
               },
             ]
           : []),

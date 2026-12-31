@@ -188,7 +188,8 @@ describe('model history, a turn whose picture the provider refused', () => {
       {
         id: 'a2',
         role: 'assistant',
-        content: 'The model could not read an image in this chat.',
+        content:
+          "This model couldn't read an image in this chat. Send a new message to continue without it.",
         createdAt: '2026-12-08T10:01:02.000Z',
         ...refusedBy,
         metadata: { ...refusedBy.metadata, errorCode: 'provider_refused_image' },

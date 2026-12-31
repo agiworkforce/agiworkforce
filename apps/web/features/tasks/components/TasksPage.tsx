@@ -69,9 +69,7 @@ export function TasksPage() {
           PENDING_CONVERSATION_KEY,
         );
         router.push('/chat');
-        toast.success(
-          'Loaded this task’s goal, constraints and deliverable into a new chat. Edit them if you like, then send to run it again.',
-        );
+        toast.success('Loaded into a new chat. Edit it if you like, then send to run it again.');
       },
       saveAsRoutine: (goal) => {
         router.push(scheduleFromPromptHref(routinePromptFromGoal(goal)));

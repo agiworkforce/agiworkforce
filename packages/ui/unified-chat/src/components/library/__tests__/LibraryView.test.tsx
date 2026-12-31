@@ -781,7 +781,7 @@ describe('shared LibraryView', () => {
       openRowMenu('quarterly-report.pdf');
 
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-      expect(screen.getByText(/restorable for 30 days/i)).toBeTruthy();
+      expect(screen.getByText(/It moves to Recently deleted for 30 days\./i)).toBeTruthy();
       expect(transport.deleteItem).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -972,7 +972,11 @@ describe('shared LibraryView', () => {
 
       openRowMenu('quarterly-report.pdf');
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete permanently' }));
-      expect(screen.getByText(/Nothing restores this file/i)).toBeTruthy();
+      expect(
+        screen.getByText(
+          /This file is deleted now and can['’]t be restored\. Links to it stop working\./i,
+        ),
+      ).toBeTruthy();
       expect(transport.permanentlyDeleteItem).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));

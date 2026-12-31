@@ -96,7 +96,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands (dispatcher.ts:2862-2925) and a settings pane (LocalMcpSettings.tsx). They run through the AGI CLI for coding sessions, not for the chat assistant: 'MCP servers on this computer, started by the AGI CLI for your coding sessions.' (LocalMcpSettings.tsx:35-36). doc: docs/decisions/wire-or-cut.md:1065 records the decision to wire it.
+- Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands (dispatcher.ts:2862-2925) and a settings pane (LocalMcpSettings.tsx). They run through the AGI CLI for coding sessions, not for the chat assistant: 'MCP servers on this computer for your coding sessions.' (LocalMcpSettings.tsx:35-36). doc: docs/decisions/wire-or-cut.md:1065 records the decision to wire it.
 - Project MCP servers need a native approval review before running (dispatcher.ts:2913; docs/decisions/wire-or-cut.md:724).
 - Cross-app dictation (S70.20): Quick Write, described in F049-10. One live run was seen, on macOS on 2026-12-26: hold Right Control, speech recognised on the Mac, words typed into TextEdit in under a second, clipboard unchanged. Every other journey is implemented and tested, not seen running.
 - Active app (S70.18): Quick Write reads the app in front, its focused field and the selection for its own requests, and the window text when a request needs it and the person allows it (apps/desktop/electron/quickWrite/session.ts, readSelection and readWindow). Computer use reads the front window through its own helper (computerUseService.ts).
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 | No folder | MCP page asks to approve a folder first | LocalMcpSettings.tsx:39-40 |
 | Empty | 'No MCP servers yet. Add one, or edit the config file.' | LocalMcpSettings.tsx:38 |
 | Error | 'MCP servers could not be read.' and 'That could not be done.' | LocalMcpSettings.tsx:41-42 |
-| Project server | 'From a project. Review it in the Code rail before it can run.' | LocalMcpSettings.tsx:46 |
+| Project server | 'From a project. Review it in the Code rail first.' | LocalMcpSettings.tsx:46 |
 | Password manager or macOS sign-in prompt | Quick Write records nothing | apps/desktop/electron/quickWrite/session.ts |
 | Front app unreadable | A notification says Quick Write could not start | apps/desktop/electron/quickWrite/session.ts, start |
 | Dictation too long | The recording ends by itself after five minutes and its words are kept | apps/desktop/electron/quickWrite/session.ts, finishRecording |

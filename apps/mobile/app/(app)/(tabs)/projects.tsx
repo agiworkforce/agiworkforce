@@ -334,7 +334,7 @@ export default function ProjectsTabScreen() {
                 className="text-[15px] text-center leading-[22px] mb-4"
                 style={{ color: colors.textSecondary }}
               >
-                No projects yet.{'\n'}Create one to add custom instructions to your chats.
+                Create a project to add custom instructions to your chats.
               </Text>
               <Pressable
                 onPress={openCreate}
@@ -372,7 +372,7 @@ export default function ProjectsTabScreen() {
             isCloud && syncStatus === 'error' ? (
               <View accessibilityRole="alert" style={{ padding: 12, gap: 8 }}>
                 <Text style={{ color: colors.agentError }}>
-                  Showing saved projects. The latest changes could not be refreshed.
+                  Couldn’t refresh. Showing saved projects.
                 </Text>
                 <Pressable
                   onPress={refreshProjects}
@@ -421,7 +421,7 @@ export default function ProjectsTabScreen() {
                 <Text className="text-sm text-center" style={{ color: colors.textMuted }}>
                   {query.trim()
                     ? `No project matches “${query.trim()}”.`
-                    : 'Projects you archive are kept here until you restore them.'}
+                    : 'Projects you archive appear here.'}
                 </Text>
               </View>
             )

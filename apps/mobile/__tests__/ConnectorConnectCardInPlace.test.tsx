@@ -109,9 +109,7 @@ describe('ConnectorConnectCard in a chat', () => {
       'This will request: repo, read:user',
     );
     expect(
-      view.getByText(
-        'Connecting opens GitHub and brings you back here. It does not resume this turn; use Retry this turn after you return.',
-      ),
+      view.getByText('Opens GitHub and brings you back here. Then tap Retry this turn.'),
     ).toBeTruthy();
   });
 

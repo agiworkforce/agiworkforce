@@ -44,8 +44,7 @@ const ACCESS_LABELS: Readonly<Record<OrgMemberProjectAccess, string>> = {
 };
 
 const EDIT_NOT_ALLOWED_LABEL = 'Can edit (their role can only view)';
-const EDIT_NOT_ALLOWED_NOTE =
-  'Viewers can only get Can view. Change their role to Member to let them edit.';
+const EDIT_NOT_ALLOWED_NOTE = "Viewers can't edit. Change their role to Member first.";
 
 type OverviewMember = OrgSharedOverview['members'][number];
 

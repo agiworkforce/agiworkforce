@@ -1248,7 +1248,7 @@ describe('LoginScreen', () => {
     await waitFor(() =>
       expect(screen.getByText("We couldn't send a code. Try again.")).toBeTruthy(),
     );
-    expect(screen.getByText(/We couldn't send a code to person@example.com/)).toBeTruthy();
+    expect(screen.getByText(/Couldn't send a code to person@example.com/)).toBeTruthy();
     expect(screen.queryByTestId('mobile-sign-up-code')).toBeNull();
     fireEvent.press(screen.getByText('Send a new code'));
     await waitFor(() => expect(mockSendEmailCode).toHaveBeenCalledTimes(2));
@@ -1594,7 +1594,7 @@ describe('LoginScreen', () => {
       useAdultEligibilityStore.setState({
         userId: ownerId,
         status: 'error',
-        error: 'Could not confirm your age for AGI Cloud. Retry to continue.',
+        error: "Couldn't confirm your age. Try again.",
         verify,
       });
 
@@ -1631,9 +1631,7 @@ describe('LoginScreen', () => {
         StyleSheet.flatten(screen.getByTestId('mobile-terms-review').props.contentContainerStyle),
       ).toMatchObject({ flexGrow: 1 });
       expect(
-        screen.getByText(
-          'Version dated current-policy. Your agreement will be recorded with your account.',
-        ),
+        screen.getByText('Version dated current-policy. We record your agreement.'),
       ).toBeTruthy();
       expect(screen.getByTestId('mobile-terms-accept')).toBeDisabled();
       fireEvent.press(screen.getByTestId('mobile-terms-checkbox'));
@@ -1654,7 +1652,7 @@ describe('LoginScreen', () => {
     useTermsAcceptanceStore.setState({
       userId: 'person-a',
       status: 'error',
-      error: 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.',
+      error: "Couldn't verify this session. Try again, or use Local Mode.",
     });
 
     try {
@@ -1683,7 +1681,7 @@ describe('LoginScreen', () => {
     useTermsAcceptanceStore.setState({
       userId: 'person-a',
       status: 'error',
-      error: 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.',
+      error: "Couldn't verify this session. Try again, or use Local Mode.",
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
@@ -1784,7 +1782,7 @@ describe('LoginScreen', () => {
     const screen = render(<LoginScreen />);
     expect(
       screen.getByText(
-        'Your session ended. Sign in again to continue. Anything you had not sent stays on this device for 7 days, or until another account signs in here.',
+        /Unsent text stays on this device for 7 days, or until another account signs in here\./,
       ),
     ).toBeTruthy();
     screen.unmount();

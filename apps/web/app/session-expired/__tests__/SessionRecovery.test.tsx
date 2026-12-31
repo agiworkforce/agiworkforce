@@ -375,7 +375,7 @@ describe('arriving on the session-expired page', () => {
 });
 
 describe('unsent work of the session that ended', () => {
-  const KEPT = /Anything you had not sent stays on this device for 7 days/;
+  const KEPT = /Unsent text stays on this device for 7 days/;
 
   beforeEach(() => {
     localStorage.clear();

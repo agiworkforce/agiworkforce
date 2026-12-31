@@ -2,7 +2,7 @@ const PATH_SEPARATOR = '/';
 const SKILL_ARCHIVE_EXTENSIONS = ['.zip', '.skill'] as const;
 
 export const SKILL_UPLOAD_AT_ARCHIVE_ROOT_MESSAGE =
-  'SKILL.md is at the top of the zip instead of inside a skill folder. Zip the skill folder itself, not the files in it, so the zip holds <skill-name>/SKILL.md.';
+  'SKILL.md must be inside a folder in the zip: <skill-name>/SKILL.md. Zip the folder, not the files in it.';
 
 export function skillUploadNestedMessage(archivePath: string): string {
   return `SKILL.md must sit directly inside the skill folder at the top of the zip, as <skill-name>/SKILL.md. This zip has it at ${archivePath}.`;

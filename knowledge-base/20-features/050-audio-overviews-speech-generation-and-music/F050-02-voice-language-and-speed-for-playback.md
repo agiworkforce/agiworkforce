@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web button group 'Read-aloud speed' with aria-labels 'Slow read-aloud speed' etc. (GeneralSection.tsx:747-766).
 - Web helper text: 'The AGI voice uses a few credits per reply. Audio plays on your system default output device.' (GeneralSection.tsx:853-856).
 - Mobile sliders Speed and Pitch from 0.5 to 2 step 0.05, labelled like '1.00x' (voice/index.tsx:437-458).
-- Mobile caption 'Replies use the current chat model; in Cloud Mode, your transcript goes to AGI Cloud.' (voice/index.tsx:431-435).
+- Mobile caption 'In Cloud Mode, your transcript goes to AGI Cloud.' (voice/index.tsx:431-435).
 
 **Journey**
 

@@ -392,7 +392,9 @@ describe('POST /api/usage/discrepancy', () => {
     const response = await POST(report({ from: FROM, to: TO, message: 'Wrong' }));
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toContain('Confirm your email address first.');
+    expect(JSON.stringify(await response.json())).toContain(
+      "Confirm your email first. Sign in again and we'll send you a code.",
+    );
     expect(mocks.openTicket).not.toHaveBeenCalled();
   });
 

@@ -443,7 +443,7 @@ describe('cloudApi', () => {
         model: GOOGLE_IMAGE_MODEL_ID,
         idempotencyKey: 'agi.media.desktop.image.0190a000-0000-7000-8000-000000000002',
       }),
-    ).rejects.toThrow('durable Cloud media storage is not configured');
+    ).rejects.toThrow("The image couldn't be saved to AGI Cloud.");
   });
 
   it('posts message payloads and streams SSE chunks', async () => {

@@ -179,38 +179,35 @@ const EXHAUSTED_UNIT_ERRORS: Readonly<Record<TierMeteredUnit, { code: string; me
   Object.freeze({
     video_seconds: {
       code: 'video_seconds_monthly_limit_reached',
-      message:
-        'Your plan’s monthly video generation allowance is used up. Wait for the next month or upgrade for more video seconds.',
+      message: "You've used this month's video allowance. Wait for next month or upgrade.",
     },
     voice_minutes: {
       code: 'voice_minutes_monthly_limit_reached',
-      message:
-        'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+      message: "You've used this month's voice allowance. Wait for next month or upgrade.",
     },
     computer_use_requests: {
       code: COMPUTER_USE_MONTHLY_LIMIT_CODE,
-      message:
-        'Your plan’s monthly computer use allowance is used up. Wait for the next month or upgrade for a higher limit.',
+      message: "You've used this month's computer use allowance. Wait for next month or upgrade.",
     },
     message_writes: {
       code: 'free_daily_message_limit_reached',
-      message: `Free accounts can save ${FREE_DAILY_CAPS.messageWrites.toLocaleString('en-US')} messages a day, and today’s are used up. Save more after midnight UTC, or upgrade for a higher limit.`,
+      message: `Free accounts can save ${FREE_DAILY_CAPS.messageWrites.toLocaleString('en-US')} messages a day. Save more after midnight UTC, or upgrade.`,
     },
     conversation_creates: {
       code: 'free_daily_conversation_limit_reached',
-      message: `Free accounts can start ${FREE_DAILY_CAPS.conversationCreates.toLocaleString('en-US')} conversations a day, and today’s are used up. Start more after midnight UTC, or upgrade for a higher limit.`,
+      message: `Free accounts can start ${FREE_DAILY_CAPS.conversationCreates.toLocaleString('en-US')} chats a day. Start more after midnight UTC, or upgrade.`,
     },
     egress_bytes: {
       code: 'free_daily_download_limit_reached',
-      message: `Free accounts can download ${Math.round(FREE_DAILY_CAPS.egressBytes / 1024 ** 2).toLocaleString('en-US')} MB of files a day, and today’s allowance is used up. Download more after midnight UTC, or upgrade for a higher limit.`,
+      message: `Free accounts can download ${Math.round(FREE_DAILY_CAPS.egressBytes / 1024 ** 2).toLocaleString('en-US')} MB a day. Download more after midnight UTC, or upgrade.`,
     },
     email_sends: {
       code: 'free_daily_email_limit_reached',
-      message: `Free accounts can send ${FREE_DAILY_CAPS.emailSends.toLocaleString('en-US')} emails a day, and today’s are used up. Send more after midnight UTC, or upgrade for a higher limit.`,
+      message: `Free accounts can send ${FREE_DAILY_CAPS.emailSends.toLocaleString('en-US')} emails a day. Send more after midnight UTC, or upgrade.`,
     },
     vector_queries: {
       code: 'free_daily_search_limit_reached',
-      message: `Free accounts can run ${FREE_DAILY_CAPS.vectorQueries.toLocaleString('en-US')} semantic searches of their files and chats a day, and today’s are used up. Results use keyword matching until midnight UTC, or upgrade for a higher limit.`,
+      message: `You've used today's ${FREE_DAILY_CAPS.vectorQueries.toLocaleString('en-US')} smart searches. Search matches exact words until midnight UTC. Upgrade for more.`,
     },
   });
 

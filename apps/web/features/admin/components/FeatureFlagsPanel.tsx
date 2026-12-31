@@ -192,8 +192,8 @@ export default function FeatureFlagsPanel() {
     confirm({
       title: creating ? `Create flag ${form.key.trim()}?` : `Save changes to ${form.key}?`,
       description: creating
-        ? 'The flag starts serving its default variant and its rules to the people they reach on their next request.'
-        : 'The new variants, default and rules apply to every user and workspace they reach on their next request.',
+        ? 'The flag starts for the people its rules reach, on their next request.'
+        : 'Applies to everyone the flag reaches, on their next request.',
       confirmLabel: creating ? 'Create flag' : 'Save flag',
       destructive: false,
       onConfirm: () => saveDefinition(payload),
@@ -225,8 +225,7 @@ export default function FeatureFlagsPanel() {
     if (flag.killSwitch) {
       confirm({
         title: `Restore ${flag.key}?`,
-        description:
-          'The kill switch is released, so every rule, percentage and override on this flag decides again on the next request. Everyone it reaches gets the flag back.',
+        description: 'Rules, percentages and overrides decide again on the next request.',
         confirmLabel: 'Release kill switch',
         destructive: false,
         onConfirm: run,
@@ -236,7 +235,7 @@ export default function FeatureFlagsPanel() {
     confirm({
       title: `Serve ${flag.key} as off for everyone?`,
       description:
-        'The kill switch overrides every rule, percentage and override at once, so every user and workspace that currently has this flag loses it on their next request. Turning it back off restores the targeting as it was; nothing about the definition is lost.',
+        'Turns this flag off for everyone on their next request. Turning the switch back off restores the rules as they were.',
       confirmLabel: 'Engage kill switch',
       destructive: true,
       onConfirm: run,
@@ -247,7 +246,7 @@ export default function FeatureFlagsPanel() {
     confirm({
       title: `Archive ${flag.key}?`,
       description:
-        'An archived flag stops being evaluated for everyone, and this console does not bring it back: a replacement has to be created under the same name. Its overrides stay in place but answer nothing.',
+        "The flag stops for everyone and can't be brought back here. Create a new one under the same name to replace it.",
       confirmLabel: 'Archive',
       destructive: true,
       onConfirm: async () => {
@@ -278,7 +277,7 @@ export default function FeatureFlagsPanel() {
     confirm({
       title: `Allow store test purchases for ${subjectId}?`,
       description:
-        'Production grants a store test purchase to this account on its next request, with nothing charged. It stays allowed until its override on the flag is removed.',
+        'This account can make store test purchases without being charged, until its override is removed.',
       confirmLabel: 'Allow test purchases',
       destructive: false,
       onConfirm: async () => {
@@ -313,7 +312,7 @@ export default function FeatureFlagsPanel() {
     const subjectId = overrideForm.subjectId.trim();
     confirm({
       title: `Set ${key} to ${overrideForm.variant} for ${subjectId}?`,
-      description: `This ${overrideForm.subject} gets the ${overrideForm.variant} variant of ${key} on its next request, whatever the rules say.`,
+      description: `This ${overrideForm.subject} gets ${overrideForm.variant} of ${key} on its next request, whatever the rules say.`,
       confirmLabel: 'Set override',
       destructive: false,
       onConfirm: async () => {
@@ -346,7 +345,7 @@ export default function FeatureFlagsPanel() {
   function removeOverride(key: string, override: FlagOverride) {
     confirm({
       title: `Remove the override on ${key} for ${override.subjectId}?`,
-      description: `This ${override.subject} goes back to what the rules on ${key} decide, on its next request.`,
+      description: `This ${override.subject} follows the rules on ${key} again on its next request.`,
       confirmLabel: 'Remove override',
       destructive: true,
       onConfirm: async () => {
@@ -386,9 +385,8 @@ export default function FeatureFlagsPanel() {
           Feature flags
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Rollout targeting by user, workspace, role, plan, region, country, surface, client version
-          and percentage, with experiment variants and a kill switch. Flags decide who has received
-          a change yet; what a workspace is allowed to do stays in workspace policy.
+          Choose who gets a change by user, workspace, role, plan, region, app, version or
+          percentage. Workspace permissions stay in workspace policy.
         </p>
       </div>
 
@@ -628,10 +626,9 @@ export default function FeatureFlagsPanel() {
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Store test purchases</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          App Review and Play license testers buy in the stores' test environments, where nothing is
-          charged. Production grants such a purchase only to an account named here, and refuses it
-          for everyone else. Name the review account before submitting a build, and remove its
-          override on <span className="font-mono">{STORE_TEST_PURCHASES_FLAG_KEY}</span> afterwards.
+          Store reviewers buy in test environments, where nothing is charged. Only accounts named
+          here can. Add the review account before you submit a build, and remove its override on{' '}
+          <span className="font-mono">{STORE_TEST_PURCHASES_FLAG_KEY}</span> afterwards.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -707,8 +704,7 @@ export default function FeatureFlagsPanel() {
           </label>
         </div>
         <label className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
-          Rules, in order: the first whose conditions match and whose rollout bucket includes the
-          subject wins
+          Rules. The first match wins
           <textarea
             className={`${FIELD_CLASS} min-h-40 font-mono text-sm`}
             value={form.rules}
@@ -717,7 +713,7 @@ export default function FeatureFlagsPanel() {
           />
         </label>
         <p id="flag-rules-advisory" className="mt-1 text-sm text-muted-foreground">
-          A rule&apos;s conditions may also name <code>deviceClasses</code> (
+          Conditions can also name <code>deviceClasses</code> (
           {TARGETABLE_DEVICE_CLASSES.join(', ')}) and <code>operatingSystems</code> (
           {TARGETABLE_OPERATING_SYSTEMS.join(', ')}). {ADVISORY_TARGETING_NOTE}
         </p>

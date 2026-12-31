@@ -134,7 +134,9 @@ describe('CustomCommandsSettings edit form', () => {
       });
     });
     render(<CustomCommandsSettings />);
-    expect(screen.getAllByText(/Another command uses this name/)).toHaveLength(2);
+    expect(
+      screen.getAllByText(/Another command has this name\. Choose a different one\./),
+    ).toHaveLength(2);
     openEdit('alpha');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(screen.getByText('A command with this name already exists.')).toBeTruthy();

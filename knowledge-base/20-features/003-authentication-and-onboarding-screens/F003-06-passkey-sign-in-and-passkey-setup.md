@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Web sign-in: press Sign in with a passkey or security key; the device asks for the passkey; the session is finalized; the browser goes to /login/complete (IdentityAuthAdapter.tsx:620-626).
 3. Web remove: press Remove, read the warning, press Remove passkey (PasskeysPanel.tsx:302-316).
 4. Mobile remove: tap Remove, confirm the dialog, pass the step-up check, the list refreshes (PasskeysSection.tsx:114-170).
-5. After a failure the person can use email or a code instead (error copy: This device has no passkey for an account here. Use your email instead., apps/web/lib/auth/error-taxonomy.copy.ts passkey_unrecognized entry).
+5. After a failure the person can use email or a code instead (error copy: No passkey for this account on this device. Use your email instead., apps/web/lib/auth/error-taxonomy.copy.ts passkey_unrecognized entry).
 
 **What the person sees and gets**
 

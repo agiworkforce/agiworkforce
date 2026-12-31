@@ -143,9 +143,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
   const addTerm = useCallback(() => {
     const term = draft.trim().toLowerCase();
     if (term.length < MIN_TERM_LENGTH) {
-      setError(
-        `Enter at least ${MIN_TERM_LENGTH} characters, shorter terms match almost anything.`,
-      );
+      setError(`Enter at least ${MIN_TERM_LENGTH} characters.`);
       return;
     }
     if (terms.includes(term)) {
@@ -177,7 +175,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
           {settingsRowName('neverRemember')}
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-          New memories with these terms are discarded. Existing memories stay until you delete them.
+          New memories with these terms aren’t saved. Existing ones stay.
         </p>
       </div>
 
@@ -248,9 +246,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
       )}
 
       {loaded && !loadFailed && terms.length === 0 && (
-        <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-          No exclusions yet. Everything the assistant learns is eligible to be remembered.
-        </p>
+        <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>No exclusions yet.</p>
       )}
 
       {terms.length > 0 && (

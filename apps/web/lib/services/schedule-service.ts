@@ -98,7 +98,7 @@ const MAX_PAGE_SIZE = 100;
 const MAX_ERROR_LENGTH = 2_000;
 const SCHEDULE_WORKER_NAME = 'scheduled-task';
 const CREDIT_CAP_REACHED_RESULT_KEY = 'creditCapReached';
-const APPROVAL_EXPIRED_MESSAGE = `Nobody approved or denied the step this run was waiting on within ${APPROVAL_CHECKPOINT_TTL_HOURS} hours, so the run stopped. Resume the schedule to run it again.`;
+const APPROVAL_EXPIRED_MESSAGE = `Nobody answered the approval within ${APPROVAL_CHECKPOINT_TTL_HOURS} hours, so the run stopped. Resume the schedule to run it again.`;
 
 export function missedExecutionGraceMs(): number {
   return 2 * scheduleSweepIntervalMs();
@@ -2806,7 +2806,7 @@ async function runClaimedSchedule(
         const skipped = await finalizeClaimedRun(db, claim, {
           status: 'cancelled',
           result: { missedExecution, skipped: true },
-          error: `Skipped the occurrence scheduled for ${missedExecution.scheduledFor}: it was missed by more than the grace period`,
+          error: `Skipped the run scheduled for ${missedExecution.scheduledFor} because it was too late`,
           completedAt: now(),
         });
         if (!skipWasAskedFor && !skipped.taskGone) {

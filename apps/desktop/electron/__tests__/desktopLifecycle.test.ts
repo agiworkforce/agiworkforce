@@ -944,7 +944,7 @@ describe('leaving a page with unsaved changes', () => {
           type: 'question',
           title: 'Unsaved changes',
           message: 'Discard unsaved changes?',
-          detail: 'Your changes have not been saved. If you leave now, they will be lost.',
+          detail: "Your changes aren't saved. Leaving discards them.",
           buttons: ['Keep editing', 'Discard'],
           defaultId: 0,
           cancelId: 0,

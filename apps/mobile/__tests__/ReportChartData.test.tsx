@@ -210,9 +210,7 @@ describe('chart values match the data', () => {
     });
     render(<ReportChart chart={chart} colors={lightColors} />);
 
-    expect(
-      screen.getByText('Nothing to plot. Every value in this chart is zero or less.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Nothing to show. Every value is zero or less.')).toBeTruthy();
     expect(describeChart(chart)).not.toContain('NaN');
     expect(screen.queryByText(/NaN/)).toBeNull();
   });

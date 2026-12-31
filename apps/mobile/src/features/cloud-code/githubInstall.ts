@@ -150,7 +150,7 @@ export async function fetchGitHubInstallations(
 }
 
 export const GITHUB_UNLINKED_APP_STILL_INSTALLED =
-  'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+  'GitHub is disconnected from AGI. The GitHub App stays installed until an owner or admin removes it on GitHub.';
 
 const GitHubDisconnectResponseSchema = z.object({
   revoked: z.string().optional(),

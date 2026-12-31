@@ -31,13 +31,13 @@ const PRIVACY_ITEMS = [
   {
     key: 'no-training',
     label: 'Model training',
-    body: 'AGI doesn’t train its own models on your chats; Free-plan providers may unless you opt out in AGI Cloud.',
+    body: 'AGI doesn’t train on your chats. Free-plan providers may, unless you opt out.',
     icon: ShieldCheck,
   },
   {
     key: 'telemetry',
     label: 'Telemetry off by default',
-    body: 'Product analytics stay off until you allow them and never include your messages.',
+    body: 'Off until you allow it. Never includes your messages.',
     icon: EyeOff,
   },
   {
@@ -59,20 +59,6 @@ export default function CloudPrivacyScreen() {
 
   return (
     <SettingsScreenShell title="Privacy">
-      <View style={{ alignItems: 'center', gap: 10, marginBottom: 24, paddingHorizontal: 8 }}>
-        <Shield size={32} color={colors.textSecondary} />
-        <Text
-          style={{
-            color: colors.textSecondary,
-            fontSize: typeScale.body,
-            lineHeight: 21,
-            textAlign: 'center',
-          }}
-        >
-          Clear answers about privacy, and the controls for it.
-        </Text>
-      </View>
-
       <PrivacyCenterSection title="Explore your options">
         <SettingsGroup>
           <SettingsRow
@@ -119,7 +105,7 @@ export default function CloudPrivacyScreen() {
           </Text>
         </View>
         <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 19 }}>
-          Local chats stay on this device unless you sync them. Read the{' '}
+          Local chats stay on this device unless you sync them. See the{' '}
           <Text
             accessibilityRole="link"
             onPress={openPage('/privacy')}
@@ -131,7 +117,7 @@ export default function CloudPrivacyScreen() {
           >
             Privacy Policy
           </Text>{' '}
-          for how AGI Cloud handles your data.
+          for AGI Cloud.
         </Text>
       </View>
 

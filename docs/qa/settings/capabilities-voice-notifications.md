@@ -51,9 +51,9 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look at "Code execution and file creation" | "Cloud code execution and file creation", "Run code and create files in a sandbox that can reach only GitHub, npm and PyPI." and a switch | 15 s |
 | 2 | Click the switch "Cloud code execution and file creation" | "Saving..." then "Saved" | 10 s |
-| 3 | Look at "Artifacts and visualizations" | "Artifacts" ("Create apps, documents and diagrams in a side preview.") and "Inline visualizations" ("Show charts and diagrams right in the chat."). With code execution on, "Artifacts" is on, greyed, with "Required by code execution" | 5 s |
+| 3 | Look at "Artifacts and visualizations" | "Artifacts" ("Create apps, documents and diagrams in a side preview.") and "Inline visualizations" ("Show charts and diagrams in the chat."). With code execution on, "Artifacts" is on, greyed, with "Required by code execution" | 5 s |
 | 4 | Click the switch "Inline visualizations" | It changes side and "Saved" shows | 10 s |
-| 5 | Look at "Tool access" | "Choose when tools from your connected apps load in a chat." with "Auto" ("AGI chooses for you"), "On demand" ("Load tools when needed. More steps, lower accuracy") and "Always available" ("Ready from the start. Fewer messages, better accuracy"). The part may be missing: write that | 5 s |
+| 5 | Look at "Tool access" | "When tools from your connected apps load." with "Auto" ("AGI chooses for you"), "On demand" ("Loads tools when needed. Slower, less accurate") and "Always available" ("Always ready. Fewer messages, more accurate"). The part may be missing: write that | 5 s |
 | 6 | Click "On demand" | It is marked and "Saved" shows | 10 s |
 | 7 | Click "Auto" | It is marked | 10 s |
 | 8 | Scroll to "Tool approvals" | "Default for tool actions. Per-tool choices in Connectors win." and three choices: "Ask before every action", "Run read-only actions without asking", "Run actions without asking", one of them with the small word "Default" | 10 s |
@@ -181,19 +181,19 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | Under "Reply ready" the words "When a reply finishes while this tab is in the background." and under the note "Covers Reply ready, Usage and Agent run updates. Saved channels are kept; email and mobile delivery are separate." | 10 s |
+| 1 | Look | Under "Reply ready" the words "When a reply finishes in the background." and under the note "Covers Reply ready, Usage and Agent run updates. Saved channels are kept; email and mobile delivery are separate." | 10 s |
 | 2 | Click the list "Reply ready" | "Off" and "Browser" | 3 s |
 | 3 | Choose `Off` | "Saving..." then "Saved" | 10 s |
 | 4 | Click the list "Scheduled task finished" | "Off" and "Email" | 3 s |
 | 5 | Choose `Email` | "Saved" at the top | 10 s |
-| 6 | Click "Delivery details" under "Scheduled task finished" | "Runs continue on the server while you are away. Results remain available in Tasks." and a link "Manage tasks" | 3 s |
+| 6 | Click "Delivery details" under "Scheduled task finished" | "Tasks keep running while you're away. Results are in Tasks." and a link "Manage tasks" | 3 s |
 | 7 | Click the list "Security alerts" | "Off" and "Email", under "Always shown in-app, including quiet hours." | 3 s |
 | 8 | Press Escape | The list closes | 2 s |
 | 9 | Click the list "Usage" | "Off" and "Push", under "Usage-limit resets on registered browsers and mobile devices." | 3 s |
 | 10 | Press Escape | The list closes | 2 s |
 | 11 | Click the switch "Agent run updates" | Chrome's own question whether this site may show notifications. A person answers browser permission questions; an agent closes it | 10 s |
 | 12 | Press Escape | The question is gone, the switch stays off and the note is as before | 5 s |
-| 13 | Click "Delivery details" under "Agent run updates" | "Enable separately in each browser. Alerts show run status, not run output." | 3 s |
+| 13 | Click "Delivery details" under "Agent run updates" | "Turn on in each browser. Alerts never show results." | 3 s |
 | 14 | Click "Manage tasks" | The window closes and the tasks page opens | 10 s |
 
 ### Edge cases
@@ -244,15 +244,15 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat#settings/wellbeing`, signed in as `premium`, window 1280 by 800, gate on Normal. Note the time now.
 - State: "Break reminder" is "Off" and quiet hours are off.
-- Anchors: "Time and focus" with "Optional boundaries you choose for yourself. Reminders never lock you out of AGI." and "Saved"; under it "Reflect" with "Show Reflect".
+- Anchors: "Time and focus" with "Reminders never lock you out." and "Saved"; under it "Reflect" with "Show Reflect".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the list "Break reminder" | "Off", "30 minutes", "1 hour", "2 hours" and "4 hours", under "Get one gentle nudge after this much visible time in AGI each day." | 10 s |
+| 1 | Click the list "Break reminder" | "Off", "30 minutes", "1 hour", "2 hours" and "4 hours", under "One reminder after this much time in AGI each day." | 10 s |
 | 2 | Press Escape | The list closes | 2 s |
-| 3 | Click the switch "Quiet hours" | It is on, with "Hold notifications and slow down opening AGI. Approvals and failures still arrive."; the line at the top says "Unsaved changes" | 3 s |
+| 3 | Click the switch "Quiet hours" | It is on, with "Holds notifications and slows opening AGI. Approvals and failures still arrive."; the line at the top says "Unsaved changes" | 3 s |
 | 4 | Look at "Days" | Seven round buttons "S", "M", "T", "W", "T", "F", "S" (read aloud from "Sunday" to "Saturday"), none chosen; "Start" 22:00, "End" 08:00 and "Times use" your time zone, "These reminders currently apply on the Website." | 3 s |
 | 5 | Click "Save changes" (read aloud as "Save time and focus settings") | "Choose at least one quiet-hours day." | 3 s |
 | 6 | Click the round button "Sunday" | It is filled, 1 of 7 chosen | 3 s |
@@ -264,11 +264,11 @@ First run: to confirm
 | 12 | Click the round button "Saturday" | It is filled, 7 of 7 chosen | 3 s |
 | 13 | Type the time one hour ago in "Start" (read aloud as "Quiet hours start") | The field shows it | 5 s |
 | 14 | Type the time one hour from now in "End" (read aloud as "Quiet hours end") | The field shows it | 5 s |
-| 15 | Click "Save changes" | "Saving..." then a dialog "Quiet hours are active" with "You set this time aside. You can continue whenever you choose, this is a reminder, not a lock.", "Come back later" and "Continue in AGI" | 10 s |
+| 15 | Click "Save changes" | "Saving..." then a dialog "Quiet hours are active" with "A reminder about the time you set aside. You can continue whenever you like.", "Come back later" and "Continue in AGI" | 10 s |
 | 16 | Click "Continue in AGI" | The dialog closes; settings say "Saved" | 3 s |
 | 17 | Reload | No quiet hours dialog again in this tab | 20 s |
-| 18 | Open `http://localhost:3000/settings/reflect` | "Reflect" with "Patterns in how you use AGI, without scores. Built only when you open this page.", a list "Reflect range" and "Refresh" (read aloud as "Refresh recap") | 20 s |
-| 19 | Look | "Reading eligible conversation activity for this account." and then a recap, "Turn on Memory and Save memories from chats to create a recap." with "Open Personalization settings", or a message with "Try again". Write which | 60 s |
+| 18 | Open `http://localhost:3000/settings/reflect` | "Reflect" with "How you use AGI. Built only when you open this page.", a list "Reflect range" and "Refresh" (read aloud as "Refresh recap") | 20 s |
+| 19 | Look | "Reading eligible conversation activity for this account." and then a recap, "Turn on Memory and Save memories from chats first." with "Open Personalization settings", or a message with "Try again". Write which | 60 s |
 | 20 | Click the list "Reflect range" | "Past 30 days", "Past 3 months", "Past 6 months" and "Past year" | 3 s |
 | 21 | Choose `Past year` | The recap is read again | 60 s |
 | 22 | Look for a suggestion with a button that starts "Open" | A link "Open" followed by its title, or none when there is no recap | 3 s |
@@ -333,7 +333,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "Slack app" with "AGI answers in Slack threads, using each person's own plan and settings." and "AGI in Slack is not set up on this service yet." | 20 s |
+| 1 | Look | "Slack app" with "AGI answers in Slack threads, using each person's own plan and settings." and "AGI in Slack isn't available yet." | 20 s |
 | 2 | Look at the cards, if shown | Three cards: "Nothing is waiting for you.", "No Slack accounts are linked yet." and "You have not added the app to a Slack workspace." No "Add to Slack" button on a stack without Slack keys | 5 s |
 | 3 | Look for "Add to Slack" | Not shown. With Slack keys it opens Slack's own page: BLOCKED without a test Slack workspace | 3 s |
 | 4 | Open `http://localhost:3000/slack/link` | "Connect Slack to AGI", a line that AGI answers as the app on your account, "This link is missing its code. Send AGI a message in Slack to get a new one.", a greyed out "Continue with Slack" and "Cancel" | 15 s |
@@ -376,7 +376,7 @@ First run: to confirm
 | 36 | Session ends mid-action | Set up SIGN-IN premium | The new chat page | 30 s |
 | 37 | Session ends while idle | Open `http://localhost:3000/chat#settings/slack` | The part as in step 1 | 20 s |
 | 38 | Empty | Set up SIGN-IN free | The chat page of `free` | 30 s |
-| 39 | Empty | Open `http://localhost:3000/chat#settings/slack` | "AGI in Slack is not set up on this service yet." | 20 s |
+| 39 | Empty | Open `http://localhost:3000/chat#settings/slack` | "AGI in Slack isn't available yet." | 20 s |
 
 ### Pass
 

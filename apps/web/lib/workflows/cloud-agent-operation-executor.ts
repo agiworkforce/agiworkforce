@@ -20,7 +20,7 @@ import {
 } from '@/lib/services/cloud-agent-execution-service';
 
 export const OPERATION_UNRECONCILED_MESSAGE =
-  'The external operation outcome could not be verified, so AGI did not repeat it.';
+  "Couldn't confirm the result, so AGI didn't repeat it.";
 
 /**
  * What the external system was found to hold after a write whose outcome was

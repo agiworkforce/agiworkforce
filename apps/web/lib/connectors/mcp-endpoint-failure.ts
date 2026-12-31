@@ -14,7 +14,7 @@ export const CONNECTOR_NEEDS_UPDATE_REASON = 'connector_needs_update';
 
 /** The one wording of this state, sent by the route and shown by every panel. */
 export const CONNECTOR_NEEDS_UPDATE_COPY =
-  'This connector needs an update from us. It will work again once that is done, with no need to retry.';
+  'This connector needs an update from us. No need to retry.';
 
 export type McpEndpointFailure =
   { kind: 'temporary' } | { kind: 'permanent'; httpStatus?: number; rpcCode?: number };

@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in; an admin or owner role in the workspace (TeamSection.tsx canAdminister; workspace.tsx:340-342).
 - An active Team or Enterprise subscription; otherwise the server answers SUBSCRIPTION_REQUIRED (apps/web/app/api/settings/team/team-admin-access.ts:70-82).
-- Free seats; web shows 'No seats are available. Revoke an invitation, remove a member, or buy more seats.' (TeamSection.tsx:1040-1046).
+- Free seats; web shows 'No seats left. Revoke an invitation, remove a member or buy more.' (TeamSection.tsx:1040-1046).
 - Ownership transfer: only the Primary Owner, plus a step-up identity check (apps/web/app/api/settings/organization/transfer-ownership/route.ts:44-80).
 
 **Screens and controls**

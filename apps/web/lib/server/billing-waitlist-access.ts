@@ -10,7 +10,7 @@ import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlis
 export { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
 
 export const WAITLIST_ACCESS_REQUIRED_MESSAGE =
-  'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.';
+  'Paid upgrades open in stages. Join the waitlist or enter an access code.';
 
 // Written on a beta_invites row that only opens the upgrade gate, so the trial
 // offer route can tell it from an invite that grants a plan.

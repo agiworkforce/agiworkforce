@@ -90,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Overlay boxes over recognised regions and a text-block count.
 - Error text 'Text could not be read from this image. Retake the scan or type your question.' (scan.tsx:106).
 - Alert 'No text to send' when the prompt is empty (scan.tsx:185-186).
-- Alerts 'Send failed' with 'The scan could not be sent. Check your model and try again.' or '... Check your connection and try again.' (scan.tsx:216, 224).
+- Alerts 'Send failed' with 'Couldn't send the scan. Check your model and try again.' or '... Check your connection and try again.' (scan.tsx:216, 224).
 - Copied text on the clipboard.
 
 **Settings**

@@ -215,7 +215,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
           );
           if (!deviceCheck) {
             setError(
-              'This account requires a second factor AGI Desktop cannot collect yet. Finish signing in through your browser.',
+              "This account needs a second step that isn't available here. Finish signing in through your browser.",
             );
             return;
           }
@@ -249,7 +249,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
         }
         if (!findEmailCodeFactor(next)) {
           setError(
-            'This account cannot be signed in with a password or an email code. Use a provider button above, or sign in through your browser.',
+            "This account can't use a password or email code. Use a provider above, or sign in through your browser.",
           );
           return;
         }
@@ -257,9 +257,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
         return;
       }
 
-      setError(
-        'The AGI account service returned a sign-in state AGI Desktop does not handle. Use browser sign-in below.',
-      );
+      setError("Couldn't sign you in here. Use browser sign-in below.");
     },
     [adoptClerkSession, sendEmailCodeFor],
   );
@@ -495,7 +493,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     ) : step === 'second_factor' && secondFactor ? (
       <p className="text-center">
         {secondFactor.strategy === DEVICE_CHECK_FACTOR
-          ? `You are signing in on a new device. We emailed a code to ${secondFactor.safeIdentifier ?? email.trim()}.`
+          ? `You're signing in on a new device. We emailed a code to ${secondFactor.safeIdentifier ?? email.trim()}.`
           : secondFactorLabel(secondFactor)}
       </p>
     ) : undefined;
@@ -546,10 +544,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     return (
       <AuthStepFrame heading={HEADINGS.entry} footer={footer}>
         {entryChoices(() => void signInThroughBrowser())}
-        <p className={AUTH_ASIDE_CLASS}>
-          In-app sign-in is not configured in this build, so AGI Desktop signs you in through your
-          browser instead.
-        </p>
+        <p className={AUTH_ASIDE_CLASS}>AGI Desktop signs you in through your browser.</p>
         {messages}
       </AuthStepFrame>
     );
@@ -562,8 +557,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
           heading={`Waiting for ${ssoPending.providerLabel}`}
           detail={
             <p className="text-center">
-              {ssoPending.providerLabel} does not allow sign-in inside an app window, so it opened
-              in your browser. AGI Desktop finishes when you come back.
+              {ssoPending.providerLabel} opened in your browser. Finish there, then come back.
             </p>
           }
           footer={footer}
@@ -586,10 +580,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     return (
       <AuthStepFrame heading={HEADINGS[step]} detail={detail} footer={footer}>
         <div data-testid="password-reset-required">
-          <p className={AUTH_ASIDE_CLASS}>
-            AGI Desktop does not run password resets in the app. Resetting one proves you own the
-            email, so it happens on the account service itself.
-          </p>
+          <p className={AUTH_ASIDE_CLASS}>Reset your password in the browser.</p>
           {messages}
           <button
             type="button"

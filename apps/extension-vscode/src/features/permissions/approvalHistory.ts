@@ -91,7 +91,7 @@ export async function showApprovalHistory(
   }
   if (local === undefined && account.kind === 'signed-out') {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: the AGI CLI could not be read, so there is no approval history to show here. Install it or set agiWorkforce.cliPath, or sign in to AGI Cloud to see the approvals you decided on your other devices.`,
+      `${PRODUCT_NAMES.code}: couldn't reach the AGI CLI. Install it, set agiWorkforce.cliPath, or sign in to AGI Cloud to see approvals from your other devices.`,
     );
     return;
   }
@@ -121,7 +121,7 @@ export async function showApprovalHistory(
       : [...rows, ...notes];
   const picked = (await vscode.window.showQuickPick(items, {
     title: `${PRODUCT_NAMES.code}, Approval history`,
-    placeHolder: 'Approvals you decided on this computer and in your account, newest first',
+    placeHolder: 'Approvals from this computer and your account, newest first',
     matchOnDescription: true,
     matchOnDetail: true,
   })) as HistoryItem | undefined;

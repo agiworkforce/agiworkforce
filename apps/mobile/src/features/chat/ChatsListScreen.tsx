@@ -432,7 +432,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
   const clearRecents = useCallback(() => {
     Alert.alert(
       'Clear recent searches?',
-      'Your recent searches in this mode will be removed from this device. This cannot be undone.',
+      "Recent searches in this mode are deleted from this device. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -808,8 +808,8 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
             >
               <Text style={{ color: colors.agentError, fontSize: typeScale.footnote }}>
                 {hasResults
-                  ? 'Search could not be completed. Showing matches already on this device.'
-                  : 'Search could not be completed. Check your connection and try again.'}
+                  ? "Search didn't finish. Showing matches on this device."
+                  : "Search didn't finish. Check your connection and try again."}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -925,7 +925,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
                   }}
                 >
                   {searchOnly && !isSearching
-                    ? 'Search chats, projects, files, images and artifacts in this mode.'
+                    ? 'Search chats, projects, files, images and artifacts.'
                     : isSearching
                       ? `Nothing in ${appMode === 'cloud' ? PRIVACY_MODE_DISPLAY.managed.label : 'Local Mode'} matches “${query.trim()}”.`
                       : 'Start a new chat to begin your history.'}

@@ -141,7 +141,7 @@ describe('MessageBubble, deleting one response among its siblings', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('This response and the 4 messages that follow it are deleted');
     expect(dialog).toHaveTextContent('The other 2 answers to this message stay');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent("This can't be undone.");
   });
 
   it('deletes the response once the reader confirms', async () => {

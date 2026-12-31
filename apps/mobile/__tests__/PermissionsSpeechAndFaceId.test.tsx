@@ -189,7 +189,7 @@ describe('speech recognition permission row', () => {
 
   it('says it turns voice input into text on this device', () => {
     expect(PERMISSION_REGISTRY.speechRecognition.description).toBe(
-      'Used to turn your voice input into text on this device.',
+      'Turns your voice into text on this device.',
     );
   });
 });

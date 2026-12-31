@@ -206,8 +206,12 @@ describe('ImageGenerationCard revision panel', () => {
 
     expect(screen.queryByLabelText('Edit image')).toBeNull();
     expect(screen.queryByLabelText('Apply edit')).toBeNull();
-    expect(screen.getByText(/generates a new image from the updated description/i)).toBeVisible();
-    expect(screen.getByText(/the image above is not modified/i)).toBeVisible();
+    expect(
+      screen.getByText(/Describe a change to make a new image\. This one stays as it is\./i),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Describe a change to make a new image\. This one stays as it is\./i),
+    ).toBeVisible();
   });
 
   it('advertises no region-selection control it cannot perform', () => {
@@ -397,7 +401,9 @@ describe('ShareModal link', () => {
 
   it('states who the link actually works for', () => {
     render(<ShareModal imageUrl="/api/files/abc" prompt="a red apple" onClose={() => {}} />);
-    expect(screen.getByText(/only for people signed in to this workspace/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Only people signed in to this workspace can open this link\./i),
+    ).toBeTruthy();
   });
 
   it('offers no share target that cannot fetch a workspace-scoped asset', () => {

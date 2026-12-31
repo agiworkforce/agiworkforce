@@ -208,7 +208,9 @@ describe('site viewer request ownership', () => {
       expect(screen.queryByRole('list')).not.toBeInTheDocument();
       expect(screen.queryByText(/Nobody yet/)).not.toBeInTheDocument();
       await act(async () => mutation.reject(new Error('response lost after persistence')));
-      expect(screen.getByRole('alert')).toHaveTextContent('Access may have changed');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "We couldn't confirm the change. Reload the list before making more.",
+      );
       expect(screen.queryByText(/Nobody yet/)).not.toBeInTheDocument();
       expect(screen.queryByRole('list')).not.toBeInTheDocument();
       expect(screen.getByLabelText('Email address to share with')).toHaveValue('ana@example.com');

@@ -232,7 +232,7 @@ describe('POST /api/media/image/retry', () => {
 
     expect(response.status).toBe(409);
     expect(body.error.code).toBe('image_job_not_retryable');
-    expect(body.error.message).toContain('Start a new generation');
+    expect(body.error.message).toContain('This image has no retries left. Start a new one.');
     expect(mocks.requeue).not.toHaveBeenCalled();
     expect(mocks.reserve).not.toHaveBeenCalled();
   });

@@ -285,7 +285,7 @@ async function requireMemoryEnabledForCapture(context: vscode.ExtensionContext):
     return false;
   }
   const choice = await vscode.window.showWarningMessage(
-    'Memory is off, so saved facts are not sent with any turn.',
+    "Memory is off, so saved facts aren't used.",
     { modal: true },
     MEMORY_TURN_ON_ACTION,
   );
@@ -416,7 +416,7 @@ async function confirmDiffBulkAction(
 function resolveDiffBatchId(batchId: unknown): string | undefined {
   if (typeof batchId === 'string' && batchId !== '') return batchId;
   vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: batch accept and reject run from the CodeLens on a proposed batch. Use Accept/Reject All Changes to act on every pending change.`,
+    `${PRODUCT_NAMES.code}: use Accept/Reject All Changes for every pending change, or the CodeLens above one batch.`,
   );
   return undefined;
 }
@@ -426,7 +426,7 @@ function resolveDiffFileTarget(uri: unknown): vscode.Uri | undefined {
   const active = vscode.window.activeTextEditor?.document.uri;
   if (active === undefined) {
     vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: open the file whose pending changes you want to act on.`,
+      `${PRODUCT_NAMES.code}: open the file with the pending changes first.`,
     );
   }
   return active;
@@ -579,14 +579,14 @@ async function continueThisSessionInTheTerminal(sidebarProvider: SidebarProvider
   const threadId = sidebarProvider.activeThreadId();
   if (threadId === undefined) {
     await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: send a message first, then the terminal can pick this session up.`,
+      `${PRODUCT_NAMES.code}: send a message first, then continue in the terminal.`,
     );
     return;
   }
   const folder = getActiveWorkspaceFolderSync();
   if (folder === undefined) {
     await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: open the folder this session is working in before continuing it in the terminal.`,
+      `${PRODUCT_NAMES.code}: open this session's folder before continuing in the terminal.`,
     );
     return;
   }
@@ -666,7 +666,7 @@ async function continueCliSessionHere(
   const folder = getActiveWorkspaceFolderSync();
   if (folder === undefined) {
     await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: open the folder the session is working in before continuing it here.`,
+      `${PRODUCT_NAMES.code}: open this session's folder before continuing here.`,
     );
     return;
   }
@@ -694,8 +694,8 @@ async function continueCliSessionHere(
   if (newest === undefined) {
     await vscode.window.showInformationMessage(
       threadId === undefined
-        ? `${PRODUCT_NAMES.code}: the AGI CLI has no session in this folder to continue.`
-        : `${PRODUCT_NAMES.code}: that session is not in this folder. Open the folder it works in and send it again.`,
+        ? `${PRODUCT_NAMES.code}: no AGI CLI session in this folder to continue.`
+        : `${PRODUCT_NAMES.code}: that session is in another folder. Open that folder and send it again.`,
     );
     return;
   }
@@ -1122,7 +1122,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     const { status, facts, detail } = await store.refresh();
     if (status === 'signed-out') {
       const choice = await vscode.window.showInformationMessage(
-        'Sign in to AGI Cloud to change the memory your account shares across clients.',
+        'Sign in to AGI Cloud to change your memory.',
         'Sign in',
       );
       if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');
@@ -1189,7 +1189,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     const editor = vscode.window.activeTextEditor;
     if (editor === undefined || editor.selection.isEmpty) {
       vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: select the code you want the new chat to start from.`,
+        `${PRODUCT_NAMES.code}: select the code to start the new chat from.`,
       );
       return;
     }
@@ -1198,7 +1198,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         'Start a new chat with this selection?',
         {
           modal: true,
-          detail: 'The reply still being written will stop and will not be recoverable.',
+          detail: 'The reply in progress stops and is lost.',
         },
         'Start new chat',
       );
@@ -1454,9 +1454,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.restoreRejectedDiffs', () => {
       const restored = diffDecorationProvider.restoreRejected();
       if (restored.length === 0) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: there are no discarded changes left to restore in this session.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: no discarded changes to restore.`);
         return;
       }
       vscode.window.showInformationMessage(noticeText(describeDiffScope(restored, 'restored')));
@@ -1620,7 +1618,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         );
       } else if (cliSignOut.status !== 'ok') {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: The AGI CLI could not be reached, so it may still be signed in. Run \`agi logout\` in a terminal to sign it out.`,
+          `${PRODUCT_NAMES.code}: couldn't reach the AGI CLI, so it may still be signed in. Run \`agi logout\` in a terminal.`,
         );
       }
       await clearAccountTierCache(context);
@@ -1715,7 +1713,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
       if (picked.refusedBoundary !== undefined) {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: this chat keeps its work inside one trust boundary, so it cannot switch to that model. Start a new chat to change where the work goes.`,
+          `${PRODUCT_NAMES.code}: this chat can't switch to that model. Start a new chat to change where your work goes.`,
         );
         return;
       }
@@ -1818,7 +1816,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         {
           modal: true,
           detail:
-            'Its transcript and the approvals and file changes recorded with it are removed from this machine for every AGI surface. This cannot be undone. Archive the session instead to keep it.',
+            "Its transcript, approvals and file changes are deleted from this computer for every AGI app. This can't be undone. Archive it to keep it.",
         },
         'Delete Permanently',
       );
@@ -1894,9 +1892,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.exportDiagnostics', async () => {
       const token = await getAccountToken(context.secrets);
       if (!token) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: sign in to export diagnostics.`);
         return;
       }
 
@@ -1937,9 +1933,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi.git.status', async () => {
       if (!vscode.workspace.isTrusted) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: git is disabled in untrusted workspaces. Trust the workspace to run git.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: trust this workspace to run git.`);
         return;
       }
       const folder = await getActiveWorkspaceFolder();
@@ -1952,9 +1946,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi.git.diff', async () => {
       if (!vscode.workspace.isTrusted) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: git is disabled in untrusted workspaces. Trust the workspace to run git.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: trust this workspace to run git.`);
         return;
       }
       const folder = await getActiveWorkspaceFolder();
@@ -1967,16 +1959,12 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi.git.commit', async () => {
       if (!vscode.workspace.isTrusted) {
-        vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: git is disabled in untrusted workspaces. Trust the workspace to commit.`,
-        );
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: trust this workspace to commit.`);
         return;
       }
       const folder = await getActiveWorkspaceFolder();
       if (!folder) {
-        vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: open a workspace folder before committing, there is no repository to commit to.`,
-        );
+        vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: open a workspace folder to commit.`);
         return;
       }
       // Every tracked change goes in, so name the files before asking for a message
@@ -1984,7 +1972,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const files = await trackedChangesToCommit(folder.uri.fsPath);
       if (files === undefined) {
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: git could not list the changes in this folder, so nothing was committed.`,
+          `${PRODUCT_NAMES.code}: git couldn't list the changes, so nothing was committed.`,
         );
         return;
       }
@@ -2001,7 +1989,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         `Commit every change to tracked files in ${folder.name}?`,
         {
           modal: true,
-          detail: `${shown}${more}\n\nUntracked files are left out. Use Source Control to choose files.`,
+          detail: `${shown}${more}\n\nUntracked files aren't included. Use Source Control to choose files.`,
         },
         confirm,
       );
@@ -2055,7 +2043,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi.test.run', async () => {
       if (!vscode.workspace.isTrusted) {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: test execution is disabled in untrusted workspaces. Trust the workspace to run tests.`,
+          `${PRODUCT_NAMES.code}: trust this workspace to run tests.`,
         );
         return;
       }
@@ -2240,8 +2228,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         {
           label: `$(comment-discussion) ${DEVELOPER_AGENT_MODE_LABELS.ask}`,
           description: DEVELOPER_ASK_MODE_DESCRIPTION,
-          detail:
-            'Example: AGI can read parseDate while preparing a test, then asks before writing the file.',
+          detail: 'For example, AGI reads parseDate for a test, then asks before writing the file.',
           mode: 'ask',
           editAutomatically: false,
           picked: currentMode === 'ask',
@@ -2257,8 +2244,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         {
           label: `$(symbol-misc) ${DEVELOPER_AGENT_MODE_LABELS.auto}`,
           description: DEVELOPER_AUTO_MODE_DESCRIPTION,
-          detail:
-            'Example: reading and editing files run on their own; npm install still asks first.',
+          detail: 'For example, AGI reads and edits files by itself, but asks before npm install.',
           mode: 'auto',
           editAutomatically: false,
           picked: currentMode === 'auto' && !currentlyEditOnly,
@@ -2267,7 +2253,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           label: `$(checklist) ${DEVELOPER_AGENT_MODE_LABELS.plan}`,
           description: 'AGI will explore the code and present a plan before editing',
           detail:
-            'Example: “move to the new API” returns a step-by-step plan and edits nothing until you approve it.',
+            'For example, “move to the new API” gives you a plan. Nothing changes until you approve it.',
           mode: 'plan',
           editAutomatically: false,
           picked: currentMode === 'plan',
@@ -2277,7 +2263,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           description:
             'AGI will not ask for approval before running potentially dangerous commands',
           detail:
-            'Example: a throwaway container or VM where every edit and command may run without asking.',
+            'For a throwaway container or VM only. Every edit and command runs without asking.',
           mode: 'bypass',
           editAutomatically: false,
           picked: currentMode === 'bypass',
@@ -2387,9 +2373,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           return;
         }
         if (await store.signedOut()) {
-          vscode.window.showInformationMessage(
-            'Sign in to AGI Cloud to change the memory your account shares across clients.',
-          );
+          vscode.window.showInformationMessage('Sign in to AGI Cloud to change your memory.');
           return;
         }
         const facts = (await store.refresh()).facts;
@@ -2426,8 +2410,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       void memoryTreeProvider.refresh();
       vscode.window.showInformationMessage(
         next
-          ? 'Memory turned on in your user settings, saved facts are included with your turns.'
-          : 'Memory turned off in your user settings, saved facts stay stored but are not sent.',
+          ? 'Memory is on. Saved facts are used in your chats.'
+          : 'Memory is off. Saved facts are kept but not used.',
       );
     }),
 
@@ -2448,7 +2432,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const accountStore = getAccountMemoryStore();
       if (accountStore !== undefined && (await accountStore.accountMemoryOff())) {
         const choice = await vscode.window.showInformationMessage(
-          'Memory is off for your account, so new facts are not saved. Turn it on in memory settings on the web.',
+          'Memory is off for your account. Turn it on in memory settings on the web.',
           ACCOUNT_MEMORY_SETTINGS_ACTION,
         );
         if (choice === ACCOUNT_MEMORY_SETTINGS_ACTION) {
@@ -2478,9 +2462,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         return;
       }
       if (await store.signedOut()) {
-        vscode.window.showInformationMessage(
-          'Sign in to AGI Cloud to add memory your account shares across clients.',
-        );
+        vscode.window.showInformationMessage('Sign in to AGI Cloud to add memory.');
         return;
       }
       if (store.contains(trimmed)) {
@@ -2530,7 +2512,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const fact = item?.fact ?? (await pickMemoryFact('Delete which memory?'));
       if (fact === undefined) return;
       const confirm = await vscode.window.showWarningMessage(
-        `Delete this memory from your AGI Cloud account? It disappears from the web app, the CLI and mobile too, and cannot be recovered.\n\n"${fact.text.slice(0, 80)}${fact.text.length > 80 ? '…' : ''}"`,
+        `Delete this memory from your account? It's removed from every AGI app and can't be recovered.\n\n"${fact.text.slice(0, 80)}${fact.text.length > 80 ? '…' : ''}"`,
         { modal: true },
         'Delete',
       );

@@ -1097,7 +1097,7 @@ describe('useMediaGeneration', () => {
       await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS);
 
       expect(await settled).toMatchObject({
-        message: 'The image did not finish in time. Try again or pick another image model.',
+        message: 'The image took too long. Try again or pick another model.',
         code: 'image_generation_timeout',
         jobId: undefined,
       });

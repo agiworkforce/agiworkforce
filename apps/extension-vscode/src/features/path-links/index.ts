@@ -100,7 +100,7 @@ export async function openWorkspaceFileDiff(rawPath: unknown): Promise<boolean> 
   } catch {
     await vscode.window.showTextDocument(uri, { preview: true });
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: this workspace has no source control to diff against, so the file opened instead.`,
+      `${PRODUCT_NAMES.code}: no source control here to compare with, so the file opened instead.`,
     );
     return false;
   }

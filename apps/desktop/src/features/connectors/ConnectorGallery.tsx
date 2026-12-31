@@ -364,7 +364,7 @@ function customConnectorConnectionError(error: unknown): string {
     return 'Approval timed out. The server remains saved and disconnected.';
   }
   if (normalized.includes('refused') || normalized.includes('econnrefused')) {
-    return 'The server did not accept the connection. Check its target and try again.';
+    return 'The server refused the connection. Check its address and try again.';
   }
 
   return 'Connection failed. Check the server target and try again.';
@@ -412,7 +412,7 @@ function AvailableConnectorCard({ connector, loading, error, onConnect }: Availa
         {error ? (
           <p className="mt-2 text-xs text-destructive">
             {/Missing\s+\w+_CLIENT_(ID|SECRET)/i.test(error)
-              ? 'This connector needs an OAuth app. Add its Client ID & Secret in OAuth app credentials above, then Connect.'
+              ? 'This connector needs an OAuth app. Add its Client ID and Secret above, then connect.'
               : error}
           </p>
         ) : null}
@@ -884,7 +884,7 @@ export function ConnectorGallery() {
         <div>
           <h3 className="text-h3 text-foreground">Connectors</h3>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Allow AGI to interact with apps, data, and tools on your computer with your approval.
+            Let AGI use apps, data and tools on your computer, with your approval.
           </p>
         </div>
         <SettingsRowButton onClick={() => setCustomConnectorOpen(true)} className="shrink-0">
@@ -914,7 +914,7 @@ export function ConnectorGallery() {
           <EmptyState
             icon={Unplug}
             title="No connectors connected yet"
-            description="Connect an app below to let AGI use its tools after you approve the connection."
+            description="Connect an app to let AGI use its tools."
           />
         ) : (
           <div className="rounded-xl border border-border bg-card/35 px-4">
@@ -958,7 +958,7 @@ export function ConnectorGallery() {
               Saved MCP servers
             </h4>
             <p className="mt-1 text-xs text-muted-foreground">
-              Saving does not start a server. Connect only after reviewing its target and approval.
+              Saving doesn’t start the server. Check it, then connect.
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card/35 px-4">
@@ -996,8 +996,8 @@ export function ConnectorGallery() {
         {oauthCredsOpen && (
           <div className="rounded-xl border border-border bg-card/35 p-4">
             <p className="mb-4 text-xs text-muted-foreground">
-              OAuth connectors require a Client ID and Client Secret from the provider&apos;s
-              developer console. Credentials are stored encrypted on this device only.
+              You need a Client ID and Client Secret from the provider&apos;s developer console.
+              They’re stored encrypted on this device.
             </p>
             <OAuthCredentialsPanel />
           </div>
@@ -1009,8 +1009,7 @@ export function ConnectorGallery() {
           <div>
             <h4 className="text-sm font-semibold text-foreground">Available to connect</h4>
             <p className="mt-1 text-xs text-muted-foreground">
-              Supported connectors only. Upcoming integrations stay hidden until they have a real
-              backend path.
+              These are the connectors you can use now.
             </p>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -1075,9 +1074,8 @@ export function ConnectorGallery() {
               className="mt-1 text-sm text-muted-foreground"
               data-testid="custom-connector-scope-note"
             >
-              Custom connectors you add here stay on this device. They are not uploaded to your
-              cloud account, and custom connectors added on web or mobile do not appear in this
-              list.
+              Custom connectors you add here stay on this device. Ones you add on web or mobile
+              don’t appear here.
             </p>
           </div>
           <SettingsRowButton onClick={() => setCustomConnectorOpen(true)}>

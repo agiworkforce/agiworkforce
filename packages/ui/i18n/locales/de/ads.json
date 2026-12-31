@@ -70,7 +70,7 @@
     "delete": {
       "action": "Anzeigendaten löschen",
       "confirmTitle": "Ihre Anzeigendaten löschen?",
-      "confirmBody": "Ihr Anzeigenverlauf, ausgeblendete Anzeigen und ausgeblendete Themen werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirmBody": "Ihr Anzeigenverlauf sowie ausgeblendete Anzeigen und Themen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
       "confirmAction": "Anzeigendaten löschen",
       "done": "Ihre Anzeigendaten wurden gelöscht."
     },

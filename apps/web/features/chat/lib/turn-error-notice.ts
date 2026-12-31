@@ -206,42 +206,32 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
 };
 
 const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>> = {
-  rateLimit:
-    'This model is receiving too many requests right now. Wait a moment and retry, or switch to another model if your plan has one.',
-  providerOutage:
-    'The model provider is temporarily unreachable. Retry, or switch to another model if your plan has one.',
-  timeout:
-    'The model took too long to respond. Retry, or pick a faster model from the model picker.',
-  modelRestriction:
-    'The selected model could not complete this request. Retry, or choose a different model.',
+  rateLimit: 'This model is busy. Try again in a moment or switch models.',
+  providerOutage: "This model can't be reached right now. Try again or switch models.",
+  timeout: 'This model took too long to answer. Try again or pick a faster one.',
+  modelRestriction: "This model couldn't answer. Try again or pick another.",
   contextLength:
-    'This conversation is too long for the selected model. Start a new chat, remove some attachments, or choose a model with a larger context window.',
+    'This chat is too long for this model. Start a new chat, remove attachments or pick a model with more context.',
   messageLength:
-    'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+    'This message is too long for this model. Shorten it, split it or pick a model with more context.',
   contextFull: 'This chat is full. Start a new chat to keep going.',
   outputLimit:
-    "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
-  attachment:
-    'This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file.',
+    "The answer reached this model's length limit. Ask for a shorter answer or split the request.",
+  attachment: "This model couldn't read an attachment. Remove it or pick another model.",
   imageRefused:
-    'The model could not read an image in this chat. Send a new message to continue without it.',
-  toolCall:
-    'The model produced a tool call this request could not accept. Retry, or turn off the tools this turn does not need.',
+    "This model couldn't read an image in this chat. Send a new message to continue without it.",
+  toolCall: "A tool call failed. Try again, or turn off tools you don't need.",
   contentFiltered: "The provider's safety system declined this request.",
-  planRestriction:
-    'The selected model is not part of your plan. Choose a model your plan includes.',
-  workspacePolicy:
-    'Your workspace administrator has turned this off for your account. Ask an administrator if you need it.',
+  planRestriction: "This model isn't in your plan. Choose another.",
+  workspacePolicy: 'Your workspace admin turned this off. Ask them if you need it.',
   twoFactorRequired:
     'Your workspace requires two-factor authentication. Turn it on in Settings, then retry.',
   sessionExpired: 'Your session ended before this turn finished. Sign in again, then retry.',
-  accountLimit:
-    'You have reached a usage limit on your account. Open Usage to see when it resets, then retry.',
+  accountLimit: "You've reached a usage limit. Open Usage to see when it resets.",
   sharedFreeAllowance:
-    "The free model has used up the allowance everyone on the Free plan shares, so this is not a limit on your account. It resets on the provider's schedule. Try again later, or use your own provider key.",
+    "Everyone on Free shares this model's allowance, and it's used up. This isn't your own limit. Try again later or use your own key.",
   interrupted: 'The response was interrupted; what arrived is kept.',
-  timeBudget:
-    'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.',
+  timeBudget: 'This answer took too long and stopped. Try again.',
   emptyResponse: 'The model returned no response for this turn. Retry, or rephrase your message.',
 };
 
@@ -377,7 +367,7 @@ function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): st
       ? translateUi(
           'errors',
           'turn.rateLimitWait',
-          'This model is receiving too many requests right now. Try again in {{wait}}, or switch to another model if your plan has one.',
+          'This model is busy. Try again in {{wait}} or switch models.',
           { wait },
         )
       : causeMessage('rateLimit');

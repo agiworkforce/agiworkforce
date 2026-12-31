@@ -433,8 +433,7 @@ function ProjectSettingsDialog() {
                   Use memories from outside this project
                 </span>
                 <span className="agi-scene-help">
-                  Chats here draw on what has been remembered account-wide, and anything learned
-                  here stays in this project.
+                  Chats here use your account memories. What’s learned here stays here.
                 </span>
               </span>
             </span>
@@ -572,8 +571,7 @@ function MemoryControls() {
       <div className="agi-scene-pane-head">
         <span className="agi-scene-pane-title">Memory</span>
         <span className="agi-scene-pane-lede">
-          Facts saved in your selected Cloud workspace. Device-local and offline memories are
-          separate and are not shown or uploaded here.
+          Saved to this workspace. Memories on your devices are separate and aren’t uploaded.
         </span>
         <span className="agi-scene-helplink">
           <CircleHelp className="agi-scene-icon" />
@@ -1049,27 +1047,15 @@ const CONSOLE_POLICY: ReadonlyArray<
 > = [
   [
     'Cloud compute',
-    'When off, members of this workspace cannot run Cloud turns, images, video, embeddings, or transcription.',
+    "When off, members can't use Cloud chat, images, video or transcription.",
     true,
   ],
-  [
-    'Default privacy mode',
-    'What a new conversation starts in for members of this workspace.',
-    'Cloud',
-  ],
-  [
-    'Public sharing',
-    'Members may publish a chat or an artifact to an anonymous public link.',
-    true,
-  ],
-  [
-    'Memory',
-    'Members may use memory here. Each member turns it on for this workspace in their own settings.',
-    true,
-  ],
+  ['Default privacy mode', 'The mode new chats start in.', 'Cloud'],
+  ['Public sharing', 'Members can share chats and artifacts with a public link.', true],
+  ['Memory', 'Each member turns memory on in their own settings.', true],
   [
     'Secrets typed into chat',
-    'The secret is removed from the message before it is sent, and the member is told how many were removed.',
+    'The secret is removed before sending, and the member is told.',
     'Redact',
   ],
 ];
@@ -1083,7 +1069,7 @@ function ConsolePolicy() {
           Workspace policy
         </span>
         <span className="agi-scene-sheet-note" data-gap="true">
-          These rules bind every member of this workspace. Personal accounts are unaffected.
+          Applies to every member of this workspace.
         </span>
       </div>
       {CONSOLE_POLICY.map(([title, note, control]) => (
@@ -1124,8 +1110,7 @@ function ConsoleAudit() {
             Audit trail
           </span>
           <span className="agi-scene-sheet-note" data-gap="true">
-            Administrative and identity events for this workspace. Append-only, entries cannot be
-            edited or removed, including by an owner. Exporting is itself recorded here.
+            Admin and sign-in events. No one can edit or delete them. Exports are recorded too.
           </span>
         </span>
         <span className="agi-scene-picker" data-export="true">
@@ -1163,7 +1148,7 @@ function ConsoleAudit() {
       </div>
       <div className="agi-scene-sheet-foot">
         <span className="agi-scene-sheet-note">
-          Showing the most recent {CONSOLE_AUDIT.length}. Export to get every matching event.
+          Showing the latest {CONSOLE_AUDIT.length}. Export to get all of them.
         </span>
       </div>
     </div>

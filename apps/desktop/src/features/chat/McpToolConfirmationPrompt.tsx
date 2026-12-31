@@ -225,8 +225,8 @@ export function McpToolConfirmationPrompt() {
               </p>
             )}
             <p className="mt-2">
-              If you do nothing, the native request expires after {approval.timeoutSeconds ?? 120}{' '}
-              seconds and the tool is refused.
+              If you don’t answer within {approval.timeoutSeconds ?? 120} seconds, the tool is
+              refused.
             </p>
           </div>
 

@@ -107,8 +107,8 @@ export default function ContentReportQueuePanel() {
             Content report queue
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Reports flagged from web and mobile. Reviewed within {counts?.slaHours ?? 24} hours;
-            resolving one writes an audited decision. To unpublish shared content, open the{' '}
+            Reports from web and mobile, reviewed within {counts?.slaHours ?? 24} hours. To
+            unpublish shared content, open the{' '}
             <a
               href={CONTENT_TAKEDOWN_HREF}
               className="underline underline-offset-2 hover:text-foreground"
@@ -206,11 +206,9 @@ export default function ContentReportQueuePanel() {
             ) : null}
             {report.asset ? (
               <p className="mt-2 break-all text-sm text-muted-foreground">
-                Reported {report.asset.kind} reference, as the reporter sent it and never opened
-                here: <code className="font-mono">{report.asset.reference}</code>
-                {report.asset.inlineHeaderOnly
-                  ? ' (inline data: only its header was sent, the bytes stayed on the reporter’s device)'
-                  : null}
+                Reported {report.asset.kind}, as sent and never opened here:{' '}
+                <code className="font-mono">{report.asset.reference}</code>
+                {report.asset.inlineHeaderOnly ? '(inline data: only its header was sent)' : null}
               </p>
             ) : null}
             <p className="mt-2 font-mono text-sm text-muted-foreground">

@@ -267,7 +267,7 @@ describe('presentTurnFailure', () => {
       localContext: { ...localContext, remedy: 'choose-another-model' },
     }).headline;
     expect(atMost).not.toContain('Raise the context length');
-    expect(atMost).toContain('the most this model holds');
+    expect(atMost).toContain('This model holds no more. Choose another or start a new chat.');
 
     const env = vscode.env as unknown as { language: string };
     const language = env.language;
@@ -289,7 +289,7 @@ describe('presentTurnFailure', () => {
     });
 
     expect(spent.headline).toBe(
-      "The free model has used up the allowance everyone on the Free plan shares, so this is not a limit on your account. It resets on the provider's schedule.",
+      "Everyone on Free shares this model's allowance, and it's used up. This isn't your own limit. Try again later.",
     );
     expect(spent.retryable).toBe(false);
     expect(spent.action).toEqual({ kind: 'switch-model', label: 'Switch model' });
@@ -323,9 +323,7 @@ describe('presentTurnFailure', () => {
     // The one limit that really is the reader's own says so plainly.
     expect(
       presentTurnFailure({ ...base, code: 'usage_limit_reached', action: 'none' }).headline,
-    ).toBe(
-      'You have reached a usage limit on your account. Check your usage to see when it resets.',
-    );
+    ).toBe("You've reached a usage limit. Check your usage to see when it resets.");
   });
 
   it('offers a model switch beside Retry when the provider cannot answer', () => {

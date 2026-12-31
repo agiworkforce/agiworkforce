@@ -81,8 +81,7 @@ function SupportConversations({
             Support conversations
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Ask the support assistant, or reach a person from the support team. Replies stay in the
-            conversation.
+            Ask the assistant or a person from our support team.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

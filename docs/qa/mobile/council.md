@@ -45,7 +45,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Tap the plus ("Add to chat") | The sheet, with "Council" and "Very high cost" and a small arrow at its right | 5 s |
-| 2 | Tap "Council" | The sheet "Council": "Several models plan, answer, review and decide as a team. This uses much more than one reply.", then "Default Council" (selected), "Saved" with your two councils, and "Ready-made" with six | 15 s |
+| 2 | Tap "Council" | The sheet "Council": "Several models work as a team. This uses much more than one reply.", then "Default Council" (selected), "Saved" with your two councils, and "Ready-made" with six | 15 s |
 | 3 | Look below the choices | "Usually" with a share of your week, then "At most, then it stops"; "Who takes part" with each role and its model; "Change roles, models and limits on the web." No amount of money | 10 s |
 | 4 | Tap "Low cost" | It is selected; new figures and fewer names after a turning ring | 10 s |
 | 5 | Tap "QA phone" | It is selected | 10 s |
@@ -155,11 +155,11 @@ First run: to confirm
 | 19 | Set up PHONE-BACKGROUND | The home screen | 5 s |
 | 20 | Wait | Nothing to see: the council works in your account, not on the phone | 60 s |
 | 21 | Tap the AGI icon | The card at the stage it is in now. Leaving stopped nothing | 20 s |
-| 22 | Tap "Stop" on the card | A question "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Keep going" and "Stop council" | 5 s |
+| 22 | Tap "Stop" on the card | A question "Stop this council?" with "Answers in progress are lost, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council" | 5 s |
 | 23 | Tap "Keep going" | The council goes on | 3 s |
 | 24 | Wait | The answer, above it "Council of 5 agents" and a time, "Finished with gaps." with a reason, "Open report" and "Continue from here" | 900 s |
 | 25 | Tap "Open report" | The sheet on "Findings" with "Limits of this answer" and "Plan"; at the bottom only "Continue from here" | 10 s |
-| 26 | Tap "Continue from here" | A question "Continue this council?": "The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.", with "Keep this answer" and "Continue council" | 5 s |
+| 26 | Tap "Continue from here" | A question "Continue this council?": "This uses more of your plan. A new answer replaces the one in this chat for good.", with "Keep this answer" and "Continue council" | 5 s |
 | 27 | Tap "Keep this answer" | The question closes and nothing works | 3 s |
 | 28 | Tap "Continue from here" | The same question | 5 s |
 | 29 | Tap "Continue council" | **Uses usage.** "Continuing…", then the council works again above the answer of before, which stays until a new one is decided | 30 s |
@@ -168,7 +168,7 @@ First run: to confirm
 | 32 | Tap the x ("Close") | The chat with the answer | 3 s |
 | 33 | Open the same chat on the web as `lane-mobile` | The same question and the same answer, with "Open report" | 30 s |
 
-A council that reached its limit says "Council paused" with "The council reached its limit. Raise it to go on, or finish with what is there.", then "New limit, % of your week" (or "New limit in credits"), "Raise limit" ("Raising…"), "Finish now" and "Stop". CHAT-COUNCIL-RUN-02 in `chat/council-run.md` says how to reach one; open that chat on the phone. With real models "Findings" also has "Where answers differed", "Checks" and "Sources".
+A council that reached its limit says "Council paused" with "The council reached its limit. Raise it or finish with what is there.", then "New limit, % of your week" (or "New limit in credits"), "Raise limit" ("Raising…"), "Finish now" and "Stop". CHAT-COUNCIL-RUN-02 in `chat/council-run.md` says how to reach one; open that chat on the phone. With real models "Findings" also has "Where answers differed", "Checks" and "Sources".
 
 ### Edge cases
 
@@ -259,7 +259,7 @@ First run: to confirm
 | 16 | Input limits | Tap "Low cost" | It is selected, with its figures | 10 s |
 | 17 | Input limits | Tap "Use this council" | "Low cost" above the message box | 5 s |
 | 18 | Input limits | Paste 60000 letters into the message box | The text is in the box. BLOCKED when it becomes a file | 5 s |
-| 19 | Input limits | Tap the arrow ("Send message") | A question "Start with a higher limit?" with "You are sending more than the last estimate counted, so the council would use more.", "Usually" and "at most" with new shares, "Cancel" and "Start council". When the new figures are no higher it starts without a question: **uses usage**, write it down | 30 s |
+| 19 | Input limits | Tap the arrow ("Send message") | A question "Start with a higher limit?" with "You're sending more than last time, so the council would use more.", "Usually" and "at most" with new shares, "Cancel" and "Start council". When the new figures are no higher it starts without a question: **uses usage**, write it down | 30 s |
 | 20 | Input limits | Tap "Cancel" | Nothing was sent; the text and "Low cost" are still there | 3 s |
 | 21 | Input limits | Clear the message box | The box is empty | 3 s |
 | 22 | Repeated press | Type `QA long` | The words are in the box | 3 s |

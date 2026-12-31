@@ -127,7 +127,7 @@ afterEach(() => {
 it('offers another try only once the workspace could not be read', async () => {
   fixture.auth = { ...fixture.auth, isLoaded: false };
   const view = render(<BulkConversationControls />, { wrapper });
-  expect(screen.getByText(/must finish loading/)).toBeTruthy();
+  expect(screen.getByText(/Your workspace is still loading\./)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Retry loading workspace' })).toBeNull();
 
   fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
@@ -213,7 +213,7 @@ describe('owned bulk chat settings', () => {
     const fresh = await open('Delete all');
     expect(fresh.description).toContain('812');
     expect(fresh.description).toContain('for 30 days');
-    expect(fresh.description).not.toMatch(/cannot be undone/i);
+    expect(fresh.description).not.toMatch(/can['’]t be undone/i);
     expect(fresh.description).toContain('Memories learned from these chats stay');
     act(() => {
       old.onConfirm();

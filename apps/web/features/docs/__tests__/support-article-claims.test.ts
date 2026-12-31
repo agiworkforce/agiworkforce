@@ -593,7 +593,9 @@ describe('artifacts help article follows the implemented publishing controls', (
     expect(preview).toMatch(
       /artifactAudience\?\.current === 'invited' && publishedToken && \(\s*<div[^>]*>\s*<SiteViewersEditor key=\{`\$\{artifact\.id\}:\$\{publishedToken\}`\} token=\{publishedToken\} \/>/u,
     );
-    expect(preview).toContain('Only the people you add by email can open it after signing in.');
+    expect(preview).toContain(
+      'Only people you invite can open it after signing in. The link stays the same.',
+    );
     expect(fileText('features/sites/components/SiteViewersEditor.tsx')).toMatch(
       /if \(!EMAIL\.test\(address\)\) \{\s*publish\(lane, \{ \.\.\.result, error: 'Enter a full email address' \}\);\s*return;/u,
     );

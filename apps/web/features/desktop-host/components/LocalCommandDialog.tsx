@@ -20,8 +20,7 @@ import {
 const TITLE = 'Run a local command';
 const INTRO =
   'Runs one program in a folder you have approved, on this Mac, as you. There is no shell, so pipes, redirects and variables are not available.';
-const NO_ROOTS_COPY =
-  'No folders are approved yet. Choose one first; a command only ever runs inside a folder you picked.';
+const NO_ROOTS_COPY = 'No folders approved. Choose one first.';
 const RUN_FAILED = 'That command did not run.';
 const STOP_FAILED = 'That command could not be stopped from here. It ends at its time limit.';
 const LOAD_FAILED = 'Approved folders could not be read.';

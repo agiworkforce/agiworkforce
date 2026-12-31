@@ -258,7 +258,7 @@ export function useIdentityAuthClient(
       kind: 'unexpected',
       message: copyRef.current.text(
         'flow.signUp.missingFields',
-        'This sign-up also needs {{fields}}, which this page cannot collect. Contact support to finish creating your account.',
+        "We can't collect {{fields}} here. Contact support to finish creating your account.",
         { fields: fields.map((field) => field.replaceAll('_', ' ')).join(', ') },
       ),
     }),
@@ -270,7 +270,7 @@ export function useIdentityAuthClient(
       fail(error, {
         message: copyRef.current.text(
           'flow.signUp.unconfirmedAddress',
-          'Your account for {{email}} was created, but we could not confirm the address, so we did not sign you in. Contact support to finish setting it up.',
+          "Your account for {{email}} was created, but we couldn't confirm the address. Contact support.",
           { email },
         ),
       }),
@@ -282,7 +282,7 @@ export function useIdentityAuthClient(
       fail(error, {
         message: copyRef.current.text(
           'flow.signUp.unsentAddressCode',
-          'Your account for {{email}} was created, but we could not send the code that confirms the address, so we did not sign you in. Contact support to finish setting it up.',
+          "Your account for {{email}} was created, but we couldn't send the code. Contact support.",
           { email },
         ),
       }),
@@ -348,7 +348,7 @@ export function useIdentityAuthClient(
                     kind: 'unexpected',
                     message: copyRef.current.text(
                       'flow.newPassword.devicesNotEnded',
-                      'Your password was changed, but signing out your other devices did not finish. Try again.',
+                      "Password changed, but your other devices weren't signed out. Try again.",
                     ),
                   };
                 }

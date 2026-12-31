@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - A playable clip; the file is marked as AI-generated in the stored file and response headers (video-job-reconciliation-service.test.ts:270, 302; status/route.ts:88-114).
-- Errors: 'Video failed to load' (web), 'The video could not play. Retry, or Save to open it in another app.' (mobile GeneratedVideo.tsx:195), 'Could not save the video' alert (mobile).
+- Errors: 'Video failed to load' (web), 'Couldn't play the video. Try again, or save it to open in another app.' (mobile GeneratedVideo.tsx:195), 'Could not save the video' alert (mobile).
 
 **Settings**
 

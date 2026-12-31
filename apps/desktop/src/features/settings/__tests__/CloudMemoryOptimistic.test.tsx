@@ -106,7 +106,9 @@ describe('cloud memory hydration', () => {
     expect(
       screen.queryByText('Saved to your Cloud account, available on every signed-in device.'),
     ).toBeNull();
-    expect(screen.queryByText(/No cloud memory facts yet/)).toBeNull();
+    expect(
+      screen.queryByText(/No memories yet\. Add one to use it in your cloud chats\./),
+    ).toBeNull();
   });
 });
 
@@ -163,7 +165,7 @@ describe('cloud memory delete', () => {
     expect(deleteCloudMemory).not.toHaveBeenCalled();
 
     const dialog = await deleteConfirmation();
-    expect(dialog.textContent).toContain('cannot be restored');
+    expect(dialog.textContent).toContain("can't be undone");
 
     await user.click(within(dialog).getByRole('button', { name: /^cancel$/i }));
 

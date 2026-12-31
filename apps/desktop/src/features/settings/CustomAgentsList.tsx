@@ -116,7 +116,7 @@ function AgentCard({ agent, onClick, onEdit, onDelete }: AgentCardProps) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete agent?</AlertDialogTitle>
-            <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>This can’t be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -144,9 +144,8 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
       </div>
       <h4 className="font-medium mb-1">No custom agents yet</h4>
       <p className="text-sm text-muted-foreground max-w-xs mb-4">
-        Create a named agent with a custom model, system prompt, and tool restrictions. Agents are
-        saved as <code className="rounded bg-muted px-1 py-0.5 text-xs">.md</code> files and loaded
-        from AGI-compatible agent directories.
+        Create an agent with its own model, instructions and tools. Agents are saved as{' '}
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">.md</code> files.
       </p>
       <Button onClick={onCreate} size="sm">
         <Plus className="h-4 w-4 mr-1" />
@@ -309,7 +308,7 @@ export function CustomAgentsList() {
           <code className="rounded bg-muted px-1 py-0.5">.claude/agents/</code> (relative to working
           directory)
         </p>
-        <p>AGI reads these Markdown files with YAML frontmatter and can edit them manually.</p>
+        <p>Agents are Markdown files with YAML frontmatter. You can edit them yourself.</p>
       </div>
     </div>
   );

@@ -46,30 +46,30 @@ First run: to confirm
 | 1 | Click "View" beside "Privacy Policy" | A new tab with the privacy policy | 15 s |
 | 2 | Close the new tab | The settings window | 3 s |
 | 3 | Click "How we protect your data" | It opens: text about Local Mode, your key, encryption, how long data is kept, and a link "/subprocessors" | 3 s |
-| 4 | Click "Where each feature processes your data" | It opens: a list from "Chat" to "Connectors", "Cloud runs on our own server in the United States." and a link "/subprocessors" | 3 s |
+| 4 | Click "Where your data goes" | It opens: a list from "Chat" to "Connectors", "Cloud runs on our own server in the United States." and a link "/subprocessors" | 3 s |
 | 5 | Click "How we use your data" | It opens: "Browser crash reports help us fix bugs faster, and product analytics, when you allow it, shows which parts of the product work." | 3 s |
 | 6 | Click the switch "Share crash and error reports" | "Updating account settings...", then "Your privacy setting was saved." and the switch on the other side; under it "Send error reports, with sensitive fields removed." | 10 s |
-| 7 | Click the switch "Only use models that do not train on your chats" | "Your privacy setting was saved." and the switch on the other side; under it "Keeps your chats off models whose provider may train on them." | 10 s |
+| 7 | Click the switch "Only use models that don’t train on your chats" | "Your privacy setting was saved." and the switch on the other side; under it "Skips models whose provider may train on your chats." | 10 s |
 | 8 | Look at "Help improve AGI models" | "Use my chats" and "Use my voice", both off, and a note starting "Both are off unless you turn them on. Nothing is used for this today." | 3 s |
 | 9 | Click the switch "Use my chats" (read aloud as "Use my chats to improve AGI models") | It is on | 10 s |
 | 10 | Click the switch "Use my voice" (read aloud as "Use my voice recordings to improve AGI models") | It is on | 10 s |
 | 11 | Look for a question about one named AI company | No such row: a row shows only on an account that answered one AI company's notice | 3 s |
 | 12 | Scroll to "Only use AI providers based in the US" | A greyed out switch and "Available on Max and Enterprise." | 5 s |
-| 13 | Scroll to "Start new chats as temporary" | "Not saved to history or search, and deleted after 30 days. Project chats are saved." and a switch | 3 s |
+| 13 | Scroll to "Start new chats as temporary" | "Not in your history or search. Deleted after 30 days." and a switch | 3 s |
 | 14 | Click the switch "Start new chats as temporary" | It is on | 5 s |
 | 15 | Click the switch "Start new chats as temporary" | It is off | 5 s |
-| 16 | Look at "Privacy requests" | "Review your consent record, or ask us to access, correct, or erase your data." and "Open" | 3 s |
+| 16 | Look at "Privacy requests" | "See your consent record, or ask to access, correct or erase your data." and "Open" | 3 s |
 | 17 | Click "Open" | The page "Exercise your rights." with "Consent recorded against your account." | 15 s |
 | 18 | Go back | The chat page or the settings window on "Privacy". Write which | 15 s |
-| 19 | Open `http://localhost:3000/chat#settings/privacy` | "Uploaded files" with "Files and generated media. Review or delete them in your Library." and "Manage" | 10 s |
+| 19 | Open `http://localhost:3000/chat#settings/privacy` | "Uploaded files" with "Review or delete your files and generated media." and "Manage" | 10 s |
 | 20 | Look under the data rows | "Artifacts you create here are synced to your account; conversations are stored in your account directly, not synced from this browser.", "Memory preferences" with "Manage", and "Delete your account" with "Permanently deleting your account, including all your conversations, is handled from Account settings." | 3 s |
 | 21 | Click "Manage" beside "Memory preferences" | "Personalization" | 10 s |
 | 22 | Open `http://localhost:3000/chat#settings/safety` | "Safety" with "Reduce sensitive content", "Refuse explicit or harmful how-to prompts. Does not monitor chats, alert anyone or replace emergency services." and "Learn more" | 10 s |
 | 23 | Click the switch "Reduce sensitive content" | "Saving…" and then it is on | 10 s |
 | 24 | Click "Learn more" | A new tab with a help article about crisis resources | 15 s |
 | 25 | Close the new tab | The settings window | 3 s |
-| 26 | Open `http://localhost:3000/chat#settings/capabilities` | A part "Lockdown mode" with "Refuse connector tools and web tools" and "Turns off connector tools, web search, code execution and Deep Research. Connectors stay connected." | 10 s |
-| 27 | Click the switch "Lockdown mode" | It is on, with "Connector tools and web tools are unavailable in every chat on this account." and "Saved." | 10 s |
+| 26 | Open `http://localhost:3000/chat#settings/capabilities` | A part "Lockdown mode" with "Refuse connector tools and web tools" and "Turns off connector tools, web search, code execution and Deep Research." | 10 s |
+| 27 | Click the switch "Lockdown mode" | It is on, with "Connector and web tools are off in every chat." and "Saved." | 10 s |
 | 28 | Click the switch "Lockdown mode" | It is off and the warning is gone | 10 s |
 | 29 | Open `http://localhost:3000/settings/ads` | The page "That page is not here.": ads are off on the local stack | 15 s |
 
@@ -100,7 +100,7 @@ First run: to confirm
 | 50 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
 | 51 | Offline | Click the switch "Share crash and error reports" | The switch is off, with the two lines of step 46 | 20 s |
 | 52 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 53 | Offline | Reload | "Telemetry is off on this browser. Review your account setting before choosing again." and "Keep telemetry off for my account" | 20 s |
+| 53 | Offline | Reload | "Telemetry is off in this browser. Check your account setting first." and "Keep telemetry off for my account" | 20 s |
 | 54 | Offline | Click "Keep telemetry off for my account" | "Your privacy setting was saved." and the switch off | 15 s |
 | 55 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
 | 56 | Session ends mid-action | Click the switch "Use my chats" | "We could not confirm whether your change was saved. Review the latest settings before choosing again. The latest privacy settings could not be loaded. Retry loading them." with "Retry loading", or the sign-in page. Never "Your privacy setting was saved." | 20 s |
@@ -120,7 +120,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 ### Reset
 
 1. Set up GATE-NORMAL and BROWSER-ONLINE.
-2. As `free` set "Share crash and error reports" and "Only use models that do not train on your chats" as at the start, and turn off "Use my chats", "Use my voice", "Reduce sensitive content" and "Lockdown mode".
+2. As `free` set "Share crash and error reports" and "Only use models that don’t train on your chats" as at the start, and turn off "Use my chats", "Use my voice", "Reduce sensitive content" and "Lockdown mode".
 
 ## Flow SET-PRIV-02: Archived chats and recently deleted chats
 
@@ -138,31 +138,31 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/chat#settings/privacy` | Rows "Shared links", "Archived chats" ("Restore archived chats or move them to Recently deleted.") and "Recently deleted" ("Put back a chat you deleted in the last 30 days."), each with "Manage" | 15 s |
-| 2 | Click "Manage" beside "Archived chats" | A back link "Privacy", the title "Archived chats", "Restore chats to the sidebar or move them to Recently deleted.", two rows each with "Restore" and "Delete", and "Delete all archived" | 15 s |
+| 1 | Open `http://localhost:3000/chat#settings/privacy` | Rows "Shared links", "Archived chats" ("Restore archived chats or move them to Recently deleted.") and "Recently deleted" ("Restore chats deleted in the last 30 days."), each with "Manage" | 15 s |
+| 2 | Click "Manage" beside "Archived chats" | A back link "Privacy", the title "Archived chats", "Restore chats or delete them.", two rows each with "Restore" and "Delete", and "Delete all archived" | 15 s |
 | 3 | Click "Restore" in the first row | A line "Restored" with the chat's name; the row is gone and the chat is in the sidebar | 15 s |
 | 4 | Click "Delete" in the other row | A question "Delete archived chat?" saying the chat leaves your history, can be restored from Recently deleted for 30 days, and "Its share links stop working and stay off if you restore it, and pages published from it are deleted for good.", with "Cancel" and "Delete chat" | 5 s |
 | 5 | Click "Cancel" | The row stays | 3 s |
 | 6 | Click "Delete" in the row | The question again | 5 s |
 | 7 | Click "Delete chat" | A line "Deleted" with the name, and "No archived chats" with "Chats you archive will appear here." | 15 s |
 | 8 | Click "Privacy", the back link at the top | "Privacy" | 10 s |
-| 9 | Click "Manage" beside "Recently deleted" | The title "Recently deleted", "Deleted chats stay here for 30 days. Restoring puts one back where it was, without its share links or published pages.", and a row with "Last updated" and a date and "Restore" | 15 s |
-| 10 | Click "Restore" | "Restoring…", the row is gone and "No deleted chats" with "Chats you delete will appear here so you can put them back." | 15 s |
+| 9 | Click "Manage" beside "Recently deleted" | The title "Recently deleted", "Kept for 30 days. Restored chats come back without share links or published pages.", and a row with "Last updated" and a date and "Restore" | 15 s |
+| 10 | Click "Restore" | "Restoring…", the row is gone and "No deleted chats" with "Chats you delete appear here." | 15 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 11 | Empty | Open `http://localhost:3000/chat#settings/archived` | The restored chat is under "Archived chats" again, because that is where it was | 15 s |
-| 12 | Repeated press | Click "Delete all archived" | A question "Delete all archived chats in this workspace?" with "Every archived chat in this workspace will leave your history. Other chats are not affected. You can restore deleted chats from Recently deleted for 30 days. Their share links stop working and stay off if you restore them, and pages published from them are deleted for good." | 5 s |
+| 12 | Repeated press | Click "Delete all archived" | A question "Delete all archived chats in this workspace?" with "Every archived chat moves to Recently deleted for 30 days. Share links stop working and published pages are deleted." | 5 s |
 | 13 | Repeated press | Rapid-click "Delete all archived" in the question | "Deleting…", then a line "Deleted 1 archived chat." once | 20 s |
 | 14 | Input limits | Not applicable: these parts hold only rows and buttons, so nothing can be typed; a chat with a very long name is tested in the chats list file. | - | - |
 | 15 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 16 | Loading | Open `http://localhost:3000/chat#settings/deleted-chats` | "Loading deleted chats…" and never "No deleted chats" first | 40 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 19 | Error | Reload | "Deleted chats could not be loaded", "This is not the same as having no deleted chats. Retry above to load them." and "Retry" | 40 s |
-| 20 | Error | Open `http://localhost:3000/chat#settings/archived` | "Archived chats could not be loaded", "This is not the same as having no archived chats. Retry above to load them." and "Retry" | 40 s |
+| 19 | Error | Reload | "Deleted chats could not be loaded", "Deleted chats couldn't be loaded. Try again above." and "Retry" | 40 s |
+| 20 | Error | Open `http://localhost:3000/chat#settings/archived` | "Archived chats could not be loaded", "Archived chats couldn't be loaded. Try again above." and "Retry" | 40 s |
 | 21 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 22 | Error | Click "Retry" | "No archived chats" | 15 s |
 | 23 | Offline | Open `http://localhost:3000/chat#settings/deleted-chats` | The row of the deleted chat | 15 s |
@@ -204,7 +204,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/chat#settings/privacy` | "Move every chat out of the sidebar. You can restore them later." with "Archive all", and "Remove every active and archived conversation in this workspace from history. Restore them from Recently deleted within 30 days." with "Delete all" | 15 s |
+| 1 | Open `http://localhost:3000/chat#settings/privacy` | "Moves every chat out of the sidebar. You can restore them." with "Archive all", and "Every chat, archived ones too, moves to Recently deleted for 30 days." with "Delete all" | 15 s |
 | 2 | Click "Archive all" | "Preparing…", then a question "Archive all chats in this workspace?" with "All 2 chats in the current workspace will move out of the sidebar. You can restore them from Archived chats at any time; this does not delete anything." | 15 s |
 | 3 | Click "Cancel" | Nothing is archived | 5 s |
 | 4 | Click "Archive all" | The question again | 15 s |
@@ -223,11 +223,11 @@ First run: to confirm
 | 12 | Refresh | Reload | The same two rows; no line about the last action | 20 s |
 | 13 | Input limits | Not applicable: the two rows hold one button each and nothing can be typed. | - | - |
 | 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 15 | Loading | Reload | Both buttons greyed out and "Your current workspace must finish loading before you can manage all chats." until the page is ready | 40 s |
+| 15 | Loading | Reload | Both buttons greyed out and "Your workspace is still loading." until the page is ready | 40 s |
 | 16 | Repeated press | Rapid-click "Delete all" | "Preparing…" once and at most one question | 30 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 19 | Error | Reload | Both buttons greyed out, "Your current workspace must finish loading before you can manage all chats." and "Retry loading workspace" | 40 s |
+| 19 | Error | Reload | Both buttons greyed out, "Your workspace is still loading." and "Retry loading workspace" | 40 s |
 | 20 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 21 | Offline | Reload | The two rows | 30 s |
 | 22 | Offline | Set up BROWSER-OFFLINE | The rows stay | 2 s |
@@ -275,7 +275,7 @@ First run: to confirm
 | 6 | Click "Cancel" | The row stays | 3 s |
 | 7 | Click "Revoke" | The question again | 5 s |
 | 8 | Click "Revoke link" | "Revoking…", then "Revoked the link for" with the name, and "No shared links" with "Links you create from a conversation will appear here." | 20 s |
-| 9 | Scroll to "Published artifacts" | "Public pages open for anyone with the link, workspace pages for members. They stay up until unpublished.", "Refresh", with "Back to newest" and "Older" beside it only when there is more than one page, and a row with the page's name, who may open it, its kind, size and "Published" with a date | 20 s |
+| 9 | Scroll to "Published artifacts" | "Anyone with the link can open public pages. Workspace pages are for members.", "Refresh", with "Back to newest" and "Older" beside it only when there is more than one page, and a row with the page's name, who may open it, its kind, size and "Published" with a date | 20 s |
 | 10 | Click "Refresh" | The row stays | 15 s |
 | 11 | Look at "Back to newest" and "Older" | Both greyed out while there is only one page | 3 s |
 | 12 | Click "Open" in the row | A new tab with the published page | 15 s |
@@ -295,16 +295,16 @@ First run: to confirm
 | 21 | Loading | Reload | "Loading shared links…" and "Loading published artifacts…", never "No shared links" first | 40 s |
 | 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 24 | Error | Reload | "Shared links could not be loaded" with "Retry" above, and "Published artifacts are not confirmed. Retry above to reload the list." | 40 s |
+| 24 | Error | Reload | "Shared links could not be loaded" with "Retry" above, and "Published artifacts couldn't be loaded. Try again above." | 40 s |
 | 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 26 | Error | Click the first "Retry" | The shared links list | 15 s |
 | 27 | Offline | Reload | Both lists | 30 s |
 | 28 | Offline | Set up BROWSER-OFFLINE | The lists stay | 2 s |
-| 29 | Offline | Click "Refresh" | A red line, "The previously loaded page is still shown and may be out of date." and "Retry" | 20 s |
+| 29 | Offline | Click "Refresh" | A red line, "This list may be out of date." and "Retry" | 20 s |
 | 30 | Offline | Set up BROWSER-ONLINE | The lists stay | 2 s |
 | 31 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the lists | 5 s |
 | 32 | Session ends mid-action | Click "Unpublish" | The question "Unpublish this artifact?" | 10 s |
-| 33 | Session ends mid-action | Click "Unpublish artifact" | "Could not confirm whether the artifact was unpublished. Reload the list to check." or "Could not start unpublishing the artifact. Please try again." (write which), or the sign-in page. Never "Unpublished" | 20 s |
+| 33 | Session ends mid-action | Click "Unpublish artifact" | "We couldn't confirm it was unpublished. Reload the list." or "Could not start unpublishing the artifact. Please try again." (write which), or the sign-in page. Never "Unpublished" | 20 s |
 | 34 | Session ends mid-action | Set up SIGN-IN premium | A signed-in page | 30 s |
 | 35 | Repeated press | Open `http://localhost:3000/chat#settings/shared-links` | The published page is listed | 20 s |
 | 36 | Repeated press | Click "Unpublish" | The question | 5 s |

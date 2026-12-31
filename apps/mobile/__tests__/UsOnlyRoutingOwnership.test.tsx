@@ -296,7 +296,7 @@ describe('owned provider location choices', () => {
     mockPut.mockResolvedValueOnce({ us_only: false });
     mockGet.mockRejectedValueOnce(new Error('read unavailable'));
     fireEvent(screen.getByLabelText(label), 'valueChange', true);
-    await waitFor(() => expect(screen.getByText(/was saved as off/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Saved as off, but/)).toBeTruthy());
     expect(screen.getByLabelText(label).props.value).toBe(false);
     expect(screen.getByLabelText(label).props.disabled).toBe(true);
     expect(mockPut).toHaveBeenCalledTimes(1);

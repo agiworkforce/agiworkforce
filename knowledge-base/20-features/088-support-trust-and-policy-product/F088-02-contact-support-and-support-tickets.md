@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Mobile: 'Ticket raised' with 'The support team can see it now. Replies appear here.' (apps/mobile/src/features/support/SupportTicketsScreen.tsx).
+- Mobile: 'Ticket raised' with 'Support can see it now. Replies appear here.' (apps/mobile/src/features/support/SupportTicketsScreen.tsx).
 - Status text per ticket (TICKET_STATUS_MEANING) and priority shown on the web thread (apps/web/features/support/components/SupportTicketsPanel.tsx:294-298).
 - Replies from staff are also emailed to the customer (apps/web/lib/support/tickets/service.ts:129-151).
 

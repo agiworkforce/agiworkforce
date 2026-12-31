@@ -57,12 +57,9 @@ export const useCustomInstructionsStore = create<CustomInstructionsState>()(
             await invoke('save_custom_instructions', { instructions });
           } catch (error) {
             console.error('Failed to save custom instructions to backend:', error);
-            toast.error(
-              'Your custom instructions were not saved, so new chats will not use them.',
-              {
-                description: error instanceof Error ? error.message : String(error),
-              },
-            );
+            toast.error("Your custom instructions weren't saved, so new chats won't use them.", {
+              description: error instanceof Error ? error.message : String(error),
+            });
           }
         },
 

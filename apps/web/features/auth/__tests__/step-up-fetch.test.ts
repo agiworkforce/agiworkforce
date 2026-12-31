@@ -20,7 +20,8 @@ function refusal() {
         details: {
           reason: 'step_up_required',
           action: 'organization.transfer_ownership',
-          consequence: 'Ownership of this workspace moves to another member.',
+          consequence:
+            "Another member becomes the owner of this workspace. You can't take it back yourself.",
           freshnessSeconds: 300,
         },
       },
@@ -42,7 +43,8 @@ describe('readStepUpChallenge', () => {
 
     expect(challenge).toEqual({
       action: 'organization.transfer_ownership',
-      consequence: 'Ownership of this workspace moves to another member.',
+      consequence:
+        "Another member becomes the owner of this workspace. You can't take it back yourself.",
       freshnessSeconds: 300,
       resourceId: 'org-1',
     });

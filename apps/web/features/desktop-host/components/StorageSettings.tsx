@@ -23,7 +23,7 @@ import {
 import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Storage';
-const HEADING_HINT = 'What AGI keeps on this computer, and what you can clear.';
+const HEADING_HINT = 'What AGI keeps on this computer.';
 const REFRESH_LABEL = 'Refresh';
 const LOADING = 'Measuring…';
 const READ_FAILED = 'Storage use could not be measured.';
@@ -60,33 +60,31 @@ interface CleanupCopy {
 const CLEANUPS: Record<StorageCleanup, CleanupCopy> = {
   'web-cache': {
     row: 'webCache',
-    hint: 'Pages and images saved to load faster. They download again when needed.',
+    hint: 'Saved pages and images. They download again when needed.',
     button: 'Clear',
     title: 'Clear the web cache?',
-    description:
-      'Saved copies of pages and images are deleted and cannot be recovered. You stay signed in, and the app downloads them again as you use it.',
+    description: 'Saved pages and images are deleted. You stay signed in.',
   },
   'old-logs': {
     row: 'oldLogs',
     hint: `Log files older than ${OLD_LOG_AGE_DAYS} days.`,
     button: 'Delete',
     title: 'Delete old logs?',
-    description: `Log files older than ${OLD_LOG_AGE_DAYS} days are deleted and cannot be recovered. Support cannot use them to look into problems from that time.`,
+    description: `Logs older than ${OLD_LOG_AGE_DAYS} days are deleted for good. Support can't use them to look into problems.`,
   },
   'archived-sessions': {
     row: 'oldArchivedSessions',
     hint: `Coding sessions archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago.`,
     button: 'Delete',
     title: 'Delete old archived sessions?',
-    description: `Coding sessions archived more than ${OLD_ARCHIVE_AGE_DAYS} days ago are deleted with their conversations and checkpoints, and cannot be recovered. The app asks once more with the number of sessions. Files in your folders are not touched.`,
+    description: `Coding sessions archived over ${OLD_ARCHIVE_AGE_DAYS} days ago are deleted for good, with their conversations and checkpoints. Files in your folders stay.`,
   },
   'shell-scratch': {
     row: 'temporaryCommandFiles',
     hint: 'Left behind by commands that did not finish cleanly.',
     button: 'Delete',
     title: 'Delete temporary command files?',
-    description:
-      'Temporary folders older than a day, left by commands that stopped early, are deleted and cannot be recovered. Your projects are not touched.',
+    description: 'Temporary folders older than a day are deleted for good. Your projects stay.',
   },
 };
 

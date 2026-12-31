@@ -162,7 +162,7 @@ describe('runToolLoop AGI Work planning turn', () => {
     const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
     expect(output).toContain('agi_work_plan_unavailable');
-    expect(output).toContain('No work steps were started');
+    expect(output).toContain("Couldn't prepare a plan. Nothing was started. Try again.");
   });
 
   it('does not run a plan turn when the run carries no goal', async () => {

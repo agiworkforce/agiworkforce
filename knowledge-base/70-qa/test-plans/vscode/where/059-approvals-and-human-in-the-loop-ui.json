@@ -207,7 +207,7 @@
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Edits and runs safe commands; a second model checks other ordinary ones, and you are asked about the rest"
+    "text": "Edits and runs safe commands. A second model checks others, and you're asked about the rest."
    }
   ],
   "needs": "An AGI account signed in.",

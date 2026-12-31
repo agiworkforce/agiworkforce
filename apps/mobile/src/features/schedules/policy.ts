@@ -34,9 +34,9 @@ export function describeCloudScheduleSweep(): { cadence: string; window: string 
     : { cadence: `every ${hours} hours`, window: `${hours}-hour` };
 }
 
-export const MOBILE_SCHEDULE_CADENCE_NOTE = `Schedules are checked ${describeCloudScheduleSweep().cadence}, so a run can start later in the ${describeCloudScheduleSweep().window} Cloud window.`;
+export const MOBILE_SCHEDULE_CADENCE_NOTE = `Checked ${describeCloudScheduleSweep().cadence}, so a run can start later in the ${describeCloudScheduleSweep().window} window.`;
 
-export const MOBILE_SCHEDULES_EMPTY_NOTE = `Tasks that AGI Cloud runs at the times you choose. It looks for due runs ${describeCloudScheduleSweep().cadence}.`;
+export const MOBILE_SCHEDULES_EMPTY_NOTE = `Runs at the times you choose. Checked ${describeCloudScheduleSweep().cadence}.`;
 
 export function isMobileScheduleRecurrenceSupported(
   recurrence: unknown,

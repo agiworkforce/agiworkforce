@@ -615,8 +615,7 @@ describe('executeChromeManagedChat tool continuation', () => {
   });
 
   it('does not resend a continuation the gateway kept running elsewhere', async () => {
-    const stillRunning =
-      'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.';
+    const stillRunning = 'This reply is still in progress. Reload the chat in a moment to see it.';
     const streamChat = vi
       .fn()
       .mockImplementationOnce(() =>

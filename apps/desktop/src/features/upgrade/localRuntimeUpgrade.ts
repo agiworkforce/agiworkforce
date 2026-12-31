@@ -24,10 +24,10 @@ export interface UpgradeNotice {
 }
 
 const REBUILD_BODY =
-  'The local model runtime changed in this version, so anything it had cached is being built again. Your conversations, settings and downloaded models are untouched.';
+  "The local model software was updated, so its cache is being rebuilt. Your chats, settings and models aren't affected.";
 
 const CLOUD_BODY =
-  'The synced part of your local database could not be opened, so it is being fetched from your account again. Anything stored only on this device stays where it is.';
+  "Couldn't open the synced part of your local data, so it's being downloaded again. Data stored only on this device isn't affected.";
 
 /**
  * A build that does not understand the data is never the build that decides to
@@ -57,11 +57,7 @@ export function upgradeNotice(status: UpgradeStatus): UpgradeNotice | null {
     case 'holdForNewerData':
       return {
         title: 'This version is older than your data',
-        body: `Your local data was written by a newer version of AGI Desktop (format ${
-          status.foundDataFormat ?? 'unknown'
-        }; this version reads ${
-          status.supportedDataFormat ?? 'unknown'
-        }). Nothing has been changed or removed. Install the newer version again to open it.`,
+        body: `Your local data was saved by a newer version of AGI Desktop (format ${status.foundDataFormat ?? 'unknown'}; this version reads ${status.supportedDataFormat ?? 'unknown'}). Nothing was changed. Install the newer version to open it.`,
         blocking: true,
         localDataAtRisk: false,
         actionLabel: 'Get the newer version',

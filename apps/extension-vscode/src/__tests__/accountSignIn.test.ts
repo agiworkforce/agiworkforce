@@ -188,7 +188,7 @@ describe('sign-in through the CLI', () => {
 
     expect(write).not.toHaveBeenCalled();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      'That sign-in has ended. Start it again to get a new code.',
+      'That sign-in ended. Start again for a new code.',
     );
   });
 
@@ -306,7 +306,7 @@ describe('sign-in in the editor alone', () => {
     await expect(signIn(emptySecrets(), adapter)).resolves.toBe(true);
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      'Signed in to AGI Cloud. Install the AGI CLI so the agent can read files and run commands in this workspace.',
+      'Signed in. Install the AGI CLI so the agent can read files and run commands here.',
       'Install AGI CLI',
     );
     await vi.waitFor(() =>
@@ -348,7 +348,7 @@ describe('sign-in in the editor alone', () => {
     await signIn(emptySecrets(), adapter);
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      'Signed in to AGI Cloud, but the AGI CLI could not be reached, so the agent cannot run yet.',
+      "Signed in, but the AGI CLI couldn't be reached, so the agent can't run yet.",
     );
   });
 });
@@ -407,7 +407,7 @@ describe('confirming the CLI session after its sign-in', () => {
     await expect(signIn(emptySecrets(), cliThatSignsIn())).resolves.toBe(true);
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      'The CLI signed in, but AGI Cloud did not answer when the editor checked the account. Try again in a moment.',
+      "The CLI signed in, but AGI Cloud didn't answer. Try again in a moment.",
       'Try again',
     );
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalledWith(
@@ -423,7 +423,7 @@ describe('confirming the CLI session after its sign-in', () => {
     await expect(signIn(emptySecrets(), cliThatSignsIn())).resolves.toBe(false);
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      'The CLI signed in, but the editor could not confirm that session.',
+      "The CLI signed in, but the editor couldn't confirm it.",
       'Sign in to the editor',
     );
   });
@@ -467,7 +467,9 @@ describe('a session borrowed from the CLI follows the CLI', () => {
     expect(presence.signedIn).toBe(false);
     expect(secrets.peek(SHARED_KEY)).toBeUndefined();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining("The agent's sign-in on this computer is no longer valid"),
+      expect.stringContaining(
+        "The agent's sign-in on this computer expired. Sign in again to continue.",
+      ),
       'Sign in',
     );
     await vi.waitFor(() =>

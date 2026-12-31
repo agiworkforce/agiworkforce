@@ -47,7 +47,7 @@ First run: to confirm
 | 6 | Scroll to "Active sessions" | A table with "Device", "Location", "Created" and "Last active"; one row says "Current"; two rows or more | 15 s |
 | 7 | Click "Log out" in the row marked "Current" | A question "Log out this session?" with "You will be signed out on this device and returned to the sign-in page.", "Cancel" and "Log out" (the row's button is read aloud as "Log out current session") | 3 s |
 | 8 | Click "Cancel" | Nothing changes | 3 s |
-| 9 | Click "Revoke" in the other row | A question starting "Revoke the" with the device's name, "That device is signed out immediately and has to sign in again to regain access." and "Revoke session" | 3 s |
+| 9 | Click "Revoke" in the other row | A question starting "Revoke the" with the device's name, "That device is signed out now." and "Revoke session" | 3 s |
 | 10 | Click "Revoke session" | The question's button says "Working…" and the row's "Ending…", then the question closes and the row is gone | 15 s |
 | 11 | Switch to the second browser | The page is still in front | 2 s |
 | 12 | Wait 70 seconds | The second browser has not moved by itself | 75 s |
@@ -186,14 +186,14 @@ First run: to confirm
 | 1 | Click the row "API keys" | A back line "API keys", a card "API Keys" with "Manage API keys for external integrations", "New Key", "No API keys yet" and "Generate your first API key to get started" | 15 s |
 | 2 | Click "New Key" | A dialog "Generate New API Key" with "Key Name" (grey words "e.g., Production API", under it "A descriptive name to identify this API key") and a greyed out "Generate Key" | 5 s |
 | 3 | Look at "Scopes" | "Choose only the public API capabilities this key needs.", "Read model catalog" and "Run inference" ticked, "Read usage" not ticked, each with a line of description | 3 s |
-| 4 | Look at "Project" | "Default project" and "Usage counts toward this project. A key cannot move projects later." | 3 s |
-| 5 | Click the list "Expires" | "Never", "30 days", "90 days" and "1 year", with "Expired keys are refused. You can revoke a key any time." | 3 s |
+| 4 | Look at "Project" | "Default project" and "Usage counts toward this project. This can't be changed later." | 3 s |
+| 5 | Click the list "Expires" | "Never", "30 days", "90 days" and "1 year", with "Expired keys stop working. You can revoke a key any time." | 3 s |
 | 6 | Choose `30 days` | The list shows "30 days" | 2 s |
 | 7 | Type `QA key` in "Key Name" | "Generate Key" can be pressed | 3 s |
 | 8 | Click "Generate Key" | "API Key Generated", "Save this key now. You will not be able to see it again!", a long key, "Copy to Clipboard" and "Done" | 20 s |
 | 9 | Click "Copy to Clipboard" | A toast "API key copied to clipboard" | 5 s |
 | 10 | Click "Done" | A row "QA key" with the start of the key and "...", "Default project", "No requests this month", the two scope names, "Created:" and "Expires:" | 10 s |
-| 11 | Click the bin on the row (read aloud as "Delete QA key") | A question "Delete API Key" with "Requests made with this key are refused from now on, so any application using it stops working. A deleted key cannot be restored." and "Delete Key" | 3 s |
+| 11 | Click the bin on the row (read aloud as "Delete QA key") | A question "Delete API Key" with "Apps using this key stop working now. A deleted key can't be restored." and "Delete Key" | 3 s |
 | 12 | Click "Delete Key" | "Deleting API key…" with "Cancel waiting" for a moment, then a toast "API key deleted" and "No API keys yet" | 20 s |
 
 ### Edge cases
@@ -342,11 +342,11 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look | The old address "/settings/profile" opened the window on "General" | 10 s |
 | 2 | Click "Account" | The parts "Account" and "Security" | 10 s |
-| 3 | Scroll to "Approve sign-in from a device code" | "Lets apps sign in with a code you approve here. Only approve codes you started. Off keeps existing devices signed in." and a switch | 15 s |
+| 3 | Scroll to "Approve sign-in from a device code" | "Sign in to apps with a code you approve here. Only approve codes you started." and a switch | 15 s |
 | 4 | Click the switch "Approve sign-in from a device code" | "Loading or saving your device sign-in setting…" and then the switch on the other side | 15 s |
 | 5 | Click the switch "Approve sign-in from a device code" | It is back as at the start | 15 s |
 | 6 | Click "Privacy" | The part "Privacy" | 10 s |
-| 7 | Scroll to "Product analytics" | "Page views and usage events tied to your account. Never your messages, code or files." and a switch. A short "Loading your product analytics choice" may show first | 15 s |
+| 7 | Scroll to "Product analytics" | "Page views and usage tied to your account. Never your messages, code or files." and a switch. A short "Loading your product analytics choice" may show first | 15 s |
 | 8 | Click the switch "Product analytics" | It changes side | 10 s |
 | 9 | Click the switch "Product analytics" | It is back | 10 s |
 | 10 | Scroll to "Export data" | "Download a copy of your account data and files." and a button "Export data" | 10 s |
@@ -365,7 +365,7 @@ First run: to confirm
 | 18 | Loading | Reload | The switches are greyed out or show a turning ring until their value is known | 40 s |
 | 19 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 20 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 21 | Error | Reload | "Your product analytics choice could not be loaded." under that row, and "We couldn't check for an earlier export. Reload this page to try again." under "Export data" | 40 s |
+| 21 | Error | Reload | "Your product analytics choice could not be loaded." under that row, and "We couldn't check for an earlier export. Reload this page." under "Export data" | 40 s |
 | 22 | Error | Click "Account" | "Your device sign-in setting is unknown. Retry loading it." with "Refresh setting" | 30 s |
 | 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 24 | Error | Click "Refresh setting" | The switch with the saved value | 15 s |

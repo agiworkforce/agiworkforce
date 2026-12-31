@@ -444,7 +444,7 @@ describe('ToolTimeline · expired approval', () => {
     );
     expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny' })).not.toBeInTheDocument();
-    expect(screen.getByText(/this approval request expired/i)).toBeInTheDocument();
+    expect(screen.getByText(/This request expired\./i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Did not run: / })).toBeInTheDocument();
     expect(screen.queryByText('Completed')).not.toBeInTheDocument();
   });
@@ -474,7 +474,7 @@ describe('ToolTimeline · expired approval', () => {
 
   it('does NOT show the expired notice when not expired (live buttons render as normal)', () => {
     render(<ToolTimeline tools={[awaitingTool]} onApprove={() => {}} onReject={() => {}} />);
-    expect(screen.queryByText(/this approval request expired/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/This request expired\./i)).not.toBeInTheDocument();
     expect(within(approvalPrompt()).getByRole('button', { name: 'Allow' })).toBeInTheDocument();
   });
 });

@@ -154,7 +154,7 @@ function InviteMemberModal({
           >
             <Text style={[styles.title, { color: colors.textPrimary }]}>Invite by email</Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
-              They get an email with a link that expires. Joining takes a seat.
+              We email them a link that expires. Joining takes a seat.
             </Text>
             <TextInput
               value={email}
@@ -321,7 +321,7 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
           onPress: () =>
             Alert.alert(
               'Revoke this invitation?',
-              `${invitation.email} can no longer join with it, and its seat is released.`,
+              `${invitation.email} can't join with it anymore. The seat is free.`,
               [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -382,7 +382,7 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
       {undeliveredNotice}
       <SettingsInfo
         title="Seats and invitations"
-        body="Pending invitations hold a seat until they are accepted, expire or are revoked."
+        body="Invitations hold a seat until accepted, expired or revoked."
         icon={Users}
       />
       <SettingsGroup>
@@ -413,7 +413,7 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
             title={group.title}
             body={
               group.signals.some((signal) => signal.state === 'attention')
-                ? 'Some of these need attention. The web admin console explains each one.'
+                ? 'Some need attention. See the web admin console.'
                 : 'Everything here is in place.'
             }
             icon={ShieldCheck}

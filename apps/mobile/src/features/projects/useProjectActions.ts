@@ -166,8 +166,8 @@ export function useProjectActions(
           Alert.alert(
             'Delete project?',
             mode === 'cloud'
-              ? `"${found.name}" and its sources and memories are deleted from all your devices. Its chats move out of the project and stay in your chat list, and its scheduled tasks are paused. It cannot be restored from the app.`
-              : `"${found.name}" is deleted from this device. It cannot be restored.`,
+              ? `"${found.name}", its sources and its memories are deleted on all your devices. Its chats stay in your list and its scheduled tasks pause. This can't be undone in the app.`
+              : `"${found.name}" is deleted from this device. This can't be undone.`,
             [
               { text: 'Cancel', style: 'cancel' },
               {

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { REMOTE_CONTROL_COMING_SOON_DETAIL } from '@agiworkforce/types';
 
 vi.mock('@/lib/remoteControlSupport', () => ({
-  REMOTE_CONTROL_UNAVAILABLE: 'Remote Control is not available in this build.',
+  REMOTE_CONTROL_UNAVAILABLE: "Remote Control isn't available in this version.",
   remoteControlSupported: () => false,
 }));
 
@@ -21,7 +21,7 @@ describe('MobileCompanionPanel', () => {
     render(<MobileCompanionPanel />);
 
     expect(screen.getByText(REMOTE_CONTROL_COMING_SOON_DETAIL)).toBeTruthy();
-    expect(screen.queryByText('Remote Control is not available in this build.')).toBeNull();
+    expect(screen.queryByText("Remote Control isn't available in this version.")).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

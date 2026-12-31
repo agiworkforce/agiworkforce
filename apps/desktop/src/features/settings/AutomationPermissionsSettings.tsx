@@ -25,8 +25,7 @@ const PERMISSION_ROWS: readonly PermissionRowSpec[] = [
     label: 'Accessibility',
     purpose: 'Keyboard and mouse automation and reading on-screen controls.',
     grantHint: 'Enable in System Settings → Privacy & Security → Accessibility.',
-    unsupportedNote:
-      'The agent cannot read or act on individual controls here. It works from screenshots instead.',
+    unsupportedNote: "The agent can't use individual controls here, so it works from screenshots.",
   },
   {
     kind: 'screen_recording',
@@ -161,9 +160,7 @@ export function AutomationPermissionsSettings() {
       } catch (err) {
         console.error('Failed to open System Settings:', err);
         setRequestError(
-          `System Settings did not open. Open it yourself and turn on the permission for this app. ${
-            err instanceof Error ? err.message : String(err)
-          }`,
+          `System Settings didn't open. Open it and turn on the permission for this app. ${err instanceof Error ? err.message : String(err)}`,
         );
       } finally {
         setRequesting(null);
@@ -204,12 +201,11 @@ export function AutomationPermissionsSettings() {
       </div>
       <p className="text-sm text-muted-foreground mb-4">
         {permissions && !platformHasGrants ? (
-          'This platform has no system permissions to grant for agent mode. The list shows what desktop control can do here.'
+          'No system permissions are needed here. The list shows what desktop control can do.'
         ) : (
           <>
-            Agent mode requires macOS system permissions to control your computer. Click{' '}
-            <strong>Grant</strong> to open the relevant System Settings pane, then enable the toggle
-            for this app.
+            Agent mode needs macOS permissions to control your computer. Click{' '}
+            <strong>Grant</strong>, then turn on this app in System Settings.
           </>
         )}
       </p>
@@ -248,16 +244,15 @@ export function AutomationPermissionsSettings() {
 
       {missingWindowProgram && (
         <p role="status" className="mt-4 text-xs text-foreground">
-          Listing and switching windows is not available: it needs{' '}
-          <code className="rounded bg-muted px-1 py-0.5">{missingWindowProgram}</code>, which is not
-          installed on this computer.
+          To list and switch windows, install{' '}
+          <code className="rounded bg-muted px-1 py-0.5">{missingWindowProgram}</code>.
         </p>
       )}
 
       {platformHasGrants && allGranted && permissions?.automationServiceReady && (
         <p className="mt-4 text-xs text-success-text flex items-center gap-1.5">
           <Check className="h-3.5 w-3.5" />
-          All permissions granted, agent mode is ready.
+          Agent mode is ready.
         </p>
       )}
 
@@ -272,9 +267,8 @@ export function AutomationPermissionsSettings() {
 
       {platformHasGrants && !allGranted && !loading && !serviceUnavailable && (
         <p className="mt-4 text-xs text-muted-foreground">
-          After granting permissions in System Settings, click <strong>Refresh</strong> to update
-          the status. Accessibility takes effect without restarting AGI; macOS may ask you to reopen
-          AGI after granting Screen Recording or Input Monitoring.
+          After you turn a permission on, click <strong>Refresh</strong>. macOS may ask you to
+          reopen AGI.
         </p>
       )}
     </div>

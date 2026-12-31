@@ -75,7 +75,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - CLI: approval prompt text and /team <name> <answer>.
-- Mobile Tasks screen with approval controls (onResolveApproval) and a note 'Approval alerts are off. Paused tasks wait silently while the app is closed.' when alerts are off. (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73,840)
+- Mobile Tasks screen with approval controls (onResolveApproval) and a note 'Approval alerts are off. Paused tasks wait without telling you.' when alerts are off. (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73,840)
 - Preference key mobilePushAgentActivity, set from mobile notification settings (useAgentActivityPushSync); label text unknown.
 
 **Journey**
@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 | Mobile not in Cloud mode or Cloud locked | Run is not opened; Tasks screen shows normally. | apps/mobile/app/(app)/tasks.tsx:14 |
 | Route not allow-listed | Mobile drops it. | agent-notification-service.ts MOBILE_RUN_ROUTE comment; apps/mobile/services/notifications.ts:462 |
 | Teammate stopped before answer | Message refused. | apps/cli/src/teams.rs:353-366 |
-| Alerts off on phone | Screen shows 'Approval alerts are off. Paused tasks wait silently while the app is closed.' | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73 |
+| Alerts off on phone | Screen shows 'Approval alerts are off. Paused tasks wait without telling you.' | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73 |
 | Offline or timeout for the answer | not handled in the code that I found for the CLI; for Cloud, timeout handling not traced: unknown. | looked in apps/cli/src/teams.rs and cloud-agent-run-service.ts approval path; no timeout seen |
 
 ## 9. Verification

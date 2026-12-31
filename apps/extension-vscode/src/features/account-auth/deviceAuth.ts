@@ -32,8 +32,7 @@ import {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const ACCOUNT_UNAVAILABLE_FALLBACK = 'This AGI Cloud account cannot be used right now.';
-const SIGN_IN_REJECTED_FALLBACK =
-  'AGI Cloud could not complete the device sign-in request. Start again.';
+const SIGN_IN_REJECTED_FALLBACK = 'AGI Cloud couldn’t complete the sign-in. Start again.';
 const BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 2_500;
 const REMOTE_BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 8_000;
 
@@ -161,8 +160,7 @@ export function requestDeviceAuthorization(
 export type EditorDeviceAuthorizationPollResult =
   DeviceAuthorizationPollResult | { kind: 'service-fault'; message: string };
 
-const UNREADABLE_CREDENTIAL_MESSAGE =
-  'AGI Cloud sent a sign-in answer the editor could not read. Start the sign-in again.';
+const UNREADABLE_CREDENTIAL_MESSAGE = "Couldn't read the sign-in answer. Start again.";
 
 export async function pollDeviceAuthorization(
   origin: string,
@@ -398,7 +396,7 @@ export async function signOutOfAgiCloud(
     vscode.window.showInformationMessage('Signed out of AGI Cloud.');
   } else {
     vscode.window.showWarningMessage(
-      'Signed out locally, but AGI Cloud could not confirm revocation. The session will expire automatically.',
+      "Signed out here, but AGI Cloud didn't confirm it. The session expires by itself.",
     );
   }
   return revoked;

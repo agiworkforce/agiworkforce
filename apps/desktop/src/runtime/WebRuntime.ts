@@ -599,9 +599,7 @@ export class WebRuntime implements ChatRuntime {
       .catch((persistenceError: unknown) => {
         this.emit({
           type: 'error',
-          error: `The Cloud task stopped, but its stopped state could not be saved: ${
-            persistenceError instanceof Error ? persistenceError.message : String(persistenceError)
-          }`,
+          error: `The task stopped, but that couldn't be saved: ${persistenceError instanceof Error ? persistenceError.message : String(persistenceError)}`,
         });
       });
   }

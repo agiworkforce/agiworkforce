@@ -47,7 +47,7 @@
    },
    {
     "file": "apps/mobile/src/features/conversation-actions/useConversationActions.ts",
-    "text": "Chat archived. Find it in Settings, Data controls, Archived chats."
+    "text": "Archived. Find it in Settings, Data controls, Archived chats."
    },
    {
     "file": "apps/mobile/src/features/settings/data-controls/index.tsx",
@@ -290,7 +290,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/ContextWarningChip.tsx",
-    "text": "Chat is getting long. Start a fresh chat for faster responses."
+    "text": "This chat is getting long. A new one is faster."
    },
    {
     "file": "apps/mobile/src/features/chat/components/ContextWarningChip.tsx",

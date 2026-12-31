@@ -407,7 +407,7 @@ const ToolCallCardComponent = ({
               <>
                 <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 <p className="flex-1 text-xs text-muted-foreground">
-                  This approval request expired or is no longer active.
+                  This request expired.{' '}
                   {onResend
                     ? ' Send a new message to try again.'
                     : ' Send a new message to continue.'}

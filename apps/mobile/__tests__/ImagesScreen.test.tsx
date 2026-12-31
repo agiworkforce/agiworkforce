@@ -428,9 +428,7 @@ describe('ImagesScreen', () => {
       expect(marginBottom).toBe(barSpace);
       expect(paddingBottom).toBe(0);
       expect(
-        within(scroll).getByText(
-          'Describe it below. It opens in a new chat and is saved in Library.',
-        ),
+        within(scroll).getByText("Describe it below. It's saved in your Library."),
       ).toBeTruthy();
     });
 

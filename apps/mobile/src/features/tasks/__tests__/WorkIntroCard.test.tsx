@@ -63,7 +63,7 @@ jest.mock('@/src/features/integrations/services/deviceIntegrations', () => ({
 
 import { WorkIntroCard } from '../components/WorkIntroCard';
 
-const READ_LINE = 'A task can read your email and calendar when you connect them';
+const READ_LINE = 'Tasks can read your email and calendar once you connect them';
 
 function listing(id: string, name: string, personalSources: string[]) {
   return { id, name, connectable: 'connect', personalSources };

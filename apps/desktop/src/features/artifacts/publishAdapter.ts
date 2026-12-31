@@ -79,7 +79,7 @@ function decodeImageArtifact(content: string): { bytes: Uint8Array; ext: string 
   const payload = match?.[2];
   if (!mime || !payload) {
     throw new Error(
-      'This image is not stored inside the artifact, so it cannot be saved as a file. Open it and save it from there.',
+      "This image isn't part of the artifact, so it can't be saved as a file. Open it and save it there.",
     );
   }
   const binary = atob(payload.replace(/\s/g, ''));

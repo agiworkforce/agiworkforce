@@ -107,7 +107,7 @@ export default function AdsStatistics({
       <div>
         <h3 className="text-base font-medium">Daily totals</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Totals per arm, never a person. A day appears two days after it ends.
+          Totals per group, never a person. A day appears two days after it ends.
         </p>
       </div>
       <form

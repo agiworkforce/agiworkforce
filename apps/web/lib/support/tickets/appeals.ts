@@ -110,7 +110,7 @@ export async function submitSignedOutAppeal(input: {
         to: email,
         ticketId: ticket.id,
         subject: APPEAL_TICKET_SUBJECT,
-        body: 'We received an appeal for this account from somebody who was not signed in. A person reviews it and replies to this address.',
+        body: "We received an appeal for this account from someone who wasn't signed in. A person will review it and reply here.",
         followPath: APPEAL_FOLLOW_PATH,
         idempotencyKey: `support-appeal-received-${ticket.id}-${ticket.updatedAt}`,
       });

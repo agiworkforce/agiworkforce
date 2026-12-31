@@ -111,9 +111,8 @@ export function resolveRegenerateBoundaryRefusal(params: {
 
   const targetLabel = getByokTargetProviderLabel(params.targetModelId) ?? 'a provider on your key';
   return (
-    `This conversation ran on a local model. Regenerating with ${targetLabel} would send it off ` +
-    'this device. Send the message again to review and approve a separate chat on your key, or switch back to the ' +
-    'local model to regenerate here.'
+    `This chat ran on a local model, and ${targetLabel} would send it off this device. ` +
+    'Send the message again to approve a separate chat on your key, or switch back to the local model.'
   );
 }
 

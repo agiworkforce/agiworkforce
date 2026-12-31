@@ -62,7 +62,7 @@ First run: to confirm
 | 4 | Tap Share in the phone's browser (iPhone only) | The share sheet with "AGI Mobile" | 10 s |
 | 5 | Tap "AGI Mobile" (iPhone only) | The sheet "Share with AGI" with the link | 10 s |
 | 6 | Tap "Save for AGI Review" (iPhone only) | The sheet closes and the browser is in front | 10 s |
-| 7 | Open AGI Mobile | "Shared Content" with the link, "Summarize this page", "Ask about this page", "Review the shared content above before sending to your AI chat.", "Dismiss" and "Send to Chat" | 10 s |
+| 7 | Open AGI Mobile | "Shared Content" with the link, "Summarize this page", "Ask about this page", "Review the shared content before you send it.", "Dismiss" and "Send to Chat" | 10 s |
 | 8 | Tap the x ("Dismiss share preview") | The chat you had before; no new chat is in the list | 5 s |
 | 9 | Set up PHONE-INTENT share?text=http%3A%2F%2Flocalhost%3A3000%2Fhelp | "Shared Content" with `http://localhost:3000/help` | 10 s |
 | 10 | Tap "Ask about this page" | A chat with the link in the message box; nothing is sent until you press the arrow | 5 s |
@@ -156,12 +156,12 @@ First run: to confirm
 | 22 | Long-press the AGI icon (Android only) | The three shortcuts | 5 s |
 | 23 | Tap "Ask about a photo" (Android only) | The camera page | 15 s |
 | 24 | Set up PHONE-INTENT chat | The chat page, where the Siri action "Open AGI Mobile" also leads | 15 s |
-| 25 | Set up PHONE-LINK settings/account-security (iPhone only) | At the top a switch "Ask from Siri", off, with "Ask AGI through Siri and hear the answer, saved as a chat." | 10 s |
+| 25 | Set up PHONE-LINK settings/account-security (iPhone only) | At the top a switch "Ask from Siri", off, with "Ask AGI through Siri. Answers are saved as chats." | 10 s |
 | 26 | Tap the switch "Ask from Siri" (iPhone only) | The switch is on; if it is not, "Ask from Siri was not turned on" says why. Write the reason | 20 s |
 | 27 | Tap the switch "Ask from Siri" (iPhone only) | The switch is off, with no message | 20 s |
 | 28 | Set up PHONE-SETTINGS | "Settings" | 5 s |
 | 29 | Tap "Local" | "Profile" is the first row | 3 s |
-| 30 | Set up PHONE-LINK settings/account-security (iPhone only) | The switch is faded with "Needs AGI Cloud. Switch to Cloud mode to turn it on." | 10 s |
+| 30 | Set up PHONE-LINK settings/account-security (iPhone only) | The switch is faded with "Switch to AGI Cloud to turn it on." | 10 s |
 
 ### Edge cases
 

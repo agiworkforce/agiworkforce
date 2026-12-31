@@ -126,13 +126,13 @@ export function SuspensionAppeal({ signedIn, emailDeliverable }: SuspensionAppea
     return (
       <p role="status" className={AUTH_HINT_CLASS}>
         {signedIn ? (
-          'If that address belongs to a suspended account, your appeal is recorded. Sign in again to read replies.'
+          'If the address has a suspended account, we got your appeal. Sign in again to read replies.'
         ) : emailDeliverable ? (
-          'If that address belongs to a suspended account, your appeal is recorded and a receipt with its reference is on its way there. Replies come to the same address.'
+          "If the address has a suspended account, we got your appeal. We'll reply there."
         ) : (
           <>
-            If that address belongs to a suspended account, your appeal is recorded. We cannot send
-            email right now, so please also write to <ContactLink /> from the same address.
+            If the address has a suspended account, we got your appeal. We can’t send email right
+            now, so also write to <ContactLink /> from that address.
           </>
         )}
       </p>
@@ -166,8 +166,8 @@ export function SuspensionAppeal({ signedIn, emailDeliverable }: SuspensionAppea
       if (await readProductIncidentOpen()) {
         setError(
           <>
-            We are having a problem right now, so your appeal may not have been recorded. Write to{' '}
-            <ContactLink /> from the same address, or send this again later.
+            Your appeal may not have been saved. Write to <ContactLink /> from the same address, or
+            try again later.
           </>,
         );
         return;

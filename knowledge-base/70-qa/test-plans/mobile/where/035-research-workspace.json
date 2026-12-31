@@ -31,7 +31,7 @@
    }
   ],
   "needs": "a Managed Cloud account with Deep Research and a run that stops at plan approval",
-  "note": "The editor helper text reads Edit any step before it runs. Only these steps are searched.",
+  "note": "The editor helper text reads You can edit any step before it runs.",
   "reachable": "yes",
   "where": "Chat screen > Deep research card in the reply > plan editor (phase Review the plan to start searching)"
  },

@@ -264,7 +264,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'The access this connection granted could not be revoked, so the connection was kept. Retry, or remove the affected members in workspace settings first.',
+            "Couldn't revoke this connection's access, so it was kept. Try again, or remove the affected members in workspace settings first.",
         },
         { status: 500 },
       );

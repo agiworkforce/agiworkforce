@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Ask from Siri switch (label 'Ask from Siri'; description 'Ask AGI through Siri and hear the answer, saved as a chat.') (apps/mobile/src/features/siri/AskFromSiriSetting.tsx:61-67).
+- Ask from Siri switch (label 'Ask from Siri'; description 'Ask AGI through Siri. Answers are saved as chats.') (apps/mobile/src/features/siri/AskFromSiriSetting.tsx:61-67).
 - Quick Access page (help only).
 
 ## 3. Current implementation

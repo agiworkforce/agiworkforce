@@ -45,12 +45,12 @@ First run: to confirm
 | 8 | Click the first round colour ("Blue accent") | The tick is back on blue. "Violet accent" and "Rose accent" are the other two | 2 s |
 | 9 | Choose `High` in the list "Contrast" | Lines and text get stronger. The other value is "System", with "System follows your device setting." | 2 s |
 | 10 | Choose `System` in the list "Contrast" | As before | 2 s |
-| 11 | Click "Reduced" (read aloud as "Reduced motion") | It is marked, under "Less animation in replies and the interface. System follows your device." | 2 s |
+| 11 | Click "Reduced" (read aloud as "Reduced motion") | It is marked, under "Less animation. System follows your device." | 2 s |
 | 12 | Click "System" beside "Motion" (read aloud as "System motion") | It is marked | 2 s |
 | 13 | Choose `Serif` in the list "Chat font" | The list also offers "Default", "Sans" and "Dyslexic friendly"; under it "Applies to message text. Code always stays monospace." | 2 s |
 | 14 | Choose `Large` in the list "Chat text size" | The list also offers "Small" and "Default" | 2 s |
 | 15 | Click the switch "Wrap long code lines" | It changes side | 2 s |
-| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colors code blocks in dark mode. Light mode keeps high contrast." | 2 s |
+| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colors code in dark mode. Light mode keeps high contrast." | 2 s |
 | 17 | Press Escape | The list closes | 1 s |
 | 18 | Press Escape | The window closes | 3 s |
 | 19 | Click the account button at the bottom of the sidebar | A menu with "Settings" and "Log out" | 2 s |
@@ -187,15 +187,15 @@ First run: to confirm
 | 1 | Look at "Sidebar items" | Buttons "Projects", "Library", "Sites", "Health", "Study", "Scheduled", "Live artifacts", "Agents" and maybe "Admin", under "Hide anything you do not use from the left rail." | 5 s |
 | 2 | Click "Library" in "Sidebar items" | It loses its mark and "Library" leaves the sidebar | 3 s |
 | 3 | Click "Library" in "Sidebar items" | It is back in the sidebar | 3 s |
-| 4 | Click the list "Display language" | "English" and "Español", under "Translates menus, navigation, pricing and the names of most settings. Explanations stay in English. Conversations are unaffected." | 3 s |
+| 4 | Click the list "Display language" | "English" and "Español", under "Translates menus, navigation, pricing and most setting names. Explanations stay in English." | 3 s |
 | 5 | Choose `Español` | The sidebar's words and the settings window's own list turn Spanish ("Cuenta", "Facturación"), and so do the names of the settings beside it ("Modelo predeterminado"); the sentences under them stay English | 5 s |
 | 6 | Choose `English` in that list ("Idioma de la interfaz") | English again | 5 s |
 | 7 | Look at "Default model" | "Last used" is chosen, under "New chats start with this model." | 10 s |
 | 8 | Click the list "Default model" | "Last used", the plan's models, and others as the model's name then "(needs Premium)" or "(needs Max)" | 3 s |
 | 9 | Choose one that says "needs" | The list goes back, and under it a line with the model's name, "needs", the plan, and a link "Upgrade to use" | 3 s |
-| 10 | Look at "Image model" | A list starting "Automatic", with "Used when you ask any model for an image. Picking a model for one image overrides it." | 10 s |
-| 11 | Look at "Video model" | The same for video, with "Used when you ask any model for a video. Picking a model for one video overrides it." | 10 s |
-| 12 | Click the switch "Show model name under responses" | It is on (it starts off). Under it: "Off hides the model line. It stays in the reply's menu, and notices about a change still show." | 3 s |
+| 10 | Look at "Image model" | A list starting "Automatic", with "Used when you ask for an image." | 10 s |
+| 11 | Look at "Video model" | The same for video, with "Used when you ask for a video." | 10 s |
+| 12 | Click the switch "Show model name under responses" | It is on (it starts off). Under it: "Shows which model answered. When off, it's in the reply's menu." | 3 s |
 | 13 | Click the list "Reasoning effort" | Words from "none" upwards: "none", "low", "medium", "high", "xhigh", "max"; a level the plan lacks ends ", not on your plan" and is greyed out. On `free` with "Auto" those are "high", "xhigh" and "max", and "medium" stands in the box while nothing is picked; "max" in the box there is FAIL. For a model that always reasons "none" is not in the list. The box shows the level that is sent, for a level above the plan the most the plan allows. On a paid plan with "Auto" the box says "each model's own level" while nothing is picked, and after a pick a line under it starts "On Auto, some models" when some run at another level or have none. Under it "Each chat can change this in the composer." and a link "Choosing a model and effort" | 3 s |
 | 14 | Press Escape | The list closes | 1 s |
 | 15 | Click the switch "Suggest follow-ups after web searches" | It changes side | 3 s |
@@ -261,7 +261,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat#settings/general`, signed in as `free`, window 1280 by 800, gate on Normal.
 - State: no custom commands.
-- Anchors: the heading "Custom commands" with "Your own slash commands, saved to your account on every device." and the button "New command".
+- Anchors: the heading "Custom commands" with "Your own slash commands, on every device." and the button "New command".
 
 ### Steps
 
@@ -281,7 +281,7 @@ First run: to confirm
 | 12 | Click the pencil on the row (read aloud as "Edit /" followed by the name) | A dialog "Edit command" with the three fields filled and "Save changes" | 3 s |
 | 13 | Type ` two` at the end of "Description" | The words are added | 2 s |
 | 14 | Click "Save changes" | The row says "QA command two" | 3 s |
-| 15 | Click the bin on the row (read aloud as "Delete /" followed by the name) | A question "Delete /qa-echo?" with "This custom command will be permanently removed. This cannot be undone.", "Cancel" and "Delete" | 3 s |
+| 15 | Click the bin on the row (read aloud as "Delete /" followed by the name) | A question "Delete /qa-echo?" with "This command is deleted for good.", "Cancel" and "Delete" | 3 s |
 | 16 | Click "Cancel" | The row stays | 2 s |
 
 ### Edge cases
@@ -359,7 +359,7 @@ First run: to confirm
 | 9 | Click an empty place on the page | The message box loses its cursor | 2 s |
 | 10 | Press Command B | The sidebar does not open or close | 3 s |
 | 11 | Open `http://localhost:3000/chat#settings/keyboard` | The new keys and the off switch are still there | 10 s |
-| 12 | Click "Restore defaults" | A question "Restore default shortcuts?" with "Every key combination you recorded goes back to its default and every shortcut turns back on. To use your own keys again you would record them again." and "Restore defaults" | 3 s |
+| 12 | Click "Restore defaults" | A question "Restore default shortcuts?" with "All shortcuts return to their defaults and turn back on. Your recorded keys are lost." and "Restore defaults" | 3 s |
 | 13 | Click "Restore defaults" in the question | Both rows are as at the start and the button is greyed out | 3 s |
 
 ### Edge cases
@@ -407,7 +407,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 
 | What | Why it cannot run here |
 | --- | --- |
-| "Another command uses this name. Edit one of them to give it a unique name." | Two commands with one name can only come from two computers that synced. BLOCKED |
+| "Another command has this name. Choose a different one." | Two commands with one name can only come from two computers that synced. BLOCKED |
 | "Follow-ups while a coding agent works" | AGI Desktop only; the desktop files test it |
 | "Account email unavailable", "Could not upload your photo. Try again.", "Upload failed.", "Could not remove the photo.", "Pick a PNG, JPEG, GIF, or WebP image.", a file name with "was not uploaded. The location and camera details in a picture are removed before it leaves your device, and this file could not be read well enough to do that. Save a copy from a photo app and upload that instead." | Need an account without an address, a storage failure, a file of a refused kind that the file window lets you pick, or a damaged picture. BLOCKED |
 | "Automatic (" a model's name ")" under "Image model" and "Video model", "Saved." | Needs a picture or video provider on the stack |

@@ -2,7 +2,7 @@
 id: "F063-03"
 type: "feature"
 title: "What a run may use: sources, connectors, agent, model"
-aliases: ["What Each Run Can Use", "Sources", "Connectors", "Run as agent", "Model", "Agent", "S63.06 S63.07 S63.08 S63.09 S63.10"]
+aliases: ["What each run can use", "Sources", "Connectors", "Run as agent", "Model", "Agent", "S63.06 S63.07 S63.08 S63.09 S63.10"]
 area: "63 Routines, schedules, and triggers"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "partial"}
@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and public Electron Desktop: create or edit dialog, section 'What Each Run Can Use' with 'Sources' and 'Connectors'; fields 'Model' and 'Run as agent' (ScheduleAccessFields.tsx:70-125; ScheduleForm.tsx:229-284).
+- Web and public Electron Desktop: create or edit dialog, section 'What each run can use' with 'Sources' and 'Connectors'; fields 'Model' and 'Run as agent' (ScheduleAccessFields.tsx:70-125; ScheduleForm.tsx:229-284).
 - Tauri desktop: access fields with Project instructions and files, Saved memories, The web (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx:29-38); model select with 'Select a model' (DesktopCloudSchedules.tsx:1624).
 - Mobile: create screen sections 'Agent' (chips 'No agent' and agent names) and 'Connectors' (ScheduleAccessSection.tsx:68-140); model chip in the form (ScheduleForm.tsx:273).
 - Chrome: 'Model' select in the Schedules form (schedulesSection.ts:518).
@@ -85,7 +85,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Journey**
 
 1. Open create or edit
-2. Open 'What Each Run Can Use'
+2. Open 'What each run can use'
 3. Untick sources you do not want
 4. Choose connectors (when released) and an agent
 5. Pick a model
@@ -270,7 +270,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Validation error from assertScheduleAgent
 - **Connector picker hidden**
   1. Open the web form
-  2. Open 'What Each Run Can Use'
+  2. Open 'What each run can use'
   - Expected: Text 'Connectors for scheduled runs are coming soon.'
 
 **Where to look when it fails**

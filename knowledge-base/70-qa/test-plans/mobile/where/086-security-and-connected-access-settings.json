@@ -95,7 +95,7 @@
    }
   ],
   "needs": "an AGI Cloud account with at least one other signed-in session",
-  "note": "The current device row has no tap action, and a row \"This device could not be matched to a listed session\" appears when the current session is not found; place is not shown in the row text.",
+  "note": "The current device row has no tap action, and a row \"This device isn't in the list of sessions\" appears when the current session is not found; place is not shown in the row text.",
   "reachable": "yes",
   "where": "Profile > Security and login > Sessions"
  },

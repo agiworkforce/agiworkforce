@@ -291,7 +291,7 @@ export default function AgentDetailScreen() {
                 style={{ backgroundColor: colors.accentSurface }}
               >
                 <Text className="flex-1 text-sm" style={{ color: colors.textSecondary }}>
-                  Your computer isn’t connected, so you can’t control this agent.
+                  Your computer isn’t connected.
                 </Text>
                 <PressableBox
                   onPress={handleReconnect}

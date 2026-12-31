@@ -17,21 +17,21 @@ export const POLICY_SWITCHES: readonly {
   {
     id: 'cloud',
     title: 'Cloud compute',
-    on: 'When off, members of this workspace cannot run Cloud turns, images, video, embeddings, or transcription.',
-    off: 'When off, members of this workspace cannot run Cloud turns, images, video, embeddings, or transcription.',
+    on: "When off, members can't use Cloud chat, images, video or transcription.",
+    off: "When off, members can't use Cloud chat, images, video or transcription.",
     effect: ['Cloud', 'Members may run it', 'Refused for every member'],
   },
   {
     id: 'sharing',
     title: 'Public sharing',
-    on: 'Members may publish a chat or an artifact to an anonymous public link.',
-    off: 'Off. No new public links. Existing links stay up until revoked.',
+    on: 'Members can share chats and artifacts with a public link.',
+    off: 'Off. Existing links work until revoked.',
     effect: ['Public links', 'Members may publish', 'No new ones'],
   },
   {
     id: 'memory',
     title: 'Memory',
-    on: 'Members may use memory here. Each member turns it on for this workspace in their own settings.',
+    on: 'Each member turns memory on in their own settings.',
     off: 'Off for every member of this workspace.',
     effect: ['Memory', 'Each member decides', 'Off for everyone'],
   },
@@ -40,17 +40,17 @@ export const POLICY_SWITCHES: readonly {
 export const SECRET_MODES = {
   warn: {
     label: 'Warn',
-    hint: 'The member sees a warning and can still send the message as written.',
+    hint: 'The member sees a warning and can still send it.',
     effect: 'Sent after a warning',
   },
   redact: {
     label: 'Redact',
-    hint: 'The secret is removed from the message before it is sent, and the member is told how many were removed.',
+    hint: 'The secret is removed before sending, and the member is told.',
     effect: 'Removed before sending',
   },
   block: {
     label: 'Block',
-    hint: 'The message is not sent until the member removes the secret.',
+    hint: "The message can't be sent until the secret is removed.",
     effect: 'Held until it is taken out',
   },
 } as const;
@@ -148,13 +148,13 @@ export function PolicyBody() {
           Workspace policy
         </span>
         <span className="agi-scene-sheet-note" data-gap="true">
-          These rules bind every member of this workspace. Personal accounts are unaffected.
+          Applies to every member of this workspace.
         </span>
       </div>
       {rule(cloud)}
       <Choice
         title="Default privacy mode"
-        note="What a new conversation starts in for members of this workspace."
+        note="The mode new chats start in."
         value={policy.start}
         options={Object.entries(PRIVACY_MODES)}
         onChange={(start) => change({ start: start as PolicyState['start'] })}

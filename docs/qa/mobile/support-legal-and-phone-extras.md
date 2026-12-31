@@ -139,7 +139,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK feedback | "Report App Issue" with "Type" and the tiles "Bug", "Feature request" and "General feedback" (marked), "Your feedback" with the grey "Tell us what you think..." (read aloud "Feedback message"), "0/10000", "Add a screenshot or photo", a switch with "Attach diagnostics: language, time zone, screen size, device type and app mode. Your chats and files are not included.", on (read aloud "Attach diagnostics"), a line "Sent with your report:" with the app version, the system and the phone model, and a faded "Send feedback" | 10 s |
+| 1 | Set up PHONE-LINK feedback | "Report App Issue" with "Type" and the tiles "Bug", "Feature request" and "General feedback" (marked), "Your feedback" with the grey "Tell us what you think..." (read aloud "Feedback message"), "0/10000", "Add a screenshot or photo", a switch with "Attach diagnostics: language, time zone, screen size, device type and app mode. Never your chats or files.", on (read aloud "Attach diagnostics"), a line "Sent with your report:" with the app version, the system and the phone model, and a faded "Send feedback" | 10 s |
 | 2 | Tap "Feature request" | Only this tile is marked and the field says "Describe the feature you would like..." | 3 s |
 | 3 | Tap "Bug" | Only this tile is marked; "Describe the issue" with "What happened? What did you expect to happen?" | 3 s |
 | 4 | Type `QA test report` in the field (read aloud "Bug description") | "14/10000" and "Send feedback" is bright | 3 s |
@@ -200,17 +200,17 @@ A refused answer marked as one has "Report" (read aloud "Report this refusal as 
 | 52 | Empty | Clear the field | "Send feedback" is faded, so empty feedback cannot be sent | 3 s |
 | 53 | Error | Type `QA fails` | "Send feedback" is bright | 3 s |
 | 54 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 55 | Error | Tap "Send feedback" | "Saved on this device" with "Your report could not be sent right now. The app sends it when the connection is back." | 30 s |
+| 55 | Error | Tap "Send feedback" | "Saved on this device" with "Couldn't send your report. It goes out when you're back online." | 30 s |
 | 56 | Error | Tap "OK" | "Settings" | 5 s |
-| 57 | Error | Set up PHONE-LINK feedback | An empty field and, above the button, "A report you wrote earlier is saved on this device. The app sends it when it can." | 10 s |
+| 57 | Error | Set up PHONE-LINK feedback | An empty field and, above the button, "An earlier report is saved here and goes out by itself." | 10 s |
 | 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 59 | Error | Set up PHONE-RESTART | AGI Mobile starts again and sends the report; the gate's page lists "POST /api/feedback" | 60 s |
 | 60 | Error | Set up PHONE-LINK feedback | The line about an earlier report is gone | 10 s |
-| 61 | Error | Look | A report the server will never take says "This report was not accepted. Remove the picture or shorten the text, then try again." One it refuses later stays above the button with "AGI did not accept this report.", your words, "Send again" and "Delete", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". Too many in an hour say "Hourly limit reached". BLOCKED: the gate cannot make these | 3 s |
+| 61 | Error | Look | A report the server will never take says "Report not accepted. Remove the picture or shorten the text, then try again." One it refuses later stays above the button with "AGI did not accept this report.", your words, "Send again" and "Delete", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". Too many in an hour say "Hourly limit reached". BLOCKED: the gate cannot make these | 3 s |
 | 62 | Offline | Type `QA offline` | "Send feedback" is bright | 3 s |
 | 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 64 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
-| 65 | Offline | Tap "Send feedback" | "Saved on this device" with "Your report could not be sent right now. The app sends it when the connection is back." | 30 s |
+| 65 | Offline | Tap "Send feedback" | "Saved on this device" with "Couldn't send your report. It goes out when you're back online." | 30 s |
 | 66 | Offline | Tap "OK" | "Settings" | 5 s |
 | 67 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 68 | Offline | Set up PHONE-ONLINE | The bar at the top is gone, and the gate's page lists "POST /api/feedback". Without PHONE-OFFLINE the report goes at the next step | 30 s |
@@ -250,13 +250,13 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-LINK support | "Support" with "Raise a ticket", "Describe the problem. Replies appear here.", "New ticket", and "No tickets yet" or the tickets of this account | 15 s |
-| 2 | Tap "New ticket" | Fields "Subject" and "What happened", the switch "Attach diagnostics", on, with "Attach diagnostics: app version, platform, language, time zone and screen size. Nothing you were working on is sent.", "Cancel" and "Raise ticket" | 3 s |
+| 2 | Tap "New ticket" | Fields "Subject" and "What happened", the switch "Attach diagnostics", on, with "Attach diagnostics: app version, platform, language, time zone and screen size. Never your chats or files.", "Cancel" and "Raise ticket" | 3 s |
 | 3 | Tap "Cancel" | The form is gone and "New ticket" is back | 3 s |
 | 4 | Tap "New ticket" | The form again | 3 s |
 | 5 | Tap the switch "Attach diagnostics" | The switch is off | 3 s |
 | 6 | Type `QA phone ticket` in "Subject" | The words are in the field | 3 s |
 | 7 | Type `This is a test.` in "What happened" | The words are in the field | 3 s |
-| 8 | Tap "Raise ticket" | "Ticket raised" with "The support team can see it now. Replies appear here." | 20 s |
+| 8 | Tap "Raise ticket" | "Ticket raised" with "Support can see it now. Replies appear here." | 20 s |
 | 9 | Tap "OK" | The form is gone; a row "QA phone ticket" with "Open ·" and today's date | 5 s |
 | 10 | Tap the row "QA phone ticket" | "Ticket" with the subject, "Open · Raised. Nobody on the support team has replied yet.", and "This is a test." under "You ·" and a time | 10 s |
 | 11 | Type `One more detail.` in the field "Write a reply" (read aloud "Reply") | "Send reply" is bright | 3 s |

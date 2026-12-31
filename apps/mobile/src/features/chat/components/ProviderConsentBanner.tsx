@@ -35,10 +35,7 @@ export function ProviderConsentBanner({ state, onEnabled, onDismiss }: ProviderC
       setChineseHqProviderConsent(state.providerId, true);
     } catch {
       setReviewing(false);
-      Alert.alert(
-        'Privacy disclosure required',
-        'Complete the privacy disclosure before enabling this provider.',
-      );
+      Alert.alert('Privacy disclosure required', 'Read the privacy notice before turning this on.');
       return;
     }
     setReviewing(false);

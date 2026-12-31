@@ -109,7 +109,9 @@ describe('StaffAccessPanel', () => {
   it('warns when no company domain is configured', async () => {
     serve({ roles: { ...ROLES, emailDomainsConfigured: false } });
     render(<StaffAccessPanel />);
-    expect(await screen.findByText(/No company email domain is configured/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No company email domain is set, so no one can have a role yet\./),
+    ).toBeInTheDocument();
   });
 
   it('does not grant until the consequence is confirmed, then sends it with a step-up for that account', async () => {
@@ -123,7 +125,9 @@ describe('StaffAccessPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Give user_new_hire the Finance role?');
-    expect(dialog).toHaveTextContent('you can revoke it here at any time');
+    expect(dialog).toHaveTextContent(
+      'console now and do what the role allows, including changes that cost money or affect customers. Needs a verified company email. You can revoke it at any time.',
+    );
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Grant role' }));
@@ -188,7 +192,7 @@ describe('StaffAccessPanel', () => {
     );
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('They lose access to the staff console on their next request');
+    expect(dialog).toHaveTextContent('They lose the staff console now. What they changed stays.');
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke role' }));
@@ -243,7 +247,7 @@ describe('StaffAccessPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Roll back the last change' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('restored for every role right away');
+    expect(dialog).toHaveTextContent('Restores the previous amounts for every role now.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Roll back' }));
 
     await waitFor(() => expect(writes()).toHaveLength(1));

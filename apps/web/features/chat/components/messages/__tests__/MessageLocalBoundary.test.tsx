@@ -21,7 +21,9 @@ describe('the Local label on an answered turn', () => {
     );
     const badge = screen.getByTestId('message-local-boundary');
     expect(badge.textContent).toBe('Local');
-    expect(badge.getAttribute('title')).toContain('running on this device');
+    expect(badge.getAttribute('title')).toContain(
+      'Answered on this device. Nothing left it, and none of your plan was used.',
+    );
   });
 
   it('leaves a managed turn unmarked', () => {

@@ -10,8 +10,7 @@ const keptNotice = endedSessionNotice('agi.notice.other-devices');
 const NOTICES = {
   unconfirmed:
     'You are logged out here. We could not confirm that your other devices were logged out too. Sign in and check Active sessions.',
-  'still-in':
-    'Your session here ended first, so your other devices were not logged out. Sign in and log them out again.',
+  'still-in': "Your other devices weren't logged out. Sign in and log them out again.",
 } as const;
 
 export type OtherDevices = keyof typeof NOTICES;

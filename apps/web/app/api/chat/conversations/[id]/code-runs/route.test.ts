@@ -330,7 +330,7 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
         onUnavailable(
           'over-quota',
           new ManagedUsageRequestError(
-            'Your Free usage cannot cover sandbox time right now.',
+            "You've used your Free sandbox time for now. Try again later, or upgrade.",
             429,
             'free_trial_token_budget_reached',
           ),

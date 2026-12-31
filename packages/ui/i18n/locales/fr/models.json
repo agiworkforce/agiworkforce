@@ -85,11 +85,11 @@
     "thinkingState": "Réflexion : {{state}}",
     "unavailable": "Indisponible",
     "useYourApiKey": "Utiliser un modèle avec votre clé API",
-    "useYourApiKeyHint": "Ouvre une conversation distincte avec votre clé. Cette conversation locale reste sur cet appareil.",
+    "useYourApiKeyHint": "Démarre une nouvelle conversation avec votre clé. Cette conversation locale reste sur cet appareil.",
     "visionCapability": "Vision"
   },
   "counts": {
-    "concurrentAnswers_one": "Votre forfait exécute {{count}} réponse à la fois, les autres démarrent donc à mesure que chacune se termine.",
-    "concurrentAnswers_other": "Votre forfait exécute {{count}} réponses à la fois, les autres démarrent donc à mesure que chacune se termine."
+    "concurrentAnswers_one": "Votre forfait exécute {{count}} réponse à la fois. Les autres attendent.",
+    "concurrentAnswers_other": "Votre forfait exécute {{count}} réponses à la fois. Les autres attendent."
   }
 }

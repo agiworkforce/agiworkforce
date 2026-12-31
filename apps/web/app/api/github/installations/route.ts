@@ -298,8 +298,8 @@ async function handleDelete(request: NextRequest): Promise<NextResponse> {
       {
         error:
           revocation.status === 'unavailable'
-            ? 'This deployment cannot revoke GitHub App installations, so the app is still installed on your account. Remove it from GitHub, under Settings then Applications.'
-            : 'The GitHub App is still installed on your account, so nothing was disconnected. Try again, or remove it from GitHub under Settings then Applications.',
+            ? 'The GitHub App is still installed on your account. Remove it on GitHub, under Settings then Applications.'
+            : "Couldn't disconnect: the GitHub App is still installed. Try again, or remove it on GitHub under Settings then Applications.",
         reason: revocation.reason,
         retryable: revocation.status === 'failed',
       },

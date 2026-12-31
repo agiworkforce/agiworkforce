@@ -416,7 +416,7 @@ First run: to confirm
 | 25 | Input limits | Type three spaces | No arrow appears | 3 s |
 | 26 | Input limits | Set up PHONE-ATTACH notes.txt | A card above the box | 10 s |
 | 27 | Input limits | Set up PHONE-SEND `QA short` | Both sides say "Compare sends prompt text only. Remove the attachment, or run this prompt in a chat to include it." | 8 s |
-| 28 | Empty | Set up PHONE-SIGN-IN free on a logged out phone, and PHONE-COMPARE | "Compare two models" and "Your current plan has fewer than two models available for comparison." with "Go to Chat". Write what shows if the plan offers two | 90 s |
+| 28 | Empty | Set up PHONE-SIGN-IN free on a logged out phone, and PHONE-COMPARE | "Compare two models" and "Your plan doesn't have two models to compare." with "Go to Chat". Write what shows if the plan offers two | 90 s |
 | 29 | Error | Set up PHONE-SIGN-IN lane-mobile and PHONE-COMPARE | The Compare screen | 90 s |
 | 30 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
 | 31 | Error | Set up PHONE-SEND `QA short` | Each side shows a red sentence: "The network gate answered instead of the server." or "This model could not respond. Please try again."; write which | 30 s |
@@ -471,7 +471,7 @@ First run: to confirm
 | 8 | Session ends mid-action | Look in the Add to Chat sheet for "Create video" | Not shown in this build. Where video is on: "Create video", lengths as a number and "seconds", "Back to text chat" | 5 s |
 | 9 | Input limits | Look at a style row with a screen reader | It is read "Concise style", with ", selected" on the chosen one; the style sheet closes with "Close style selector" | 5 s |
 | 10 | Empty | Look under the greeting in Local mode with no local model | A banner to download a model with "Run AI privately on this device, no account needed."; on a phone that can run none, "No compatible local models" with "Tap to use AGI Cloud instead.", which opens the Cloud sign-in, or Cloud itself when you are signed in | 10 s |
-| 11 | Error | Tap a Cloud model in the picker of a Local chat that has messages | "Switch to AGI Cloud?" with "Sign in to use AGI Cloud; your local chat stays on this device.", "Cancel" and "Continue" (the other way round the button is "Switch") | 5 s |
+| 11 | Error | Tap a Cloud model in the picker of a Local chat that has messages | "Switch to AGI Cloud?" with "Sign in to use AGI Cloud. Your local chat stays on this device.", "Cancel" and "Continue" (the other way round the button is "Switch") | 5 s |
 | 12 | Offline | Look at a Cloud chat with the whole network off on a real phone | A bar "You're offline. Local chats still work on this device."; the box says "Offline, message will send on reconnect" | 20 s |
 | 13 | Offline | Set up PHONE-SEND `QA short` in that chat | The message is kept in the chat and goes out once when the network returns | 60 s |
 | 14 | Refresh | Look at the chat after closing and reopening the app, still offline | The kept message is still there, not sent twice | 20 s |

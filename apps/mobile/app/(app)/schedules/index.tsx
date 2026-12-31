@@ -273,7 +273,7 @@ export default function SchedulesScreen() {
               {LOCKED_TITLE}
             </Text>
             <Text className="mt-1 text-sm leading-5 text-white/50">
-              Upgrade to run unattended Cloud work. You can still pause or delete tasks.
+              Upgrade to run scheduled tasks. You can still pause or delete them.
             </Text>
           </PressableBox>
         ) : (
@@ -285,7 +285,7 @@ export default function SchedulesScreen() {
               {LOCKED_TITLE}
             </Text>
             <Text className="mt-1 text-sm leading-5 text-white/50">
-              Existing tasks remain visible so you can pause or delete them.
+              You can still pause or delete these tasks.
             </Text>
           </View>
         )
@@ -549,7 +549,7 @@ function EmptyState({
             {canCreateSchedule
               ? MOBILE_SCHEDULES_EMPTY_NOTE
               : NATIVE_PURCHASES_AVAILABLE
-                ? 'Upgrade to create unattended Cloud tasks. Free Cloud chat remains available.'
+                ? 'Upgrade to schedule tasks. Chat stays free.'
                 : 'Free Cloud chat remains available.'}
           </Text>
           <View className="mt-2">
@@ -584,7 +584,7 @@ function TemplateGallery({
     <Animated.View entering={FadeIn.delay(80).duration(motion.moved)} className="mt-8">
       <Text variant="subheading">Try a template</Text>
       <Text className="mb-3 mt-1 text-sm leading-5 text-white/45">
-        Pick a starting point, then confirm the prompt, time, and model.
+        Pick one, then check the prompt, time and model.
       </Text>
       <View className="gap-3">
         {SCHEDULE_TEMPLATES.map((template) => (

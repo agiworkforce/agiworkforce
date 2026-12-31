@@ -101,7 +101,7 @@ import {
 } from '../lib/approval-checkpoint-request';
 
 const SECRET_IN_GUIDANCE_MESSAGE =
-  'This guidance was blocked because it appears to contain a secret, such as an API key or access token. Remove it and try again.';
+  "This looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.";
 
 // Same tool loop as route.ts, same limit; a literal because Next reads it statically.
 export const maxDuration = 300;

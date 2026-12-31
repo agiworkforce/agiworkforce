@@ -163,9 +163,9 @@ const DOWNLOAD_HINT =
   'Install the AGI CLI with curl -fsSL https://agiworkforce.com/install.sh | bash, or set its path under Settings.';
 const UNTRUSTED_FOLDER = /Current project is not trusted/;
 const UNTRUSTED_FOLDER_HINT =
-  'Open it with agi in a terminal and review the directory trust prompt, then try again in Desktop.';
+  'Run agi in a terminal and review the folder trust question, then try again.';
 const RETRY_HINT =
-  'Try again. If it keeps failing, choose Help > Copy Diagnostics and send that to support.';
+  'Try again. If it keeps failing, choose Help > Copy Diagnostics and send it to support.';
 
 export type DeveloperSessionEmitter = (rootId: string, event: DeveloperSessionEvent) => void;
 

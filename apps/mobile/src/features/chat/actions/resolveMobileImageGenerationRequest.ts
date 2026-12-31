@@ -124,12 +124,11 @@ const BLOCKED_ALERTS: Readonly<Record<MobileImageGenerationBlockCode, MobileImag
     },
     feature_unavailable: {
       title: 'Image generation uses AGI Cloud',
-      message:
-        'You can attach and inspect local images now. Image generation is available with Cloud access.',
+      message: 'Creating images needs AGI Cloud.',
     },
     disabled: {
       title: 'Image generation is off',
-      message: 'Turn on Image in Add to chat, then try your prompt again.',
+      message: 'Turn on Image in Add to chat, then try again.',
     },
     auth_required: {
       title: 'Sign in to generate images',
@@ -143,25 +142,23 @@ const BLOCKED_ALERTS: Readonly<Record<MobileImageGenerationBlockCode, MobileImag
     },
     offline: {
       title: 'Network connection required',
-      message: 'Image generation needs AGI Cloud. Connect to the internet and try again.',
+      message: "You're offline. Connect to create images.",
     },
     route_unavailable: {
       title: 'Image generation is unavailable',
-      message:
-        'No eligible image model is available for this request. Choose another Cloud model or try again later.',
+      message: 'No image model is available for this. Choose another model or try again later.',
     },
     reference_image_invalid: {
       title: 'Attach only images to edit',
-      message:
-        'Every attachment for an image edit must be an image file. Remove the other files and try again.',
+      message: 'Only images can be edited. Remove the other files.',
     },
     reference_image_too_large: {
       title: 'Reference image is too large',
-      message: `A reference image must be under ${Math.floor(MANAGED_MEDIA_IMAGE_REF_MAX_BYTES / (1024 * 1024))} MB. Attach a smaller image and try again.`,
+      message: `Use an image under ${Math.floor(MANAGED_MEDIA_IMAGE_REF_MAX_BYTES / (1024 * 1024))} MB.`,
     },
     reference_image_unsupported: {
       title: 'This image model cannot use a reference image',
-      message: 'Remove the attachment to generate a new image from your prompt.',
+      message: 'Remove the attachment to create a new image.',
     },
   };
 
@@ -203,7 +200,7 @@ function resolveReferenceImage(
     return {
       kind: 'blocked',
       code: 'reference_image_invalid',
-      message: `Attach up to ${MANAGED_MEDIA_MAX_IMAGE_REFERENCES + 1} images: the first is edited and the others guide it.`,
+      message: `Attach up to ${MANAGED_MEDIA_MAX_IMAGE_REFERENCES + 1} images. The first is edited; the others guide it.`,
     };
   }
   const guideRefusal = guideImageRefusal(attachments.slice(1));
@@ -225,7 +222,7 @@ function resolveReferenceImage(
       code: 'reference_image_unsupported',
       ...(capable.length > 0
         ? {
-            message: `${getModelMetadataById(modelId)?.name ?? modelId} cannot edit an attached image. Pick ${capable.map((model) => model.name).join(' or ')} as the image model in Add to chat, or remove the attachment.`,
+            message: `${getModelMetadataById(modelId)?.name ?? modelId} can't edit images. Pick ${capable.map((model) => model.name).join(' or ')} in Add to chat, or remove the attachment.`,
             switchModel: capable[0],
           }
         : {}),

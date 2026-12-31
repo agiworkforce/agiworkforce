@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web contract text: When off, nothing is saved or read. Existing memories stay until you delete them. (MemorySection.tsx:61).
 - Mobile switches in the MEMORY CONTROLS card: Memory, Search and reference chats, Generate memory from chat history, Include sensitive topics in memory; the last two are disabled while Memory is off (MemoryControlsCard.tsx:64-96).
 - Mobile footnote says whether memories are on the account or on the device and that existing entries stay when Memory is off (MemoryControlsCard.tsx:128-140).
-- Mobile Memory screen shows Memory is off, so new memories can't be added or imported. with a Turn on button (apps/mobile/app/(app)/settings/memory.tsx:593-598).
+- Mobile Memory screen shows Turn on Memory to add or import memories. with a Turn on button (apps/mobile/app/(app)/settings/memory.tsx:593-598).
 - CLI prints Memory is on... or Memory is off... (apps/cli/src/cloud/personalization.rs:297-301).
 
 **Journey**
@@ -97,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: switch state changes at once (optimistic) and reverts to the last saved value if the save fails (use-capabilities-preferences.ts:296-313).
 - Web: a saved-count line, Cloud memories are not loaded. when sync is not ready (MemorySection.tsx:338).
 - Mobile: deletion-warning card, only for reset (MemoryControlsCard.tsx:30).
-- VS Code: information message Memory turned on in your user settings, saved facts are included with your turns. or the off variant (commandSetup.ts:2037-2054).
+- VS Code: information message Memory is on. Saved facts are used in your chats. or the off variant (commandSetup.ts:2037-2054).
 
 **Settings**
 

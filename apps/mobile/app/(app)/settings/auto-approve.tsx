@@ -48,7 +48,7 @@ export default function AutoApproveScreen() {
     >
       <SettingsInfo
         title="Review before AGI acts"
-        body="Applies when AGI uses tools, files, services or a paired desktop."
+        body="For tools, files, services and your paired desktop."
         icon={SlidersHorizontal}
       />
 
@@ -111,7 +111,7 @@ export default function AutoApproveScreen() {
             : !ready
               ? 'Loading account approval default…'
               : departsFromSafest
-                ? `${safestLabel} is the safest setting. Your account is set to ${selectedLabel}.`
+                ? `${safestLabel} is the safest. Yours is ${selectedLabel}.`
                 : `${safestLabel} is the safest setting, and it is on.`}
         </Text>
       </View>

@@ -86,7 +86,11 @@ describe('QRPairingCard', () => {
       `${PRODUCT_NAMES.mobile} → ${MOBILE_CODE_SCREEN_LABEL}`,
     );
     expect(screen.getByText(`Select ${MOBILE_ADD_DEVICE_LABEL}`)).toBeInTheDocument();
-    expect(screen.getByText(/Pairing needs the full link/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Check that this code matches your phone\. To pair, scan the QR code or paste the pairing link into Enter code manually\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('ABCD 1234 WXYZ')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy pairing link' }));

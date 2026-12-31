@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - No cost or remaining count in image mode on Web, Desktop, Mobile or CLI (ChatComposerNew.tsx:6254-6460; AddToChatSheet.tsx:1003-1046; apps/cli/src/cloud/image.rs:236-258).
-- When a limit is hit: Mobile shows "You've reached your plan's usage limit for now. See Usage in Settings for when it resets." (apps/mobile/src/features/chat/actions/mediaGenerationError.ts:7-8). Web maps quota error codes to a 'view_usage' recovery action (apps/web/lib/hooks/useMediaGeneration.ts:208) and maps upgrade, subscribe and manage_billing recovery actions (useMediaGeneration.ts:124-131). top_up is a declared action type but nothing in this mapping returns it, and a 402 with no recognised code falls back to 'upgrade' (useMediaGeneration.ts:121-131,205-210).
+- When a limit is hit: Mobile shows "You've reached your usage limit. See Usage in Settings for when it resets." (apps/mobile/src/features/chat/actions/mediaGenerationError.ts:7-8). Web maps quota error codes to a 'view_usage' recovery action (apps/web/lib/hooks/useMediaGeneration.ts:208) and maps upgrade, subscribe and manage_billing recovery actions (useMediaGeneration.ts:124-131). top_up is a declared action type but nothing in this mapping returns it, and a 402 with no recognised code falls back to 'upgrade' (useMediaGeneration.ts:121-131,205-210).
 
 **Before you start**
 

@@ -146,7 +146,7 @@ describe('the deletion backlog a workspace can finally see', () => {
     render(<WorkspaceDataControls />);
 
     expect(screen.getByText('No sweep has run')).toBeTruthy();
-    expect(screen.getByText(/Retention is enforced for this workspace/)).toBeTruthy();
+    expect(screen.getByText(/Retention is on\. The first run will appear here\./)).toBeTruthy();
     expect(screen.queryByText(/Turn it on/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'policy' })).toBeNull();
     expect(screen.queryByText(/not enforced/)).toBeNull();

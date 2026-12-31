@@ -357,7 +357,7 @@
    },
    {
     "file": "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts",
-    "text": "The selected model is not available. It may have been retired. Choose another model, or switch to Auto."
+    "text": "This model isn't available and may be retired. Choose another or switch to Auto."
    },
    {
     "file": "apps/extension/_locales/en/messages.json",
@@ -373,11 +373,11 @@
   "labels": [
    {
     "file": "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts",
-    "text": "An attachment is too large for the selected model. Remove or shrink it, or choose a model with larger media limits."
+    "text": "An attachment is too large for this model. Remove it, make it smaller or pick another model."
    },
    {
     "file": "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts",
-    "text": "This conversation is too long for the selected model. Start a new chat, remove some attachments, or choose a model with a larger context window."
+    "text": "This chat is too long for this model. Start a new chat, remove attachments or pick a model with more context."
    },
    {
     "file": "apps/extension/_locales/en/messages.json",

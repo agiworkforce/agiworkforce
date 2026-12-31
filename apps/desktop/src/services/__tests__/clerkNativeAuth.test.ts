@@ -245,7 +245,7 @@ describe('clerkNativeAuth wire contract', () => {
       (error: unknown) => error,
     );
     expect(failure).toBeInstanceOf(ClerkAuthError);
-    expect((failure as ClerkAuthError).message).toMatch(/unavailable in local mode/i);
+    expect((failure as ClerkAuthError).message).toMatch(/Local mode needs no account\./i);
     expect(calls).toHaveLength(0);
   });
 
@@ -268,8 +268,16 @@ describe('clerkNativeAuth failure mapping', () => {
     ['form_code_incorrect', 'invalid_code', /code is not correct/i],
     ['verification_failed', 'invalid_code', /code is not correct/i],
     ['verification_expired', 'code_expired', /expired/i],
-    ['identifier_not_verified', 'email_unverified', /not been verified/i],
-    ['form_identifier_not_verified', 'email_unverified', /not been verified/i],
+    [
+      'identifier_not_verified',
+      'email_unverified',
+      /This email isn['’]t verified yet\. Use "Email me a sign-in code" to verify it and sign in\./i,
+    ],
+    [
+      'form_identifier_not_verified',
+      'email_unverified',
+      /This email isn['’]t verified yet\. Use "Email me a sign-in code" to verify it and sign in\./i,
+    ],
     ['session_exists', 'unexpected', /already in progress/i],
   ] as const)('maps %s to a fixed %s message', (code, kind, pattern) => {
     const mapped = mapClerkFailure(422, clerkError(code), 'first_factor');
@@ -313,7 +321,7 @@ describe('clerkNativeAuth failure mapping', () => {
       expect(mapped.kind).toBe('server_error');
       expect(mapped.status).toBe(status);
       expect(mapped.message).toContain(`HTTP ${status}`);
-      expect(mapped.message).toMatch(/fault on the service/i);
+      expect(mapped.message).toMatch(/Sign-in failed because of a problem on our side \(HTTP/i);
       expect(mapped.message).not.toMatch(/reject|denied|incorrect|not correct|no agi account/i);
     },
   );

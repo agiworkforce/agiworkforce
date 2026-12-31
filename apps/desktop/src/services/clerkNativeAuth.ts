@@ -166,9 +166,7 @@ export function mapClerkFailure(
   if (status >= 500) {
     return new ClerkAuthError(
       'server_error',
-      `The AGI account service failed while signing you in (HTTP ${status}). ` +
-        'This is a fault on the service, not a problem with your account or password. ' +
-        'Please try again in a moment.',
+      `Sign-in failed because of a problem on our side (HTTP ${status}). Try again in a moment.`,
       { status },
     );
   }
@@ -228,7 +226,7 @@ export function mapClerkFailure(
     case 'form_identifier_not_verified':
       return new ClerkAuthError(
         'email_unverified',
-        'This email address has not been verified yet. Use "Email me a sign-in code" to verify it and sign in.',
+        'This email isn\'t verified yet. Use "Email me a sign-in code" to verify it and sign in.',
         { status, clerkCode: code },
       );
     case 'session_exists':
@@ -240,7 +238,7 @@ export function mapClerkFailure(
     case 'strategy_for_user_invalid':
       return new ClerkAuthError(
         'invalid_credentials',
-        clerkMessage ?? 'That sign-in method is not enabled for this account. Try a different one.',
+        clerkMessage ?? "This account can't use that sign-in method. Try another one.",
         { status, clerkCode: code },
       );
     default:
@@ -282,10 +280,7 @@ async function request(
 
   const { isPrivateTrustBoundary } = await import('../stores/privacyBoundary');
   if (isPrivateTrustBoundary()) {
-    throw new ClerkAuthError(
-      'unexpected',
-      'AGI Cloud sign-in is unavailable in Local Mode. Local Mode needs no account.',
-    );
+    throw new ClerkAuthError('unexpected', 'Local mode needs no account.');
   }
 
   let response: ClerkNativeTransportResponse;
@@ -380,11 +375,7 @@ export function parseSignInResponse(payload: unknown): ClerkSignIn {
   const status = resource?.['status'];
 
   if (!id || typeof status !== 'string' || !KNOWN_STATUSES.has(status)) {
-    throw new ClerkAuthError(
-      'unexpected',
-      'The AGI account service returned a sign-in state AGI Desktop does not understand. ' +
-        'Use the browser sign-in fallback below.',
-    );
+    throw new ClerkAuthError('unexpected', "Couldn't sign you in here. Use browser sign-in below.");
   }
 
   const firstFactorVerification = asRecord(resource?.['first_factor_verification']);
@@ -494,10 +485,7 @@ export async function createOauthSignIn(
   );
 
   if (!signIn.externalVerificationRedirectUrl) {
-    throw new ClerkAuthError(
-      'unexpected',
-      'The AGI account service did not return a provider sign-in URL. Try email sign-in instead.',
-    );
+    throw new ClerkAuthError('unexpected', "Couldn't open that sign-in. Use email instead.");
   }
 
   return { signIn, authorizationUrl: signIn.externalVerificationRedirectUrl };

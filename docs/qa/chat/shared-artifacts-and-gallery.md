@@ -160,8 +160,8 @@ First run: to confirm
 | 8 | Switch to the owner window | That window is in front | 5 s |
 | 9 | Choose "Only people you invite" under "Who can open this" | A dialog "Limit this to people you invite?" with "Limit to invited people" | 5 s |
 | 10 | Click "Limit to invited people" | A toast "Only the people you invite can open this now" and a box "name@example.com" with "Add" | 10 s |
-| 11 | Reload the private window | "Sign in to open this" and "This was shared with specific people. Sign in with the email address it was shared with." with "Sign in" | 15 s |
-| 12 | Click "Sign in", sign in as `free` | "You do not have access" and "This was shared with specific people. Ask the person who shared it to invite the email address you signed in with." with "Open chat" | 30 s |
+| 11 | Reload the private window | "Sign in to open this" and "Shared with specific people. Sign in with the invited email." with "Sign in" | 15 s |
+| 12 | Click "Sign in", sign in as `free` | "You do not have access" and "Shared with specific people. Ask the sender to invite the email you signed in with." with "Open chat" | 30 s |
 | 13 | Click "Open chat" | The chat page | 10 s |
 | 14 | Switch to the owner window | That window is in front | 5 s |
 | 15 | Type the `free` address below "Who can open this" | The typed words stand in the field | 5 s |
@@ -190,7 +190,7 @@ First run: to confirm
 | 33 | Empty | Click the button that confirms | The card leaves the list | 10 s |
 | 34 | Empty | Reload the link | "Shared artifact unavailable" | 20 s |
 | 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 36 | Error | Reload a live link | An error page, or the page as before if the server renders it without a data request; never a blank page. "This artifact could not be rendered. Try again later or return to AGI." is the message when the frame fails | 20 s |
+| 36 | Error | Reload a live link | An error page, or the page as before if the server renders it without a data request; never a blank page. "This artifact couldn't be shown. Try again later." is the message when the frame fails | 20 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Error | Reload | The page | 20 s |
 | 39 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
@@ -293,7 +293,7 @@ First run: to confirm
 | 3 | Look for "Connected apps" and "Refresh data" on the page | BLOCKED: the page uses no connected app, and connections are marked coming soon | 3 s |
 | 4 | Look on a live artifact card for "Options for" and its name, then "Open", "Refresh only when I ask", "Refresh when opened", "Stop live updates" | BLOCKED: no connected app can be given on the test stack | 3 s |
 | 5 | Look on a live artifact for "Live", "Refresh data", "Live options", "Updated" or "Not refreshed yet" and "Connect" followed by an app and "to refresh" | BLOCKED for the same reason | 3 s |
-| 6 | Look for the question before an artifact uses connected apps, with "Allow" and "Don't allow" ("AI permission", "Checking your connected apps", "Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.") | BLOCKED for the same reason A published app that uses AI also shows a visitor "Create an account" and "Sign in". | 3 s |
+| 6 | Look for the question before an artifact uses connected apps, with "Allow" and "Don't allow" ("AI permission", "Checking your connected apps", "Connect it in Settings, Plugins, Connectors to use this part of the app.") | BLOCKED for the same reason A published app that uses AI also shows a visitor "Create an account" and "Sign in". | 3 s |
 
 ### Edge cases
 

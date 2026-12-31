@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 | Scheduled run | Unattended runs never invite connector input; schedule approvals expire after 24 hours with a message. | tool-loop.ts:3892-3895; apps/web/lib/services/schedule-service.ts:79 |
 | Clarify card not answerable | Respond returns 409 'no longer accepting a response' or when it changed in flight. | respond/route.ts:150-153, 184-186 |
 | Clarify send fails | Toast and a submission error on the card. | useChatStream.ts:5252-5260 |
-| Mobile form not showable | 'This question needs a form this device cannot show. Answer it on the web, or decline it here.' | CloudRunInputForm.tsx:68 |
+| Mobile form not showable | 'This question can't be shown here. Answer it on the web, or decline it.' | CloudRunInputForm.tsx:68 |
 | Accessibility | Mobile Approve/Deny have labels 'Approve this task' and 'Deny this task'; CLI overlay requires reading to the end of the detail before allowing; mobile announces send errors. | CloudRunDetailSheet.tsx:424-433; approval_overlay.rs:29-31; CloudRunInputForm.tsx:406-409 |
 
 ## 9. Verification

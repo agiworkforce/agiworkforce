@@ -375,7 +375,8 @@ function harness(
     evaluateSitePolicy,
     sitePolicyDenialMessage,
     SP_SITE_ALLOWLIST_KEY: 'agi_site_allowlist',
-    PAGE_CONTEXT_BLOCKED_REASON: 'Chrome does not let extensions read this page at all.',
+    PAGE_CONTEXT_BLOCKED_REASON:
+      "Chrome doesn't let extensions read this page. Open an ordinary site and try again.",
     PAGE_CONTEXT_DENIED_REASON: DENIED,
     PAGE_CONTEXT_CHANGED_REASON: 'The active page changed.',
     t: getMessage,

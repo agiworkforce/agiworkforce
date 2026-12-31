@@ -58,7 +58,7 @@
    },
    {
     "file": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
-    "text": "The selected model can't read the attached document. Switch to Auto, choose a document-capable model, or remove the file."
+    "text": "This model can't read documents. Switch to Auto or remove the file."
    }
   ],
   "needs": "a PDF file to upload",

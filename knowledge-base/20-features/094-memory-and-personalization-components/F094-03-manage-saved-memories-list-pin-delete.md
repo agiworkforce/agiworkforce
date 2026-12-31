@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Sync status line: 'Saved to your Cloud account, available on every signed-in device.' or 'Couldn’t refresh your Cloud memory. The loaded list may be out of date. Device-local memory was not used.' (packages/ui/unified-chat/src/components/MemoryEditor.tsx:595-607).
-- Error text 'Could not confirm the memory change. Check your saved memories before trying again.' and 'The deletion could not be confirmed. Check your saved memories before trying again.' (packages/ui/unified-chat/src/components/MemoryEditor.tsx:157; apps/web/features/settings/sections/MemorySection.tsx:35).
+- Error text 'Could not confirm the memory change. Check your saved memories before trying again.' and 'We couldn't confirm the deletion. Check your memories first.' (packages/ui/unified-chat/src/components/MemoryEditor.tsx:157; apps/web/features/settings/sections/MemorySection.tsx:35).
 - Pinning unsupported on a source shows 'Pinning is not available for this memory source.' (packages/ui/unified-chat/src/components/MemoryEditor.tsx:469-472).
 
 **Settings**
@@ -223,7 +223,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Status line 'Loading memory from your Cloud account…'. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:597 |
-| Empty | 'No cloud memory facts yet. Add one above and it will be available to your Cloud conversations.'; Export and Manage buttons disabled. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:515; apps/web/features/settings/sections/MemorySection.tsx:344,357 |
+| Empty | 'No memories yet. Add one to use it in your cloud chats.'; Export and Manage buttons disabled. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:515; apps/web/features/settings/sections/MemorySection.tsx:344,357 |
 | Error | Messages 'Couldn’t refresh your Cloud memory...' and 'Cloud memory is unavailable.'; failed save shows retry 'Try again'. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:601-604; apps/web/features/settings/sections/MemorySection.tsx:32-33 |
 | Pending | Rows not yet saved show 'Not saved to your account. Delete it or add it again.' and controls are disabled while a mutation runs. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:321-324,371-373 |
 | Offline | Cloud memory shows the stale list with the error line; Mobile Local keeps working offline. | packages/ui/unified-chat/src/components/MemoryEditor.tsx:601; apps/mobile/app/(app)/settings/memory.tsx:73 |

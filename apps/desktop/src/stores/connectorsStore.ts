@@ -177,7 +177,7 @@ export const useConnectorsStore = create<ConnectorsState>()(
                 const verifiedProviders = await McpClient.listConnectedProviders();
                 if (!verifiedProviders.includes(id)) {
                   throw new Error(
-                    'AGI could not verify a live MCP connection for this connector, it may not have a supported backend yet.',
+                    "Couldn't connect to this connector. It may not be supported yet.",
                   );
                 }
                 break;
@@ -213,9 +213,7 @@ export const useConnectorsStore = create<ConnectorsState>()(
             await McpClient.connectConnector(id);
             const verifiedProviders = await McpClient.listConnectedProviders();
             if (!verifiedProviders.includes(id)) {
-              throw new Error(
-                'AGI could not verify a live MCP connection for this connector, it may not have a supported backend yet.',
-              );
+              throw new Error("Couldn't connect to this connector. It may not be supported yet.");
             }
             set((state) => ({
               connectedIds: [...new Set([...state.connectedIds, id])],
@@ -302,7 +300,7 @@ export const useConnectorsStore = create<ConnectorsState>()(
             const providers = await McpClient.listConnectedProviders();
             if (!providers.includes(id)) {
               const message =
-                'Authorization finished, but the MCP connector is not active yet. Refresh MCP Tools or reconnect.';
+                "Signed in, but the connector isn't active yet. Refresh MCP Tools or reconnect.";
               set((state) => ({
                 loading: { ...state.loading, [id]: false },
                 error: { ...state.error, [id]: message },

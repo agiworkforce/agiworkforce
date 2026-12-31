@@ -226,8 +226,7 @@ export function CustomAgentEditor({ initialAgent, onClose }: CustomAgentEditorPr
             title={isEditing ? 'Agent name cannot be changed after creation' : undefined}
           />
           <p className="text-xs text-muted-foreground">
-            Used as the filename. Use lowercase letters, hyphens, and underscores only. Cannot be
-            changed after creation.
+            The filename. Use lowercase letters, hyphens and underscores. It can’t be changed later.
           </p>
         </div>
 
@@ -263,7 +262,7 @@ export function CustomAgentEditor({ initialAgent, onClose }: CustomAgentEditorPr
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Override the default model for this agent. Leave blank to inherit from your settings.
+            Leave blank to use the model from your settings.
           </p>
         </div>
 
@@ -286,8 +285,7 @@ export function CustomAgentEditor({ initialAgent, onClose }: CustomAgentEditorPr
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            AGI stores global agents in your user agent directory and project agents in the current
-            workspace. Existing compatible agent files are loaded for continuity.
+            Global agents are saved in your user folder, project agents in the current workspace.
           </p>
         </div>
 
@@ -318,7 +316,7 @@ export function CustomAgentEditor({ initialAgent, onClose }: CustomAgentEditorPr
             })}
           </div>
           <p className="text-xs text-muted-foreground">
-            Leave all unselected to allow all tools. Click to toggle which tools this agent can use.
+            Choose the tools this agent can use. None selected allows all.
           </p>
         </div>
 

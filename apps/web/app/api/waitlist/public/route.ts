@@ -150,8 +150,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
       {
         error: {
           code: 'CONSENT_REQUIRED',
-          message:
-            'We can only store your email address if you agree to it being stored for the early-access list.',
+          message: 'To join the early-access list, agree to us storing your email address.',
         },
       },
       { status: 400 },

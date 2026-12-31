@@ -594,7 +594,7 @@ describe('LinkedDevicesPanel', () => {
     render(<LinkedDevicesPanel />);
 
     const heading = await screen.findByText('Linked devices');
-    const description = screen.getByText(/Unlinking revokes the device's credential/);
+    const description = screen.getByText(/The device signs out when it next connects\./);
     expect(heading.compareDocumentPosition(description)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 

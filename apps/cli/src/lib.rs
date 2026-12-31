@@ -2605,7 +2605,7 @@ fn resolve_resume_payload(reference: &str, fork: bool) -> Result<ResumePayload> 
         }
         Err(managed_error) => match load_legacy_session_messages(reference) {
             Ok(_) => anyhow::bail!(
-                "Legacy conversation '{}' has no persisted privacy/provider authority and cannot be resumed safely; start a new session with an explicit route",
+                "Conversation '{}' doesn't record which provider and privacy mode it used, so it can't be resumed. Start a new session.",
                 reference
             ),
             Err(legacy_error) => Err(managed_error).with_context(|| {
@@ -2686,7 +2686,7 @@ fn resolve_latest_resume_payload() -> Result<Option<(String, ResumePayload)>> {
 
     if let Some((session_id, _)) = latest_legacy_session_messages()? {
         anyhow::bail!(
-            "Latest conversation '{}' is a legacy session with no persisted privacy/provider authority and cannot be resumed safely",
+            "Your latest conversation '{}' doesn't record which provider and privacy mode it used, so it can't be resumed",
             session_id
         );
     }
@@ -5167,7 +5167,7 @@ fn held_to_managed_policy(
     let held = requested.held_to(pinned);
     if held != requested {
         output::print_warn(&format!(
-            "Your organization's policy holds tool approval at {}; the looser mode you asked for was not applied.",
+            "Your organization's policy sets tool approval to {}, so your looser mode wasn't applied.",
             held.mode.name()
         ));
     }
@@ -5310,7 +5310,7 @@ fn marketplace_install_receipt(
     marketplace: &str,
 ) -> String {
     format!(
-        "Installed {} {} on your account from {}, as the web marketplace does; it is listed with your plugins on the web and desktop apps.",
+        "Installed {} {} on your account from {}. It's also in your plugins on the web and desktop apps.",
         terminal_text::sanitize_single_line(plugin),
         installed_version
             .map(terminal_text::sanitize_single_line)
@@ -5598,13 +5598,13 @@ async fn run_mcp_registry_command(action: &McpSubcommand) -> Result<()> {
             match outcome.revocation {
                 None => println!("No OAuth token was stored for '{shown}'."),
                 Some(crate::mcp::McpRevocation::Revoked) => println!(
-                    "Revoked the OAuth grant for '{shown}' at its provider and removed the stored token."
+                    "Signed out of '{shown}' and removed its access at the provider."
                 ),
                 Some(crate::mcp::McpRevocation::NotOffered) => println!(
-                    "Removed the stored OAuth token for '{shown}'. Its provider offers no revocation endpoint, so remove the app's access in the provider's own settings to end the grant there too."
+                    "Removed the saved sign-in for '{shown}'. Also remove the app's access in the provider's own settings."
                 ),
                 Some(crate::mcp::McpRevocation::Failed(reason)) => println!(
-                    "Removed the stored OAuth token for '{shown}', but the provider did not confirm revocation ({}). Remove the app's access in the provider's own settings to end the grant there too.",
+                    "Removed the saved sign-in for '{shown}', but the provider didn't confirm it ({}). Also remove the app's access in the provider's own settings.",
                     terminal_text::sanitize_single_line(&reason)
                 ),
             }
@@ -7571,7 +7571,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     Some(ConnectorsSubcommand::Disconnect { connector, yes }) => {
                         if !confirm_destructive(
                             &format!(
-                                "Disconnect {connector} from your account? Its saved sign-in and tool permissions are removed, and every surface loses it until you connect it again. What a Google connector sent to your chats is removed too and cannot be brought back."
+                                "Disconnect {connector} from your account on every app? Its sign-in and tool permissions are removed. What a Google connector added to your chats is deleted too. This can't be undone."
                             ),
                             *yes,
                         ) {

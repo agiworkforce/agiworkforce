@@ -334,7 +334,7 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Reset usage for ${label}?`,
       description:
-        'This clears what the account used in its current period, so it can use its full allowance again now. Allocation is untouched, the amount cleared is recorded on the account, and it cannot be undone. You will be asked to confirm it is you.',
+        "Clears this period's usage, so the account can use its full allowance again. The amount is recorded. This can't be undone, and you confirm it's you.",
       confirmLabel: 'Reset usage',
       destructive: true,
       onConfirm: () =>
@@ -365,7 +365,7 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Give ${formatCredits(credits)} to ${label}?`,
       description:
-        'The account can spend these credits until they expire at the end of its credit period. They are added at our cost and cannot be taken back. The grant and your reason are recorded on the account, and you will be asked to confirm it is you.',
+        "The account can spend these credits until its credit period ends. They're at our cost and can't be taken back. The grant and your reason are recorded, and you confirm it's you.",
       confirmLabel: 'Give credits',
       onConfirm: () =>
         run('credits', async () => {
@@ -397,7 +397,7 @@ export default function AccountLookupPanel() {
     }
     confirm({
       title: `Bank ${count} reset${count === 1 ? '' : 's'} for ${label}?`,
-      description: `Each reset lets the account restart its 5-hour and weekly windows once, when it is near a limit. They stay usable for ${promotion.resetValidDays} days and count against the "${promotion.description}" promotion's cost ceiling. Each one also counts toward your daily limit on usage resets. You will be asked to confirm it is you.`,
+      description: `Each reset restarts the 5-hour and weekly limits once, when the account is near one. Usable for ${promotion.resetValidDays} days, within the "${promotion.description}" promotion's cost ceiling and your daily limit. You confirm it's you.`,
       confirmLabel: 'Bank resets',
       onConfirm: () =>
         run('resets', async () => {
@@ -422,7 +422,7 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Use one of ${label}'s banked resets now?`,
       description:
-        'Their 5-hour and weekly windows restart now and one banked reset is spent. It only applies when they are near a limit; it cannot be given back once used, and it counts toward your daily limit on usage resets. You will be asked to confirm it is you.',
+        "Restarts their 5-hour and weekly limits now and uses one banked reset. Works only near a limit, counts toward your daily limit and can't be undone. You confirm it's you.",
       confirmLabel: 'Use a reset',
       destructive: true,
       onConfirm: () =>
@@ -443,8 +443,8 @@ export default function AccountLookupPanel() {
     confirm({
       title: open ? `Let ${label} upgrade?` : `Take upgrade access away from ${label}?`,
       description: open
-        ? 'This one account can start paid checkout, open the billing portal and buy in the mobile stores, even while upgrades stay closed for everyone else.'
-        : 'This account goes back to the general upgrade switch. An upgrade they already bought is not affected.',
+        ? 'This account can pay, open the billing portal and buy in the mobile stores, even while upgrades are closed for others.'
+        : 'This account follows the general upgrade switch again. Upgrades it already bought stay.',
       confirmLabel: open ? 'Give upgrade access' : 'Remove upgrade access',
       destructive: !open,
       onConfirm: () =>
@@ -489,7 +489,7 @@ export default function AccountLookupPanel() {
               ? ['Everyone with a seat on it loses the plan when the current period ends.']
               : []),
           ].join(' ')
-        : 'The account can sign in and use every surface again. A plan the suspension stopped from renewing renews again.',
+        : 'The account can sign in and use every app again. A plan the suspension stopped renews again.',
       confirmLabel: suspend ? 'Suspend account' : 'Restore account',
       destructive: suspend,
       onConfirm: () =>
@@ -525,7 +525,7 @@ export default function AccountLookupPanel() {
     const workspace = workspaces.find((entry) => entry.id === accessWorkspace);
     confirm({
       title: `Request support access to ${workspace?.name ?? 'this workspace'}?`,
-      description: `This asks for access to ${scopeList(accessScopes)}, with the purpose ${plainCode(accessPurpose)}. Nothing is readable until another operator approves it, and then only you can use it. ${whatAccessOpens(accessScopes)} The workspace's owners and admins can read the request and its reason.`,
+      description: `Asks for access to ${scopeList(accessScopes)}, for ${plainCode(accessPurpose)}. Another operator must approve it, and then only you can use it. ${whatAccessOpens(accessScopes)} The workspace's owners and admins can see the request and reason.`,
       confirmLabel: 'Request access',
       destructive: false,
       onConfirm: () =>
@@ -777,7 +777,7 @@ export default function AccountLookupPanel() {
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Banking resets needs an enabled reset promotion; create one under Plans and Free.
+                  Banking resets needs an active reset promotion. Create one under Plans and Free.
                 </p>
               )}
               <ActionAnswer answer={answer} place="resets" />
@@ -859,7 +859,7 @@ export default function AccountLookupPanel() {
             <Section title="Support access">
               {!offersAccess ? (
                 <p className="text-sm text-muted-foreground">
-                  This account belongs to no workspace, so there is nothing to grant access to.
+                  This account is in no workspace, so there’s nothing to grant.
                 </p>
               ) : (
                 <>
@@ -909,8 +909,8 @@ export default function AccountLookupPanel() {
                   </div>
                   <p id={TICKET_HINT_ID} className="text-sm text-muted-foreground">
                     {accessPurpose === 'customer_consent'
-                      ? 'Ticket: the reference (AGI-…) or the id of the support case in which a member of this workspace, signed in, agreed to it.'
-                      : 'Ticket: the reference (AGI-…) or the id of the support case, or the name of a ticket kept elsewhere.'}
+                      ? 'Ticket: the reference (AGI-…) or id of the support case where a signed-in member agreed to it.'
+                      : 'Ticket: the reference (AGI-…) or id of the support case, or a ticket kept elsewhere.'}
                   </p>
                   <fieldset className="flex flex-wrap gap-3 text-sm">
                     <legend className="mb-1 text-muted-foreground">What support may read</legend>
@@ -952,8 +952,8 @@ export default function AccountLookupPanel() {
                     </button>
                   </div>
                   <p id={REASON_HINT_ID} className="text-sm text-muted-foreground">
-                    Reason: the workspace&apos;s owners and admins read this, and it stays on
-                    record. Name no other customer, no colleague and no member.
+                    The workspace’s owners and admins read this. Name no other customer, colleague
+                    or member.
                   </p>
                   <ActionAnswer answer={answer} place="access" />
                   {grantsError ? (
@@ -994,8 +994,8 @@ export default function AccountLookupPanel() {
                             )}
                             {grant.status === 'pending' && accessTimeLeft(grant, now) <= 0 ? (
                               <span className="block">
-                                Asked for more than {ACCESS_WINDOW_HOURS} hours ago, so it can no
-                                longer be approved. Deny it and make a new request.
+                                Asked more than {ACCESS_WINDOW_HOURS} hours ago, so it can’t be
+                                approved. Deny it and ask again.
                               </span>
                             ) : null}
                             {needsAnotherOperator(grant, now) ? (

@@ -53,7 +53,7 @@ First run: to confirm
 | 1 | Set up PHONE-AGENTS | Grey rows, then "Import from file" and the group "By AGI" with "Coding partner", "Brainstormer", "Writing editor", "Learning coach", "Career guide", "Research helper"; no "Your agents" | 15 s |
 | 2 | Tap "New" (read as "Create an agent") | "New agent" with "Create" greyed out, and the cards "Identity", "Behaviour", "Model and tools" and "Skills" | 10 s |
 | 3 | Look at "Identity" | "Name" ("Research assistant"), "Description" ("What this agent is for, in a sentence"), "Icon" and "Colour" with choices | 5 s |
-| 4 | Look at "Behaviour" | "Instructions" ("How the agent should think, answer and use its tools"), "Output examples" with "Show the shape of a good answer. The agent follows the format, not the facts.", "Conversation starter" ("Something a person might ask first") | 5 s |
+| 4 | Look at "Behaviour" | "Instructions" ("How the agent should think and answer"), "Output examples" with "Show what a good answer looks like.", "Conversation starter" ("Something a person might ask first") | 5 s |
 | 5 | Look at "Model and tools" and "Skills" | "Whatever the chat uses" with "Choose", switches "Web search", "Code execution", "Image generation", "Messages a day, per person" ("No limit"); "The agent can load only the skills turned on here." with "Every skill turned on for the person chatting". No "Connectors" part | 10 s |
 | 6 | Type the name `QA helper` in "Name" | "Create" is no longer greyed out | 3 s |
 | 7 | Type `Short helper` in "Description" | The words are in the field | 3 s |
@@ -75,7 +75,7 @@ First run: to confirm
 | 23 | Tap "New" | "New agent" with every field empty: nothing of "QA helper" stands in it | 10 s |
 | 24 | Tap "Go back" | The list, with no question | 5 s |
 | 25 | Tap the row "QA helper" (read as "QA helper. Draft") | The editor with your words | 10 s |
-| 26 | Scroll to "Publish" | "Others use the published version. Saving keeps a draft until you publish.", "Draft", "What changed" ("Optional note for this version") and "Publish" | 5 s |
+| 26 | Scroll to "Publish" | "Others see the published version. Saving keeps a draft.", "Draft", "What changed" ("Optional note for this version") and "Publish" | 5 s |
 | 27 | Type `first` in "What changed" | The words are in the field | 3 s |
 | 28 | Tap "Publish" (read as "Publish this agent") | The button says "Loading...", then "Only you" replaces "Draft" and "Version history" shows "Version 1 · Live" with the date and "first" | 20 s |
 | 29 | Type ` Be kind.` at the end of "Instructions" | "Save" is no longer faded; "Publish update" is faded under "Save your changes before publishing." | 5 s |
@@ -123,7 +123,7 @@ First run: to confirm
 | 66 | Empty | Set up PHONE-LOG-OUT | Settings without the account rows | 20 s |
 | 67 | Empty | Set up PHONE-SIGN-IN free | The chat screen | 90 s |
 | 68 | Empty | Set up PHONE-AGENTS | The "By AGI" rows and no "Your agents" | 15 s |
-| 69 | Empty | Tap "Yours" | "No agents here yet" with "Create an agent with its own instructions, files, tools and model, then chat with it or share it." and "Create an agent" | 5 s |
+| 69 | Empty | Tap "Yours" | "No agents here yet" with "Give an agent instructions, files, tools and a model, then chat with it or share it." and "Create an agent" | 5 s |
 | 70 | Empty | Tap "Create an agent" in the middle of the screen | "New agent" with empty fields | 8 s |
 | 71 | Empty | Set up PHONE-LOG-OUT | Settings without the account rows | 20 s |
 | 72 | Empty | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
@@ -180,7 +180,7 @@ First run: to confirm
 | 4 | Tap the x ("Remove notes.txt") | "Remove notes.txt?" with "QA helper will stop using this file in new chats. You can add it again later.", "Cancel" and "Remove" | 5 s |
 | 5 | Tap "Remove" | "No files yet." | 15 s |
 | 6 | Scroll to "Sharing" | "Choose who can chat with the published version." with "Only you" and "Specific people" | 10 s |
-| 7 | Tap "Specific people" | "Specific people" is chosen, with "Join or create a workspace to share with specific people."; no person is offered | 10 s |
+| 7 | Tap "Specific people" | "Specific people" is chosen, with "Join or create a workspace to share with people."; no person is offered | 10 s |
 | 8 | Tap "Only you" | It is chosen | 10 s |
 | 9 | Scroll to "Activity" | "Loading…" first, then "Last 30 days:" with chats, people and messages; "Recent chats" with a title; "Add a routine" | 10 s |
 | 10 | Tap a title under "Recent chats" (read as "Open" and the title) | That chat | 10 s |
@@ -197,13 +197,13 @@ First run: to confirm
 | 21 | Type ` x` at the end of "Instructions" | "Save" is filled | 3 s |
 | 22 | Tap "Restore" | "Replace your unsaved changes?" with "Restoring version 1 replaces the edits you have not saved. They cannot be brought back.", "Cancel" and "Restore" | 5 s |
 | 23 | Tap "Restore" in the question | The fields show version 1 | 15 s |
-| 24 | Tap "Retire agent" | "Retire QA helper?" with "Nobody can start new chats with it, including people you shared it with. Its existing chats stay readable.", "Cancel", "Retire" | 5 s |
+| 24 | Tap "Retire agent" | "Retire QA helper?" with "Nobody can start new chats with it. Existing chats stay readable.", "Cancel", "Retire" | 5 s |
 | 25 | Tap "Cancel" | Nothing changes | 3 s |
 | 26 | Tap "Retire agent" | The same question | 3 s |
 | 27 | Tap "Retire" | "Retire agent", "Pause agent" and "Chat with QA helper" are gone; "Publish" says "Retired" | 15 s |
 | 28 | Set up PHONE-AGENTS | "QA helper" under "Retired" | 15 s |
 | 29 | Tap the row "QA helper" | The editor | 10 s |
-| 30 | Tap "Delete agent" | "Delete QA helper?" with "The agent, its files and its version history are deleted for everyone it is shared with. This cannot be undone.", "Cancel", "Delete" | 5 s |
+| 30 | Tap "Delete agent" | "Delete QA helper?" with "The agent, its files and its history are deleted for everyone. This can't be undone.", "Cancel", "Delete" | 5 s |
 | 31 | Tap "Delete" | The list without "QA helper" | 15 s |
 | 32 | Tap "Chat" on "Brainstormer" (read as "Chat with Brainstormer") | "Chat" says "Loading...", then a chat with that agent | 20 s |
 | 33 | Set up PHONE-AGENTS | "Brainstormer" under "Your agents" | 15 s |
@@ -292,12 +292,12 @@ First run: to confirm
 | 19 | Look at "Publish history" | "Version 1 · Live" with a date and time | 5 s |
 | 20 | Tap "Put live" on an older version (read as "Put version 1 live"); BLOCKED until the page was published twice | That version reads "· Live" | 15 s |
 | 21 | Look for "Data"; BLOCKED unless the page can save data | It shows only when the page can save data: "What visitors saved through this page.", a count of shared entries and "Clear shared data" | 5 s |
-| 22 | Tap "Clear shared data"; BLOCKED until a visitor saved something | "Clear shared data?" with "Everything visitors saved to this page for everyone is erased. Each visitor’s personal data stays theirs. This cannot be undone.", "Cancel" and "Clear" | 5 s |
+| 22 | Tap "Clear shared data"; BLOCKED until a visitor saved something | "Clear shared data?" with "Everything visitors saved for everyone is erased. Their personal data stays. This can't be undone.", "Cancel" and "Clear" | 5 s |
 | 23 | Tap "Cancel" in that question; BLOCKED where the row above is | Nothing changes | 3 s |
-| 24 | Tap "Unpublish" | "Unpublish QA site?" with "The link stops working for everyone, and all shared and personal data visitors saved in this site is permanently erased. The original artifact stays in its chat. The deleted data cannot be recovered.", "Cancel", "Unpublish" | 5 s |
+| 24 | Tap "Unpublish" | "Unpublish QA site?" with "The link stops working, and all data visitors saved is erased. The artifact stays in its chat. This can't be undone.", "Cancel", "Unpublish" | 5 s |
 | 25 | Tap "Cancel" | The site is unchanged | 3 s |
 | 26 | Tap "Delete site and its data" | "Delete QA site and its data?" with the same sentence, "Cancel" and "Delete" | 5 s |
-| 27 | Tap "Delete" | The button says "Loading...", then the list without it: "Nothing published" with "Tap + to build a site, or publish an artifact from a Cloud chat." | 20 s |
+| 27 | Tap "Delete" | The button says "Loading...", then the list without it: "Nothing published" with "Tap + to build a site, or publish an artifact from a chat." | 20 s |
 | 28 | Tap the plus ("New site") | A new chat with "Build a one-page website for " in the message box, not sent | 10 s |
 
 ### Edge cases
@@ -336,8 +336,8 @@ First run: to confirm
 | 58 | Refresh | Set up PHONE-SITES | "Nothing published": the site stayed deleted | 15 s |
 | 59 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 60 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 61 | Refresh | Set up PHONE-LINK sites | "Sites are available in AGI Cloud" with "Sites live in AGI Cloud; switching won’t upload your local chats." and "Switch to AGI Cloud" | 10 s |
-| 62 | Refresh | Set up PHONE-LINK agents | "Agents are available in AGI Cloud" with "Agents run in AGI Cloud; switching won’t upload your local chats." and the same button | 10 s |
+| 61 | Refresh | Set up PHONE-LINK sites | "Sites are available in AGI Cloud" with "Sites are in AGI Cloud. Your local chats aren’t uploaded." and "Switch to AGI Cloud" | 10 s |
+| 62 | Refresh | Set up PHONE-LINK agents | "Agents are available in AGI Cloud" with "Agents run in AGI Cloud. Your local chats aren’t uploaded." and the same button | 10 s |
 | 63 | Refresh | Tap "Switch to AGI Cloud" | The Agents list | 10 s |
 
 ### Pass
@@ -369,7 +369,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look at "Shared with you" after someone shared a site to this account; BLOCKED without that | A row with the name, "Updated" and "Shared by" and three dots (read "More options for" the name) | 20 s |
-| 2 | Tap the three dots; BLOCKED without a shared row | "Report" and "Hide" the sharer, or "Hide this site" which asks "It will no longer show in Shared with you on this device." | 5 s |
+| 2 | Tap the three dots; BLOCKED without a shared row | "Report" and "Hide" the sharer, or "Hide this site" which asks "It leaves Shared with you on this device." | 5 s |
 | 3 | Tap "Load more" under a long shared list; BLOCKED with one page | "Loading more sites…", then more rows | 20 s |
 | 4 | Look at "Yours" with more than one page of sites; BLOCKED with one page | "Showing your" a number "newest sites.", "Older", then "Back to first page" | 20 s |
 | 5 | Look at an account whose email is not confirmed; BLOCKED without one | "Verify your email to see sites shared with you" with "Sharing matches the confirmed email on your account." | 10 s |

@@ -203,8 +203,7 @@ export function useCloudVoiceController(enabled: boolean): CloudVoiceControllerR
       computerUse.cancellingOpaExecutionId !== null
     ) {
       const message =
-        computerUse.error ||
-        'A previous desktop-control action must be confirmed stopped before recording another voice action.';
+        computerUse.error || 'Wait until the last desktop action has stopped, then record again.';
       setError(message);
       setWorkflowState('error');
       toast.error(message);
@@ -304,8 +303,7 @@ export function useCloudVoiceController(enabled: boolean): CloudVoiceControllerR
       const computerUse = useComputerUseStore.getState();
       if (opaExecutionIdRef.current !== null) {
         const message =
-          computerUse.error ||
-          'The previous desktop-control action has not been confirmed stopped. Stop it before starting another action.';
+          computerUse.error || "The last desktop action hasn't stopped yet. Stop it first.";
         setError(message);
         setWorkflowState('error');
         return;
@@ -411,7 +409,7 @@ export function useCloudVoiceController(enabled: boolean): CloudVoiceControllerR
       if (!stopped) {
         const message =
           useComputerUseStore.getState().error ||
-          'Native desktop control did not acknowledge Stop. Try again before starting another action.';
+          "Desktop control didn't stop. Try again before you start another action.";
         setError(message);
         setWorkflowState('error');
         toast.error(message);

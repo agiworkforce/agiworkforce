@@ -249,7 +249,7 @@ describe('Archived chats failure recovery', () => {
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith(
         'Could not restore',
-        'Could not confirm the restore. Refresh archived chats before trying again.',
+        "Couldn't confirm the restore. Refresh and check.",
       ),
     );
     expect(mockLoadConversations).not.toHaveBeenCalled();

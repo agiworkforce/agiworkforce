@@ -138,7 +138,7 @@ export function useAccountSwitch() {
       }
       Alert.alert(
         `Switch to ${account.email}?`,
-        'Messages from this account that are still waiting to send will be discarded.',
+        'Messages still waiting to send will be deleted.',
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -179,18 +179,14 @@ export function useAccountSwitch() {
       await startAddition();
       return;
     }
-    Alert.alert(
-      'Add another account?',
-      'Messages from this account that are still waiting to send will be discarded.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Discard and add account',
-          style: 'destructive',
-          onPress: () => void startAddition(),
-        },
-      ],
-    );
+    Alert.alert('Add another account?', 'Messages still waiting to send will be deleted.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Discard and add account',
+        style: 'destructive',
+        onPress: () => void startAddition(),
+      },
+    ]);
   }, [startAddition]);
 
   return { switchTo, addAccount };

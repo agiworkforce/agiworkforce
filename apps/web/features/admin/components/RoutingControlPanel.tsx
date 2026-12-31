@@ -342,8 +342,8 @@ export default function RoutingControlPanel() {
           ? `Stop the override on ${override.modelKey}?`
           : `Serve ${override.modelKey} through ${provider} for ${describeStage(stage)}?`,
         description: stopping
-          ? `Every request for ${override.modelKey} goes back to the compiled route within a minute. Conversations on ${override.provider ?? provider} lose their warm cache once.`
-          : `Requests for ${override.modelKey} from ${describeStage(stage)} move to ${provider} within a minute, and each conversation that moves loses its warm cache once. If ${provider} fails, the compiled route takes over.`,
+          ? `Requests for ${override.modelKey} return to the built-in route within a minute. Chats on ${override.provider ?? provider} lose their warm cache once.`
+          : `Requests for ${override.modelKey} move from ${describeStage(stage)} to ${provider} within a minute, and those chats lose their warm cache once. If ${provider} fails, the built-in route takes over.`,
         confirmLabel: stopping ? 'Stop override' : 'Apply',
         destructive: stopping,
         onConfirm: () =>
@@ -370,7 +370,7 @@ export default function RoutingControlPanel() {
       if (!override.rollbackTo) return;
       confirm({
         title: `Roll ${override.modelKey} back?`,
-        description: `It returns to ${describeLabel(override.rollbackTo)} within a minute. Conversations that move lose their warm cache once.`,
+        description: `Returns to ${describeLabel(override.rollbackTo)} within a minute. Chats that move lose their warm cache once.`,
         confirmLabel: 'Roll back',
         destructive: false,
         onConfirm: () =>
@@ -393,7 +393,8 @@ export default function RoutingControlPanel() {
     (override: RouteOverrideView, provider: string, stage: RouteOverrideStage) => {
       confirm({
         title: `Propose ${provider} for ${override.modelKey}?`,
-        description: `The CEO sees the proposal beside this model. Nothing changes until the CEO applies it.`,
+        description:
+          'The CEO sees your proposal beside this model. Nothing changes until they apply it.',
         confirmLabel: 'Propose',
         destructive: false,
         onConfirm: () =>
@@ -417,8 +418,7 @@ export default function RoutingControlPanel() {
       <div>
         <h2 className="text-h5">Model routes</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Serve a model through another admitted provider, staff first, then a share of accounts,
-          then everyone.
+          Serve a model through another provider: staff first, then some accounts, then everyone.
         </p>
       </div>
       {dialog}

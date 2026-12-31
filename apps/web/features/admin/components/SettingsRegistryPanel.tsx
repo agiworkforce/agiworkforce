@@ -354,8 +354,7 @@ export default function SettingsRegistryPanel() {
       <div>
         <h2 className="text-h5">Settings</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every value that can be tuned without a deploy. Each has bounds, a default, an owner and a
-          rollback, and each change is recorded with who made it.
+          Values you can change without a deploy. Every change is recorded.
         </p>
       </div>
       {dialog}
@@ -372,8 +371,7 @@ export default function SettingsRegistryPanel() {
       ) : null}
       {view && !view.storeAvailable ? (
         <p role="alert" className="text-sm text-danger">
-          The settings store could not be read, so the defaults show and nothing can be changed
-          except the staff limits.
+          Couldn’t load settings. Defaults are shown, and only staff limits can change.
         </p>
       ) : null}
       {view === null && !error ? <Spinner /> : null}

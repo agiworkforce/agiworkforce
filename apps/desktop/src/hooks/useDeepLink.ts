@@ -133,8 +133,7 @@ export function parseDeepLink(url: string): ParsedDeepLink | null {
         kind: 'cloud-sso-error',
         detail: {
           error: 'missing_rotating_token_nonce',
-          error_description:
-            'The provider returned without an authorization nonce. The AGI Desktop callback URL is not allowlisted on the AGI account service.',
+          error_description: "Couldn't finish signing in. Try again, or use browser sign-in.",
           url,
         },
       };

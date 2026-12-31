@@ -160,7 +160,7 @@ export default function CompanionScreen() {
   const handleDisconnect = useCallback(() => {
     Alert.alert(
       `Disconnect from ${desktopName ?? 'Desktop'}?`,
-      'This ends the pairing. To connect again, scan a new QR code on the computer.',
+      'To connect again, scan a new QR code on the computer.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Disconnect', style: 'destructive', onPress: disconnect },

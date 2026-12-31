@@ -14,7 +14,7 @@ import {
 } from '@agiworkforce/types';
 
 export const PROFILE_ENDED_THIS_SESSION =
-  'The browser permission profile this session ran under is no longer valid, so the session was ended.';
+  "This session's browser permissions are no longer valid, so it ended.";
 
 /**
  * The desktop app has no workspace switcher, so every profile it grants is a

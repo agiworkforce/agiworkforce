@@ -229,7 +229,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading | Selector disabled while a change or publish is pending; viewers editor shows 'Loading…' or 'Updating access…'. | ArtifactPreview.tsx:3044; SiteViewersEditor.tsx:199 |
 | Success | Toast names the new audience. | ArtifactPreview.tsx:1301-1308 |
-| Error | Toast or alert with server message; connector conflict message 'This artifact uses connected apps, which are not available on publicly shared artifacts. Share it with your workspace or with people you invite.' | published-artifact-service.ts:73-80 |
+| Error | Toast or alert with server message; connector conflict message 'This artifact uses connected apps, so it can't be shared publicly. Share it with your workspace or invited people.' | published-artifact-service.ts:73-80 |
 | Uncertain change | Receipt mismatch reports 'Audience change could not be confirmed. Access may have changed'; mobile throws SiteMutationUncertainError. | publishArtifactClient.ts:190-200; apps/mobile/src/features/sites/service.ts:30-38 |
 | No workspace | Workspace option hidden on web; mobile shows 'Join or create a workspace to limit a site to its members.' | ArtifactPreview.tsx:3055; SiteDetailScreen.tsx:336-338 |
 | Invalid email | 'Enter a full email address' on web; 'Enter a valid email address' from the route. | SiteViewersEditor.tsx:151; viewers/route.ts:36-40 |

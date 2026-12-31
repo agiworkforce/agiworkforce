@@ -131,7 +131,7 @@ describe('Cloud account store resets', () => {
     scheduleService.fetchSchedules.mockRejectedValueOnce(new Error('internal provider token'));
     await useScheduleStore.getState().fetchSchedules();
     expect(useScheduleStore.getState().error).toBe(
-      'Could not load scheduled tasks. Check your connection and retry.',
+      "Couldn't load scheduled tasks. Check your connection and try again.",
     );
 
     scheduleService.createSchedule.mockRejectedValueOnce(new Error('database connection string'));
@@ -158,7 +158,7 @@ describe('Cloud account store resets', () => {
     await expect(useScheduleStore.getState().deleteSchedule('schedule-a')).resolves.toBe(false);
     expect(useScheduleStore.getState().schedules).toEqual([{ id: 'schedule-a' }]);
     expect(useScheduleStore.getState().error).toBe(
-      'Could not delete this task. Check your connection and retry.',
+      "Couldn't delete this task. Check your connection and try again.",
     );
   });
 

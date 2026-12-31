@@ -110,7 +110,7 @@ describe('CloudBridgedSection', () => {
     );
 
     expect(screen.getByTestId('cloud-bridged-reflect')).toBeTruthy();
-    expect(screen.getByText(/keeps its own web sign-in/i)).toBeTruthy();
+    expect(screen.getByText(/If it asks you to sign in/i)).toBeTruthy();
     expect(screen.queryByText(/content-protected/i)).toBeNull();
   });
 
@@ -164,7 +164,11 @@ describe('CloudBridgedSection', () => {
       />,
     );
 
-    expect(screen.getByText(/not connected to AGI Cloud right now/i)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /You['’]re not signed in to AGI Cloud, so the web window will ask you to sign in\./i,
+      ),
+    ).toBeTruthy();
   });
 
   it('surfaces a window-open failure instead of failing silently', async () => {
@@ -410,16 +414,18 @@ describe('CloudAccountControls', () => {
     expect(screen.getByText(/after a grace period/)).toBeTruthy();
     expect(
       within(screen.getByTestId('cloud-delete-account')).getByText(
-        /Local Mode chats, files, and model keys stay/,
+        /Local chats, files and model keys stay on this device\./,
       ),
     ).toBeTruthy();
     mocks.requestCloudAccountDeletion.mockRejectedValueOnce(
-      new Error('Could not confirm account deletion scheduling.'),
+      new Error(
+        "Couldn't confirm that the deletion was scheduled. Check its status in your web settings before you try again.",
+      ),
     );
     await user.type(screen.getByLabelText(/Type DELETE to confirm/i), 'DELETE');
     await user.click(deleteButton);
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Could not confirm account deletion scheduling.',
+      "Couldn't confirm that the deletion was scheduled. Check its status in your web settings before you try again.",
     );
     expect(screen.queryByText('Deletion scheduled')).toBeNull();
     expect(mocks.requestCloudAccountDeletion).toHaveBeenCalledTimes(2);

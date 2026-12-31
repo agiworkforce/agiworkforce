@@ -85,11 +85,11 @@
     "thinkingState": "Thinking: {{state}}",
     "unavailable": "Unavailable",
     "useYourApiKey": "Use a model with your API key",
-    "useYourApiKeyHint": "Opens a separate chat on your key. This Local chat stays on this device.",
+    "useYourApiKeyHint": "Starts a new chat on your key. This Local chat stays on this device.",
     "visionCapability": "Vision"
   },
   "counts": {
-    "concurrentAnswers_one": "Your plan runs {{count}} answer at a time, so the rest start as each one finishes.",
-    "concurrentAnswers_other": "Your plan runs {{count}} answers at a time, so the rest start as each one finishes."
+    "concurrentAnswers_one": "Your plan runs {{count}} answer at a time. The rest wait.",
+    "concurrentAnswers_other": "Your plan runs {{count}} answers at a time. The rest wait."
   }
 }

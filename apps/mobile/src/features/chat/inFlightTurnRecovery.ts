@@ -16,10 +16,8 @@ import { hasUnfinishedRun, isStoppedFinishReason, type LiveRunState } from './ut
 
 export const IN_FLIGHT_TURN_RECHECK_MS = 5_000;
 export const IN_FLIGHT_TURN_STALL_DEADLINE_MS = 150_000;
-export const IN_FLIGHT_TURN_STALLED_MESSAGE =
-  'This turn stopped running on the server and will not finish. Send it again to retry.';
-export const IN_FLIGHT_TURN_WAITING_MESSAGE =
-  'Waiting for the answer. It appears here when it is ready.';
+export const IN_FLIGHT_TURN_STALLED_MESSAGE = 'This turn stopped. Send it again.';
+export const IN_FLIGHT_TURN_WAITING_MESSAGE = 'Waiting for the answer.';
 
 export type InFlightTurnVerdict =
   Extract<LifecycleStatus, 'running' | 'idle'> | 'stalled' | 'checking' | 'unknown' | 'waiting';

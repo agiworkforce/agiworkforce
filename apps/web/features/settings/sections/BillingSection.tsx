@@ -385,7 +385,7 @@ export function BillingSection() {
     );
     confirm({
       title: `Switch ${label} to monthly billing?`,
-      description: `${label} switches to monthly billing ${switchOn ? `on ${switchOn}, ` : ''}when your yearly term ends, and then renews at ${monthlyPrice} plus tax. Nothing is charged today. Once the switch happens, yearly billing is no longer available for ${label}.`,
+      description: `${label} switches to monthly billing ${switchOn ? `on ${switchOn}, ` : ''}when your yearly term ends, then renews at ${monthlyPrice} plus tax. No charge today. After that, yearly billing isn't available for ${label}.`,
       confirmLabel: 'Switch to monthly',
       destructive: false,
       onConfirm: async () => {
@@ -709,8 +709,7 @@ export function BillingSection() {
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
         >
-          Your session expired before we could read your plan. Your subscription has not changed.
-          Sign in again to see it.
+          Your session expired. Sign in again to see your plan. Your subscription hasn’t changed.
         </p>
         <button
           type="button"
@@ -739,8 +738,8 @@ export function BillingSection() {
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
         >
           {billingError
-            ? 'We couldn’t load your billing account. Your plan has not been changed.'
-            : 'We couldn’t read your plan just now. Your subscription has not changed.'}
+            ? "We couldn’t load your billing account. Your plan hasn't changed."
+            : "We couldn’t load your plan. Your subscription hasn't changed."}
         </p>
         <button
           type="button"
@@ -1258,14 +1257,14 @@ export function BillingSection() {
         ) : (
           <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }}>
             {isStoreBilled
-              ? `Receipts for this plan are issued by ${BILLING_SOURCE_LABEL[billingSource as string]} and are not available here.`
+              ? `${BILLING_SOURCE_LABEL[billingSource as string]} issues the receipts for this plan.`
               : personalGrant
                 ? 'Invoices for this plan are not available here.'
                 : billingSource === 'manual'
-                  ? 'Invoices for this plan are provided by your organization and are not available here.'
+                  ? 'Your organization handles invoices for this plan.'
                   : isFreeTier
-                    ? 'Invoices appear here once you are billed on a paid plan.'
-                    : 'No invoices yet. Invoices appear here once your first billing cycle closes.'}
+                    ? 'Invoices appear here on a paid plan.'
+                    : 'No invoices yet.'}
           </p>
         )}
       </div>
@@ -1314,12 +1313,12 @@ export function BillingSection() {
               {creditsOnHold
                 ? 'Your credits are on hold while we check a purchase. Contact support if this looks wrong.'
                 : isFreeTier && !creditsSoldOnFree
-                  ? `Free cannot spend credits right now. They stay on your account until they expire, and a paid plan can use them. ${formatCreditAmount(overageAvailableCredits)} available.`
+                  ? `Free can't use credits right now. They stay until they expire, or use them on a paid plan. ${formatCreditAmount(overageAvailableCredits)} available.`
                   : isFreeTier
-                    ? `Credits pay for what Free does not include, and when your Free usage is used up. ${formatCreditAmount(overageAvailableCredits)} available.`
+                    ? `Use credits when your Free usage runs out, or for paid features. ${formatCreditAmount(overageAvailableCredits)} available.`
                     : overageAvailableCredits > 0
-                      ? `Spend your credits when a usage limit stops you. ${formatCreditAmount(overageAvailableCredits)} available.`
-                      : 'Spend your credits when a usage limit stops you. Buy credits above to use this.'}
+                      ? `Use credits when you reach a limit. ${formatCreditAmount(overageAvailableCredits)} available.`
+                      : 'Use credits when you reach a limit. Buy some above first.'}
             </p>
             {overageError && (
               <p

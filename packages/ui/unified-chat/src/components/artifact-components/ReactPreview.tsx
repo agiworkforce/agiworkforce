@@ -16,7 +16,7 @@ export interface ReactPreviewProps {
 }
 
 export const REACT_PREVIEW_SANDBOX_UNAVAILABLE_NOTICE =
-  'React components run only in the isolated artifact preview, which is not available here. The source is shown instead.';
+  "React previews aren't available here. This is the source.";
 
 export function ReactPreview({
   code,

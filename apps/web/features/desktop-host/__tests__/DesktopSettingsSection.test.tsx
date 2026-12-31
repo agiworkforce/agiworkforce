@@ -60,7 +60,8 @@ const MISSING_CLI: DeveloperRuntimeStatus = {
 
 const REFUSED_ACCOUNT_CLI: DeveloperRuntimeStatus = {
   ...RESOLVED_CLI,
-  accountSyncError: 'Device sign-in is turned off for this account.',
+  accountSyncError:
+    'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
 };
 
 function installHost(
@@ -169,7 +170,7 @@ describe('the desktop settings section', () => {
     render(<DesktopSettingsSection />);
 
     const note = await screen.findByText(
-      `Using agi 1.7.1 from ~/.cargo/bin/agi. This account could not be given to the ${PRODUCT_NAMES.cli} on this computer. Device sign-in is turned off for this account.`,
+      `Using agi 1.7.1 from ~/.cargo/bin/agi. This account could not be given to the ${PRODUCT_NAMES.cli} on this computer. Device sign-in is off for this account. Turn it on in Settings › Account › Security.`,
     );
     expect(note).toBeInTheDocument();
   });
@@ -204,7 +205,9 @@ describe('the desktop settings section', () => {
   it('says the voice shortcut starts and stops, and works over other apps with Quick Write', async () => {
     installHost();
     const { unmount } = render(<DesktopSettingsSection />);
-    expect(await screen.findByText(/^Press it to start .* and again to stop\.$/u)).toBeVisible();
+    expect(
+      await screen.findByText(/^Press to speak from anywhere, press again to stop\./u),
+    ).toBeVisible();
     expect(screen.queryByText(/Quick Write/u)).not.toBeInTheDocument();
     unmount();
 
@@ -213,7 +216,7 @@ describe('the desktop settings section', () => {
     render(<DesktopSettingsSection />);
     expect(
       await screen.findByText(
-        'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.',
+        'Press to speak, press again to stop. With Quick Write on, it works in other apps too.',
       ),
     ).toBeVisible();
   });
@@ -374,7 +377,9 @@ describe('the desktop settings section', () => {
       </SettingsSectionNavigationProvider>,
     );
 
-    expect(await screen.findByText(/Your chats are in your account\./u)).toBeVisible();
+    expect(
+      await screen.findByText(/Coding sessions, worktrees, logs and caches on this computer\./u),
+    ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Manage storage' }));
 
     expect(onNavigate).toHaveBeenCalledWith('storage');

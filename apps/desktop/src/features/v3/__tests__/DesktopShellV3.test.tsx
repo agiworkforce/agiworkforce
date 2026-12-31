@@ -756,7 +756,7 @@ describe('DesktopShellV3 duplication ownership', () => {
     expect(picker.activeProjectId).toBeNull();
     expect(props?.['canUseAgiWork']).toBe(false);
     expect(props?.['agiWorkUnavailableReason']).toBe(
-      'Choose a model verified for agentic planning and tool execution. Project chat still works.',
+      'Choose a model that can run Tasks. Project chat still works.',
     );
   });
 

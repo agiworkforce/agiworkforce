@@ -645,7 +645,7 @@ export function memoryContentRefusal(
     return {
       eligible: false,
       reason: 'temporary_chat',
-      message: 'This is a temporary chat, so nothing from it is saved to Memory.',
+      message: 'This is a temporary chat, so nothing is saved to Memory.',
     };
   }
   return null;

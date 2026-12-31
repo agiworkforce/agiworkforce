@@ -13,7 +13,7 @@ function open() {
     <AlertDialog open>
       <AlertDialogContent>
         <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
-        <AlertDialogDescription>It cannot be restored.</AlertDialogDescription>
+        <AlertDialogDescription>It can['’]t be restored.</AlertDialogDescription>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
       </AlertDialogContent>
     </AlertDialog>,

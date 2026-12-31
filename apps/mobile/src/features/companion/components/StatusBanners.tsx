@@ -37,7 +37,7 @@ export function StaleApprovalBanner({ lastHeartbeatAt }: StaleApprovalBannerProp
             Approval may be outdated
           </Text>
           <Text className="text-sm text-amber-400/70 leading-5">
-            Last desktop contact {ageLabel}. The desktop may have moved on.
+            Last contact with your desktop {ageLabel}.
           </Text>
         </View>
       </View>

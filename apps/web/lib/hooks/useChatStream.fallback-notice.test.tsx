@@ -357,7 +357,7 @@ describe('saving a reply another model wrote', () => {
     const assistantSaves = serve(
       `${frame({
         x_stream_error: {
-          message: 'The free provider could not complete this answer.',
+          message: "This answer couldn't be finished. Try again or pick another free model.",
           code: 'free_model_stream_failed',
           retryable: false,
         },

@@ -66,7 +66,7 @@ export const useCloudProfileStore = create<CloudProfileState>()((set, get) => ({
       });
     } catch {
       if (isCloudAccountEpochCurrent(account) && generation === requestGeneration) {
-        set({ ownerId, loading: false, error: 'Could not load your account name.' });
+        set({ ownerId, loading: false, error: "Couldn't load your name." });
       }
     }
   },
@@ -93,7 +93,7 @@ export const useCloudProfileStore = create<CloudProfileState>()((set, get) => ({
       return true;
     } catch {
       if (isCloudAccountEpochCurrent(account) && generation === requestGeneration) {
-        set({ ownerId, saving: false, error: 'Could not save your account name. Try again.' });
+        set({ ownerId, saving: false, error: "Couldn't save your name. Try again." });
       }
       return false;
     }

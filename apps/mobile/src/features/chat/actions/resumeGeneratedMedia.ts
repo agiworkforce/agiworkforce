@@ -31,7 +31,7 @@ import { settleImageJob } from './runImageGenerationTurn';
 const NOT_STARTED_MESSAGE = 'This image was not started. Retry to generate it.';
 
 export const MEDIA_JOB_UNREACHABLE_MESSAGE =
-  'Could not reach the server to check on it. Check your connection and try again.';
+  "Couldn't reach the server. Check your connection and try again.";
 
 async function followImage(
   conversationId: string,

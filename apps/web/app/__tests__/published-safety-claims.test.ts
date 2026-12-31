@@ -870,10 +870,7 @@ describe('the training row on /pricing', () => {
       /comparisonRow\( 'trainingData', t\('compareRowTrainsOnContent'\), \(\) => textCell\(t\('compareNo'\)\), t\('compareTrainingProviderNote'\), \)/u,
     );
     const { section, label } = SETTINGS_ROWS.noTrainingModels;
-    expect([section, label]).toEqual([
-      'privacy',
-      'Only use models that do not train on your chats',
-    ]);
+    expect([section, label]).toEqual(['privacy', 'Only use models that don’t train on your chats']);
     expect(read('features/settings/sections/PrivacySection.tsx')).toContain(
       "row: 'noTrainingModels'",
     );

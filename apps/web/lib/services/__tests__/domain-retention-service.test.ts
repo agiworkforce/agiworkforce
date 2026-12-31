@@ -142,7 +142,7 @@ describe('per-domain retention sweep', () => {
 
     expect(deletions).toEqual([['m1']]);
     expect(result.objectsFailed).toBe(1);
-    expect(result.error).toMatch(/could not be deleted/);
+    expect(result.error).toMatch(/stored object\(s\)\. They['’]re tried again on the next run\./);
   });
 
   it('retires project references before deleting records without performing object I/O', async () => {
@@ -347,7 +347,9 @@ describe('per-domain retention sweep', () => {
         .then(() => calls.map((call) => call.sql).join('\n'));
     };
     return Promise.all([statements('work'), statements('code_sessions')]).then(([work, code]) => {
-      expect(work).toMatch(/state in \('completed', 'partial', 'failed', 'cancelled', 'archived'\)/);
+      expect(work).toMatch(
+        /state in \('completed', 'partial', 'failed', 'cancelled', 'archived'\)/,
+      );
       expect(code).toMatch(/state in \('failed', 'closed'\)/);
     });
   });

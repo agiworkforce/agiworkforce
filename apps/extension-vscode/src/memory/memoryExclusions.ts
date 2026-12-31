@@ -38,7 +38,7 @@ export async function manageMemoryExclusions(secrets: vscode.SecretStorage): Pro
     }
     if (namespace === undefined) {
       void vscode.window.showInformationMessage(
-        'Sign in to AGI Cloud to choose what your memory never keeps.',
+        'Sign in to AGI Cloud to choose what memory never keeps.',
       );
       return;
     }
@@ -59,7 +59,7 @@ export async function manageMemoryExclusions(secrets: vscode.SecretStorage): Pro
       ],
       {
         title: `${PRODUCT_NAMES.code}, Never remember`,
-        placeHolder: 'Memory refuses to save anything that mentions these terms, on every client',
+        placeHolder: 'Memory never saves anything that mentions these terms',
       },
     );
     if (picked === undefined || (picked.add !== true && picked.term === undefined)) return;

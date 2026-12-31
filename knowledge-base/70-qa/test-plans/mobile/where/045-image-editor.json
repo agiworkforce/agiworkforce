@@ -35,7 +35,7 @@
    }
   ],
   "needs": "a signed-in AGI Cloud account on a plan that includes image generation, and a photo to edit",
-  "note": "The app refuses to edit when the selected image model cannot use a reference (message: This model uses text only. Pick an editing model to edit a photo.); the tester should check the model choice in the Image model list first. Whether the sheet closes after Create image is not confirmed in code.",
+  "note": "The app refuses to edit when the selected image model cannot use a reference (message: This model uses text only. Pick another to edit a photo.); the tester should check the model choice in the Image model list first. Whether the sheet closes after Create image is not confirmed in code.",
   "reachable": "yes",
   "where": "Add to chat (+) > Create image, then type the change in the message box and send, with a photo attached through Photos"
  },

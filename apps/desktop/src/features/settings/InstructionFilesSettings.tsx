@@ -215,8 +215,7 @@ export function InstructionFilesSettings() {
       <div>
         <h3 className="text-h3 mb-1">Instruction Files</h3>
         <p className="text-sm text-muted-foreground">
-          The files the agent reads before it answers a chat on this device. Edits here reach the
-          next message.
+          Files the agent reads before it answers on this device. Changes apply to the next message.
         </p>
       </div>
 
@@ -238,8 +237,8 @@ export function InstructionFilesSettings() {
           onOpen={(file, found) => void handleOpen(file, found)}
         />
         <p className="text-xs text-muted-foreground">
-          Applies to every local chat and to the CLI. A project&apos;s own instruction files and
-          your custom instructions take precedence over it.
+          For every local chat and the CLI. A project&apos;s own files and your custom instructions
+          come first.
         </p>
       </section>
 
@@ -256,21 +255,20 @@ export function InstructionFilesSettings() {
               onOpen={(file, found) => void handleOpen(file, found)}
             />
             <p className="text-xs text-muted-foreground">
-              Read from <code className="rounded bg-muted px-1 py-0.5">{projectFolder}</code> in the
-              order shown, and from each parent folder up to the repository root. The nearest folder
-              wins.
+              Read from <code className="rounded bg-muted px-1 py-0.5">{projectFolder}</code> and
+              its parent folders, in this order. The nearest folder wins.
             </p>
           </>
         ) : (
           <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
-            Open a project folder to manage the instruction files the agent reads there:{' '}
+            Open a project folder to manage its instruction files:{' '}
             {PROJECT_INSTRUCTION_FILES.join(', ')}.
           </p>
         )}
       </section>
 
       <p className="text-xs text-muted-foreground">
-        {UNREAD_INSTRUCTION_FILES} are not read. Move their content into one of the files above.
+        {UNREAD_INSTRUCTION_FILES} aren’t read. Move their content into one of the files above.
       </p>
 
       <Dialog

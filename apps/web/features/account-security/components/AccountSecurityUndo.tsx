@@ -117,7 +117,7 @@ export function AccountSecurityUndo() {
     confirm({
       title: 'Turn off Advanced Account Security?',
       description:
-        'This turns off Advanced Account Security and permanently removes its recovery keys and the saved passkey and security-key registrations that existed when it was turned on. Those registrations cannot be restored by this action. Session sign-out and password protection are attempted, but account recovery may need further attention.',
+        "This turns off Advanced Account Security and deletes the recovery keys, passkeys and security keys it had. They can't be restored. Check your sign-in methods afterwards.",
       confirmLabel: 'Turn off and remove registrations',
       destructive: true,
       onCancel: () => {
@@ -163,8 +163,8 @@ export function AccountSecurityUndo() {
           role={uncertain ? 'alert' : 'status'}
         >
           {uncertain
-            ? 'We could not confirm the outcome. This link may already have been used, and account recovery may be incomplete. Sign in to review your sign-in methods and active sessions. Do not retry this action here.'
-            : 'Advanced Account Security was turned off. Review your sign-in methods and active sessions. Account recovery may need further attention.'}
+            ? "We couldn't confirm this. The link may already be used. Sign in and check your sign-in methods and sessions."
+            : 'Advanced Account Security is off. Check your sign-in methods and sessions.'}
         </p>
         <Link href={AUTH_LOGIN_PATH} className={AUTH_PRIMARY_BUTTON_CLASS}>
           Sign in
@@ -176,7 +176,7 @@ export function AccountSecurityUndo() {
   if (linkChanged) {
     return (
       <p role="alert" className={AUTH_ERROR_CLASS}>
-        This link changed. Close this page and open the intended link again from your email.
+        This link changed. Open it again from your email.
       </p>
     );
   }

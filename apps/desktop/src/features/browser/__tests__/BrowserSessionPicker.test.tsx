@@ -106,7 +106,9 @@ describe('BrowserViewer session selection', () => {
     const startButtons = screen.getAllByRole('button', { name: /Start browser/ });
     await user.click(startButtons[startButtons.length - 1]!);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/AGI extension inside Chrome/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Your Chrome is controlled by the AGI extension, so it can['’]t be started here\. Pick the built-in browser instead\./,
+    );
     expect(invokeMock).not.toHaveBeenCalledWith('browser_launch', expect.anything());
   });
 });

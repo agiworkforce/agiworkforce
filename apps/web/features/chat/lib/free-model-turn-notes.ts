@@ -46,7 +46,7 @@ export function freeModelTurnNotes(input: {
       ? [
           {
             id: 'project' as const,
-            text: "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
+            text: "Free models can use this project's instructions and files. They use its other chats only if Search past chats is on.",
           },
         ]
       : []),
@@ -54,7 +54,7 @@ export function freeModelTurnNotes(input: {
       ? [
           {
             id: 'attachments' as const,
-            text: `Free models do not read the files or images on earlier messages in this chat. Attach one again with your message, or choose ${input.autoModelName} to keep working with them.`,
+            text: `Free models can't read files from earlier messages. Attach them again or choose ${input.autoModelName}.`,
           },
         ]
       : []),
@@ -62,7 +62,7 @@ export function freeModelTurnNotes(input: {
       ? [
           {
             id: 'connectors' as const,
-            text: 'Free models do not use connected apps, so the ones switched on here are not used for this message.',
+            text: "Free models don't use connected apps.",
           },
         ]
       : []),

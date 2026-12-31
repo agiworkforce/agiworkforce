@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Loading: 'Loading files…' spinner (AgentKnowledgePanel.tsx:148-152).
 - Empty: 'No files yet.'
 - Upload failure: toast 'The file could not be added.' or the server message (AgentKnowledgePanel.tsx:71).
-- Server messages: 'An agent holds up to 20 files.', 'The agent already has a file named <name>.', '<name> has more text than an agent file holds (512 KB).', '<name> could not be read.', 'Add a text, Markdown, CSV, JSON, code, PDF, Word, Excel or PowerPoint file.' (custom-agent-service.ts addAgentFile, starts line 767; agent-file-text.ts:58-90).
+- Server messages: 'An agent holds up to 20 files.', 'The agent already has a file named <name>.', '<name> has more text than an agent file holds (512 KB).', '<name> could not be read.', 'Add a text, code, PDF, Word, Excel or PowerPoint file.' (custom-agent-service.ts addAgentFile, starts line 767; agent-file-text.ts:58-90).
 
 **Settings**
 

@@ -5,8 +5,7 @@ const QUOTA_WARNING_HEADER = 'X-Quota-Warning';
 const USAGE_CREDITS_SCOPE = 'usage_credits';
 const USAGE_CREDITS_NOTICE_SEEN_KEY = 'agi.usage-credits-notice-seen';
 
-export const USAGE_CREDITS_NOTICE_MESSAGE =
-  'Now using your credits. They pay for what your plan does not include, and once a plan limit is reached.';
+export const USAGE_CREDITS_NOTICE_MESSAGE = 'Now using your credits.';
 
 export function isUsageCreditsNotice(header: string | null): boolean {
   if (!header) return false;

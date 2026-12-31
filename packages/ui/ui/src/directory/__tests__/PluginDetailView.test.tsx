@@ -234,17 +234,9 @@ describe('PluginDetailView installed controls', () => {
   it('opens the Skills tab first and carries the leader copy on both', () => {
     renderDetail({ installed: true }, { settings });
     expect(screen.getByRole('tab', { name: 'Skills' }).getAttribute('data-state')).toBe('active');
-    expect(
-      screen.getByText(
-        'Invoke by typing / in chat, or let AGI use them automatically for relevant tasks.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Type / in chat, or let AGI use them when they fit.')).toBeTruthy();
     selectTab('Connectors');
-    expect(
-      screen.getByText(
-        'Tools and data sources this plugin connects to. Connect each one so AGI can use it.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Connect each one so AGI can use it.')).toBeTruthy();
   });
 
   it('writes each skill as a slash command with its description', () => {
@@ -342,7 +334,7 @@ describe('the Connectors section on a plugin page', () => {
     expect(section.textContent).toContain('Connected');
     expect(section.textContent).toContain('Not connected');
     expect(section.textContent).toContain('Not added');
-    expect(section.textContent).toContain('Installing never connects a service.');
+    expect(section.textContent).toContain('Each connector stays off until you connect it.');
     fireEvent.click(screen.getAllByRole('button', { name: 'Connect' })[0]!);
     expect(onOpenConnector).toHaveBeenCalledWith('drive');
     expect(screen.getAllByRole('button', { name: 'Connect' })).toHaveLength(2);

@@ -90,9 +90,7 @@ export function ScheduleAccessSection({
         >
           Agent
         </Text>
-        <MetaText>
-          Run this schedule as one of your agents, with its instructions and tools.
-        </MetaText>
+        <MetaText>Run this as one of your agents.</MetaText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label="No agent" selected={agentId === null} onPress={() => onAgentChange(null)} />
           {visibleAgents.map((agent) => (
@@ -112,7 +110,7 @@ export function ScheduleAccessSection({
           >
             Connectors
           </Text>
-          <MetaText>Runs can use tools only from the connectors turned on here.</MetaText>
+          <MetaText>Runs use only the connectors turned on here.</MetaText>
           <ToggleRow
             label="Every connected connector"
             value={connectors === null}

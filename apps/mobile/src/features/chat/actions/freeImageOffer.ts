@@ -23,5 +23,5 @@ export async function freeImageOfferFor(
 
 export const FREE_IMAGE_OFFER_UNKNOWN_ALERT = {
   title: 'Could not check free image availability',
-  message: 'Your prompt is still here. Check your connection or sign in again, then retry.',
+  message: 'Your prompt is saved here. Check your connection or sign in, then try again.',
 };

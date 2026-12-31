@@ -23,8 +23,7 @@ import { useAnswerDraft } from './answerDraftStore';
 import { useRevealFocusedField } from './cards/ChatScrollIntoView';
 import { useReportUnsavedAnswerEdit } from './AssistantDraftScope';
 
-const SUBMISSION_FAILURE_MESSAGE =
-  "Couldn't send that answer, the questions are still waiting for you.";
+const SUBMISSION_FAILURE_MESSAGE = "Couldn't send that answer. Try again.";
 
 type Draft = Record<string, { optionIds: string[]; otherText: string }>;
 

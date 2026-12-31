@@ -518,7 +518,7 @@ const UNATTENDED_UNFINISHED_TASK_STATES: Partial<
   },
   timed_out: {
     code: 'server_error',
-    message: 'The scheduled AGI Cloud run stopped when it ran out of time.',
+    message: 'The scheduled run ran out of time.',
   },
   cancelled: { code: 'cancelled', message: 'The scheduled AGI Cloud run was cancelled.' },
 };
@@ -709,7 +709,7 @@ export async function executeChromeManagedChat(
     return {
       status: 'error',
       code: 'model_not_admitted',
-      message: 'Quick routing is not available for this account. Choose Auto or a model directly.',
+      message: "Quick routing isn't available for this account. Choose Auto or a model.",
     };
   }
   const selection = quickAuto ? quickProfile!.id : requestedSelection;
@@ -890,9 +890,7 @@ export async function executeChromeManagedChat(
       ? 'Cancelled.'
       : error instanceof CallerToolCustodyError
         ? error.message
-        : `Browser recovery state could not be saved${
-            error instanceof Error && error.message ? ` (${error.message})` : ''
-          }. Check the page before trying again.`,
+        : `Couldn't save the browser state${error instanceof Error && error.message ? ` (${error.message})` : ''}. Check the page before trying again.`,
     routing: routingResult,
   });
   let callerResume: CallerToolResumeRequest | undefined;
@@ -1600,8 +1598,7 @@ export async function executeChromeManagedCallerResume(
     return {
       status: 'error',
       code: request.signal?.aborted ? 'cancelled' : 'server_error',
-      message:
-        'The saved browser result could not be delivered. Its receipt is retained for recovery.',
+      message: "Couldn't deliver the saved browser result. It's kept for the next try.",
     };
   }
 }

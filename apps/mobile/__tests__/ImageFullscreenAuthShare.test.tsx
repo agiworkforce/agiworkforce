@@ -41,7 +41,7 @@ jest.mock('@/src/features/image/hooks/useGeneratedImageSource', () => ({
 jest.mock('@/services/fileCreation', () => ({
   PhotosPermissionError: class PhotosPermissionError extends Error {
     constructor() {
-      super('Allow AGI Workforce to add photos in Settings to save images.');
+      super('Allow AGI Workforce to add photos in Settings.');
       this.name = 'PhotosPermissionError';
     }
   },
@@ -692,7 +692,7 @@ describe('ImageFullScreen when Photos access is off', () => {
       expect(mockSaveToLibrary).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledWith(
         'Allow Photos access',
-        'Allow AGI Workforce to add photos in Settings to save images.',
+        'Allow AGI Workforce to add photos in Settings.',
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Open Settings', onPress: expect.any(Function) },

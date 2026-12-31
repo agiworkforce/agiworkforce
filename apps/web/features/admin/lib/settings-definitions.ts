@@ -176,11 +176,11 @@ const STAFF_LIMIT_TEXT = {
   },
   support_money_total_microusd_per_day: {
     label: 'Support: daily total granted',
-    description: 'The most one Support member may grant in all in one UTC day.',
+    description: 'The most one Support member can grant in a UTC day.',
   },
   support_usage_resets_per_day: {
     label: 'Support: usage resets a day',
-    description: 'How many usage resets one Support member may do in one UTC day.',
+    description: 'Usage resets one Support member can do in a UTC day.',
   },
   finance_grant_max_microusd: {
     label: 'Finance: largest credit grant',
@@ -192,17 +192,17 @@ const STAFF_LIMIT_TEXT = {
   },
   finance_money_total_microusd_per_day: {
     label: 'Finance: daily total paid out',
-    description: 'The most one Finance member may grant and refund in all in one UTC day.',
+    description: 'The most one Finance member can grant and refund in a UTC day.',
   },
   finance_plan_changes_per_day: {
     label: 'Finance: plan changes a day',
     description:
-      'How many plan, upgrade-access and usage-promotion changes one Finance member may make in one UTC day.',
+      'Plan, upgrade-access and promotion changes one Finance member can make in a UTC day.',
   },
   test_account_override_days: {
     label: 'Test accounts: plan override length',
     description:
-      'How long a plan override on a test account lasts from the day it is set or renewed. An override already granted keeps its own end.',
+      'How long a plan override on a test account lasts. Existing overrides keep their end.',
   },
 } as const satisfies Record<StaffLimitKey, StaffLimitText>;
 
@@ -337,7 +337,7 @@ function supportHoursSetting<const K extends string>(
  */
 
 const BUSINESS_TIME_NOTE =
-  'Business hours count the whole local business day unless the support day is narrowed (open and close minutes), so 24 to 48 means one to two business days; a narrower day makes the same numbers working hours.';
+  'Hours count the whole business day unless you narrow it with open and close minutes. 24 to 48 then means one to two business days.';
 
 function supportResponseSettings<const P extends TicketPriority>(priority: P) {
   const label = TICKET_PRIORITY_LABEL[priority];
@@ -416,7 +416,7 @@ const COUNCIL_SETTING = {
 const COUNCIL_FAMILY_OPTIONS: readonly string[] = [COUNCIL_AUTO_FAMILY, ...COUNCIL_FAMILY_SLOTS];
 
 const COUNCIL_FAMILY_ENTRY_NOTE =
-  'Each entry is a provider, a colon and a family. An empty list lets the council choose, one family per maker.';
+  'Each entry is provider:family. Leave empty to let the council choose, one family per maker.';
 
 function councilNumber<const K extends string>(
   key: K,
@@ -522,7 +522,7 @@ const STORED_SETTINGS = [
     key: PRODUCT_ANALYTICS_RETENTION_KEY,
     label: 'Product analytics retention',
     description:
-      'How many days of raw product analytics events are kept before the nightly roll-up deletes them. The daily snapshots stay. Shortening deletes events that cannot be recovered, so it asks for a typed phrase; lengthening keeps more and needs none.',
+      'Days raw analytics events are kept. Daily totals stay. Shortening deletes events for good, so it asks for a typed phrase.',
     area: 'privacy',
     unit: 'days',
     type: 'integer',
@@ -545,7 +545,7 @@ const STORED_SETTINGS = [
     key: STAFF_IDENTITY_CACHE_KEY,
     label: 'Staff access check cache',
     description:
-      'How many seconds a staff member’s verified email and two-factor state are reused before the identity provider is asked again. A role the CEO revokes ends at once; a change at the identity provider can take this long to be seen. It can be shortened, down to zero for a check on every request, and never lengthened past the default.',
+      "Seconds a staff member's verified email and two-factor state are reused before checking again. Revoking a role works at once. You can only shorten this.",
     area: 'admin',
     unit: 'seconds',
     type: 'integer',
@@ -579,7 +579,7 @@ const STORED_SETTINGS = [
   {
     key: STAFF_ROLES_LIST_LIMIT_KEY,
     label: 'Staff roles listed',
-    description: 'How many role grants, active and revoked, the staff access panel lists at most.',
+    description: 'The most role grants shown in the staff access panel.',
     area: 'admin',
     unit: 'count',
     type: 'integer',
@@ -638,8 +638,7 @@ const STORED_SETTINGS = [
   {
     key: 'support_time_zone',
     label: 'Support time zone',
-    description:
-      'The time zone the support team’s business days, hours and holidays are counted in.',
+    description: "The support team's time zone for business days, hours and holidays.",
     area: 'support',
     unit: null,
     type: 'enum',
@@ -655,8 +654,7 @@ const STORED_SETTINGS = [
   {
     key: 'support_business_days',
     label: 'Support business days',
-    description:
-      'The days of the week the support team works, as sun, mon, tue, wed, thu, fri or sat.',
+    description: "The support team's working days: sun, mon, tue, wed, thu, fri, sat.",
     area: 'support',
     unit: null,
     type: 'string_list',
@@ -688,7 +686,7 @@ const STORED_SETTINGS = [
     key: 'support_holidays',
     label: 'Support holidays',
     description:
-      'Dates the support team does not work, as YYYY-MM-DD in the support time zone. They do not count toward a reply deadline.',
+      "Days off for the support team, as YYYY-MM-DD. They don't count toward reply deadlines.",
     area: 'support',
     unit: null,
     type: 'string_list',
@@ -710,7 +708,7 @@ const STORED_SETTINGS = [
     key: SUPPORT_SIGNED_OUT_RETENTION_KEY,
     label: 'Signed-out support chats kept',
     description:
-      'How many days after its last message a support conversation started while signed out, with no case, is kept before it is deleted. Conversations of signed-in customers follow the account, and a conversation a case holds is never deleted by this. Shortening deletes conversations that cannot be recovered, so it asks for a typed phrase.',
+      'Days a signed-out support conversation without a case is kept after its last message. Shortening deletes conversations for good, so it asks for a typed phrase.',
     area: 'privacy',
     unit: 'days',
     type: 'integer',
@@ -733,7 +731,7 @@ const STORED_SETTINGS = [
     key: SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY,
     label: 'Closed signed-out cases kept',
     description:
-      'How many days after it closes a support case raised while signed out (no account, only a contact email) is kept before the case and its conversation are deleted. Cases of signed-in customers follow the account. Shortening deletes cases that cannot be recovered, so it asks for a typed phrase.',
+      'Days a signed-out support case is kept after it closes. Shortening deletes cases for good, so it asks for a typed phrase.',
     area: 'privacy',
     unit: 'days',
     type: 'integer',
@@ -755,7 +753,7 @@ const STORED_SETTINGS = [
     key: SUPPORT_ANONYMOUS_MODEL_SHARE_KEY,
     label: 'Signed-out share of support answers',
     description:
-      'The most of the daily support-assistant ceiling that signed-out visitors may use together, as a percent. The rest stays for signed-in customers, so anonymous traffic cannot use up the assistant for them. Zero turns the assistant off for signed-out visitors.',
+      'The share of the daily support-assistant limit signed-out visitors can use, in percent. Zero turns it off for them.',
     area: 'support',
     unit: null,
     type: 'integer',
@@ -773,7 +771,7 @@ const STORED_SETTINGS = [
     key: SUPPORT_SECOND_TRY_KEY,
     label: 'Second try by the support assistant',
     description:
-      'What the support assistant does when its first try gives no answer it may show. off: it says so and offers a person. route: when the provider fails, the same model is tried once through its other route. route_and_model: also, when the reply was malformed or not supported by its sources, the same provider’s stronger model writes it once more. Each second try is one more paid call and counts toward the daily ceilings.',
+      'What the support assistant does when its first try fails. off: offers a person. route: tries the same model through another route. route_and_model: also tries a stronger model. Each try is a paid call.',
     area: 'support',
     unit: null,
     type: 'enum',
@@ -815,7 +813,7 @@ const STORED_SETTINGS = [
     key: 'council_plans',
     label: 'Plans with Council',
     description:
-      'The paid plans that may start a council, out of the plans that include it. Taking a plan off stops new councils on it. An empty list stops them on every plan.',
+      'Paid plans that can start a council. Leave empty to stop new councils on every plan.',
     unit: null,
     type: 'string_list',
     maxItems: BILLING_PLAN_CAPABILITY_TIERS.council.length,
@@ -927,7 +925,7 @@ const STORED_SETTINGS = [
     key: 'council_replace_adjudicator',
     label: 'Council: replace a failing adjudicator',
     description:
-      'Whether another model writes the final decision when the chosen one keeps failing. The answer then names the model that wrote it. Off ends the council without a decision.',
+      'Lets another model write the final decision when the chosen one keeps failing. Off ends the council without one.',
     unit: null,
     type: 'boolean',
     default: true,
@@ -937,7 +935,7 @@ const STORED_SETTINGS = [
     key: IMPROVEMENT_AUTONOMY_KEY,
     label: 'How far agents go on their own',
     description:
-      'What happens to a new problem without anyone asking. triage: reports are sorted and grouped only. investigate: an agent also reads the code for the cause. fix: an agent also writes the change and opens a pull request. Merging has its own setting.',
+      'What happens to a new problem by itself. triage: sort and group reports. investigate: also find the cause. fix: also open a pull request.',
     unit: null,
     type: 'enum',
     options: ['triage', 'investigate', 'fix'],
@@ -950,7 +948,7 @@ const STORED_SETTINGS = [
     key: IMPROVEMENT_AUTO_MERGE_KEY,
     label: 'Highest risk merged without approval',
     description:
-      'The riskiest change that may merge once every check has passed, with nobody approving it. none: a person approves every merge. High-risk changes always need the CEO, whatever this says.',
+      'The riskiest change that can merge without approval once every check passes. none: a person approves every merge. High-risk changes always need the CEO.',
     unit: null,
     type: 'enum',
     options: ['none', 'low', 'medium'],
@@ -963,7 +961,7 @@ const STORED_SETTINGS = [
     key: IMPROVEMENT_AUTO_DEPLOY_KEY,
     label: 'Highest risk deployed without approval',
     description:
-      'The riskiest merged change that may go live with nobody approving the deployment. none: the CEO approves every deployment. It works only where a runner holds a deploy command; without one a deployment stays yours to do.',
+      'The riskiest change that can go live without approval. none: the CEO approves every deployment. Needs a runner with a deploy command.',
     unit: null,
     type: 'enum',
     options: ['none', 'low'],
@@ -976,7 +974,7 @@ const STORED_SETTINGS = [
     key: IMPROVEMENT_LINK_CONFIDENCE_KEY,
     label: 'Certainty needed to group reports',
     description:
-      'How sure the analyst must be, from 0 to 1, before a report joins an existing problem. Below it the report starts a problem of its own, which a person can still merge.',
+      'How sure the analyst must be, from 0 to 1, before a report joins an existing problem. Below it, the report starts its own.',
     unit: 'ratio',
     type: 'decimal',
     min: 0.5,
@@ -990,8 +988,7 @@ const STORED_SETTINGS = [
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_BUDGET_KEY,
     label: 'Most one engineering task may spend',
-    description:
-      'The model spend at which a runner stops working on one task. The task then fails with that reason and what it learned is kept.',
+    description: 'The model spend at which a task stops. What it learned is kept.',
     unit: 'microusd',
     type: 'integer',
     min: 100_000,
@@ -1004,8 +1001,7 @@ const STORED_SETTINGS = [
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_ATTEMPTS_KEY,
     label: 'Attempts at one problem',
-    description:
-      'How many times agents try the same kind of work on one problem before it waits for a person. This is what stops an endless repair loop.',
+    description: 'How often agents try the same work on a problem before it waits for a person.',
     unit: 'count',
     type: 'integer',
     min: 1,
@@ -1018,7 +1014,7 @@ const STORED_SETTINGS = [
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_OPEN_TASKS_KEY,
     label: 'Engineering tasks at once',
-    description: 'How many tasks runners may work on at the same time, all runners together.',
+    description: 'Tasks all runners can work on at the same time.',
     unit: 'count',
     type: 'integer',
     min: 1,
@@ -1031,8 +1027,7 @@ const STORED_SETTINGS = [
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_MONITOR_HOURS_KEY,
     label: 'Watch time after a release',
-    description:
-      'How many hours a released fix is watched for the same problem coming back before the problem counts as resolved.',
+    description: 'Hours a released fix is watched before the problem counts as resolved.',
     unit: 'hours',
     type: 'integer',
     min: 1,
@@ -1046,7 +1041,7 @@ const STORED_SETTINGS = [
     key: IMPROVEMENT_NOTIFY_REPORTERS_KEY,
     label: 'Tell people when their problem is fixed',
     description:
-      'Whether people who reported a problem get one notice when a fix is live on the app they use. Off, the status is still shown to support and to the support assistant.',
+      'Tells people who reported a problem when the fix is live. When off, only support sees it.',
     unit: null,
     type: 'boolean',
     default: false,

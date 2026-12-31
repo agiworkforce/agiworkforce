@@ -261,7 +261,7 @@ function PluginRow({
             <div className="min-w-0">
               <p className="text-xs font-medium">Enabled</p>
               <p className="text-xs text-muted-foreground">
-                Disabled plugins stay installed but their skills, agents, and commands are not
+                Disabled plugins stay installed, but their skills, agents and commands aren’t
                 loaded.
               </p>
             </div>
@@ -554,13 +554,13 @@ export function SkillsPluginsSettings() {
       const normalizedSpec = normalizePluginSpec(pluginSpec);
       if (!normalizedSpec) {
         setPluginActionMessage(
-          `Invalid plugin identifier "${pluginSpec}". Use letters, numbers, ., _, -, :, @, and /.`,
+          `"${pluginSpec}" isn't a valid plugin name. Use letters, numbers, ., _, -, :, @ and /.`,
         );
         return;
       }
       if (pluginCliAvailable !== true) {
         setPluginActionMessage(
-          'The claude command is not available, so Claude Code plugins cannot be changed from here.',
+          "The claude command isn't available, so Claude Code plugins can't be changed here.",
         );
         return;
       }
@@ -601,7 +601,7 @@ export function SkillsPluginsSettings() {
       confirm({
         title: `Remove "${plugin.displayName}" from Claude Code?`,
         description:
-          'This runs the claude command to uninstall the plugin. Claude Code loses its skills, agents and tools, and to use the plugin again you have to install it again.',
+          'Uninstalls the plugin from Claude Code, with its skills, agents and tools. To use it again, install it again.',
         confirmLabel: 'Remove plugin',
         destructive: true,
         onConfirm: () => runPluginCliAction('remove', plugin.id),
@@ -668,7 +668,7 @@ export function SkillsPluginsSettings() {
             current.map((entry) => (entry.id === plugin.id ? { ...entry, enabled } : entry)),
           );
           setPluginActionMessage(
-            `${plugin.displayName} ${enabled ? 'enabled' : 'disabled'} in ${targetPath}. Restart running Claude Code sessions to pick it up.`,
+            `${plugin.displayName} ${enabled ? 'enabled' : 'disabled'} in ${targetPath}. Restart Claude Code to use it.`,
           );
         } catch (err) {
           setPluginActionMessage(
@@ -696,9 +696,8 @@ export function SkillsPluginsSettings() {
         <div>
           <h3 className="text-h3 mb-1">Claude Code plugins</h3>
           <p className="text-sm text-muted-foreground">
-            These are the plugins Claude Code keeps on this machine in ~/.claude/plugins. AGI
-            Workforce chat does not load them: nothing here adds a skill, agent or tool to a chat in
-            this app.
+            Claude Code’s plugins on this computer, from ~/.claude/plugins. Chats in this app don’t
+            use them.
           </p>
         </div>
         <Button
@@ -728,13 +727,13 @@ export function SkillsPluginsSettings() {
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            These actions run the claude command for you. They change Claude Code, not this app.
-            Installing or updating a plugin is confirmed in a system dialog first.
+            These run the claude command and change Claude Code, not this app. Installs and updates
+            ask in a system dialog first.
           </p>
         </div>
         {pluginCliAvailable === false && (
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-            These actions are off because the claude command is not installed or not on your PATH.
+            These are off because the claude command isn’t installed or isn’t on your PATH.
           </div>
         )}
         <div className="flex flex-col sm:flex-row gap-2">
@@ -831,11 +830,11 @@ export function SkillsPluginsSettings() {
               <div>
                 <h4 className="text-sm font-semibold mb-1">Claude Code files in this project</h4>
                 <p className="text-sm text-muted-foreground">
-                  Listed for reference from{' '}
+                  From{' '}
                   <code className="rounded bg-muted px-1 py-0.5">
                     {projectRoot ? `${projectRoot}/.claude` : '.claude'}
                   </code>
-                  . {PRODUCT_NAMES.desktop} chat does not run these commands or load these skills.
+                  . {PRODUCT_NAMES.desktop} chats don’t use these commands or skills.
                 </p>
               </div>
 

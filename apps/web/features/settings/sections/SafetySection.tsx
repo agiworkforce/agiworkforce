@@ -83,7 +83,7 @@ export function SafetySection() {
         } catch {
           if (!mountedRef.current) return;
           setPreferences((current) => ({ ...current, reduceSensitiveContent: !enabled }));
-          setError('Could not confirm the saved safety setting. Reload to check it.');
+          setError("We couldn't confirm this setting. Reload to check.");
         }
       })
       .finally(() => {
@@ -119,8 +119,7 @@ export function SafetySection() {
               lineHeight: 1.5,
             }}
           >
-            Refuse explicit or harmful how-to prompts. Does not monitor chats, alert anyone or
-            replace emergency services.{' '}
+            Refuses explicit or harmful how-to requests. Not an emergency service.{' '}
             <a
               href={helpArticlePath(SAFETY_HELP_ARTICLE)}
               target="_blank"

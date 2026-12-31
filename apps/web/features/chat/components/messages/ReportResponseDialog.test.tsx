@@ -158,7 +158,11 @@ describe('ReportResponseDialog', () => {
 
   it('tells the person that a signed-in report carries their account', () => {
     renderDialog();
-    expect(screen.getByText(/your account when you are signed in/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /characters of the answer, its IDs, and your account if you['’]re signed in\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows a user-safe message when the network fails, never the raw error', async () => {

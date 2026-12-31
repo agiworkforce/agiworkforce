@@ -244,7 +244,7 @@ describe('Cloud tasks screen', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Stop this task?',
-      expect.stringContaining('cannot be resumed'),
+      expect.stringContaining("AGI stops now and can't resume this run. You can start it again."),
       expect.any(Array),
     );
     expect(mockCancelRun).not.toHaveBeenCalled();

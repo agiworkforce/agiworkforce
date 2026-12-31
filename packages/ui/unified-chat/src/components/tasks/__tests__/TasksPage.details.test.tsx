@@ -107,7 +107,9 @@ describe('Tasks task-detail panel', () => {
         '/api/files/asset-1',
       );
       expect(screen.getByText('Earlier project context was compacted')).toBeTruthy();
-      expect(screen.getByText(/does not copy input filenames or folder paths/)).toBeTruthy();
+      expect(
+        screen.getByText(/File names and folders aren['’]t shown here\. See the chat\./),
+      ).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Open source chat' }));
       expect(openConversation).toHaveBeenCalledWith('conversation-1');

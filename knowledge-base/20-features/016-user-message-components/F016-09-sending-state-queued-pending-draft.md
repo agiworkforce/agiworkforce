@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Rows and labels as above, 'Editing: <text>' while a row is being edited, and 'Send now' when no reply runs. The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
+- Rows and labels as above, 'Editing: <text>' while a row is being edited, and 'Send now' when no reply runs. The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.'
 - Chrome notices 'Restored your unsent text.' and 'Chrome couldn’t save your draft. Keep this panel open to retain your text.'
 - Toast errors for draft sync as listed.
 
@@ -235,7 +235,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Queue then switch chats | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
+| Queue then switch chats | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
 | Edit a queued message | The row reads Editing and is held: the end of a reply sends neither its old words nor a later message. Text and attachments return to the composer; sending again replaces the slot. | ChatComposerNew.tsx:4958-4990; ChatComposerNew.followUpQueue.test.tsx |
 | Save fails | Retry after delays 3 s, 6 s; third failure shows a persistent toast with Retry. | use-conversation-draft-sync.ts:25-26,241,204-216 |
 | Conflict (409) | Toast with Compare and dialog 'Choose which draft to keep'; text kept locally but not synced. | use-conversation-draft-sync.ts:249-275; route.ts:248-258 |

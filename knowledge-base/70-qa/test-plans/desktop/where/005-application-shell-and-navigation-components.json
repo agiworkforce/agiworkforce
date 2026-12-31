@@ -342,7 +342,7 @@
    }
   ],
   "needs": "a notification (for example a finished run); an empty account shows the empty message",
-  "note": "The empty-state text is: When a run finishes, a report is ready or something needs you, it shows up here.",
+  "note": "The empty-state text is: Finished runs, reports and requests for you appear here.",
   "reachable": "yes",
   "where": "Sidebar top, next to the AGI wordmark > bell button (Notifications)"
  },

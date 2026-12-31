@@ -88,8 +88,10 @@ describe('releasing a legal hold asks first, and names what it costs', () => {
     expect(mocks.releaseMutate).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Acme litigation');
-    expect(dialog).toHaveTextContent(/retention sweep/);
-    expect(dialog).toHaveTextContent(/cannot be undone/);
+    expect(dialog).toHaveTextContent(
+      /can be deleted again on the retention schedule\. This can['’]t be undone, and deleted records don['’]t come back\./,
+    );
+    expect(dialog).toHaveTextContent(/can['’]t be undone/);
   });
 
   it('does not release on a double click either, which the old two-step did', async () => {

@@ -16,5 +16,4 @@ export function remoteControlSupported(): boolean {
   return isTauri && remoteControlReleased();
 }
 
-export const REMOTE_CONTROL_UNAVAILABLE =
-  'Remote Control is not available in this build. Pairing a phone here would connect, and every message it sent would be discarded, so it is switched off rather than shown as working.';
+export const REMOTE_CONTROL_UNAVAILABLE = "Remote Control isn't available in this version.";

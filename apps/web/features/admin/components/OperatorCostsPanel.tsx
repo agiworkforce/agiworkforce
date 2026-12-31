@@ -60,10 +60,7 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
         </span>
       </div>
       {noSpend ? (
-        <p className="mt-4 text-sm text-muted-foreground">
-          The cost ledger recorded no provider spend in this window. Rows appear here once a
-          completion, image, transcription or search call settles against a provider.
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">No provider spend in this window.</p>
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Figure label="Inference cost" value={formatCents(costWindow.cogs.providerCostCents)} />
@@ -326,8 +323,7 @@ export default function OperatorCostsPanel() {
           </div>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No provider cost event was recorded in the last 24 hours, so there is nothing to break
-            down by {dimension}.
+            No provider cost in the last 24 hours to break down by {dimension}.
           </p>
         ) : (
           <div className={TABLE_WRAP_CLASS}>
@@ -381,8 +377,7 @@ export default function OperatorCostsPanel() {
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Explain one request</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          The breakdown above aggregates; this answers what one request actually did, which route
-          served it, whether it fell back and why, and what it cost against retail.
+          See what one request did: its route, any fallback and why, and its cost.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="flex flex-col gap-1 text-sm text-muted-foreground">

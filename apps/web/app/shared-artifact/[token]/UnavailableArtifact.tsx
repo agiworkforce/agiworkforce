@@ -13,8 +13,7 @@ export function UnavailableArtifact() {
         </div>
         <h1 className="mb-2 text-h1 text-foreground">Shared artifact unavailable</h1>
         <p className="mb-6 text-muted-foreground">
-          This link may have expired, been unpublished, or been entered incorrectly. Ask the sender
-          for a new link.
+          This link may be expired, removed or mistyped. Ask the sender for a new one.
         </p>
         <Link
           href="/"

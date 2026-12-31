@@ -99,9 +99,7 @@ export function ResearchSettings() {
         </div>
         <div>
           <h3 className="text-h3">Web search</h3>
-          <p className="text-sm text-muted-foreground">
-            The search provider the agent uses when it looks something up on the web
-          </p>
+          <p className="text-sm text-muted-foreground">Where the agent searches the web</p>
         </div>
       </div>
 
@@ -109,9 +107,9 @@ export function ResearchSettings() {
         <div>
           <h4 className="text-sm font-semibold mb-0.5">Perplexity API Key</h4>
           <p className="text-xs text-muted-foreground">
-            With a key, web searches the agent runs in chat and in Tasks go to Perplexity under your
-            account. Without one they use DuckDuckGo. Deep Research does not use this key. The key
-            is stored encrypted on this device.
+            With a key, web searches in chat and Tasks go to Perplexity under your account. Without
+            one, they use DuckDuckGo. Deep Research doesn’t use this key. It’s stored encrypted on
+            this device.
           </p>
         </div>
 

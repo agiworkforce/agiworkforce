@@ -162,7 +162,9 @@ describe('explicit memory send authority', () => {
       });
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('not sent to memory'));
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.stringContaining("Memory isn't ready yet. Try again in a moment."),
+    );
     await act(async () => {
       retryWorkspaceRead(fixture.owner);
       fixture.queryClient.setQueryData(workspaceQueryKey(fixture.owner), fixture.data);

@@ -112,11 +112,7 @@ async function stopAtOnce(api: CouncilApi, run: CouncilRun): Promise<CouncilRun>
     return await api.act(run.id, { action: 'cancel' });
   } catch {
     toast.error(
-      translateUi(
-        'chat',
-        'council.actions.stopFailed',
-        'Your stop did not reach the council, so it is running. Stop it again.',
-      ),
+      translateUi('chat', 'council.actions.stopFailed', "Couldn't stop the council. Try again."),
     );
     return run;
   }
@@ -127,7 +123,7 @@ function sayStopIsUnknown(): void {
     translateUi(
       'chat',
       'council.starting.stopUnknown',
-      'No answer came back. If the council did start, it is still running. Reload this chat to see it and stop it.',
+      'No answer came back. The council may be running. Reload this chat to check.',
     ),
   );
 }

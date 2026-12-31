@@ -150,7 +150,7 @@ export function MessageEditModal({
                 ))}
                 <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
                   {onRemoveAttachment
-                    ? 'Files you keep stay attached when you send the edit.'
+                    ? 'Files you keep stay attached.'
                     : 'These stay attached when you send the edit.'}
                 </Text>
               </View>

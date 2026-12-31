@@ -126,7 +126,7 @@
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "{server} needs you to sign in again. AGI could not use it for this step."
+    "text": "{server} needs you to sign in again, so AGI couldn't use it."
    },
    {
     "file": "apps/extension-vscode/package.json",

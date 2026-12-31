@@ -176,7 +176,9 @@ describe('taking a session somewhere else', () => {
     const [, options, confirm] =
       vi.mocked(vscode.window.showWarningMessage).mock.calls.at(-1) ?? [];
     expect(options).toMatchObject({ modal: true });
-    expect(String((options as { detail?: string }).detail)).toContain('will not be recoverable');
+    expect(String((options as { detail?: string }).detail)).toContain(
+      'The reply in progress stops and is lost.',
+    );
     expect(confirm).toBe('Start new chat');
     expect(sidebar.resetConversation).not.toHaveBeenCalled();
   });
@@ -268,7 +270,7 @@ describe('taking a session somewhere else', () => {
 
     expect(runtime.acceptHandoff).toHaveBeenCalledTimes(2);
     expect(vi.mocked(vscode.window.showWarningMessage).mock.calls.at(-1)?.[0]).toContain(
-      'already taken that session',
+      'You already have that session. Open it from Sessions.',
     );
   });
 

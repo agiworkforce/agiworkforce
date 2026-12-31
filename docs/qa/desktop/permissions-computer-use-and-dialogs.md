@@ -50,7 +50,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the plus ("Add attachments and tools") | The menu with "Attach from local folder", "Attach clipboard", "Run a local command", "Use the browser" and the switch "Use this computer" | 3 s |
-| 2 | Click "Attach from local folder" | A dialog "Attach from a local folder" with "No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside." and "Choose a folder" | 5 s |
+| 2 | Click "Attach from local folder" | A dialog "Attach from a local folder" with "No folders approved. Choose one, and Desktop asks before reading it." and "Choose a folder" | 5 s |
 | 3 | Click "Choose a folder" | The Mac's window "Choose a project folder" with the button "Approve folder" | 5 s |
 | 4 | Choose the folder `agi-qa-files/desk` | A question of the program "Allow AGI Desktop to read files in" the folder, with "Deny", "Allow this session" and "Always allow" | 10 s |
 | 5 | Click "Allow this session" | The dialog lists "inner" as "Folder" and "notes.txt", each with "Open" and "Reveal". "app.bin" is not listed: chats do not take it | 10 s |
@@ -88,13 +88,13 @@ First run: to confirm
 | 37 | Click "Cancel" | "inner" is not in the list "Folders" | 5 s |
 | 38 | Drag your home folder from Finder onto the window | The same question for your home folder | 5 s |
 | 39 | Click "Approve folder" | A second window says that this location cannot be approved, with "OK". The folder is not listed | 10 s |
-| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "The Trash did not take it, so AGI Desktop keeps it and tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
+| 40 | Look for three more things | BLOCKED: typing into a program that runs asks "Let AGI type this into …?" with "Cancel" and "Type it", but no line of the test model starts one without the folder's own number. "Allow local models" shows only in an older program. On a PC without a sandbox a command asks "Run … in this folder with no sandbox?" with "Run without a sandbox". The notification "An earlier version is not in the Trash" with "Couldn't move it to the Trash. AGI Desktop tries again at its next start. Click to see it." shows only when the Trash of macOS refuses a file | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 41 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders are approved yet." first when there is one | 5 s |
+| 41 | Loading | Click "Run a local command" in the plus menu | A turning ring until the folders are known, never "No folders approved. Choose one first." when there is one | 5 s |
 | 42 | Repeated press | Type `ls` in "Command" | The word is there | 2 s |
 | 43 | Repeated press | Triple-click "Run" | The command runs once and no question comes, because "ls" is allowed now | 15 s |
 | 44 | Repeated press | Press Escape | The dialog closes | 2 s |
@@ -139,7 +139,7 @@ First run: to confirm
 | 83 | Refresh | Set up DESK-START | The program opens that chat again. No question about `sleep 170` comes again. The step has ended and names the command: the app closed unexpectedly while it was running, so it may still be running, and it was not started again | 60 s |
 | 84 | Refresh | Run `pgrep -fl 'sleep 170'` | One line or none, never two | 5 s |
 | 85 | Refresh | Set up DESK-SETTINGS "General" | "General desktop settings" | 5 s |
-| 86 | Refresh | Scroll to "Running on this Mac" | While step 84 gave a line: "sleep" with "Still running from before the app closed unexpectedly. The app can no longer read or stop it. You can end it in Activity Monitor.", without "Stop" and not in red | 5 s |
+| 86 | Refresh | Scroll to "Running on this Mac" | While step 84 gave a line: "sleep" with "Still running from before the app closed. End it in Activity Monitor.", without "Stop" and not in red | 5 s |
 | 87 | Refresh | Run `pkill -f 'sleep 170'` | With the page still open the line goes by itself: "Nothing is running in the background.", or what else runs | 15 s |
 | 88 | Refresh | Press Escape | Settings close and the same chat is there | 5 s |
 | 89 | Refresh | Type `Run sleep 175 in desk` in the same chat | The words are in the box. BLOCKED with the test model | 5 s |
@@ -148,7 +148,7 @@ First run: to confirm
 | 92 | Refresh | Click "Run once" | The chat says that the command did not start: "The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again." `pgrep -fl 'sleep 175'` gives no line | 40 s |
 | 93 | Refresh | Run `chmod 700 ~/agi-qa-desktop; chmod 600 ~/agi-qa-desktop/device-work.json` | Terminal is ready | 2 s |
 | 94 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
-| 95 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
+| 95 | Refresh | Click "Remove access" | "No folders yet. AGI reads an approved folder only when you ask." | 5 s |
 
 ### Pass
 
@@ -200,7 +200,7 @@ First run: to confirm
 | 20 | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question for the task | 40 s |
 | 21 | Click "Allow for this task" | The bar shows | 5 s |
 | 22 | Wait 5 seconds without touching anything | The bar still reads "AGI is using your computer" | 6 s |
-| 23 | Drag the pointer across the screen | A notification "AGI paused" with "You used the mouse or keyboard, so it stopped where it was.", and the bar "It paused when you moved the pointer or typed. Hand back to let it carry on." | 5 s |
+| 23 | Drag the pointer across the screen | A notification "AGI paused" with "You used the mouse or keyboard, so it stopped where it was.", and the bar "Paused because you moved the pointer or typed. Hand back to continue." | 5 s |
 | 24 | Click "Stop" in the bar | The bar is gone | 5 s |
 | 25 | Set up DESK-TOOL `QA tool device_screenshot {}` | The question of step 4 again: "Stop" took the permission back | 40 s |
 | 26 | Click "Allow this session" | The answer | 40 s |

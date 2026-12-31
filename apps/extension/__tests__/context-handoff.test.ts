@@ -62,7 +62,7 @@ describe('selected-context handoff contract', () => {
 
   it('refuses to build a privileged native handoff without an authenticated session', () => {
     expect(() => toApprovedNativeSelectionMessage(makePending(), false)).toThrow(
-      'secure AGI Desktop connection',
+      'Connect AGI Desktop first. Selected text leaves Chrome only through it.',
     );
   });
 });

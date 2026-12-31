@@ -31,8 +31,7 @@ const invokeNative: StartupRecoveryInvoke = <T,>(command: string) => invoke<T>(c
 const startupStateUnavailable: StartupRecoveryInfo = {
   code: 'STARTUP_STATE_UNAVAILABLE',
   title: 'AGI could not verify local data',
-  message:
-    'The native startup check did not respond. Retry the app, then export diagnostics if the problem continues.',
+  message: "AGI didn't start properly. Try again. If it keeps happening, export diagnostics.",
   dataPreserved: true,
 };
 

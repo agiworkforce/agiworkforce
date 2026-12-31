@@ -243,7 +243,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Inbox loading | Spinner labelled 'Loading notifications'. | NotificationBell.tsx:174-176 |
 | Inbox error | Message and 'Try again'; if data was already shown the error is not shown. | use-notification-feed.ts:51-54; NotificationBell.tsx:177-190 |
-| Inbox empty | 'When a run finishes, a report is ready or something needs you, it shows up here.' | NotificationBell.tsx:~185-190 |
+| Inbox empty | 'Finished runs, reports and requests for you appear here.' | NotificationBell.tsx:~185-190 |
 | Signed out | The bell is not rendered. | NotificationBell.tsx:100-104 |
 | Account switch | The bell is keyed by user id so state resets. | NotificationBell.tsx:103 |
 | Mark all fails | Rollback or refresh, alert shown. | use-notification-feed.ts:101-114 |

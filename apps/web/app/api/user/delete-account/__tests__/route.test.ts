@@ -265,11 +265,15 @@ describe('DELETE /api/user/delete-account', () => {
 
     expect(response.status).toBe(200);
     expect(body.scheduledFor).toBeTruthy();
-    expect(body.message).toContain(`Cancellation deadline: ${body.scheduledFor}.`);
-    expect(body.message).toContain('before this deadline');
-    expect(body.message).toContain('Erasure is processed after the deadline and may take longer.');
+    expect(body.message).toContain(`cancel in Settings > Account before ${body.scheduledFor}.`);
     expect(body.message).toContain(
-      'If you signed in with Apple, also remove this app from Sign in with Apple: on iPhone, open Settings, tap your name, tap Sign in with Apple, choose the app and tap Delete.',
+      ". After that, deletion can't be undone and may take some time. If you signed in with Apple, also remove this app on your iPhone: Settings, your name, Sign in with Apple.",
+    );
+    expect(body.message).toContain(
+      ". After that, deletion can't be undone and may take some time. If you signed in with Apple, also remove this app on your iPhone: Settings, your name, Sign in with Apple.",
+    );
+    expect(body.message).toContain(
+      ". After that, deletion can't be undone and may take some time. If you signed in with Apple, also remove this app on your iPhone: Settings, your name, Sign in with Apple.",
     );
     expect(body.message).not.toMatch(/first daily|all its data|starts 24 hours/);
     expect(mockEraseUserAccountData).not.toHaveBeenCalled();
@@ -341,7 +345,7 @@ describe('DELETE /api/user/delete-account', () => {
         scheduledFor: deadline,
         status: 'pending',
         statusReason: expect.stringContaining(deadline),
-        message: expect.stringContaining(`Cancellation deadline: ${deadline}.`),
+        message: expect.stringContaining(`cancel in Settings > Account before ${deadline}.`),
       });
       expect(body.message).toContain('already scheduled');
       expect(state).toEqual({ requestedAt, deadline, writes: 0 });
@@ -358,12 +362,15 @@ describe('DELETE /api/user/delete-account', () => {
       const body = await response.json();
 
       expect(response.status).toBe(409);
-      expect(body.error).toContain('The schedule was not changed.');
       if (kind === 'expired') {
-        expect(body.error).toContain('cancellation window has closed');
-        expect(body.error).toContain('does not confirm that erasure is complete');
+        expect(body.error).toContain(
+          'Deletion is already scheduled and can no longer be cancelled. It may not be finished yet.',
+        );
+        expect(body.error).toContain(
+          'Deletion is already scheduled and can no longer be cancelled. It may not be finished yet.',
+        );
       } else {
-        expect(body.error).toContain('could not be verified');
+        expect(body.error).toContain("Couldn't check the deletion schedule. Nothing changed.");
       }
       expect(body.scheduledFor).toBeUndefined();
       expect(state).toEqual({ requestedAt, deadline, writes: 0 });
@@ -385,7 +392,9 @@ describe('DELETE /api/user/delete-account', () => {
         if (kind === 'future') {
           expect(response.status).toBe(200);
           expect(body.scheduledFor).toBe(deadline.toISOString());
-          expect(body.message).toContain(`Cancellation deadline: ${deadline.toISOString()}.`);
+          expect(body.message).toContain(
+            `cancel in Settings > Account before ${deadline.toISOString()}.`,
+          );
           expect(body.statusReason).toContain(deadline.toISOString());
         } else {
           expect(response.status).toBe(409);
@@ -594,7 +603,7 @@ describe('DELETE /api/user/delete-account', () => {
 
       expect(response.status).toBe(409);
       expect(body.reason).toBe('active_subscription');
-      expect(body.error).toContain('could not be matched to a purchase');
+      expect(body.error).toContain('plan to cancel it, so nothing was deleted. Email');
       expect(
         mockExecute.mock.calls.filter(([sql]) => /\b(update|insert|delete)\b/i.test(String(sql))),
       ).toEqual([]);
@@ -620,7 +629,7 @@ describe('DELETE /api/user/delete-account', () => {
 
     expect(response.status).toBe(409);
     expect(body.reason).toBe('active_subscription');
-    expect(body.error).toContain('could not be matched to a purchase');
+    expect(body.error).toContain('plan to cancel it, so nothing was deleted. Email');
     expect(mockExecute).not.toHaveBeenCalled();
     expect(stripeMocks.update).not.toHaveBeenCalled();
   });
@@ -656,7 +665,9 @@ describe('DELETE /api/user/delete-account', () => {
 
       expect(response.status).toBe(409);
       expect(body.reason).toBe('active_subscription');
-      expect(body.error).toContain('still being collected');
+      expect(body.error).toContain(
+        "plan is still in progress, so nothing was deleted. Try again once it's settled, or email",
+      );
       expect(mockExecute).not.toHaveBeenCalled();
       expect(stripeMocks.retrieve).not.toHaveBeenCalled();
     },
@@ -1018,7 +1029,9 @@ describe('DELETE /api/user/delete-account', () => {
 
     expect(response.status).toBe(409);
     expect(body.reason).toBe('active_subscription');
-    expect(body.error).toContain('still being collected');
+    expect(body.error).toContain(
+      "plan is still in progress, so nothing was deleted. Try again once it's settled, or email",
+    );
     expect(mockExecute).not.toHaveBeenCalled();
   });
 

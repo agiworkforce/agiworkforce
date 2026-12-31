@@ -17,12 +17,12 @@ const DATA_NOTICES: readonly { id: string; title: string; text: string }[] = [
   {
     id: 'cloud',
     title: 'AGI Cloud',
-    text: 'Your name, email, the messages you send, photos or files you attach and a device identifier go to AGI Cloud and the model provider.',
+    text: 'Your name, email, a device ID, and the messages, photos and files you send go to AGI Cloud and the AI provider.',
   },
   {
     id: 'tracking',
     title: 'No tracking',
-    text: 'We never use your chats to track you across other apps or websites.',
+    text: 'We never track you across other apps or websites.',
   },
 ];
 

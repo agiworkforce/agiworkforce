@@ -1267,7 +1267,7 @@ function verifyStage(board: Board): StageResult {
     ...failedBefore.map((check) => ({
       ...check,
       result: 'not_checked' as const,
-      detail: `${check.detail} The answer was corrected afterwards and not checked again on this point.`,
+      detail: `${check.detail} The answer was corrected later and not checked again on this point.`,
     })),
   ];
   const still = state.checks.filter((check) => check.result === 'failed');
@@ -1437,8 +1437,7 @@ function applyControls(board: Board): void {
   }
 }
 
-const LATE_MESSAGE =
-  'A message you sent came while the final answer was being written, so it was not used.';
+const LATE_MESSAGE = 'Your last message came too late to be used in this answer.';
 
 /**
  * Sees to it that what the person writes is read. Everyone who works after a
@@ -1538,7 +1537,7 @@ type Funding = { kind: 'funded'; tasks: CouncilTaskState[] } | CouncilStep | 'ch
 
 /** The person’s limit has room, and the part one agent may use of it has none. */
 export const AGENT_SHARE_SPENT =
-  'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.';
+  'An agent used its share. Raise the limit or finish with what is there.';
 export const AGENT_SHARE_TOO_SMALL =
   'The share of the limit one agent may use is too small for the next step. Raise the limit to go on, or finish with what is there.';
 
@@ -1608,7 +1607,7 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
         ? used > 0
           ? AGENT_SHARE_SPENT
           : AGENT_SHARE_TOO_SMALL
-        : 'The council reached its limit. Raise it to go on, or finish with what is there.',
+        : 'The council reached its limit. Raise it or finish with what is there.',
   };
 }
 

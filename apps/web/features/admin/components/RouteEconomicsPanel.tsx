@@ -364,9 +364,8 @@ export default function RouteEconomicsPanel() {
           Routes
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every route the registry declares, with what it lists, what it actually costs after a
-          negotiated discount, what it is allowed to serve, and whether a managed credential exists
-          for it. A field the registry does not answer reads Unknown rather than a default.
+          Every route with its list price, real cost, what it may serve and whether we have a key.
+          Missing data reads Unknown.
         </p>
       </div>
 

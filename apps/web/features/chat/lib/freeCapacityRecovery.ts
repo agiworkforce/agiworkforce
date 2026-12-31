@@ -16,7 +16,7 @@ export const FREE_CAPACITY_UNAVAILABLE_CODE = 'free_capacity_unavailable';
 
 export const BYOK_RECOVERY_ACTION = 'byok';
 const FREE_CAPACITY_FEATURE = 'rolling_capacity';
-const FREE_CAPACITY_FALLBACK_REASON = `No free capacity right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`;
+const FREE_CAPACITY_FALLBACK_REASON = `Free models are full right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`;
 
 const SAME_ORIGIN_PROBE = 'https://same-origin.probe';
 const SAME_ORIGIN_PROBE_ORIGIN = new URL(SAME_ORIGIN_PROBE).origin;

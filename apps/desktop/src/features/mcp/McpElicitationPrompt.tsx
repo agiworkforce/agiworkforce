@@ -502,7 +502,7 @@ export function McpElicitationPrompt({
                 </p>
                 <p className="text-sm text-foreground">
                   Opens <span className="font-semibold">{prompt.host}</span> in your browser.
-                  Nothing from this chat is sent to it.
+                  Nothing from this chat is sent.
                 </p>
                 {hostIsPunycode ? (
                   <p role="alert" className="text-sm text-warning-text">

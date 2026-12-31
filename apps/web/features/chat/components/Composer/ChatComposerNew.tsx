@@ -826,10 +826,8 @@ function lostAttachmentsNotice(names: readonly string[]): string {
 }
 
 const UPLOAD_CANCELED_NOTICE = 'Upload canceled. Your message is back here to edit or send again.';
-const RESTORED_BLOCKED_SEND_NOTICE =
-  'Your previous message was still starting, so this one is back here. Send it again.';
-const DRAFT_NOT_SAVED_NOTICE =
-  "This browser's storage is full, so this draft will not come back if you reload. Copy it somewhere safe.";
+const RESTORED_BLOCKED_SEND_NOTICE = 'Your last message was still starting. Send this one again.';
+const DRAFT_NOT_SAVED_NOTICE = 'Browser storage is full. Copy this draft before you reload.';
 
 /**
  * Distinct from a plain `false`: an earlier send (not this composer's own)
@@ -866,8 +864,7 @@ const SEND_REASON = {
   offline: 'You are offline. Your draft is saved here and can be sent after you reconnect.',
 } as const;
 
-const RETRY_DRAFT_CHANGED_NOTICE =
-  'This draft changed. Remove the file that did not upload to send the new text and files.';
+const RETRY_DRAFT_CHANGED_NOTICE = "A file didn't upload. Remove it to send.";
 
 /** A notice about the attached files describes their state when shown, so it follows that state. */
 function followAttachmentState(
@@ -2697,9 +2694,8 @@ const ChatComposerNewComponent = ({
       if (videoMode && videoInputLimit === 0) {
         setLocalNotice(
           plural('counts.videoModeAttachments', files.length, {
-            one: 'Video generation works from your prompt only. Attached files are not sent to the video model. Leave video mode first if you want to send this file to the chat model.',
-            other:
-              'Video generation works from your prompt only. Attached files are not sent to the video model. Leave video mode first if you want to send these files to the chat model.',
+            one: 'Video uses your prompt only. Leave video mode to send this file.',
+            other: 'Video uses your prompt only. Leave video mode to send these files.',
           }),
         );
         return Promise.resolve([]);
@@ -3808,8 +3804,7 @@ const ChatComposerNewComponent = ({
           if (!modelSupportsSearch) {
             return {
               status: 'unavailable',
-              notice:
-                '/search needs a model that can search the web. Switch to Auto or a search-capable model, then try again.',
+              notice: '/search needs a model with web search. Try Auto.',
             };
           }
           return {
@@ -3822,8 +3817,7 @@ const ChatComposerNewComponent = ({
           if (!isAutoModeModelId(composerSelectedModelId) && !modelSupportsThinkingCap) {
             return {
               status: 'unavailable',
-              notice:
-                '/think needs a model with extended reasoning. Switch to Auto or a reasoning model, then try again.',
+              notice: '/think needs a reasoning model. Try Auto.',
             };
           }
           return { status: 'applied', content: argument, toggles: {}, enableThinking: true };
@@ -3870,8 +3864,7 @@ const ChatComposerNewComponent = ({
           if (!modelSupportsCodeExecution) {
             return {
               status: 'unavailable',
-              notice:
-                '/code needs a model that can run code on this deployment. Switch models, then try again.',
+              notice: '/code needs a model that can run code. Switch models.',
             };
           }
           return { status: 'applied', content: argument, toggles: { codeExecutionEnabled: true } };
@@ -4419,7 +4412,7 @@ const ChatComposerNewComponent = ({
         const referenceFiles = effectiveImageOperation === 'edit' ? attachments.slice(1) : [];
         if (referenceFiles.length > MANAGED_MEDIA_MAX_IMAGE_REFERENCES) {
           setLocalNotice(
-            `Attach up to ${MANAGED_MEDIA_MAX_IMAGE_REFERENCES + 1} images: the first is edited and the others guide it.`,
+            `Attach up to ${MANAGED_MEDIA_MAX_IMAGE_REFERENCES + 1} images. The first is edited; the others guide it.`,
           );
           return;
         }
@@ -5154,7 +5147,7 @@ const ChatComposerNewComponent = ({
         setLocalNotice(
           tChat('followUps.leftWaiting', {
             defaultValue:
-              'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.',
+              'A queued message is waiting in the chat you left. Open that chat to send it.',
           }),
         );
       }
@@ -5822,7 +5815,7 @@ const ChatComposerNewComponent = ({
           data-testid="pasted-text-notice"
           className="mb-2"
           icon={FileText}
-          title={`That paste was long, so it was attached as ${pastedTextUndo.file.name} instead of filling the message box.`}
+          title={`Long paste attached as ${pastedTextUndo.file.name}.`}
           actions={[
             {
               label: 'Put it back in the message',
@@ -5849,8 +5842,7 @@ const ChatComposerNewComponent = ({
           title={tChat('composerPaste.tooLong', {
             count: visibleHeldPaste.length.toLocaleString(),
             limit: COMPOSER_MAX_CHARS.toLocaleString(),
-            defaultValue:
-              'This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.',
+            defaultValue: 'This paste has {{count}} characters. The limit is {{limit}}.',
           })}
           detail={
             heldPasteAttachable
@@ -5859,17 +5851,14 @@ const ChatComposerNewComponent = ({
                 })
               : videoMode
                 ? tChat('composerPaste.leaveVideoMode', {
-                    defaultValue:
-                      'Video mode cannot take it as a file. Leave video mode to attach it.',
+                    defaultValue: 'Leave video mode to attach it as a file.',
                   })
                 : imageMode
                   ? tChat('composerPaste.leaveImageMode', {
-                      defaultValue:
-                        'Image mode cannot take it as a file. Leave image mode to attach it.',
+                      defaultValue: 'Leave image mode to attach it as a file.',
                     })
                   : tChat('composerPaste.textOnlyModel', {
-                      defaultValue:
-                        'This model takes text only. Choose Free Auto to attach it as a file.',
+                      defaultValue: 'This model takes text only. Choose Free Auto to attach it.',
                     })
           }
           actions={[
@@ -6254,9 +6243,9 @@ const ChatComposerNewComponent = ({
                   'counts.mediaAttachmentsUnused',
                   unusedMediaAttachments.length,
                   {
-                    one: 'The attached file is not used here: {{mode}} generation works from your prompt only.',
+                    one: "The attached file isn't used. {{mode}} generation uses your prompt only.",
                     other:
-                      'The attached files are not used here: {{mode}} generation works from your prompt only.',
+                      "The attached files aren't used. {{mode}} generation uses your prompt only.",
                   },
                   { mode: mediaModeNoun.toLowerCase() },
                 )
@@ -6447,13 +6436,13 @@ const ChatComposerNewComponent = ({
           title={
             promotionalAttachmentConflict
               ? promotionalVisionChat
-                ? 'This free model accepts images only. Switch to Free Auto for other files, or remove the attachment.'
-                : 'This free model accepts text only. Switch to Free Auto to send files, or remove the attachment.'
+                ? 'This model reads images only. Switch to Free Auto for other files.'
+                : 'This model reads text only. Switch to Free Auto for files.'
               : attachmentConflictKind === 'image'
-                ? "The selected model can't read the attached image. Switch to Auto, choose an image-capable model, or remove the image."
+                ? "This model can't read images. Switch to Auto or remove the image."
                 : attachmentConflictKind === 'document'
-                  ? "The selected model can't read the attached document. Switch to Auto, choose a document-capable model, or remove the file."
-                  : "The selected model can't read the attached image and document. Switch to Auto, choose a multimodal model, or remove the files."
+                  ? "This model can't read documents. Switch to Auto or remove the file."
+                  : "This model can't read these files. Switch to Auto or remove them."
           }
           actions={[
             {
@@ -7804,7 +7793,7 @@ const ChatComposerNewComponent = ({
                 data-active="false"
                 title={tUi(
                   'composer.box.memoryOffHint',
-                  'Memory is off for this conversation. This turn neither reads nor saves account memories.',
+                  'Memory is off for this chat. Nothing is read or saved.',
                 )}
                 className="inline-flex h-7 shrink-0 items-center px-[var(--chat-composer-control-pad-x)] text-muted-foreground"
               >

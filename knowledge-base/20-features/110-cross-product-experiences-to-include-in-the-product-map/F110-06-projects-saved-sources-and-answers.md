@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Project missing or archived at attach | 404 'Project not found' | conversations/route.ts:229-242 |
-| Project archived during later turns | Turn refused: 'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.' code project_context_unavailable | request-processor.ts:3864-3874 |
+| Project archived during later turns | Turn refused: 'This project is archived, deleted or unavailable. Restore it or move this chat out of it.' code project_context_unavailable | request-processor.ts:3864-3874 |
 | Context load error | 'Project context could not be loaded. No unscoped response was generated; retry...' code project_context_load_failed | request-processor.ts:1785-1795 |
 | Save to project in progress | Item disabled and text 'Saving to project…' | MessageBubble.tsx:4026-4034 |
 | Save fails | Toast 'That answer could not be saved to the project' | MessageBubble.tsx:1153-1155 |

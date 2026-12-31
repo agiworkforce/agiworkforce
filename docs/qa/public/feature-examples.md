@@ -333,7 +333,7 @@ First run: to confirm
 | 8 | Click the three dots, then "Allow in this chat" | "Allowed in this chat" | 2 s |
 | 9 | Click "Ask again" | The answers are back | 2 s |
 | 10 | Click "Deny" | "Denied" | 2 s |
-| 11 | Scroll to the card "Send message?" | "Private data from this chat could be sent outside AGI. Check where it goes before you allow it." with "Deny", "Allow" and three dots that do not offer "Allow in this chat" | 5 s |
+| 11 | Scroll to the card "Send message?" | "This could send private data from this chat outside AGI. Check where it goes first." with "Deny", "Allow" and three dots that do not offer "Allow in this chat" | 5 s |
 | 12 | Click "Allow" on that card | "Allowed this once" and "Ask again" | 2 s |
 | 13 | Click "Ask again" on that card | The answers are back | 2 s |
 | 14 | Click "Deny" on that card | "Denied" | 2 s |

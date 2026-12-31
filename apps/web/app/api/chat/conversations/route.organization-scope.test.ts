@@ -203,7 +203,9 @@ describe('conversation active-organization isolation', () => {
       expect(response.status).toBe(409);
       const body = (await response.json()) as { error: { code: string; message: string } };
       expect(body.error.code).toBe('workspace_changed');
-      expect(body.error.message).toContain('Reload this page');
+      expect(body.error.message).toContain(
+        "Your workspace changed, so this chat wasn't started. Reload the page and send it again.",
+      );
       expect(
         mocks.query.mock.calls.some(([sql]) =>
           String(sql).includes('insert into web_conversations'),

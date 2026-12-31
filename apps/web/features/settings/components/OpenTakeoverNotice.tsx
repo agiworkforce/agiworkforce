@@ -124,7 +124,7 @@ export function OpenTakeoverNotice() {
   if (readFailed) {
     return (
       <p role="status" style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-        We could not check whether your account has an open security notice. Reload to check again.
+        We couldn’t check for a security notice. Reload to try again.
       </p>
     );
   }
@@ -132,7 +132,7 @@ export function OpenTakeoverNotice() {
   if (closed) {
     return (
       <p role="status" style={{ margin: 0, fontSize: 14, color: 'var(--text-1)' }}>
-        The security notice is closed, and every other device is signed out.
+        Notice closed. Every other device is signed out.
       </p>
     );
   }
@@ -163,9 +163,8 @@ export function OpenTakeoverNotice() {
           color: 'var(--text-2)',
         }}
       >
-        {openedOn(open.openedAt)}, something looked like another person using your account. Change
-        your password if you have not done so since, and check the sign-in methods below. Then
-        confirm that this is you.
+        {openedOn(open.openedAt)}, someone else may have used your account. Change your password,
+        check the sign-in methods below, then confirm it’s you.
       </p>
       <div
         style={{
@@ -182,7 +181,7 @@ export function OpenTakeoverNotice() {
             confirm({
               title: 'Is your account safe again?',
               description:
-                'This closes the notice and signs out every other device. Do it only when you recognize the sign-in methods on this page.',
+                'This closes the notice and signs out every other device. Check your sign-in methods first.',
               confirmLabel: 'Yes, this is me',
               destructive: false,
               onConfirm: () => close(open.responseId),

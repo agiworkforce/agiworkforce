@@ -914,7 +914,7 @@ async function resolveVideoInputImages(input: {
       recordMediaSafety({ media: 'video', decision: 'blocked', reason: 'upload_too_large' });
       return inputImageRefusal(
         input.request,
-        `Input images must be ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB or smaller. Attach a smaller image and retry.`,
+        `Images can be up to ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB. Attach a smaller one.`,
         'input_image_too_large',
         imageParam,
       );
@@ -1029,7 +1029,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     return NextResponse.json(
       {
         error: {
-          message: `Video generation is available on ${VIDEO_PLAN_LABELS} plans. Upgrade your plan and I can create that video for you.`,
+          message: `Video generation is available on ${VIDEO_PLAN_LABELS} plans. Upgrade to create this video.`,
           type: 'invalid_request_error',
           code: 'plan_upgrade_required',
           current_plan: userTier,

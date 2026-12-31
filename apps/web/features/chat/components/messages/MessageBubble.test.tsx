@@ -912,7 +912,11 @@ describe('MessageBubble', () => {
 
       expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Try video again' })).toBeNull();
-      expect(screen.getByText(/older attempt cannot be replayed safely/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Send the prompt again to start over\. This attempt can['’]t be resumed\./i,
+        ),
+      ).toBeInTheDocument();
     });
 
     it('does not show a persisted unbound placeholder as an endlessly queued provider task after reload', () => {
@@ -934,7 +938,11 @@ describe('MessageBubble', () => {
       expect(screen.queryByTestId('media-generation-placeholder')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Resume checking' })).toBeNull();
       expect(screen.getByText('Video start was not confirmed')).toBeInTheDocument();
-      expect(screen.getByText(/you can safely try again/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Reload this chat once\. If this stays, the video didn['’]t start and you can try again\./i,
+        ),
+      ).toBeInTheDocument();
     });
 
     it('renders assistant tool activity in the compact timeline', async () => {

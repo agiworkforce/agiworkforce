@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - 'The extension service restarted before the run was saved.' when no saved run exists (side_panel.ts:6925-6935).
 - 'No AGI Cloud activity was received for 90 seconds.' after inactivity (side_panel.ts:6985-6992).
-- 'The background service stopped reporting on this run, so it is no longer being tracked here.' (computerUsePanel.ts:1020-1040).
+- 'Lost contact with this task, so it's no longer shown here.' (computerUsePanel.ts:1020-1040).
 - Welcome page on install only.
 
 **Settings**

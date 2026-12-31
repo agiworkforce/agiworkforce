@@ -451,7 +451,7 @@ function openConversation(): void {
     {
       id: '00000000-0000-4000-8000-0000000009c2',
       role: 'assistant',
-      content: 'Here is the plan.',
+      content: "Here's the plan. Edit any step, then start or cancel it.",
       createdAt: '2026-11-28T00:00:02.000Z',
     },
   ]);

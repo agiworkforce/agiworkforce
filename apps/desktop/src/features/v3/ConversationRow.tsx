@@ -169,7 +169,7 @@ export function ConversationRow({
     setMenuOpen(false);
     confirm({
       title: conversation.archived ? 'Delete this archived chat permanently?' : 'Delete this chat?',
-      description: `“${title}” and all of its messages will be permanently removed. This cannot be undone.`,
+      description: `“${title}” and all its messages are deleted. This can't be undone.`,
       confirmLabel: 'Delete chat',
       destructive: true,
       onConfirm: () => onDelete(conversation.id),

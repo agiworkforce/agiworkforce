@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Notices: 'Video generation works from your prompt only. Attached files are not sent to the video model. Leave video mode first if you want to send this file to the chat model.' (ChatComposerNew.tsx:2229).
+- Notices: 'Video uses your prompt only. Leave video mode to send this file.' (ChatComposerNew.tsx:2229).
 - 'Video takes PNG, JPEG or WebP images only...' (line 2240).
 - 'Image mode takes images only...'.
 - Mobile alert when a request is blocked (chat.tsx:558-560).

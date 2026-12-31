@@ -209,7 +209,7 @@ export function MessengerActionCard({
       ) : null}
       <Facts facts={facts} />
       {proposal && !reversible ? (
-        <p className={styles['caseLabel']}>This cannot be undone once it runs.</p>
+        <p className={styles['caseLabel']}>This can’t be undone once it runs.</p>
       ) : null}
 
       {state.phase === 'offered' ? (

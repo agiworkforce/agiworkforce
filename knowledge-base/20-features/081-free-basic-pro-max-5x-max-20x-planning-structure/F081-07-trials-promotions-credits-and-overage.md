@@ -81,7 +81,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - Top-up panel: preset packs of 10, 20, 50, 100 and 250 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts TOP_UP_PRESET_AMOUNTS_USD; TopUpPanel.tsx).
-- Overage switch labelled 'Keep going after a usage limit' with the text 'Spend your credits when a usage limit stops you.' and the available credits, or 'Buy credits above to use this.' (BillingSection.tsx:1212-1214).
+- Overage switch labelled 'Keep going after a usage limit' with the text 'Use credits when you reach a limit.' and the available credits, or 'Buy some above first.' (BillingSection.tsx:1212-1214).
 - Promotion code box on the upgrade dialog, with Remove and an inline alert for errors (UpgradePromotionCode.tsx:105-111).
 - Credit history table (BillingSection.tsx:1239).
 - Trial cancel page reached by an emailed link (apps/web/app/trial/cancel/TrialCancelControls.tsx).
@@ -97,8 +97,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Trial period row reads 'Trial ends on' with the date; status badge 'Free trial' (BillingSection.tsx:68,150).
-- Switch error: 'Could not update the setting.'. When the balance could not be read: 'Your credit balance could not be read. What you bought has not changed.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).
-- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).
+- Switch error: 'Could not update the setting.'. When the balance could not be read: 'We couldn't load your credit balance. Nothing you bought is lost.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).
+- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups need an active paid plan. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).
 - Promotion errors: 'That promotion code is not valid.', 'has ended', 'has expired', 'has been fully redeemed', 'only for a first purchase' (stripe-upgrade-subscription.ts:179,206-217).
 - Usage > Credit balances shows balances and when bought credits expire: 12 months after a purchase on the web, 6 in Japan; credits bought in the app do not (apps/web/features/settings/sections/UsageSection.tsx).
 

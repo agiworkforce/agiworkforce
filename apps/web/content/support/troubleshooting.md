@@ -41,8 +41,7 @@ lost its connection: reconnect and try again.
 
 ## A message will not send
 
-- "Your previous message was still starting, so this one is back here. Send it
-  again." Send it once more; nothing was lost.
+- "Your last message was still starting. Send this one again." Send it once more; nothing was lost.
 - "Your queued message was not sent: you switched chats before the reply
   finished." It was saved as a draft in the original chat. Its attachments were
   not kept, so re-attach them.

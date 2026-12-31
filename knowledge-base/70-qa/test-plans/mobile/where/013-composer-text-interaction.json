@@ -157,13 +157,13 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/ContextWarningChip.tsx",
-    "text": "Chat is getting long. Start a fresh chat for faster responses."
+    "text": "This chat is getting long. A new one is faster."
    }
   ],
   "needs": "a long conversation",
   "note": "No character or token counter was found in the composer. The only length indicator is this warning, which appears when the context budget is not ok.",
   "reachable": "yes",
-  "where": "Open a long conversation > warning line above the message box: \"Chat is getting long. Start a fresh chat for faster responses.\""
+  "where": "Open a long conversation > warning line above the message box: \"This chat is getting long. A new one is faster.\""
  },
  "S13.16": {
   "labels": [

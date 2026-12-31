@@ -57,8 +57,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-LINK customize | "Customize" with rows such as "Personalization", "Memory", "Capabilities", "Device Integrations" and "Reflect" | 15 s |
-| 2 | Look further down | "Customize your chats" with "Add tools and skills that fit how you work", groups such as "Everyday tools" or "Business essentials" with rows, and "Everything that shapes what the assistant can do for you, in one place." | 15 s |
-| 3 | Look at the cards | "Plugins" ("Bundles of skills, connectors and agents from AGI, partners and marketplaces."), "Skills" ("Instructions and files the assistant loads when a task needs them."), "Connectors" ("Apps and data sources the assistant can read from and act in."), "Agents" ("Assistants with their own instructions, knowledge, tools and sharing.") | 5 s |
+| 2 | Look further down | "Customize your chats" with "Add tools and skills that fit how you work", groups such as "Everyday tools" or "Business essentials" with rows, and "What the assistant can do for you." | 15 s |
+| 3 | Look at the cards | "Plugins" ("Bundles of skills, connectors and agents."), "Skills" ("Instructions and files for specific tasks."), "Connectors" ("Apps and data the assistant can use."), "Agents" ("Assistants with their own instructions, knowledge, tools and sharing.") | 5 s |
 | 4 | Tap "Add" on a suggested skill (read "Add" and its name); BLOCKED when no skill is suggested | A ring (read "Adding" and the name), then a tick (read the name ", added") | 20 s |
 | 5 | Tap a suggested row (read its name and sentence) | The skill's or app's own page | 10 s |
 | 6 | Tap "Go back" | Customize | 5 s |
@@ -119,7 +119,7 @@ First run: to confirm
 | 56 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 | 57 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 58 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 59 | Refresh | Set up PHONE-LINK customize | The settings rows and "Tools and skills run in AGI Cloud; switching won’t upload your local chats." with "Switch to AGI Cloud"; no four cards | 10 s |
+| 59 | Refresh | Set up PHONE-LINK customize | The settings rows and "Tools and skills run in AGI Cloud. Your local chats aren’t uploaded." with "Switch to AGI Cloud"; no four cards | 10 s |
 
 ### Pass
 
@@ -149,10 +149,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK skills | Grey rows, then "Install a Skill to use it in your AGI Cloud messages." when none is installed, or a line such as "2 SKILLS INSTALLED", with "New skill" and "Import" and a list of skills | 20 s |
+| 1 | Set up PHONE-LINK skills | Grey rows, then "Install a skill to use it in Cloud chats." when none is installed, or a line such as "2 SKILLS INSTALLED", with "New skill" and "Import" and a list of skills | 20 s |
 | 2 | Look at a row | The name, a sentence or "No description provided.", "Built in" or "Managed", "Installed" or "Not installed" or "Coming later", sometimes "Needs" and tool names, and "Details" | 5 s |
 | 3 | Tap "Install" on one row (read "Install" and the name) | The button changes to "Uninstall", "Use in chat" appears and the count grows by one | 20 s |
-| 4 | Tap "Details" (read "Open" the name "details") | A screen with the name, a version, the sentence, a switch "Turned on" ("Turned-on skills load in your Cloud chats when a task needs them.") and "Files" | 15 s |
+| 4 | Tap "Details" (read "Open" the name "details") | A screen with the name, a version, the sentence, a switch "Turned on" ("Loads in your Cloud chats when a task needs it.") and "Files" | 15 s |
 | 5 | Tap the switch "Turned on" | It turns off and stays off after a moment | 10 s |
 | 6 | Tap the switch "Turned on" | It is on again | 10 s |
 | 7 | Look at "Needs" when it shows | "Tools:" and names, and for a connector "Connected" or "Not connected" with "Connect" (read "Connect" its name) | 5 s |
@@ -162,7 +162,7 @@ First run: to confirm
 | 11 | Tap "Go back" | The Skills screen | 5 s |
 | 12 | Tap "Use in chat" (read "Use" the name "in chat") | A chat with the skill's name above the box and an x | 10 s |
 | 13 | Set up PHONE-LINK skills | The Skills screen | 15 s |
-| 14 | Tap "New skill" | A sheet "New skill" with "Only you can use it. Name it with lowercase letters, numbers and hyphens.", fields "weekly-report" ("Skill name"), "When to use this skill" ("Skill description"), "Instructions the assistant follows when this skill is used" ("Skill instructions"), "Cancel" and "Create" (read "Create skill") greyed out | 8 s |
+| 14 | Tap "New skill" | A sheet "New skill" with "Only you can use it. Use lowercase letters, numbers and hyphens.", fields "weekly-report" ("Skill name"), "When to use this skill" ("Skill description"), "Instructions the assistant follows when this skill is used" ("Skill instructions"), "Cancel" and "Create" (read "Create skill") greyed out | 8 s |
 | 15 | Type the name `qa-skill` in "Skill name" | The words are in the field | 3 s |
 | 16 | Type `QA steps` in "Skill description" | The words are in the field | 3 s |
 | 17 | Type `Answer briefly.` in "Skill instructions" | "Create" is filled | 3 s |
@@ -175,7 +175,7 @@ First run: to confirm
 | 24 | Type `@qa` in the message box | A list above it with "qa-skill" (read "Use the qa-skill skill") | 8 s |
 | 25 | Tap that row | The skill's name stands above the box and "@qa" is gone | 5 s |
 | 26 | Set up PHONE-LINK skills/qa-skill | The skill's page | 15 s |
-| 27 | Tap "Delete skill" | "Delete qa-skill?" with "The skill and its instructions are deleted from your account and stop loading in every chat. This cannot be undone.", "Cancel" and "Delete" | 5 s |
+| 27 | Tap "Delete skill" | "Delete qa-skill?" with "The skill is deleted from your account and stops loading. This can't be undone.", "Cancel" and "Delete" | 5 s |
 | 28 | Tap "Delete" | The list without "qa-skill" | 20 s |
 | 29 | Tap "Import" (read "Import a skill from a SKILL.md or zip file") | The phone's file picker | 8 s |
 | 30 | Choose `notes.txt` | A red box with the reason the server gives and "Retry" (read "Try again"); it does not start with "Refresh failed", and no skill is added | 20 s |
@@ -224,7 +224,7 @@ First run: to confirm
 | 68 | Empty | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
 | 69 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
 | 70 | Error | Set up PHONE-RESTART | The app opens | 20 s |
-| 71 | Error | Set up PHONE-LINK skills | "Could not load Skills" with "Could not load Skills. Check your connection and try again." and "Try again" | 30 s |
+| 71 | Error | Set up PHONE-LINK skills | "Could not load Skills" with "Couldn't load skills. Check your connection and try again." and "Try again" | 30 s |
 | 72 | Error | Set up PHONE-LINK skills/qa-skill | "Could not load this skill" with "Could not load this skill. Check your connection and try again." and "Try again" | 30 s |
 | 73 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 74 | Error | Tap "Try again" | "Skill not found" with "It may have been removed or renamed.": "qa-skill" was deleted | 15 s |
@@ -233,13 +233,13 @@ First run: to confirm
 | 77 | Offline | Tap an "Install" button | The button shows a ring, then a red "Could not install this skill. Try again." on that row; the button still says "Install" | 30 s |
 | 78 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 79 | Offline | Set up PHONE-OFFLINE | The phone shows that it has no network; BLOCKED for an agent on the iPhone simulator | 20 s |
-| 80 | Offline | Swipe from the top of the list downward | The rows stay under a red "Refresh failed: Could not load Skills. Check your connection and try again." with "Retry" (read "Retry refreshing Skills"); BLOCKED where the row above is | 30 s |
+| 80 | Offline | Swipe from the top of the list downward | The rows stay under a red "Refresh failed: Couldn't load skills. Check your connection and try again." with "Retry" (read "Retry refreshing Skills"); BLOCKED where the row above is | 30 s |
 | 81 | Offline | Set up PHONE-ONLINE | The network is back | 20 s |
 | 82 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 | 83 | Refresh | Set up PHONE-LINK skills | Installed skills are still installed; "qa-skill" is gone | 20 s |
 | 84 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 85 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 86 | Refresh | Set up PHONE-LINK skills | "Skills are available in AGI Cloud" with "Skills run in AGI Cloud; switching won’t upload your local chats." and "Switch to AGI Cloud" | 10 s |
+| 86 | Refresh | Set up PHONE-LINK skills | "Skills are available in AGI Cloud" with "Skills run in AGI Cloud. Your local chats aren’t uploaded." and "Switch to AGI Cloud" | 10 s |
 
 ### Pass
 
@@ -279,8 +279,8 @@ First run: to confirm
 | 8 | Tap "Install" on one row (read "Install" and the name) | A question "Install" with the plugin's name and "?" that lists what it needs, with "Cancel" and "Install" | 10 s |
 | 9 | Tap "Install" in the question; BLOCKED when the plugin needs nothing and none came | A ring, a toast "Installed" with the name, then the row says "Installed" and an "Installed" part with its picture appears at the top (read the name ", installed") | 30 s |
 | 10 | Tap the three dots on that row (read "More actions for" the name) | A menu with "View details", "Turn off" ("Turn on" when it is off) and "Remove" | 5 s |
-| 11 | Tap "View details" | The plugin's page with the name, "Verified" when so, "Version", "Works with" and a switch "Turned on" ("Its skills and agents load in your Cloud chats while this is on.") | 15 s |
-| 12 | Look down the page | "What it includes" (skills, agents, MCP servers, commands), "Connectors" ("Each connector stays off until you connect it yourself."), "Permissions" ("What this plugin says it needs. Installing it agrees to these; you can remove it at any time."), "Security scan", sometimes "Try asking" and "More from" its maker | 10 s |
+| 11 | Tap "View details" | The plugin's page with the name, "Verified" when so, "Version", "Works with" and a switch "Turned on" ("Loads its skills and agents in your Cloud chats.") | 15 s |
+| 12 | Look down the page | "What it includes" (skills, agents, MCP servers, commands), "Connectors" ("Each connector stays off until you connect it yourself."), "Permissions" ("Installing agrees to these. You can remove the plugin at any time."), "Security scan", sometimes "Try asking" and "More from" its maker | 10 s |
 | 13 | Tap "Homepage"; BLOCKED when the plugin lists none | A web page opens over the app | 15 s |
 | 14 | Tap the button that closes it | The plugin's page | 5 s |
 | 15 | Look at "Customize"; BLOCKED for a plugin without skills | "Choose which of its skills load in your chats." with a switch for each skill | 10 s |
@@ -289,7 +289,7 @@ First run: to confirm
 | 18 | Tap "Cancel" | Nothing changes | 3 s |
 | 19 | Tap "Go back" | The Plugins screen | 5 s |
 | 20 | Tap the title "Plugins" | A menu "Customize" with "Skills", "Connectors", "Sources" and others, and "Cancel" | 5 s |
-| 21 | Tap "Sources" | "Plugin sources" with "Add a marketplace" and "Sync a plugin marketplace from a GitHub repository or git URL." | 15 s |
+| 21 | Tap "Sources" | "Plugin sources" with "Add a marketplace" and "Sync plugins from a GitHub repository or git URL." | 15 s |
 | 22 | Look at the two fields | "https://github.com/owner/marketplace" ("Repository URL") and "Branch or tag (optional)", with "Sync marketplace" | 5 s |
 | 23 | Set up PHONE-LINK plugins/installed | "Added" with "Permissions", the plugin's picture and row, and "Search plugins" | 15 s |
 | 24 | Type `zzz` in "Search plugins" | "No matching plugins" with "Try a different name." | 8 s |
@@ -342,7 +342,7 @@ First run: to confirm
 | 66 | Refresh | Set up PHONE-LINK plugins/installed | The same plugins as before the restart | 15 s |
 | 67 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 68 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 69 | Refresh | Set up PHONE-LINK plugins | "Plugins are available in AGI Cloud" with "Plugins live in AGI Cloud; switching won’t upload your local chats." and "Switch to AGI Cloud" | 10 s |
+| 69 | Refresh | Set up PHONE-LINK plugins | "Plugins are available in AGI Cloud" with "Plugins run in AGI Cloud. Your local chats aren’t uploaded." and "Switch to AGI Cloud" | 10 s |
 
 ### Pass
 
@@ -373,8 +373,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Tap "Sync marketplace" with a real address; BLOCKED without internet to GitHub | A card with the marketplace's name, a count of plugins, "Install", "Remove" and "Submit to directory" (read "Submit" the name "to the directory"), "Sync again" (read "Sync" the name "again") and "Remove marketplace" | 60 s |
-| 2 | Tap "Remove marketplace"; BLOCKED | "Remove" the name "?" with "Its plugins leave your directory. Plugins you already installed from it stay installed." | 10 s |
-| 3 | Look at "Your submissions"; BLOCKED | "Plugins you sent to the public directory and where each review stands.", a status with "scan passed" or "scan needs review", and "Withdraw" | 20 s |
+| 2 | Tap "Remove marketplace"; BLOCKED | "Remove" the name "?" with "Its plugins leave your directory. Installed ones stay." | 10 s |
+| 3 | Look at "Your submissions"; BLOCKED | "Plugins you submitted and their review status.", a status with "scan passed" or "scan needs review", and "Withdraw" | 20 s |
 | 4 | Look at a workspace's plugins; BLOCKED without a workspace | "From" the workspace with "Plugins your workspace publishes for its members.", switches "Installed" and "Turned on", or "Your workspace has not published any plugins." | 20 s |
 | 5 | Look at a plugin with a newer version; BLOCKED | "Updates available", "Version" with "Installed version", "Update to" a number, "Choose a version to stay on", "(installed)" and "Switch version", which asks "Switch to version" with "Switch" | 30 s |
 | 6 | Look at a plugin whose skills did not load; BLOCKED | "Needs attention" with "These skills did not load:" and "Reinstall" (read "Reinstall" the name) | 20 s |

@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Role editor labels 'Role name', 'Permissions. You can only grant what your own role holds.', buttons 'Create role' and 'Save role' (WorkspaceRoles.tsx:158-211).
-- Additional roles card text: 'A member keeps their membership role and gains every permission of each role checked here.' (WorkspaceRoles.tsx:484-486).
+- Additional roles card text: 'Adds each checked role's permissions to the member's own role.' (WorkspaceRoles.tsx:484-486).
 - Invitation roles allowed: admin, member, viewer (organization/invitations/route.ts:40-44).
 - Group card: workspace groups are editable; groups from an identity provider are read-only with 'Change it there.' (organization-role-service.ts:530-537 conflict message).
 

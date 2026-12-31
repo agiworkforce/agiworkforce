@@ -69,10 +69,7 @@ describe('the first-use notice on the welcome screen', () => {
     const notices = within(getByTestId('hero-notices'));
     for (const phrase of [
       /stay on this device, encrypted/,
-      /messages you send/,
-      /photos or files you attach/,
-      /device identifier/,
-      /model provider/,
+      /Your name, email, a device ID, and the messages, photos and files you send go to AGI Cloud and the AI provider\./,
       /track you across other apps/,
     ]) {
       expect(notices.getByText(phrase)).toBeTruthy();

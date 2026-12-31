@@ -45,7 +45,7 @@ describe('MessageList tool-approval expired notice', () => {
     );
     expect(screen.getByText('Allow')).toBeTruthy();
     expect(screen.getByText('Deny')).toBeTruthy();
-    expect(screen.queryByText(/this approval request expired/i)).toBeNull();
+    expect(screen.queryByText(/This request expired\./i)).toBeNull();
   });
 
   it('renders the expired notice instead of live buttons when approvalTurnExpired=true', () => {
@@ -61,7 +61,7 @@ describe('MessageList tool-approval expired notice', () => {
     );
     expect(screen.queryByText('Allow')).toBeNull();
     expect(screen.queryByText('Deny')).toBeNull();
-    expect(screen.getByText(/this approval request expired/i)).toBeTruthy();
+    expect(screen.getByText(/This request expired\./i)).toBeTruthy();
   });
 
   it('shows Resend and calls onRegenerateMessage with the message id when both are wired', () => {
@@ -107,6 +107,6 @@ describe('MessageList tool-approval expired notice', () => {
       />,
     );
     expect(screen.getByText('Allow')).toBeTruthy();
-    expect(screen.queryByText(/this approval request expired/i)).toBeNull();
+    expect(screen.queryByText(/This request expired\./i)).toBeNull();
   });
 });

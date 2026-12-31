@@ -35,7 +35,7 @@ export function mergeSiteUpdate(current: PublishedSite, update: SiteUpdate): Pub
 }
 
 export function unpublishConsequence(site: Pick<PublishedSite, 'title'>): string {
-  return `The link to “${siteName(site)}” stops working for everyone who has it, and any data the site saved for its visitors is deleted. This cannot be undone.`;
+  return `The link to “${siteName(site)}” stops working for everyone who has it, and any data the site saved for its visitors is deleted. This can't be undone.`;
 }
 
 export function useSiteActions({
@@ -63,7 +63,7 @@ export function useSiteActions({
         if (isPublicationLeaseCurrent(lease)) toast.success('Link copied');
       } catch {
         if (!isPublicationLeaseCurrent(lease)) return;
-        toast.error('Could not copy the link. Open the site and copy the address instead.');
+        toast.error("Couldn't copy the link. Open the site and copy its address.");
       }
     },
     [lease],

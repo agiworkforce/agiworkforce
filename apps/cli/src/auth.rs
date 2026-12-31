@@ -820,7 +820,7 @@ impl AuthStore {
         let store = read_file_store(&path, &data)?;
         if crate::secure_store::uses_keychain() {
             save_keyring_auth(&OsKeyring::for_config_root()?, &path, &store).context(
-                "Could not migrate auth.json into the OS keyring; set AGIWORKFORCE_NO_KEYRING=1 only in a trusted headless environment to retain the owner-only file store",
+                "Couldn't move auth.json into the OS keyring. On a trusted machine without a keyring, set AGIWORKFORCE_NO_KEYRING=1 to keep the owner-only file",
             )?;
         }
         Ok(store)
@@ -897,7 +897,7 @@ fn set_aside_unreadable(path: &Path) -> Result<PathBuf> {
     Ok(aside)
 }
 
-const KEYRING_SAVE_REFUSED: &str = "Could not persist credentials in the OS keyring; set AGIWORKFORCE_NO_KEYRING=1 only in a trusted headless environment to use an owner-only file";
+const KEYRING_SAVE_REFUSED: &str = "Couldn't save credentials in the OS keyring. On a trusted machine without a keyring, set AGIWORKFORCE_NO_KEYRING=1 to use an owner-only file";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Credential-use trail

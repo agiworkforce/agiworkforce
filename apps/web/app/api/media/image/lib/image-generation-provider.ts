@@ -129,18 +129,13 @@ async function throwImageProviderHttpError(response: Response, fallback: string)
 const IMAGE_FAILURE_COPY_BY_CATEGORY: Partial<
   Record<ErrorCategory, (providerLabel: string) => string>
 > = {
-  api_timeout: () =>
-    'The image provider did not respond before the request deadline. Please try again.',
+  api_timeout: () => 'The image provider took too long. Try again.',
   connection: (providerLabel) =>
     `${providerLabel} could not be reached for image generation. Please try again in a moment.`,
-  rate_limit: () =>
-    'The image generation service is temporarily busy. Please try again in a few moments.',
-  safety: () =>
-    'Your prompt was flagged by our content safety filters. Please try a different prompt.',
-  content_blocked: () =>
-    'Your prompt was flagged by our content safety filters. Please try a different prompt.',
-  billing_exhausted: () =>
-    'There was a billing issue with the image generation service. Please contact support.',
+  rate_limit: () => 'Image generation is busy. Try again in a moment.',
+  safety: () => 'Your prompt was blocked by our safety filters. Try a different one.',
+  content_blocked: () => 'Your prompt was blocked by our safety filters. Try a different one.',
+  billing_exhausted: () => 'Image generation has a billing problem on our side. Contact support.',
   auth: (providerLabel) =>
     `${providerLabel} rejected this deployment's image generation credentials. Choose a different image model.`,
   invalid_input: (providerLabel) =>
@@ -196,22 +191,19 @@ export function describeImageFailureFromProviderMessage(
 ): { message: string; retryable: boolean } | null {
   if (errorMessage.includes('content policy') || errorMessage.includes('safety')) {
     return {
-      message:
-        'Your prompt was flagged by our content safety filters. Please try a different prompt.',
+      message: 'Your prompt was blocked by our safety filters. Try a different one.',
       retryable: false,
     };
   }
   if (errorMessage.includes('rate limit') || errorMessage.includes('quota')) {
     return {
-      message:
-        'The image generation service is temporarily busy. Please try again in a few moments.',
+      message: 'Image generation is busy. Try again in a moment.',
       retryable: true,
     };
   }
   if (errorMessage.includes('billing') || errorMessage.includes('payment')) {
     return {
-      message:
-        'There was a billing issue with the image generation service. Please contact support.',
+      message: 'Image generation has a billing problem on our side. Contact support.',
       retryable: false,
     };
   }
@@ -221,7 +213,7 @@ export function describeImageFailureFromProviderMessage(
     errorMessage.includes('TimeoutError')
   ) {
     return {
-      message: 'The image provider did not respond before the request deadline. Please try again.',
+      message: 'The image provider took too long. Try again.',
       retryable: true,
     };
   }

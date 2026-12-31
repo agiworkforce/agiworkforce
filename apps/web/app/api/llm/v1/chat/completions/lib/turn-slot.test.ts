@@ -32,7 +32,7 @@ describe('the concurrent-turn ceiling explains itself', () => {
     expect(body.error.active_turns).toBe(3);
     expect(body.error.message).toContain('3 responses at a time');
     expect(body.error.message).toMatch(/stop a running response/i);
-    expect(body.error.message).toMatch(/upgrading raises this limit/i);
+    expect(body.error.message).toMatch(/Upgrade to raise this\./i);
   });
 
   it('reads as one response when the ceiling is one', async () => {
@@ -43,7 +43,9 @@ describe('the concurrent-turn ceiling explains itself', () => {
 
   it('points a plan with no concurrent turns at the upgrade instead of a count', async () => {
     const body = await managedTurnSlotExhaustedResponse(denial({ limit: 0, active: 0 })).json();
-    expect(body.error.message).toMatch(/does not include concurrent managed responses/i);
+    expect(body.error.message).toMatch(
+      /Your plan can['’]t run this message\. Upgrade to send it\./i,
+    );
   });
 
   it('puts the ceiling and the live count on the headers for the client to read', () => {

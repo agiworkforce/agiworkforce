@@ -77,7 +77,7 @@ const INTRO: Record<VoiceOnboardingPurpose, { title: string; body: string }> = {
   },
   dictation: {
     title: 'Dictation',
-    body: 'Speak instead of typing. Your words appear as text in your message.',
+    body: 'Speak instead of typing.',
   },
 };
 

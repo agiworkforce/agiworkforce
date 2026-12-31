@@ -239,7 +239,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Switches off | Capability-unavailable error; sessions list reports deploymentEnabled false. | cloud-code-session-open.ts:43-47; code/sessions/route.ts:61 |
-| Managed compute off | 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.' | cloud-code-session-open.ts:48-52 |
+| Managed compute off | 'AGI Cloud is temporarily unavailable. Try again shortly, or use a local model or your own key.' | cloud-code-session-open.ts:48-52 |
 | Unpushed commits (CLI) | Command stops and says push first. | lib.rs:3209-3215 |
 | No saved session or wrong folder (CLI) | Error messages naming the fix. | code_push.rs:48-67 |
 | Non-confirmable run (CLI) | Refuses and tells the user to re-run with --yes. | lib.rs:3231-3236 |

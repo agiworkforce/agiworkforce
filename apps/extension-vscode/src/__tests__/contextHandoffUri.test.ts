@@ -41,7 +41,7 @@ describe('browser context handoff uri', () => {
 
     expect(target.prefillComposer).not.toHaveBeenCalled();
     expect(vi.mocked(vscode.window.showWarningMessage).mock.calls[0]?.[0]).toContain(
-      'expired or malformed',
+      ': that link expired or is damaged. Select the text again in Chrome.',
     );
   });
 
@@ -59,7 +59,7 @@ describe('browser context handoff uri', () => {
 
     await expect(handleContextHandoffUri(uri, undefined)).resolves.toBe(false);
     expect(vi.mocked(vscode.window.showWarningMessage).mock.calls[0]?.[0]).toContain(
-      'chat view is not available',
+      "the chat view isn't available.",
     );
   });
 });

@@ -43,7 +43,9 @@ describe('ConnectorCapabilitiesPanel', () => {
   it('says so when a reachable connector publishes nothing', () => {
     render(<ConnectorCapabilitiesPanel connectorRef="custom-abc123" connected />);
 
-    expect(screen.getByText(/offers no tools, resources or prompts yet/)).toBeVisible();
+    expect(
+      screen.getByText(/This connector has no tools, resources or prompts yet\./),
+    ).toBeVisible();
   });
 
   it('names the capability groups discovery could not read and offers a retry', async () => {
@@ -173,7 +175,7 @@ it('refreshes account state once when live discovery fails', () => {
   );
   expect(onUnavailable).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Live capabilities could not be loaded.')).toBeVisible();
-  expect(screen.queryByText(/offers no tools, resources or prompts/)).toBeNull();
+  expect(screen.queryByText(/This connector has no tools, resources or prompts yet\./)).toBeNull();
   view.rerender(
     <ConnectorCapabilitiesPanel connectorRef="linear" connected onUnavailable={onUnavailable} />,
   );
@@ -252,7 +254,9 @@ describe('ConnectorCapabilitiesPanel with tools the connection cannot run', () =
     gmail([{ name: 'label_message', availability: 'not-requested' }]);
     render(<ConnectorCapabilitiesPanel connectorRef="gmail" connected connectorName="Gmail" />);
 
-    expect(screen.queryByText(/offers no tools, resources or prompts yet/)).toBeNull();
+    expect(
+      screen.queryByText(/This connector has no tools, resources or prompts yet\./),
+    ).toBeNull();
     expect(screen.getByRole('region', WITHHELD_REGION)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Reconnect Gmail' })).toBeNull();
   });

@@ -293,7 +293,7 @@ function PluginReviewPanel({
     if (!reason) {
       setFailure({
         version,
-        message: 'Give a reason. It is shown on the plugin page and recorded in the audit log.',
+        message: "Give a reason. It's shown on the plugin page and goes to the audit log.",
       });
       return;
     }
@@ -307,7 +307,7 @@ function PluginReviewPanel({
     }
     confirm({
       title: `Suspend ${plugin.name} ${version}?`,
-      description: `${consequence('suspend', version)} The reason is shown on the plugin page, and your account and the time are recorded in the plugin history and the security audit log.`,
+      description: `${consequence('suspend', version)} The reason is shown on the plugin page. Recorded in the plugin history and audit log.`,
       confirmLabel: 'Suspend',
       onConfirm: () =>
         run<SuspendResult>(
@@ -379,7 +379,7 @@ function PluginReviewPanel({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm leading-5 text-muted-foreground">
                 {target
-                  ? `Rolling back makes ${target.version} the current version and moves installations on ${plugin.version} back to it.`
+                  ? `Makes ${target.version} current and moves installs on ${plugin.version} back to it.`
                   : 'There is no earlier published version to roll back to.'}
               </p>
               {target ? (
@@ -493,7 +493,7 @@ function PluginReviewPanel({
                     {draft?.version === version.version ? (
                       <form className="mt-3 space-y-3" onSubmit={submitDraft}>
                         <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                          Reason, shown on the plugin page and recorded in the audit log
+                          Reason, shown on the plugin page
                           <textarea
                             ref={reasonField}
                             value={draft.reason}
@@ -655,7 +655,7 @@ function SubmissionReviewPanel({
     confirm({
       title: `Approve ${submission.name}?`,
       description:
-        'It is listed in the community directory for everyone at once, and its developer is told. A version it replaces leaves the directory and its installs move to this one.',
+        'Listed in the community directory for everyone, and its developer is told. It replaces the current version for every install.',
       confirmLabel: 'Approve and list',
       cancelLabel: 'Keep reviewing',
       destructive: false,
@@ -986,11 +986,9 @@ export default function PluginModerationPage() {
         <header>
           <PageTitle>Plugin moderation</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Review the plugins in the registry and act on their versions. Publishing a version in
-            review makes it the one new installs get. Deprecating a version tells people not to
-            install it, suspending one stops every installation running it, and a rollback returns
-            the plugin to its previous published version. Every action is recorded in the plugin
-            history and the security audit log.
+            Publish makes a version the one new installs get. Deprecate advises against it, suspend
+            stops every install, and roll back returns to the previous version. Every action is
+            recorded.
           </p>
         </header>
 

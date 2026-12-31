@@ -126,7 +126,7 @@ it('says so when the workspace really could not be read', async () => {
   const { result } = renderHook(() => useManagedChatList('archived'), { wrapper });
   await waitFor(() => expect(result.current.loadFailed).toBe(true));
   expect(result.current.loading).toBe(false);
-  expect(result.current.error).toContain('Your current workspace must finish loading');
+  expect(result.current.error).toContain('Your workspace is still loading.');
 });
 
 it.each(['different-account', 'replacement-session'] as const)(

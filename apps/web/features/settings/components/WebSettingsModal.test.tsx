@@ -459,9 +459,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     expect(await findConnectedGlyph('Notion')).toBeTruthy();
     expect(
-      await screen.findByText(
-        'Some connector data could not be read. Valid connectors remain available; retry to refresh.',
-      ),
+      await screen.findByText("Some connectors couldn't be loaded. Retry to refresh."),
     ).toBeTruthy();
     expect(screen.queryByText('Connectors returned data this page could not read.')).toBeNull();
   });
@@ -594,7 +592,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     expect(
       await screen.findByText(
-        'GitHub app installations could not be loaded. GitHub may show as not connected here until this is retried.',
+        "Couldn't load GitHub. It may show as not connected until you retry.",
       ),
     ).toBeTruthy();
     expect(
@@ -621,7 +619,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(await findConnectedGlyph('Notion')).toBeTruthy();
     expect(
       await screen.findByText(
-        'GitHub app installations could not be loaded. GitHub may show as not connected here until this is retried.',
+        "Couldn't load GitHub. It may show as not connected until you retry.",
       ),
     ).toBeTruthy();
     expect(
@@ -644,7 +642,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(await screen.findByRole('button', { name: 'Connect Notion' })).toBeTruthy();
     expect(
       await screen.findByText(
-        'GitHub app installations could not be loaded. GitHub may show as not connected here until this is retried.',
+        "Couldn't load GitHub. It may show as not connected until you retry.",
       ),
     ).toBeTruthy();
     expect(
@@ -667,7 +665,9 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(
-      screen.queryByText('GitHub app installations could not be loaded.', { exact: false }),
+      screen.queryByText("Couldn't load GitHub. It may show as not connected until you retry.", {
+        exact: false,
+      }),
     ).toBeNull();
   });
 

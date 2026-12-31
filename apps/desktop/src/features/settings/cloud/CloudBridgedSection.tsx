@@ -47,21 +47,16 @@ export function CloudBridgedSection({
       <SectionHeading title={title} description={description} />
 
       <div className="rounded-lg border border-border bg-card/40 p-5">
-        <p className="text-sm text-foreground">
-          {title} is managed on agiworkforce.com and opens in a window owned by AGI Desktop.
-        </p>
+        <p className="text-sm text-foreground">{title} opens in a window from agiworkforce.com.</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          That window keeps its own web sign-in, separate from this device&apos;s Cloud session, and
-          it can expire on its own. If it shows the sign-in page instead of {title.toLowerCase()},
-          use <span className="font-medium text-foreground">Sign in again to manage this</span>{' '}
-          below. It uses the Cloud account boundary and never receives Local chats, files, model
-          keys, or workspace permissions.
+          If it asks you to sign in, use{' '}
+          <span className="font-medium text-foreground">Sign in again to manage this</span> below.
+          It never receives Local chats, files or model keys.
         </p>
 
         {!hasCloudAccountSession ? (
           <p role="status" className="mt-3 text-xs text-muted-foreground">
-            This Desktop is not connected to AGI Cloud right now, so the web window will ask you to
-            sign in.
+            You’re not signed in to AGI Cloud, so the web window will ask you to sign in.
           </p>
         ) : null}
 

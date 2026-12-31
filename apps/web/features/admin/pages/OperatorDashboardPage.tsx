@@ -282,7 +282,7 @@ export function OperatorDashboardPage() {
       }
       confirmDestructive({
         title: 'Clear usage for every account?',
-        description: `This clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s) and cannot be undone. Allocation is untouched. You will be asked to confirm it is you.`,
+        description: `Clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s). This can't be undone, and you confirm it's you.`,
         confirmLabel: 'Clear usage',
         destructive: true,
         onConfirm: async () => {
@@ -353,7 +353,7 @@ export function OperatorDashboardPage() {
     confirmDestructive({
       title: `Give ${formatCredits(credits)} to ${label}?`,
       description:
-        'The account can spend these credits until they expire at the end of its credit period. They are added at our cost and cannot be taken back. The grant and your reason are recorded on the account, and you will be asked to confirm it is you.',
+        "The account can spend these credits until its credit period ends. They're at our cost and can't be taken back. The grant and your reason are recorded, and you confirm it's you.",
       confirmLabel: 'Give credits',
       onConfirm: async () => {
         setBusyUserId(user.id);
@@ -392,7 +392,7 @@ export function OperatorDashboardPage() {
     confirmDestructive({
       title: `Reset usage for ${label}?`,
       description:
-        'This clears consumed credits for the current period. Allocation is untouched, the amount cleared is recorded against the account, and it cannot be undone. You will be asked to confirm it is you.',
+        "Clears this period's usage. The amount is recorded. This can't be undone, and you confirm it's you.",
       confirmLabel: 'Reset usage',
       destructive: true,
       onConfirm: async () => {
@@ -428,8 +428,7 @@ export function OperatorDashboardPage() {
         <div>
           <PageTitle>Founder console</PageTitle>
           <p className="mt-2 text-sm text-muted-foreground">
-            What users send, the support queue, every account and the levers that run the platform,
-            in one place.
+            Feedback, support, accounts and platform controls in one place.
           </p>
         </div>
         <div className="flex gap-2">
@@ -564,8 +563,7 @@ export function OperatorDashboardPage() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Clear usage for everyone</p>
             <p className="text-sm text-muted-foreground">
-              Goodwill reset after an incident. Type the confirmation, then see who it reaches
-              before anything changes. Allocation is untouched; only consumption is cleared.
+              Clears usage after an incident. You see who it reaches before anything changes.
             </p>
           </div>
           <form

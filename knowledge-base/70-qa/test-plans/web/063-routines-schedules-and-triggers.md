@@ -97,7 +97,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Beyond simple daily/weekly, a routine accepts advanced recurrence (cron, intervals, iCalendar rules, run windows).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:311; apps/web/features/schedules/components/ScheduleForm.tsx:312; apps/web/lib/services/schedule-service.ts:786; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When It May Run, And What Happens If It Fails (path not confirmed in the code; trust the screen)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When it may run, and what happens if it fails (path not confirmed in the code; trust the screen)
 - **Needs:** a Premium or higher paid plan
 
 ## S63.15 Event-trigger selection.
@@ -188,7 +188,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Per routine, the user caps what it may spend (cost, credits, or number of runs).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:763; apps/web/lib/services/schedule-service.ts:1585
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Execution Limits > Credit Cap (or Maximum Runs) (some labels not found in the code; trust the screen)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Run limits > Credit Cap (or Maximum Runs) (some labels not found in the code; trust the screen)
 - **Needs:** a Premium or higher paid plan and enough credits to reach the cap
 
 ## S63.32 Required-approval behavior.

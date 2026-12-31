@@ -566,7 +566,11 @@ describe('buying through the store', () => {
         });
       });
 
-      await waitFor(() => expect(result.current.error).toMatch(/has not been discarded/i));
+      await waitFor(() =>
+        expect(result.current.error).toMatch(
+          /Couldn['’]t verify the purchase yet\. It isn['’]t lost\. Try Restore purchases soon\./i,
+        ),
+      );
       expect(mockFinishTransaction).not.toHaveBeenCalled();
     });
 

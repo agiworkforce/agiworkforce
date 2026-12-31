@@ -20,6 +20,6 @@ export function resolveVideoRetryInputs(
   const subject = originalKind === 'first_frame' ? 'first-frame image' : 'reference images';
   return {
     ok: false,
-    message: `Video generation could not be repeated because the ${subject} from the original request are no longer available. Attach them again and resend the prompt to start a new generation.`,
+    message: `The original ${subject} are no longer available. Attach them again and resend.`,
   };
 }

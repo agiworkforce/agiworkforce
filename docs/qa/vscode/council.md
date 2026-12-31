@@ -44,7 +44,7 @@ First run: to confirm
 | 12 | Choose "Ask without the selected text" | The list "Which council?" | 5 s |
 | 13 | Choose "Low cost" | The question, and "What is sent:" holds only `QA long` | 30 s |
 | 14 | Click "Start council" | **Uses usage.** A note "AGI Code: council" with "step 1 of 8, planning" and how many agents work; it changes as the council goes on | 60 s |
-| 15 | Click "Cancel" on the note | A question "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Stop council" and "Let it run" | 5 s |
+| 15 | Click "Cancel" on the note | A question "Stop this council?" with "Answers in progress are lost, and there is no final answer. Usage so far still counts.", "Stop council" and "Let it run" | 5 s |
 | 16 | Click "Let it run" | A note that "the council goes on without this window" and how to follow it | 5 s |
 | 17 | Set up PALETTE `AGI Code: Follow the Last Council` | The note with the step it is at now, not the first one | 20 s |
 | 18 | Wait | A tab beside yours, named after the question, with the answer and "Council report" below it, and a note "AGI Code: your council finished with gaps. Its report says what is missing." with "Open chat". Your cursor stays where it was. A council without gaps says "your council has an answer."; one that could not end, "the council could not finish. Its report says why." | 900 s |

@@ -680,7 +680,7 @@ exports[`PermissionsScreen, index locks the native-backed permission list card 1
                   }
                 }
               >
-                Used to turn your voice input into text on this device.
+                Turns your voice into text on this device.
               </Text>
             </View>
             <View
@@ -1216,7 +1216,7 @@ exports[`PermissionsScreen, index locks the native-backed permission list card 1
                   }
                 }
               >
-                Used only to add reminders you create or confirm; never read.
+                Adds reminders you create or confirm. Never reads them.
               </Text>
             </View>
             <View
@@ -1278,7 +1278,7 @@ exports[`PermissionsScreen, index locks the native-backed permission list card 1
             }
           }
         >
-          AGI asks only when a feature you started needs access.
+          AGI asks only when a feature needs access.
         </Text>
         <View
           accessibilityLabel="Get help with permissions, opens the help centre"

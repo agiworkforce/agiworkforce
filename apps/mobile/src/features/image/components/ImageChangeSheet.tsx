@@ -20,7 +20,7 @@ import {
 } from '../wholeImageEdit';
 
 export const IMAGE_TOO_LARGE_TO_CHANGE = 'This image is too large to change.';
-export const SHAPE_NOTE = 'Makes a new image in that shape from the same description.';
+export const SHAPE_NOTE = 'Makes a new image in that shape.';
 
 export function ImageChangeSheet({
   imagePath,

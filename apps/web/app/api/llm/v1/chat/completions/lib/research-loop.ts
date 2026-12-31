@@ -3577,8 +3577,7 @@ export async function* runResearchLoop(
 
     if (!nativeSearchAvailable && !runtimeSearchAvailable) {
       const unavailableMessage =
-        'Deep research needs web search, and this model was served by a route that had none available.' +
-        ' Pick a model whose harness searches the web, or run it again once a search backend is configured.';
+        "Deep research needs web search, and this model can't search right now. Pick another model or try again later.";
       logger.warn(
         { provider: processed.provider, requestId: processed.requestId },
         '[research-loop] no web search available on the serving route',

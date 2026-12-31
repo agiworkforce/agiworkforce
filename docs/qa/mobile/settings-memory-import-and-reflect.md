@@ -43,7 +43,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-LINK settings/memory | "Cloud Memory" with an upward arrow at the top right | 15 s |
-| 2 | Tap the arrow ("Import memories") | "Import Memories" with "Saved to your AGI Cloud account", "Only the memories you import are saved." and "Paste what your other assistant remembers about you, one per line." | 5 s |
+| 2 | Tap the arrow ("Import memories") | "Import Memories" with "Saved to your AGI Cloud account", "Only the memories you import are saved." and "Paste what your other assistant knows about you, one per line." | 5 s |
 | 3 | Look | "From" with "ChatGPT" marked, "Claude", "Gemini", "Copilot" and "Other"; a box with the grey "Paste memories here, one per line" (read aloud "Memories to import"); "Choose a text or JSON file"; a faded "Preview" | 3 s |
 | 4 | Tap "Claude" | Only "Claude" is marked | 2 s |
 | 5 | Tap "Gemini" | Only "Gemini" is marked | 2 s |
@@ -85,7 +85,7 @@ First run: to confirm
 | 36 | Input limits | Type `   ` | "Preview" stays faded | 3 s |
 | 37 | Input limits | Clear the box | The grey "Paste memories here, one per line" | 3 s |
 | 38 | Input limits | Paste a text of 200100 characters | The box holds all of it | 30 s |
-| 39 | Input limits | Tap "Preview" | "That text is too long to import at once. Split it and import each part."; the text stays in the box | 30 s |
+| 39 | Input limits | Tap "Preview" | "Too long to import at once. Split it into parts."; the text stays in the box | 30 s |
 | 40 | Input limits | Clear the box | The message is gone and "Preview" is faded | 3 s |
 | 41 | Input limits | Type `<b>7 😀 سلام` | The characters as typed | 3 s |
 | 42 | Input limits | Tap "Preview" | "1 memory found" with the line `<b>7 😀 سلام`, the tag as text | 20 s |
@@ -99,7 +99,7 @@ First run: to confirm
 | 50 | Offline | Tap "Preview" | "1 memory found" with "QA fail" ticked | 20 s |
 | 51 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 52 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
-| 53 | Offline | Tap "Import 1 memory" | "Import could not finish. Some memories may have been saved. Check your memories before trying again."; the button is faded, so it cannot be sent twice | 40 s |
+| 53 | Offline | Tap "Import 1 memory" | "Import didn't finish. Some memories may be saved. Check before trying again."; the button is faded, so it cannot be sent twice | 40 s |
 | 54 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
 | 55 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 56 | Refresh | Set up PHONE-RESTART | AGI Mobile starts again | 40 s |
@@ -137,7 +137,7 @@ First run: to confirm
 | 2 | Tap "Memory summary" | "Memory summary" with "Cloud account memory", your memories in groups with a heading each, and "Generated from", the number of memories, "on" today's date and "Source: your AGI account memories." | 10 s |
 | 3 | Tap the back arrow ("Go back") | "Cloud Memory" | 3 s |
 | 4 | Tap "Replaced memories" | "Replaced memories" with "When memories disagree" and "No memory has replaced another." | 10 s |
-| 5 | Set up PHONE-LINK settings/reflect | "Reflect" with "Patterns in how you use AGI, without scores or judgment." and "30 days" (marked), "3 months", "6 months", "1 year" | 10 s |
+| 5 | Set up PHONE-LINK settings/reflect | "Reflect" with "How you use AGI." and "30 days" (marked), "3 months", "6 months", "1 year" | 10 s |
 | 6 | Look | After "Building your recap…" the parts "Conversations", "Active days", "Most active day" and "Peak start time", each with a value, and at the bottom "Excludes temporary chats and tasks." | 30 s |
 | 7 | Tap "3 months" (read aloud "Show the past 3 months") | "3 months" is marked and the four values are read again | 30 s |
 | 8 | Tap "6 months" (read aloud "Show the past 6 months") | "6 months" is marked and the values are read again | 30 s |
@@ -166,7 +166,7 @@ First run: to confirm
 | 26 | Empty | Set up PHONE-SIGN-IN qamem | A chat in Cloud mode | 90 s |
 | 27 | Empty | Set up PHONE-LINK settings/memory-summary | "Nothing learned yet" with "Saved memories are grouped here." | 10 s |
 | 28 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 29 | Error | Set up PHONE-LINK settings/reflect | "Reflect could not load" with "Reflect could not load. Check your connection and try again." and "Retry" | 30 s |
+| 29 | Error | Set up PHONE-LINK settings/reflect | "Reflect could not load" with "Couldn't load Reflect. Check your connection and try again." and "Retry" | 30 s |
 | 30 | Error | Set up PHONE-LINK settings/memory-conflicts | "Something went wrong on our side. Try again shortly." in red, or "Could not load replaced memories. Try again later."; never "No memory has replaced another." Write which | 30 s |
 | 31 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 32 | Error | Tap the back arrow ("Go back") | The page before | 3 s |

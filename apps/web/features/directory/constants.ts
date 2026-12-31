@@ -107,7 +107,7 @@ export const PLUGIN_WORKSPACE_PUBLISHER = 'Your workspace';
 export const PLUGIN_STATE_REQUIRED = 'Required';
 export const PLUGIN_STATE_TURNED_OFF = 'Turned off';
 export const PLUGIN_WORKSPACE_REQUIRED_NOTE =
-  'Your workspace requires this plugin, so it stays on with all its skills.';
+  'Your workspace requires this plugin, so it stays on.';
 export const PLUGIN_WORKSPACE_DEFAULT_NOTE =
   'Your workspace installs this plugin for everyone. You can turn it off.';
 export const PLUGIN_WORKSPACE_AVAILABLE_NOTE = 'Your workspace offers this plugin to its members.';
@@ -121,7 +121,7 @@ export const PLUGIN_POPULAR_LIMIT = 6;
 export const PLUGIN_COMMUNITY_GROUP_ID = 'community-plugins';
 export const PLUGIN_COMMUNITY_GROUP_HEADING = 'Community';
 export const PLUGIN_COMMUNITY_INSTALL_NOTICE =
-  'Its developer published this plugin to the directory. It was reviewed before it was listed, and it runs with the access you give it.';
+  'Published by its developer and reviewed before listing. It runs with the access you give it.';
 export const PLUGIN_SUBMISSION_STATUS_LABELS: Readonly<Record<string, string>> = {
   pending: 'Submitted for review',
   approved: 'Listed in the directory',
@@ -223,9 +223,9 @@ export const CONNECTOR_STATE_UNAVAILABLE = 'Not available yet';
 export const CONNECTOR_COUNT_SUFFIX = 'connectors';
 export const CONNECTOR_COUNT_INDEXING_SUFFIX = 'connectors indexed so far';
 export const CONNECTOR_INDEXING_NOTICE =
-  'The connector directory is still being indexed, so a search can miss a server that has not been crawled yet.';
+  'The connector directory is still loading, so a search can miss some servers.';
 export const CONNECTOR_SETUP_NOTICE_REGISTRY =
-  'This connector does not say how it authenticates, so it cannot be connected from the browser yet.';
+  "This connector doesn't say how to sign in, so it can't be connected here yet.";
 export const CONNECTOR_SETUP_NOTICE_CURATED_PREFIX = 'Connecting';
 export const CONNECTOR_SETUP_NOTICE_CURATED_SUFFIX =
   'needs credentials this deployment has not been given yet.';
@@ -266,12 +266,12 @@ export function uninstallPluginConfirmTitle(name: string): string {
   return `Uninstall ${name}?`;
 }
 
-export const PLUGIN_UNINSTALL_CONFIRM_DESCRIPTION = `Its skills stop loading in your chats and its settings are cleared. ${PLUGIN_CONNECTORS_GO_COPY} You can install the plugin again later.`;
+export const PLUGIN_UNINSTALL_CONFIRM_DESCRIPTION = `Its skills leave your chats and its settings are cleared. ${PLUGIN_CONNECTORS_GO_COPY} You can install it again.`;
 export const PLUGIN_UNINSTALL_CONFIRM_LABEL = 'Uninstall';
 
 export function deletePluginConfirmDescription(listed: boolean): string {
   return [
-    'The plugin and its files are deleted from your account and cannot be restored.',
+    "The plugin and its files are deleted from your account and can't be restored.",
     PLUGIN_CONNECTORS_GO_COPY,
     listed
       ? 'It is withdrawn from the directory, and everyone who installed it from there loses it.'
@@ -289,7 +289,7 @@ export const PLUGIN_TURN_OFF_TOGETHER_LABEL = 'Turn off together';
 export const PLUGIN_ENABLE_FAILED_COPY = 'Could not change this plugin. Try again.';
 export const MARKETPLACE_REFRESH_FAILED_COPY = 'Could not refresh this marketplace. Try again.';
 export const MARKETPLACE_REMOVE_UNSENT_COPY =
-  'The remove request could not be sent. Check your connection and try again.';
+  "Couldn't remove it. Check your connection and try again.";
 export const RATE_LIMITED_COPY = 'Too many requests. Wait a minute and try again.';
 export const RATE_LIMITED_STATUS = 429;
 export const CONNECTOR_REAUTHORIZATION_COPY = 'Needs to be reconnected.';
@@ -356,9 +356,8 @@ export function uploadOmittedFilesLine(paths: readonly string[]): string {
     'counts.omittedFiles',
     paths.length,
     {
-      one: 'Left out a file that is not text: {{files}}. Skills can bundle text files such as references and scripts.',
-      other:
-        'Left out {{count}} files that are not text: {{files}}. Skills can bundle text files such as references and scripts.',
+      one: 'Left out {{files}}. Skills can only include text files.',
+      other: 'Left out {{count}} files: {{files}}. Skills can only include text files.',
     },
     { files: `${shown}${more}` },
   );

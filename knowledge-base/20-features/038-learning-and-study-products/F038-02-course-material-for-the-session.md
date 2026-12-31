@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - 'Course material' select with 'None' and 'From project: <name>' options (StudyPage.tsx:250-263).
-- Helper text 'Add notes, a syllabus or slides to a project, and the session teaches from them.' (StudyPage.tsx:264-266).
+- Helper text 'Add notes, a syllabus or slides to a project to learn from them.' (StudyPage.tsx:264-266).
 
 **Journey**
 

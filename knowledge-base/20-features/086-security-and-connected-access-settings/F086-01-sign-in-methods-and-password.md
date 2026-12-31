@@ -227,7 +227,7 @@ From reading the code. Not a test result.
 | Concurrent unlink | The delete locks all identity rows so a second unlink counts what is left. | identity-links.ts:38-46 |
 | Step-up cancelled | A cancelled prompt shows no error on the Log-out-all path; same helper isStepUpCancelled is used for removal. | SecuritySection.tsx:78 |
 | Password change partly fails | 503 message tells the person to end other sessions in Settings. | password/route.ts:107-114 |
-| Account not yet loaded | Password editor says 'Your account must finish loading before you can manage your password.' | PasswordEditor.tsx:319 |
+| Account not yet loaded | Password editor says 'Your account is still loading.' | PasswordEditor.tsx:319 |
 | Offline or timeout | not handled in the code beyond the generic error text. | not found in the files read |
 | Empty state | The Email row always shows; 'No email address on this account' when none. | SignInMethodsPanel.tsx:545-548 |
 

@@ -36,9 +36,8 @@ export function KeptSettingsFileNotice() {
       role="status"
       className="mb-4 rounded-lg border border-border bg-muted/20 p-3 text-sm text-foreground"
     >
-      Your settings file could not be read, so it was kept as{' '}
-      <code className="break-all rounded bg-muted px-1 py-0.5">{keptPath}</code> and a new one was
-      written.
+      Couldn’t read your settings, so the defaults are used. Your old file is kept as{' '}
+      <code className="break-all rounded bg-muted px-1 py-0.5">{keptPath}</code>.
     </p>
   );
 }

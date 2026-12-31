@@ -56,7 +56,10 @@ describe('hardware keyboard in settings dialogs and form sheets', () => {
       />,
     );
     const confirm = view.getByLabelText('Confirm new password');
-    fireEvent.changeText(view.getByLabelText('Current password'), 'old secret');
+    fireEvent.changeText(
+      view.getByLabelText('Current password'),
+      'Saving creates a new signing secret and the old one stops working now. Your receiver rejects deliveries until you update it.',
+    );
     fireEvent.changeText(view.getByLabelText('New password'), 'a long new secret');
     fireEvent.changeText(confirm, 'a long new secre');
     fireEvent(confirm, 'submitEditing');
@@ -65,7 +68,8 @@ describe('hardware keyboard in settings dialogs and form sheets', () => {
     fireEvent.changeText(confirm, 'a long new secret');
     fireEvent(confirm, 'submitEditing');
     expect(onSubmit).toHaveBeenCalledWith({
-      currentPassword: 'old secret',
+      currentPassword:
+        'Saving creates a new signing secret and the old one stops working now. Your receiver rejects deliveries until you update it.',
       newPassword: 'a long new secret',
     });
 

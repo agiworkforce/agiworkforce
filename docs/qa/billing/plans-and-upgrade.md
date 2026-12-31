@@ -216,7 +216,7 @@ First run: to confirm
 | 20 | Session ends while idle | Not applicable: Stripe's page does not use our session, so the payment is not tied to the tab. | - | - |
 | 21 | Session ends mid-action | Run `pnpm dev:accounts reset free` | Terminal says the account was reset | 30 s |
 | 22 | Input limits | Not applicable: the card fields are Stripe's own and are not tested here. | - | - |
-| 23 | Empty | Open `http://localhost:3000/settings/billing` | "Free plan" and "Invoices appear here once you are billed on a paid plan." | 30 s |
+| 23 | Empty | Open `http://localhost:3000/settings/billing` | "Free plan" and "Invoices appear here on a paid plan." | 30 s |
 | 24 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
 | 25 | Error | Open `http://localhost:3000/pricing` | "Checkout availability could not be verified. Refresh this page to try again." | 30 s |
 | 26 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
@@ -323,7 +323,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/upgrade` | "Upgrading starts a new billing period today, with credit for unused time on your plan.", "Premium" "$20/month" with "This billing period", a percent and "Resets " a date, and "Renews " a date | 30 s |
-| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today" (with "Total" and "Applied balance", or "Credit toward future invoices", when the account has a balance) and the small line "Unused time is credited up to the second you confirm, so the charge can end a few cents higher."; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
+| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today" (with "Total" and "Applied balance", or "Credit toward future invoices", when the account has a balance) and the small line "Unused time is credited when you confirm, so the total can differ by a few cents."; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
 | 3 | Look at the box "Payment method" | The card's brand and "4242", with a button "Change"; with no card it would say "No payment method on file" with "Add" | 10 s |
 | 4 | Click "Add a promotion code" | A field "Promotion code" with a greyed "Apply" | 3 s |
 | 5 | Type `WRONGCODE` | The word is in the field | 2 s |

@@ -107,7 +107,7 @@ test('/enterprise: the policy, audit and export parts work', async ({ page }) =>
   await page.getByRole('switch', { name: 'Public sharing' }).click();
   await page.getByRole('switch', { name: 'Cloud compute' }).press('Space');
   await page.getByRole('combobox', { name: 'Secrets typed into chat' }).selectOption('block');
-  await expect(page.getByText('Off. No new public links.')).toBeVisible();
+  await expect(page.getByText('Off. Existing links work until revoked.')).toBeVisible();
   const mail = await page
     .getByRole('link', { name: 'Send these settings to sales' })
     .getAttribute('href');

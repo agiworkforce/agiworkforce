@@ -98,4 +98,4 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For each feature the product says where the data is processed (on device, AGI cloud, a named provider).
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-privacy/index.tsx:33 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-privacy/index.tsx:123 (quoted code not found in the file now)
-- **Where to find it:** Settings > Data controls > Privacy > "Data use & access" > scroll to "Where each feature processes your data" (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy > "Data use & access" > scroll to "Where your data goes" (labels found in the code)

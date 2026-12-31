@@ -198,7 +198,9 @@ describe('BackgroundTaskRows', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(cancelTask).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toContain('no result will arrive');
+    expect(dialog.textContent).toContain(
+      'The connector is asked to stop. What it already did stays done.',
+    );
     expect(within(dialog).getByRole('button', { name: 'Keep running' })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel task' }));
     await waitFor(() => expect(cancelTask).toHaveBeenCalledWith(TASK));

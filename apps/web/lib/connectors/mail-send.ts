@@ -66,26 +66,22 @@ const IDEMPOTENCY_SCOPE = 'mail-send';
 
 export const MAIL_SEND_FAILED_MESSAGE = 'The email was not sent. Your draft is still here.';
 export const MAIL_SEND_OUTCOME_UNKNOWN_MESSAGE =
-  'This email may already have been sent. Check your Sent folder before sending it again.';
+  'This email may already be sent. Check your Sent folder first.';
 export const MAIL_SEND_NOT_AVAILABLE_MESSAGE =
   'Sending from a connected mail account is not available for this chat.';
-export const MAIL_SEND_TRUST_BOUNDARY_MESSAGE =
-  'Email can be sent from a connected account only in a saved cloud chat.';
+export const MAIL_SEND_TRUST_BOUNDARY_MESSAGE = 'Save this as a cloud chat to send email.';
 export const MAIL_SEND_TOOL_BLOCKED_MESSAGE =
   'Sending email is blocked for this account in connector permissions.';
-export const MAIL_SEND_RECONNECT_MESSAGE =
-  'Your mail account needs to be connected again before this email can be sent.';
+export const MAIL_SEND_RECONNECT_MESSAGE = 'Reconnect your mail account to send this.';
 export function mailPlaceholderMessage(placeholder: string): string {
   return `Fill in ${placeholder} before sending.`;
 }
-export const MAIL_SEND_ALREADY_SENT_MESSAGE =
-  'This email was already sent from this card. Change the draft to send a new one.';
-export const MAIL_SEND_CARD_NOT_FOUND_MESSAGE =
-  'This email card is not in a saved answer, so it cannot be sent from here.';
+export const MAIL_SEND_ALREADY_SENT_MESSAGE = 'Already sent. Change the draft to send a new one.';
+export const MAIL_SEND_CARD_NOT_FOUND_MESSAGE = "This email can't be sent from here.";
 export const MAIL_SEND_CONTENDED_MESSAGE =
   'The email was not sent because this answer was changing. Try again.';
 export const MAIL_SEND_UNGUARDED_MESSAGE =
-  'Email cannot be sent right now because a second send could not be ruled out. Try again later.';
+  "Can't send right now, because it could go out twice. Try again later.";
 
 const USER_SAFE_EXECUTOR_MESSAGES: ReadonlySet<string> = new Set([
   OUTBOUND_BLOCKED_MESSAGE,

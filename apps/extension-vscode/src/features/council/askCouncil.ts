@@ -174,7 +174,7 @@ async function pickCouncil(overview: CouncilOverviewReply): Promise<CouncilChoic
   }
   const picked = await vscode.window.showQuickPick(items, {
     title: 'Which council?',
-    placeHolder: 'Councils are set up on the web. The next step shows what this one will use',
+    placeHolder: 'Set up councils on the web. Next you see what this one will use',
     matchOnDetail: true,
     ignoreFocusOut: true,
   });
@@ -334,7 +334,7 @@ async function askToStop(host: CouncilHost, runId: string): Promise<Next> {
     {
       modal: true,
       detail:
-        'Answers still being written are lost and no final answer is written. What it already used stays used.',
+        'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
     },
     { title: STOP },
     LET_IT_RUN,
@@ -377,8 +377,7 @@ async function finishNow(host: CouncilHost, runId: string): Promise<Next> {
     'Finish now?',
     {
       modal: true,
-      detail:
-        'No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.',
+      detail: 'No new task starts. The final answer uses what is there.',
     },
     HOLD.finish,
   );

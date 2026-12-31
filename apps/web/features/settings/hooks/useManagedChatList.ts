@@ -173,7 +173,7 @@ export function useManagedChatList(kind: Kind) {
           publish({
             loading: false,
             loadingMore: false,
-            error: 'Chats could not be loaded. Refresh the list before managing chats.',
+            error: "Couldn't load your chats. Refresh the list.",
           });
         }
       } finally {
@@ -359,8 +359,8 @@ export function useManagedChatList(kind: Kind) {
       : resolvingWorkspace
         ? null
         : workspace.requiresReload
-          ? 'Reload this page to confirm the current workspace before managing chats.'
-          : 'Your current workspace must finish loading before you can manage chats.',
+          ? 'Reload this page to manage your chats.'
+          : 'Your workspace is still loading.',
     loadFailed: (!admitted && !resolvingWorkspace) || (admitted && !!view?.error && !lane.page),
     notice: admitted ? (view?.notice ?? null) : null,
     retry: () => {

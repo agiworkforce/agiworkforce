@@ -74,7 +74,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Ask bar: text input aria-label 'Ask about this file', disabled decorative plus and microphone buttons, a decorative 'Auto' label, send button 'Ask' disabled while the text is empty (LibraryView.tsx:1328-1377).
 - VS Code warning 'select the code you want the new chat to start from.' when nothing is selected (commandSetup.ts:882-886).
-- VS Code modal 'Start a new chat with this selection?' with detail 'The reply still being written will stop and will not be recoverable.' and button 'Start new chat' (commandSetup.ts:888-898).
+- VS Code modal 'Start a new chat with this selection?' with detail 'The reply in progress stops and is lost.' and button 'Start new chat' (commandSetup.ts:888-898).
 - Project modal: opened by a citation with a page number, the PDF opens at that page (FilePreviewModal.tsx PDF iframe '#page=').
 
 **Journey**

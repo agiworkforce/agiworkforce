@@ -76,9 +76,13 @@ describe('AutomationPermissionsSettings', () => {
 
     expect(await screen.findAllByText('No permission needed on this platform')).toHaveLength(3);
     expect(screen.queryByText('Granted')).toBeNull();
-    expect(screen.queryByText(/All permissions granted/)).toBeNull();
+    expect(screen.queryByText(/Agent mode is ready\./)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Grant' })).toBeNull();
-    expect(screen.getByText(/no system permissions to grant/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /No system permissions are needed here\. The list shows what desktop control can do\./,
+      ),
+    ).toBeTruthy();
   });
 
   it('says element-level control is not supported where there is no accessibility driver', async () => {
@@ -88,7 +92,11 @@ describe('AutomationPermissionsSettings', () => {
     render(<AutomationPermissionsSettings />);
 
     expect(await screen.findByText('Not supported on this platform')).toBeTruthy();
-    expect(screen.getByText(/works from screenshots instead/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /The agent can['’]t use individual controls here, so it works from screenshots\./,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText('Granted')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Grant' })).toBeNull();
   });
@@ -104,7 +112,7 @@ describe('AutomationPermissionsSettings', () => {
     render(<AutomationPermissionsSettings />);
 
     const notice = await screen.findByRole('status');
-    expect(notice.textContent).toContain('Listing and switching windows is not available');
+    expect(notice.textContent).toContain('To list and switch windows, install');
     expect(notice.textContent).toContain('wmctrl');
   });
 

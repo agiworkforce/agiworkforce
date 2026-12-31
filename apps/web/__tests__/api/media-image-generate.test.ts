@@ -1822,7 +1822,9 @@ describe('POST /api/media/image/generate', () => {
 
       expect(response.status).toBe(422);
       expect(data.success).toBe(false);
-      expect(data.error).toContain('content safety');
+      expect(data.error).toContain(
+        'Your prompt was blocked by our safety filters. Try a different one.',
+      );
     });
 
     it('never replays a direct provider 429 and preserves bounded Retry-After structurally', async () => {
@@ -1904,9 +1906,7 @@ describe('POST /api/media/image/generate', () => {
       const data = await response.json();
 
       expect(response.status).toBe(422);
-      expect(data.error).toBe(
-        'The image provider did not respond before the request deadline. Please try again.',
-      );
+      expect(data.error).toBe('The image provider took too long. Try again.');
       expect(mockFetch).toHaveBeenCalledOnce();
     });
   });
@@ -2331,7 +2331,7 @@ describe('POST /api/media/image/generate', () => {
       expect(response.status).toBe(403);
       expect((await response.json()).error).toMatchObject({
         code: 'model_may_train',
-        message: expect.stringContaining('Only use models that do not train on your chats'),
+        message: expect.stringContaining('Only use models that don’t train on your chats'),
       });
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();

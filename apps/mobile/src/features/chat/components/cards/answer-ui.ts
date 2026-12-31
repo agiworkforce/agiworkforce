@@ -18,8 +18,7 @@ import type { MermaidChart } from '@/src/features/chat/utils/mermaidChart';
 
 export const ANSWER_UI_SEND_WAITS_FOR_REPLY = 'Available when the reply finishes.';
 export const ANSWER_UI_SEND_NEEDS_SAVED_CHAT = 'Buttons that send a message work in saved chats.';
-export const ANSWER_UI_SEND_FAILED_MESSAGE =
-  "Couldn't send that from the card. Type it in the message box instead.";
+export const ANSWER_UI_SEND_FAILED_MESSAGE = "Couldn't send that. Type it in the message box.";
 
 export interface AnswerUiChartTable {
   header: string;

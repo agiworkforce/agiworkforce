@@ -498,7 +498,7 @@ export function MobileSignIn({
             {step === 'password'
               ? admittedEmail
               : codeDeliveryFailed
-                ? `We couldn't send a code to ${codeRecipient || admittedEmail}. Try sending it again.`
+                ? `Couldn't send a code to ${codeRecipient || admittedEmail}. Try again.`
                 : `Enter the code sent to ${codeRecipient || admittedEmail}.`}
           </EntryBody>
           {step === 'code' && codeDeliveryFailed ? null : (

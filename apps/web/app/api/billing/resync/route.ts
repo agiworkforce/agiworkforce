@@ -17,8 +17,7 @@ import {
   type ResyncOutcome,
 } from '@/lib/support/actions/resync-subscription';
 
-const CHECK_FAILED_MESSAGE =
-  'Your payment could not be checked just now. Nothing was changed; please try again in a minute.';
+const CHECK_FAILED_MESSAGE = "Couldn't check your payment. Nothing changed. Try again in a minute.";
 
 /** A buyer whose plan did not come on asks us to look at their own payment again. */
 async function handleResync(request: NextRequest): Promise<NextResponse> {

@@ -84,8 +84,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Limit text examples: '5-hour limit reached. <reset>.', 'Weekly limit reached. <reset>.', 'Monthly limit reached. <reset>.' (apps/web/features/chat/lib/live-voice-session.ts:259-269); fallback 'Voice ran out of included minutes on this plan, so the session ended. Nothing was lost from the conversation.' (line 71-72); plan without voice: "Voice needs usage your plan doesn't include. Upgrade to talk with voice, or continue in text." (apps/web/app/api/voice/live/sessions/lib/voice-session-budget.ts:40-44).
-- Toast when closing fails: 'This voice session did not close cleanly, so it may keep counting toward your voice usage for a few more minutes.' (use-voice-session.ts:309-312).
+- Limit text examples: '5-hour limit reached. <reset>.', 'Weekly limit reached. <reset>.', 'Monthly limit reached. <reset>.' (apps/web/features/chat/lib/live-voice-session.ts:259-269); fallback 'Voice ran out of included minutes on this plan, so the session ended. Nothing was lost from the conversation.' (line 71-72); plan without voice: "Your plan doesn't include more voice. Upgrade, or continue in text." (apps/web/app/api/voice/live/sessions/lib/voice-session-budget.ts:40-44).
+- Toast when closing fails: 'This voice session may keep counting toward your usage for a few minutes.' (use-voice-session.ts:309-312).
 
 **Settings**
 

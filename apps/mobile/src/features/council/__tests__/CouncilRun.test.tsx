@@ -339,7 +339,7 @@ describe('a council at work', () => {
     await press('council-action-cancel');
     expect(alertSpy).toHaveBeenCalledWith(
       'Stop this council?',
-      'Answers still being written are lost and no final answer is written. What it already used stays used.',
+      'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
       expect.anything(),
     );
     expect(mockAct).not.toHaveBeenCalled();
@@ -387,15 +387,11 @@ describe('a held council', () => {
 
   it.each([
     ['plan_approval', null, 'The plan is ready. Approve it to start the work.'],
-    [
-      'spend_limit',
-      null,
-      'The council reached its limit. Raise it to go on, or finish with what is there.',
-    ],
+    ['spend_limit', null, 'The council reached its limit. Raise it or finish with what is there.'],
     [
       'spend_limit',
       'agent_share',
-      'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.',
+      'An agent used its share. Raise the limit or finish with what is there.',
     ],
     ['agent_paused', null, 'The council is waiting for an agent you paused.'],
     ['person', 'not_started', 'The council could not go on just now. Resume it to try again.'],

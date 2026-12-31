@@ -67,13 +67,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - iOS (askFromSiriSupported is iOS only: apps/mobile/src/features/siri/askIntentToken.ts:113-115).
-- AGI Cloud mode and a signed-in account; in Local mode the switch is disabled with 'Needs AGI Cloud. Switch to Cloud mode to turn it on.' (AskFromSiriSetting.tsx:61-64,69).
+- AGI Cloud mode and a signed-in account; in Local mode the switch is disabled with 'Switch to AGI Cloud to turn it on.' (AskFromSiriSetting.tsx:61-64,69).
 - Permission to share with AI providers (enableAskFromSiri calls ensureCloudSendConsent, askIntentToken.ts:188-193).
 - The phone registered to the account (apps/web/app/api/mobile/intent-token/route.ts:35-46).
 
 **Screens and controls**
 
-- Switch 'Ask from Siri' with description 'Ask AGI through Siri and hear the answer, saved as a chat.'
+- Switch 'Ask from Siri' with description 'Ask AGI through Siri. Answers are saved as chats.'
 - Alert titles 'Ask from Siri was not turned on' and 'Ask from Siri was not fully turned off' (AskFromSiriSetting.tsx:47-50).
 - Siri parameter 'Question' with prompt 'What do you want to ask?' (AskAGIIntent.swift:13-18).
 

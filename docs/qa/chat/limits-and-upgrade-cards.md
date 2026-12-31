@@ -43,7 +43,7 @@ First run: to confirm
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
 | 7 | Look above the message box | "Session limit reached", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
 | 8 | Type `QA short` | The words are in the box | 2 s |
-| 9 | Press Return | The answer, and once a toast "Now using your credits. They pay for what your plan does not include, and once a plan limit is reached." with "View usage" | 30 s |
+| 9 | Press Return | The answer, and once a toast "Now using your credits." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |
 
 The card shows from 75 percent used. One card shows at a time: one that stops Send comes first, and the next shows when it is gone. A weekly window reads "… used this week" or "Weekly limit reached".
@@ -179,7 +179,7 @@ First run: to confirm
 | 9 | Look at a chat whose free pool is full | "No free capacity right now" with "Try again in " a time, then "Try again" | 60 s |
 | 10 | Look for a card that reads "Clears at " | BLOCKED in the web app: only the Tauri desktop chat draws it, with "Upgrade to " a plan, "Retry" (read aloud "Retry this response") and "Switching to an open model clears this now." | 3 s |
 | 11 | Look at a third message sent at once on credits without a plan | With the account of flow CREDITS-03 in billing/auto-reload-and-free-credits and two other chats still answering: "Two answers are already running on your credits. Wait until one is finished, then send this again."; the two answers go on and the third message is not charged. BLOCKED when the answers end before the third is sent | 10 s |
-| 12 | Look at an answer that searches the web when little usage is left | A line "Fewer web searches this time" with "What is left of your usage covers 2 more web searches here, so this answer may rest on fewer sources." (the number is what is left), or "No web search this time" with "What is left of your usage does not cover a web search, so this answer is written without one.". BLOCKED with the test model: real web search does not go through it | 60 s |
+| 12 | Look at an answer that searches the web when little usage is left | A line "Fewer web searches this time" with "What is left of your usage covers 2 more web searches here, so this answer may rest on fewer sources." (the number is what is left), or "No web search this time" with "Your remaining usage doesn't cover a web search, so this answer has none.". BLOCKED with the test model: real web search does not go through it | 60 s |
 | 13 | Look at the answer that uses up a plan's limit | It is finished although it passes the limit, and only the next message waits; deep research that has started on a plan is finished with its report | 60 s |
 
 A Free account that has started its 100 chats of the day reads, over the message box of a new chat, "Free accounts can start 100 conversations a day, and today’s are used up. Start more after midnight UTC, or upgrade for a higher limit." with "Resets in " a time. "sending requests too quickly" there is FAIL.
@@ -267,7 +267,7 @@ First run: to confirm
 | 11 | Open `http://localhost:3000/settings/ads` | "Ads controls": "Ads shown in the last 30 days" or "No ads shown in the last 30 days.", "Hidden ads" with "Unhide" ("Unhide " a title), "Topics" with "Hide" or "Show" (read aloud "Hide ads about " or "Show ads about " a topic), "Delete ads data" | 15 s |
 | 12 | Click "Hide" beside a topic | The topic says "Hidden" and the button "Show" | 5 s |
 | 13 | Click "Show" beside it | As before | 5 s |
-| 14 | Click "Delete ads data" | A dialog "Delete your ads data?" with "This permanently deletes your ad history, hidden ads and hidden topics. You can't undo it.", "Delete ads data" and "Cancel" | 3 s |
+| 14 | Click "Delete ads data" | A dialog "Delete your ads data?" with "Your ad history, hidden ads and hidden topics are deleted for good. This can't be undone.", "Delete ads data" and "Cancel" | 3 s |
 | 15 | Click "Cancel" | Nothing was deleted | 3 s |
 
 ### Edge cases

@@ -181,7 +181,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: signed in as `premium`, window 1280 by 800, gate on Normal. This flow leaves the Mac: a person or a watched agent.
-- State: Set up TODOIST-ACCOUNT and TODOIST-SIGNED-IN. Todoist is not connected. If "Connect" answers "Todoist refused to register this app, so it cannot be connected here.", write the flow BLOCKED with those words.
+- State: Set up TODOIST-ACCOUNT and TODOIST-SIGNED-IN. Todoist is not connected. If "Connect" answers "Todoist refused to register AGI, so it can’t be connected here.", write the flow BLOCKED with those words.
 - Anchors: "Plugins" with "Connectors" selected, the row "Todoist" with "Connect".
 
 ### Steps

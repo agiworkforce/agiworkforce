@@ -59,7 +59,7 @@ export function ConnectorCallLog({ connectorId }: { connectorId: string }) {
         Recent calls
       </Text>
       <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption, lineHeight: 18 }}>
-        What this connector was asked to do, without its arguments or results.
+        What this connector was asked to do.
       </Text>
       {failed ? (
         <View style={{ gap: 4 }}>

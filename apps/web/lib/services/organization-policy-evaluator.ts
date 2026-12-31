@@ -110,8 +110,7 @@ export const WORKSPACE_BILLING_UNAVAILABLE_DECISION: PolicyDecision = Object.fre
 export const WORKSPACE_NOT_ACCESSIBLE_DECISION: PolicyDecision = Object.freeze({
   allowed: false,
   code: 'workspace_not_accessible',
-  reason:
-    'You are not a member of the selected workspace. Choose a workspace you belong to, then try again.',
+  reason: "You aren't in that workspace. Choose another one and try again.",
   obligations: [],
 });
 

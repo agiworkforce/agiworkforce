@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: row labelled Motion with hint 'Less animation in replies and the interface. System follows your device.' and buttons System and Reduced (aria-labels 'System motion', 'Reduced motion'; aria-pressed shows the choice). (AppearanceSection.tsx:116-145)
+- Web: row labelled Motion with hint 'Less animation. System follows your device.' and buttons System and Reduced (aria-labels 'System motion', 'Reduced motion'; aria-pressed shows the choice). (AppearanceSection.tsx:116-145)
 
 **Journey**
 

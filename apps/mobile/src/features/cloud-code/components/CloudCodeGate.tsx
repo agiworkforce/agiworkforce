@@ -66,7 +66,7 @@ export function CloudCodeGate({ signedIn, onBack, onContinue }: CloudCodeGatePro
             textAlign: 'center',
           }}
         >
-          Start a cloud coding task or follow a session on a paired computer.
+          Start a coding task or follow one on your computer.
         </Text>
         <Button
           title={signedIn ? 'Switch to AGI Cloud' : 'Sign in to AGI Cloud'}

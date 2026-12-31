@@ -2269,7 +2269,7 @@ Built from: `ShapeGeometry`.
 
 ### SlideTextEditor
 
-File: [`SlideTextEditor.tsx`](../../../apps/web/features/chat/components/artifacts/presentation/SlideTextEditor.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`SlideTextEditor.tsx`](../../../apps/web/features/chat/components/artifacts/presentation/SlideTextEditor.tsx). Imported by 1 file of the web app. Tested in `SlideTextEditor.test.tsx`.
 
 Used in: `features/chat/components/artifacts/presentation/PresentationWorkspace.tsx`.
 

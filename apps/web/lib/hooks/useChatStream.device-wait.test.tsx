@@ -598,7 +598,7 @@ describe('a turn that waits for a step on this computer', () => {
     expect(ended).toEqual([`${RUN}:call_1`]);
     expect(server.cancelled).toBe(1);
     expectOver();
-    expect(reply()?.content).toContain('waited 15 minutes');
+    expect(reply()?.content).toContain('Stopped after 15 minutes without finishing.');
     expect(activityStatus()).toBe('failed');
   });
 
@@ -923,7 +923,7 @@ describe('a page that opens a chat whose turn waits for a step', () => {
     expect(server.resumes).toEqual([]);
     expect(server.cancelled).toBe(1);
     expectOver();
-    expect(reply()?.content).toContain('waited 15 minutes');
+    expect(reply()?.content).toContain('Stopped after 15 minutes without finishing.');
     expect(reply()?.content).toContain('may have run');
     expect(activityStatus()).toBe('failed');
   });

@@ -10,12 +10,12 @@ export const NETWORK_ACCESS_OPTIONS: ReadonlyArray<NetworkAccessOption> = [
   {
     id: 'none',
     label: 'Isolated',
-    description: 'Commands can reach only AGI, nothing else on the internet.',
+    description: "Commands can't reach the internet.",
   },
   {
     id: 'trusted',
     label: 'Trusted hosts',
-    description: 'Package registries and code hosts only. Required to clone a repository.',
+    description: 'Only package registries and code hosts. Needed to clone a repository.',
   },
   {
     id: 'full',

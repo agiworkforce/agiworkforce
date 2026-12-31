@@ -364,7 +364,9 @@ describe('readWorkspacePosture', () => {
     expect(retention.value).toBe('30 days, required by your plan and not yet enforced');
     expect(retention.state).toBe('attention');
     expect(retention.enforcement).toBe('stated');
-    expect(retention.detail).toContain('not a preference');
+    expect(retention.detail).toContain(
+      "Your plan includes a retention commitment, but nothing is deleted until an owner turns it on. Until then, don't present it to an auditor.",
+    );
   });
 
   it('says plainly when a legal hold is suspending retention', async () => {
@@ -429,7 +431,9 @@ describe('readWorkspacePosture', () => {
 
     expect(s.state).toBe('attention');
     expect(s.value).toMatch(/^Behind by /);
-    expect(s.detail).toContain('240 events are held');
+    expect(s.detail).toContain(
+      "240 events are waiting because your receiver isn't accepting them.",
+    );
     expect(s.detail).toMatch(/Nothing is lost/);
   });
 
@@ -465,7 +469,9 @@ describe('readWorkspacePosture', () => {
 
     expect(s.enforcement).toBe('enforced');
     expect(s.value).toBe('100,000 credits a month, enforced');
-    expect(s.detail).toMatch(/eventual rather than exact/i);
+    expect(s.detail).toMatch(
+      /New cloud requests are refused once the monthly cap is reached\. It can go over by about a minute of spending\./i,
+    );
   });
 
   it('flags an uncapped workspace rather than staying silent about it', async () => {
@@ -511,7 +517,9 @@ describe('readWorkspacePosture', () => {
 
     expect(s.value).toBe('3 rules in force');
     expect(s.enforcement).toBe('enforced');
-    expect(s.detail).toMatch(/after Auto chooses a model/i);
+    expect(s.detail).toMatch(
+      /Applies to Auto too\. A model you allow stays available even if its provider is blocked\./i,
+    );
   });
 
   it('marks managed compute and privacy modes as enforced once a policy is saved', async () => {
@@ -751,7 +759,9 @@ describe('readWorkspacePosture, identity provider certificate', () => {
 
     expect(certificate.value).toMatch(/^Expires /);
     expect(certificate.state).toBe('attention');
-    expect(certificate.detail).toMatch(/every member at once/);
+    expect(certificate.detail).toMatch(
+      /left\. When it expires, nobody can sign in through it\. Get a new certificate from your identity provider and upload it here\./,
+    );
   });
 
   it('reports an expired certificate as the sign-in outage it is', async () => {
@@ -759,7 +769,9 @@ describe('readWorkspacePosture, identity provider certificate', () => {
 
     expect(certificate.value).toMatch(/^Expired /);
     expect(certificate.state).toBe('attention');
-    expect(certificate.detail).toMatch(/fails for every member/);
+    expect(certificate.detail).toMatch(
+      /This connection['’]s certificate expired, so nobody can sign in through it\. Upload new metadata from your identity provider\./,
+    );
   });
 
   it('takes the earliest expiry when the metadata carries more than one certificate', async () => {
@@ -821,7 +833,9 @@ describe('readWorkspacePosture, residency and keys', () => {
     const key = signal(posture.groups, 'encryption-key');
 
     expect(key.value).toMatch(/platform key/i);
-    expect(key.detail).toMatch(/not offered yet/i);
+    expect(key.detail).toMatch(
+      /Secrets are sealed with a key made for this workspace alone\. You can['’]t bring your own key yet, so don['’]t say this workspace holds its own\./i,
+    );
     expect(key.detail).not.toMatch(/customer-managed \(/i);
   });
 
@@ -855,7 +869,7 @@ describe('readWorkspacePosture, residency and keys', () => {
 
     expect(key.value).toMatch(/unreachable/i);
     expect(key.state).toBe('attention');
-    expect(key.detail).toMatch(/refused rather than served with a platform key/i);
+    expect(key.detail).toMatch(/\. Requests that need it are refused\./i);
   });
 
   it('reports a revoked key as sealed rather than as a fallback to the platform key', async () => {
@@ -877,7 +891,9 @@ describe('readWorkspacePosture, residency and keys', () => {
     const key = signal(posture.groups, 'encryption-key');
 
     expect(key.value).toMatch(/revoked/i);
-    expect(key.detail).toMatch(/nothing falls back to a platform key/i);
+    expect(key.detail).toMatch(
+      /This workspace withdrew its own key, so data sealed with it can['’]t be read\. Restore the key in your KMS and reactivate it\./i,
+    );
   });
 
   it('never dresses the home region up as a residency commitment', async () => {
@@ -887,7 +903,9 @@ describe('readWorkspacePosture, residency and keys', () => {
 
     expect(region.value).toBe('United States');
     expect(region.enforcement).toBe('stated');
-    expect(region.detail).toMatch(/not as a residency commitment/i);
+    expect(region.detail).toMatch(
+      /Data, logs and keys are in our home region, the only one available\. This isn['’]t a residency commitment\./i,
+    );
   });
 
   it('says a pinned workspace this deployment cannot serve is refused, not relocated', async () => {
@@ -897,7 +915,7 @@ describe('readWorkspacePosture, residency and keys', () => {
 
     expect(region.value).toMatch(/not provisioned/i);
     expect(region.state).toBe('attention');
-    expect(region.detail).toMatch(/refused rather than served from another region/i);
+    expect(region.detail).toMatch(/unset\)\. Requests are refused, not sent to another region\./i);
   });
 
   it('shows a requested move as outstanding, not as where the data already is', async () => {

@@ -485,7 +485,7 @@ describe('provider-proxy route', () => {
         allowed: false,
         code: 'billing_read_only',
         reason:
-          'Your workspace is read-only: enterprise billing collection is past the read-only threshold.',
+          'Your workspace is read-only because an invoice is unpaid. Ask your billing owner to pay it.',
         organizationId: 'org-1',
       });
       const fetchMock = vi.fn();

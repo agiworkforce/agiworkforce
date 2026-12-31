@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Desktop only. File > 'Screenshot to Chat'; tray items 'Screenshot to Chat' and 'Window to Chat'; shortcuts in Settings 'Screenshot to chat shortcut' and 'Window to chat shortcut' (appMenu.ts:189-194, tray.ts:179-190, DesktopSettingsSection.tsx:100-107).
-- Computer use: Settings section headed 'Computer use' with hint 'Let AGI see your screen and use the mouse and keyboard in apps you allow.' (ComputerUseSettings.tsx:34-35); control bar 'AGI is using your computer' with buttons 'Take over', 'Hand back', 'Stop' (ComputerUseControlBar.tsx:30-57); File > 'Stop Computer Use', 'Take Over Screen Control', 'Hand Back Screen Control' (appMenu.ts:196-212); tray 'Hand Back Screen Control' and 'Stop Computer Use and Revoke Access...' (tray.ts:151-161).
+- Computer use: Settings section headed 'Computer use' with hint 'Let AGI see your screen and use apps you allow.' (ComputerUseSettings.tsx:34-35); control bar 'AGI is using your computer' with buttons 'Take over', 'Hand back', 'Stop' (ComputerUseControlBar.tsx:30-57); File > 'Stop Computer Use', 'Take Over Screen Control', 'Hand Back Screen Control' (appMenu.ts:196-212); tray 'Hand Back Screen Control' and 'Stop Computer Use and Revoke Access...' (tray.ts:151-161).
 
 **Before you start**
 

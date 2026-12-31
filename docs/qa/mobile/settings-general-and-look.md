@@ -187,7 +187,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up PHONE-SETTINGS | "Settings" with "Cloud" marked | 5 s |
-| 2 | Tap "General" | Rows "Appearance", "Accent color", "Quick Access", "Time and focus", "Permissions", then a note "Local defaults" with "These apply to this device only, not AGI Cloud." | 3 s |
+| 2 | Tap "General" | Rows "Appearance", "Accent color", "Quick Access", "Time and focus", "Permissions", then a note "Local defaults" with "On this device only, not AGI Cloud." | 3 s |
 | 3 | Tap "Appearance" | "Theme", "AGI follows your system appearance by default.", and three rows "System" ("Match this device."), "Light" ("Bright neutral interface."), "Dark" ("Dark neutral interface."); a tick on "System" | 3 s |
 | 4 | Tap "Dark" (read aloud "Set appearance to Dark") | The page turns dark at once and the tick is on "Dark" | 2 s |
 | 5 | Tap "Light" (read aloud "Set appearance to Light") | The page turns light and the tick is on "Light" | 2 s |

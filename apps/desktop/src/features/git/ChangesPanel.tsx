@@ -99,7 +99,7 @@ export function ChangesPanel({ repoPath }: { repoPath: string | null }) {
       <div className="flex flex-col items-start gap-3 p-4 text-sm text-[var(--chat-text-secondary)]">
         {git.error ? (
           <>
-            <p role="alert">This folder is not a Git repository, or Git could not read it.</p>
+            <p role="alert">This folder isn’t a Git repository, or Git couldn’t read it.</p>
             <p className="font-mono text-xs break-all text-[var(--chat-text-muted)]">{git.error}</p>
             <button type="button" className={textButton} onClick={() => void git.refresh()}>
               <RefreshCw aria-hidden="true" className="size-3.5" />
@@ -124,7 +124,7 @@ export function ChangesPanel({ repoPath }: { repoPath: string | null }) {
     setChoosingBranchToDelete(false);
     confirm({
       title: `Delete branch ${name}?`,
-      description: `Commits that are only on ${name} stop being on any branch, and this panel cannot bring them back. ${currentBranch} and its files are not changed.`,
+      description: `Commits that are only on ${name} are lost. ${currentBranch} and its files don't change.`,
       confirmLabel: 'Delete branch',
       destructive: true,
       onConfirm: async () => {
@@ -139,7 +139,7 @@ export function ChangesPanel({ repoPath }: { repoPath: string | null }) {
         paths.length === 1
           ? `Discard changes to ${fileName(paths[0] ?? '')}?`
           : `Discard changes to ${paths.length} files?`,
-      description: `Your uncommitted edits to ${namesOf(paths)} are deleted from disk. Git cannot bring them back.`,
+      description: `Your uncommitted edits to ${namesOf(paths)} are deleted. This can't be undone.`,
       confirmLabel: 'Discard changes',
       destructive: true,
       onConfirm: async () => {

@@ -62,7 +62,11 @@ describe('MandatoryRestrictionsPanel', () => {
         .getAllByRole('option')
         .map((option) => (option as HTMLOptionElement).value);
 
-    expect(screen.getByText(/web search is switched off under Kill switches/)).toBeVisible();
+    expect(
+      screen.getByText(
+        /Legal, privacy or security holds on a route, model, developer, operator or gateway/,
+      ),
+    ).toBeVisible();
     expect(offered()).toEqual(['', 'model-a', 'model-b']);
     fireEvent.change(id, { target: { value: 'model-b' } });
     fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'gateway' } });
@@ -82,7 +86,9 @@ describe('MandatoryRestrictionsPanel', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Restrict' }));
 
-    expect(confirmStub.confirm.mock.lastCall?.[0].description).toMatch(/^Every model request/);
+    expect(confirmStub.confirm.mock.lastCall?.[0].description).toMatch(
+      /is refused from now on, for everyone, even after a rollback\. Lifting it needs a typed phrase\./,
+    );
     await waitFor(() =>
       expect(stepUp.sendWithStepUp.mock.calls[0]?.[3]).toEqual({
         kind: 'model',

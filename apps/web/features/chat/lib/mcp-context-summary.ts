@@ -46,7 +46,7 @@ export function replayMcpContext(summary: McpContextSummary | undefined): McpCon
   if (summary.prompt?.argumentsOmitted) {
     return {
       ok: false,
-      message: `The "${summary.prompt.name}" prompt used arguments too long to keep with this message. Select it again from Connectors and send a new message.`,
+      message: `The "${summary.prompt.name}" prompt was too long to keep. Select it again from Connectors.`,
     };
   }
   const { prompt, resources } = summary;

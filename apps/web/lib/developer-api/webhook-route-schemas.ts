@@ -35,7 +35,7 @@ export const UpdateWebhookSchema = z
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined));
 
-export const WEBHOOK_BODY_MESSAGE = `An endpoint needs an https URL of up to ${WEBHOOK_URL_MAX} characters, an optional description of up to ${WEBHOOK_DESCRIPTION_MAX}, and one or more of these events: ${DEVELOPER_WEBHOOK_EVENT_TYPES.join(', ')}.`;
+export const WEBHOOK_BODY_MESSAGE = `Enter an https URL of up to ${WEBHOOK_URL_MAX} characters, an optional description of up to ${WEBHOOK_DESCRIPTION_MAX}, and at least one of these events: ${DEVELOPER_WEBHOOK_EVENT_TYPES.join(', ')}.`;
 
 const IdSchema = z.string().uuid();
 

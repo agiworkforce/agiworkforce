@@ -38,8 +38,8 @@ function QuizMode({ body }: { body: QuizCardBody }) {
           {score === total
             ? 'Every answer right.'
             : score >= total / 2
-              ? 'Good work. Review the ones you missed and try again.'
-              : 'Try another round. The explanations show why each answer is right.'}
+              ? 'Good work. Review the ones you missed.'
+              : 'Try again. The explanations show why each answer is right.'}
         </Text>
         <Button
           title="Try again"

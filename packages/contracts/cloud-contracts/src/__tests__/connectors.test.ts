@@ -304,7 +304,7 @@ describe('ConnectRequestSchema / ConnectSuccessResponseSchema / ConnectConflictR
 
   it('accepts the generic 501 body (authType, no installStartPath, route.ts:250-258)', () => {
     const body = {
-      error: 'Connector authorization is not implemented for this provider.',
+      error: "This provider can't be connected here. Use its own sign-in or credentials.",
       connectorId: 'salesforce',
       authType: 'oauth',
     };

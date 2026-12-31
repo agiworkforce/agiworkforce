@@ -160,9 +160,7 @@ it('keeps a pasted text that is too long and says so instead of cutting its last
   });
 
   expect(mockPreview.mock.calls[0]?.[0]).toBe(pasted);
-  expect(
-    screen.getByText('That text is too long to import at once. Split it and import each part.'),
-  ).toBeTruthy();
+  expect(screen.getByText('Too long to import at once. Split it into parts.')).toBeTruthy();
   expect(screen.getByLabelText('Memories to import').props.value).toBe(pasted);
 });
 

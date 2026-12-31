@@ -209,8 +209,7 @@ export function WorkspaceMcpServers() {
   const askToUnpublish = (server: WorkspaceMcpServer) => {
     confirm({
       title: `Unpublish ${server.name}?`,
-      description:
-        'Every member loses this server and its tools at once. You can publish it to everyone again from this list.',
+      description: 'Every member loses this server and its tools now. You can publish it again.',
       confirmLabel: 'Unpublish for everyone',
       cancelLabel: 'Keep it published',
       destructive: true,
@@ -225,7 +224,7 @@ export function WorkspaceMcpServers() {
     confirm({
       title: `Retire ${server.name}?`,
       description:
-        'Every member loses this server and its tools at once, and any prompt or saved permission that named it stops working. Retiring cannot be undone: publish the server again to restore it, which gives it a new id.',
+        "Every member loses this server and its tools now, with its saved permissions. This can't be undone; publishing again gives it a new id.",
       confirmLabel: 'Retire for everyone',
       cancelLabel: 'Keep it published',
       destructive: true,
@@ -250,8 +249,8 @@ export function WorkspaceMcpServers() {
             Workspace MCP servers
           </h3>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            A published server appears in every member’s connector list without them adding it.
-            Members never see or hold its credentials.
+            Published servers appear in every member’s connector list. Members never see the
+            credentials.
           </p>
         </div>
       </div>

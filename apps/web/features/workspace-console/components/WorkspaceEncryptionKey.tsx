@@ -144,7 +144,7 @@ function DescriptorForm({
         </label>
       </div>
       <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-        The key's encrypt and decrypt access is checked before use, and any failures are listed.
+        We check that the key can encrypt and decrypt first.
       </p>
       <div>
         <button
@@ -256,8 +256,7 @@ function ManagedKey({
             onClick={() =>
               confirm({
                 title: 'Rotate the workspace key?',
-                description:
-                  'New data is sealed under a new version of the same key. Data sealed under the current version stays readable until you re-seal it.',
+                description: 'New data uses a new version of the key. Older data stays readable.',
                 confirmLabel: 'Rotate key',
                 onConfirm: () => onChange({ kind: 'rotate', activeVersion }),
               })
@@ -311,9 +310,8 @@ function ManagedKey({
             Revoke
           </h3>
           <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            Revoking makes the audit stream&rsquo;s saved secret unreadable, for this workspace and
-            for AGI Workforce. Chats, files and memories are not sealed under this key and are not
-            affected. Only the owner can do it, and a legal hold blocks it.
+            Revoking makes the audit stream’s saved secret unreadable for everyone. Chats, files and
+            memories aren’t affected. Only the owner can do it, and a legal hold blocks it.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -335,7 +333,7 @@ function ManagedKey({
                 confirm({
                   title: 'Revoke the workspace key?',
                   description:
-                    'The audit stream’s saved secret becomes permanently unreadable. Chats, files and memories are not sealed under this key and are not affected. This cannot be undone.',
+                    "The audit stream’s saved secret becomes unreadable for good. Chats, files and memories aren't affected. This can't be undone.",
                   confirmLabel: 'Revoke key',
                   destructive: true,
                   onConfirm: () =>
@@ -371,8 +369,7 @@ export function WorkspaceEncryptionKey() {
           Encryption key
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Seal this workspace&rsquo;s data with a key you hold in your own cloud account, and
-          rotate, replace or revoke it here.
+          Encrypt this workspace’s data with a key from your own cloud account.
         </p>
       </div>
 

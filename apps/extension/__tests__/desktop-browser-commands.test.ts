@@ -123,7 +123,7 @@ describe('desktop-issued browser commands', () => {
     const send = vi.fn();
     const result = await runDesktopBrowserCommand(request('browser_read_page'), context(send));
     expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/approved-sites list/);
+    expect(result.error).toMatch(/isn't an approved site/);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -283,7 +283,7 @@ describe('desktop-issued browser commands', () => {
         context(vi.fn(), navigate),
       );
       expect(result.ok).toBe(false);
-      expect(result.error).toMatch(missing === 'unapproved' ? /approved-sites/ : /control/);
+      expect(result.error).toMatch(missing === 'unapproved' ? /isn't an approved site/ : /control/);
       expect(navigate).not.toHaveBeenCalled();
     },
   );

@@ -179,7 +179,7 @@ function DiffView({ diff, checkpointId, onRewind }: DiffViewProps) {
             confirm({
               title: 'Undo this change?',
               description:
-                'The files this edit touched go back to how they were before it. Anything changed in them since then, by the assistant or by you, is lost, and the undo points made after this one are removed.',
+                "The files go back to how they were before this edit. Later changes to them, yours or the assistant's, are lost.",
               confirmLabel: 'Undo change',
               destructive: true,
               onConfirm: handleRewind,

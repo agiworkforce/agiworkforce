@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Alert with Report, 'Hide <name>' and Cancel (SharedWithYouScreen.tsx:240-257).
-- Confirm dialog 'Hide <name>?' consequence 'Nothing they share will show. Unhide in Shared with you.' (SharedItemSafetyActions.tsx:14-22).
+- Confirm dialog 'Hide <name>?' consequence 'You won't see what they share. Unhide them in Shared with you.' (SharedItemSafetyActions.tsx:14-22).
 
 **Journey**
 

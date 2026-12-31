@@ -1069,10 +1069,10 @@ function applyScheduledReasoning(
 }
 
 const NO_TRAINING_MODEL_MESSAGE =
-  'No model on your plan keeps your chats out of training right now, so this scheduled run did not start.';
+  "This run didn't start: no model on your plan keeps your chats out of training right now.";
 
 const GOOGLE_USER_DATA_ROUTE_MESSAGE =
-  'This task reads data from your Google account, and no model on your plan that keeps it out of training is available right now, so this scheduled run did not start.';
+  "This run didn't start: it uses Google data, and no model on your plan that keeps it out of training is available right now.";
 
 export class NoTrainingRouteError extends Error {
   constructor(message: string) {

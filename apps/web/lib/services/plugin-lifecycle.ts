@@ -549,7 +549,7 @@ export async function rollbackPlugin(
     if (!target) throw new PluginLifecycleError(`${pluginId} has no version ${to}.`);
     if (target.status !== 'published') {
       throw new PluginLifecycleError(
-        `${pluginId} ${to} is ${target.status} now, so it cannot be restored. Reload the plugin and confirm the rollback again.`,
+        `${pluginId} ${to} is ${target.status} now, so it can't be restored. Reload the plugin and confirm the rollback again.`,
       );
     }
 

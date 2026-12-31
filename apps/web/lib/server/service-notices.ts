@@ -61,8 +61,8 @@ function maintenanceNotice(window: MaintenanceWindow, now: Date): ServiceNotice 
     tone: underway ? 'warning' : 'info',
     scope: 'product',
     message: underway
-      ? `Planned maintenance is under way until ${formatInstant(window.endsAt)}. New chats are paused, and chats already open may be interrupted.`
-      : `Planned maintenance from ${formatInstant(window.startsAt)} to ${formatInstant(window.endsAt)}. New chats will be paused while it runs, and open chats may be interrupted.`,
+      ? `Maintenance until ${formatInstant(window.endsAt)}. New chats are paused, and open chats may be interrupted.`
+      : `Maintenance from ${formatInstant(window.startsAt)} to ${formatInstant(window.endsAt)}. New chats will be paused, and open chats may be interrupted.`,
     href: '/maintenance',
     linkLabel: 'Details',
   };

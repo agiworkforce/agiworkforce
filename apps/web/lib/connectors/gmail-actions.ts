@@ -78,7 +78,7 @@ export const GMAIL_SERVER_GET_MESSAGE = 'get_message';
 const SERVER_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const SERVER_NOT_FOUND_RE = /\bNOT_FOUND\b|\bnot found\b/i;
 const DRAFT_UNVERIFIED_MESSAGE =
-  'The Gmail draft could not be checked against the email you approved, so nothing was sent.';
+  "The draft couldn't be checked against the email you approved, so nothing was sent.";
 const MESSAGE_UNANSWERED_MESSAGE = 'Gmail did not answer, so the message was not read. Try again.';
 const DRAFT_UNANSWERED_MESSAGE = 'Gmail did not answer about the draft, so nothing was sent.';
 /** Calls that leave something behind when they run, so a lost reply must not read as a failure. */

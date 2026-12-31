@@ -146,7 +146,11 @@ describe('CloudFolderAttachSheet consent guarantee', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Attach to cloud chat' }));
 
     expect(onApprove).not.toHaveBeenCalled();
-    expect(await screen.findByText(/payload preview expired/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /This preview expired\. Change the selection, or close and pick the folder again\./i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('clears a stale preview-build error when the selection becomes valid', async () => {
@@ -175,11 +179,11 @@ describe('CloudFolderAttachSheet consent guarantee', () => {
       omittedDuringRead: 1,
     });
 
-    expect(await screen.findByText(/1,000-result limit/)).toHaveTextContent(
-      /3 eligible files were left unselected/,
+    expect(await screen.findByText(/first 1,000 files were checked/)).toHaveTextContent(
+      /3 eligible files were not selected/,
     );
-    expect(screen.getByText(/1,000-result limit/)).toHaveTextContent(
-      /1 selected file changed, disappeared, or could not be read/,
+    expect(screen.getByText(/first 1,000 files were checked/)).toHaveTextContent(
+      /1 selected file changed or couldn['’]t be read/,
     );
     await waitFor(() => {
       expect(

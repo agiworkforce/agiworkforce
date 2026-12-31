@@ -1,9 +1,9 @@
 export type FastModeBlock = 'paid_plan' | 'workspace' | 'usage_credits';
 
 export const FAST_MODE_BLOCK_MESSAGES: Readonly<Record<FastModeBlock, string>> = Object.freeze({
-  paid_plan: 'Fast mode is available on paid plans and is billed to usage credits.',
+  paid_plan: 'Fast mode needs a paid plan and uses credits.',
   workspace: 'Fast mode has been disabled by your organization.',
-  usage_credits: 'Fast mode is billed to usage credits. Turn them on in Settings > Billing.',
+  usage_credits: 'Fast mode uses credits. Turn them on in Settings > Billing.',
 });
 
 export interface FastModeConditions {

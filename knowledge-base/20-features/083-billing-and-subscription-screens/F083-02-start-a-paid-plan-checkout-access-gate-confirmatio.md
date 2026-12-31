@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Hosted-page cancel returns to /pricing (route.ts:502).
-- Messages: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:11-12); 'This account already has an active subscription with our payment provider. Open Billing to manage it, or contact support if your plan is not showing yet.' (route.ts:70-71); 'Billing details could not be verified. No checkout was created; please retry.' (route.ts:68-69).
+- Messages: 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (billing-waitlist-access.ts:11-12); 'This account already has a subscription. Open Billing to manage it, or contact support if your plan isn't showing.' (route.ts:70-71); 'Billing details could not be verified. No checkout was created; please retry.' (route.ts:68-69).
 - Desktop handoff text: 'Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.' (stripe-payments.ts:30-31).
 
 **Settings**

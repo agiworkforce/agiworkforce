@@ -241,7 +241,7 @@ async function askToAllow(pane: Pane, host: string): Promise<boolean> {
       title: 'Open this site in the browser?',
       message: `Open ${host} in the browser pane?`,
       detail:
-        'The browser pane keeps its own cookies and has no access to your account, your files, your camera or your microphone. A site you allow stays allowed until you remove it in Settings.',
+        "The browser pane has its own cookies and can't reach your account, files, camera or microphone. Remove a site in Settings to stop allowing it.",
       noLink: true,
     });
     return response === 1;

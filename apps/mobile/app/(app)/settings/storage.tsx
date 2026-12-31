@@ -243,65 +243,57 @@ export default function StorageManagerScreen() {
         Alert.alert('Model removal unavailable', unsupported);
         return;
       }
-      Alert.alert(
-        `Delete ${model.display_name}?`,
-        'This removes the downloaded model files. You can re-download the model later.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Delete',
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                await deleteDownloadedModel(model);
-                await deleteInstalledModel(model.id);
-                forgetInstalledModel(model.id);
-                setModels((prev) =>
-                  prev.status === 'ready'
-                    ? { status: 'ready', value: prev.value.filter((m) => m.id !== model.id) }
-                    : prev,
-                );
-              } catch (error) {
-                Alert.alert(
-                  'Model removal failed',
-                  error instanceof Error && error.name === 'ModelRemovalError'
-                    ? MODEL_BUSY_REMOVAL_MESSAGE
-                    : 'Could not remove the model. Refresh Storage and try again.',
-                );
-                return;
-              }
-              if (!(await loadStorageInfo())) {
-                Alert.alert(
-                  'Storage refresh failed',
-                  'The model was removed, but storage totals could not be refreshed. Reopen Storage to refresh them.',
-                );
-              }
-            },
+      Alert.alert(`Delete ${model.display_name}?`, 'You can download the model again later.', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteDownloadedModel(model);
+              await deleteInstalledModel(model.id);
+              forgetInstalledModel(model.id);
+              setModels((prev) =>
+                prev.status === 'ready'
+                  ? { status: 'ready', value: prev.value.filter((m) => m.id !== model.id) }
+                  : prev,
+              );
+            } catch (error) {
+              Alert.alert(
+                'Model removal failed',
+                error instanceof Error && error.name === 'ModelRemovalError'
+                  ? MODEL_BUSY_REMOVAL_MESSAGE
+                  : "Couldn't remove the model. Refresh and try again.",
+              );
+              return;
+            }
+            if (!(await loadStorageInfo())) {
+              Alert.alert(
+                'Storage refresh failed',
+                'Model removed. Reopen Storage to update the totals.',
+              );
+            }
           },
-        ],
-      );
+        },
+      ]);
     },
     [forgetInstalledModel, loadStorageInfo],
   );
 
   const handleClearCache = useCallback(() => {
-    Alert.alert(
-      'Clear cache?',
-      'This removes temporary files. Your conversations and downloaded models are not affected.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear',
-          style: 'destructive',
-          onPress: async () => {
-            if (cacheDirectory) {
-              await deleteAsync(cacheDirectory, { idempotent: true });
-            }
-            setCacheBytes({ status: 'ready', value: 0 });
-          },
+    Alert.alert('Clear cache?', 'Your chats and downloaded models stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: async () => {
+          if (cacheDirectory) {
+            await deleteAsync(cacheDirectory, { idempotent: true });
+          }
+          setCacheBytes({ status: 'ready', value: 0 });
         },
-      ],
-    );
+      },
+    ]);
   }, []);
 
   const installedModels = models.status === 'ready' ? models.value : [];
@@ -427,7 +419,7 @@ export default function StorageManagerScreen() {
             </View>
           ) : installedModels.length === 0 ? (
             <Text className="text-sm" style={{ color: c.textMuted }}>
-              No models downloaded. Get one in Settings → General → Models.
+              No models yet. Get one in Settings → General → Models.
             </Text>
           ) : (
             installedModels.map((model, idx) => (

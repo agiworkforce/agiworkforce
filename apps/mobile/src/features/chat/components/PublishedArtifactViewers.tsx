@@ -245,7 +245,7 @@ export function PublishedArtifactViewers({ shareUrl }: PublishedArtifactViewersP
           style={{ fontSize: typeScale.footnote, color: colors.textSecondary }}
           testID="artifact-viewers-empty"
         >
-          No one is invited yet. Only you can open it.
+          Only you can open it.
         </Text>
       ) : (
         <ScrollView

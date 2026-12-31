@@ -71,8 +71,7 @@ const AnswerUiMapLazy = dynamic<AnswerUiMapProps>(
 export const ANSWER_UI_COPIED_MESSAGE = 'Copied';
 export const ANSWER_UI_COPY_FAILED_MESSAGE =
   "Couldn't copy that. Select the text and copy it instead.";
-export const ANSWER_UI_SEND_FAILED_MESSAGE =
-  "Couldn't send that from the card. Type it in the message box instead.";
+export const ANSWER_UI_SEND_FAILED_MESSAGE = "Couldn't send that. Type it in the message box.";
 export const ANSWER_UI_CHECKLIST_RESET_LABEL = 'Reset';
 export const ANSWER_UI_CHECKLIST_COPY_LABEL = 'Copy checklist';
 const NEW_TAB_HINT = '(opens in a new tab)';

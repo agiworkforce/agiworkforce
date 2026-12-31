@@ -92,8 +92,8 @@ export function AgentActivityPanel({ api, agent }: { api: AgentsApi; agent: Mana
                 </div>
               ))}
               <p className="col-span-3 text-xs text-muted-foreground">
-                Everyone&rsquo;s use in the last {usage.windowDays} days. You see counts only, never
-                other people&rsquo;s chats.
+                Everyone’s use in the last {usage.windowDays} days. You never see other people’s
+                chats.
               </p>
             </dl>
           ) : null}
@@ -220,7 +220,7 @@ export function AgentManagePanel({
     confirm({
       title: `Retire ${agent.name}?`,
       description:
-        'Nobody can start a chat with it or run its routines, and it disappears from the people you shared it with. Its chats, versions and files stay, and you can bring it back from here at any time.',
+        'Nobody can start a chat with it or run its routines. Its chats, versions and files stay, and you can bring it back at any time.',
       confirmLabel: 'Retire agent',
       destructive: true,
       onConfirm: () => setStatus('retired', 'The agent could not be retired.'),
@@ -231,7 +231,7 @@ export function AgentManagePanel({
     if (!target) return;
     confirm({
       title: `Make ${target.name} the owner?`,
-      description: `${target.name} becomes the only person who can edit, publish, share or delete ${agent.name}. You lose those controls and keep only the access its sharing gives you. Only ${target.name} can hand it back.`,
+      description: `${target.name} becomes the only person who can edit, publish, share or delete ${agent.name}. Only ${target.name} can hand it back.`,
       confirmLabel: 'Transfer ownership',
       destructive: true,
       onConfirm: () =>
@@ -317,7 +317,7 @@ export function AgentManagePanel({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Paused agents take no new chats or runs. Export makes a Markdown agent file.
+        Paused agents take no new chats or runs. Export saves a Markdown file.
       </p>
       {agent.organizationId && members.length > 0 ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

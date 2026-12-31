@@ -190,7 +190,7 @@ function SiteDetailBody({
       const confirmed = await confirmIrreversible({
         title: withData ? `Delete ${name} and its data?` : `Unpublish ${name}?`,
         consequence:
-          'The link stops working for everyone, and all shared and personal data visitors saved in this site is permanently erased. The original artifact stays in its chat. The deleted data cannot be recovered.',
+          "The link stops working, and all data visitors saved is erased. The artifact stays in its chat. This can't be undone.",
         actionLabel: withData ? 'Delete' : 'Unpublish',
       }).finally(() => {
         confirmation.current = false;
@@ -220,7 +220,7 @@ function SiteDetailBody({
     const confirmed = await confirmIrreversible({
       title: 'Clear shared data?',
       consequence:
-        'Everything visitors saved to this page for everyone is erased. Each visitor’s personal data stays theirs. This cannot be undone.',
+        "Everything visitors saved for everyone is erased. Their personal data stays. This can't be undone.",
       actionLabel: 'Clear',
     }).finally(() => {
       confirmation.current = false;
@@ -242,7 +242,7 @@ function SiteDetailBody({
       <CloudFeatureGate
         title="Site"
         feature="Sites"
-        description="Sites live in AGI Cloud; switching won’t upload your local chats."
+        description="Sites are in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}

@@ -59,8 +59,7 @@ export function AuditBody({ exportHref }: { exportHref: string }) {
             Audit trail
           </span>
           <span className="agi-scene-sheet-note" data-gap="true">
-            Administrative and identity events for this workspace. Append-only, entries cannot be
-            edited or removed, including by an owner. Exporting is itself recorded here.
+            Admin and sign-in events. No one can edit or delete them. Exports are recorded too.
           </span>
         </span>
         <a className={`agi-scene-picker ${styles['press']}`} data-export="true" href={exportHref}>

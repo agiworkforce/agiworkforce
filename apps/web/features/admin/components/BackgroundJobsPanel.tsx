@@ -94,9 +94,8 @@ export default function BackgroundJobsPanel() {
           Background jobs
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Notifications, email, SIEM deliveries, scheduled erasures, upload cleanup and event
-          triggers. A job that exhausts its attempts stops here with the reason it gave up, and
-          nothing retries it until someone does.
+          Notifications, email, SIEM deliveries, erasures, upload cleanup and event triggers. A job
+          that runs out of attempts stops here until someone retries it.
         </p>
       </div>
 
@@ -180,8 +179,7 @@ export default function BackgroundJobsPanel() {
         <h3 className="text-h5">Dead letters</h3>
         {dead.length === 0 ? (
           <p className="mt-1 text-sm text-muted-foreground">
-            Nothing has given up. A job appears here after it exhausts its attempts or fails in a
-            way that cannot succeed on a retry.
+            No failed jobs. One appears here when it runs out of attempts.
           </p>
         ) : (
           <div className={`mt-4 ${TABLE_WRAP_CLASS}`}>
@@ -218,7 +216,7 @@ export default function BackgroundJobsPanel() {
                         onClick={() =>
                           confirm({
                             title: `Run this ${job.kind} job again?`,
-                            description: `It does its work for ${job.organizationId ?? job.userId ?? 'the platform'} on the next drain, including anything it sends or erases, and that cannot be undone from here.`,
+                            description: `Runs again for ${job.organizationId ?? job.userId ?? 'the platform'} on the next pass, including anything it sends or erases. This can't be undone.`,
                             confirmLabel: 'Run again',
                             onConfirm: () => retry(job.id),
                           })

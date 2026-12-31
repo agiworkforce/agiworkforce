@@ -38,7 +38,9 @@ describe('ChatConversationBoundary', () => {
 
     expect(screen.getByRole('navigation', { name: 'Conversations' })).toBeInTheDocument();
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getByRole('alert').textContent).toContain("didn't display");
+    expect(screen.getByRole('alert').textContent).toContain(
+      "This chat couldn't be shown. Your messages are saved.",
+    );
     expect(screen.queryByText('Transcript')).toBeNull();
   });
 

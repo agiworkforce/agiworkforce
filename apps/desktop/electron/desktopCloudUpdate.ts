@@ -259,7 +259,7 @@ export function desktopUpdatePrompt(
       type: 'info',
       title: `${PRODUCT_NAMES.desktop} update ready`,
       message: `${PRODUCT_NAMES.desktop}${version ? ` ${version}` : ' update'} is ready to install.`,
-      detail: `You have ${outcome.currentVersion}. Restart ${PRODUCT_NAMES.desktop} to finish updating; your chats are saved in your account.${outcome.metadataError ? ` ${outcome.metadataError}` : ''}`,
+      detail: `You have ${outcome.currentVersion}. Restart ${PRODUCT_NAMES.desktop} to finish updating. Your chats are saved in your account.${outcome.metadataError ? ` ${outcome.metadataError}` : ''}`,
       buttons: ['Relaunch to update', 'Later'],
       downloadButton: null,
       restartButton: 0,
@@ -270,9 +270,7 @@ export function desktopUpdatePrompt(
       type: 'info',
       title: `${PRODUCT_NAMES.desktop} update available`,
       message: `${PRODUCT_NAMES.desktop} ${outcome.version} is available.`,
-      detail:
-        `You have ${outcome.currentVersion}. It is not downloading, because this network is in Low Data Mode or is a personal hotspot. ` +
-        'It downloads by itself on another network, or now if you turn off "Pause updates on low-data networks" in Settings. You can also download the installer in your browser.',
+      detail: `You have ${outcome.currentVersion}. The download waits because this network is in Low Data Mode or a hotspot. Turn off "Pause updates on low-data networks" in Settings to get it now, or download the installer in your browser.`,
       buttons: ['Download Installer', 'Later'],
       downloadButton: 0,
       restartButton: null,
@@ -283,9 +281,7 @@ export function desktopUpdatePrompt(
       type: 'info',
       title: `${PRODUCT_NAMES.desktop} update available`,
       message: `${PRODUCT_NAMES.desktop} ${outcome.version} could not be downloaded.`,
-      detail:
-        `You have ${outcome.currentVersion}. Download the signed and notarized macOS installer, ` +
-        `then replace ${PRODUCT_NAMES.desktop} in Applications. This opens your browser.`,
+      detail: `You have ${outcome.currentVersion}. Download the installer in your browser, then replace ${PRODUCT_NAMES.desktop} in Applications.`,
       buttons: ['Download Installer', 'Later'],
       downloadButton: 0,
       restartButton: null,
@@ -296,7 +292,7 @@ export function desktopUpdatePrompt(
       type: 'info',
       title: `${PRODUCT_NAMES.desktop} update available`,
       message: `An update for ${PRODUCT_NAMES.desktop} is downloading.`,
-      detail: `You have ${outcome.currentVersion}. ${PRODUCT_NAMES.desktop} tells you when the update is ready, then installs it when you restart.`,
+      detail: `You have ${outcome.currentVersion}. ${PRODUCT_NAMES.desktop} tells you when the update is ready to install.`,
       buttons: ['OK'],
       downloadButton: null,
       restartButton: null,
@@ -306,9 +302,7 @@ export function desktopUpdatePrompt(
     type: 'info',
     title: `${PRODUCT_NAMES.desktop} update available`,
     message: `${PRODUCT_NAMES.desktop} ${outcome.version} is available.`,
-    detail:
-      `You have ${outcome.currentVersion}. Download the signed and notarized macOS installer, ` +
-      `then replace ${PRODUCT_NAMES.desktop} in Applications. This opens your browser and does not install automatically.`,
+    detail: `You have ${outcome.currentVersion}. Download the installer in your browser, then replace ${PRODUCT_NAMES.desktop} in Applications.`,
     buttons: ['Download Installer', 'Later'],
     downloadButton: 0,
     restartButton: null,

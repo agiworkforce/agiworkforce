@@ -40,7 +40,7 @@ export const CLOUD_SECURITY_SETTINGS_PATH = '/settings/security';
 export class CloudStepUpRequiredError extends Error {
   constructor() {
     super(
-      'This needs you to confirm it is you, and AGI Desktop cannot ask for your password or authenticator code. Finish it in your account settings on agiworkforce.com.',
+      "Confirm it's you in your account settings on agiworkforce.com. This can't be done in AGI Desktop.",
     );
     this.name = 'CloudStepUpRequiredError';
   }
@@ -784,7 +784,7 @@ export async function requestCloudAccountDeletion(): Promise<CloudAccountDeletio
   const headers = await request.getHeaders();
   const unknownOutcome = () =>
     new Error(
-      'Could not confirm account deletion scheduling. Check deletion status in the original account’s web settings before taking another action. A status check may not reflect a request still in progress.',
+      "Couldn't confirm that the deletion was scheduled. Check its status in your web settings before you try again.",
     );
   let response: Response;
   try {

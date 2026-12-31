@@ -264,7 +264,9 @@ describe('computer-use visible Stop lifecycle', () => {
       expect(api.ownsRun('cu_run_survivor')).toBe(true);
     });
     expect(api.panelEl.querySelector('.sp-cu-stop-btn')?.classList.contains('visible')).toBe(true);
-    expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent).toContain('still active');
+    expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent).toContain(
+      'An earlier browser task is still running. Use Stop to end it.',
+    );
   });
 
   it('never takes a chat task, or a task bound to a chat, into the Computer Use tab on reopen', async () => {
@@ -305,7 +307,7 @@ describe('computer-use visible Stop lifecycle', () => {
     expect(api.ownsRun('cu_run_chat')).toBe(false);
     expect(api.ownsRun('cu_run_composer')).toBe(false);
     expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent ?? '').not.toContain(
-      'still active',
+      'An earlier browser task is still running. Use Stop to end it.',
     );
   });
 
@@ -391,7 +393,7 @@ describe('computer-use visible Stop lifecycle', () => {
 
     await vi.waitFor(() => expect(api.ownsRun('cu_run_confirm')).toBe(false));
     expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent).toContain(
-      'stopped reporting on this run',
+      "Lost contact with this task, so it's no longer shown here.",
     );
   });
 

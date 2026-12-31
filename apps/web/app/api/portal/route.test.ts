@@ -388,8 +388,7 @@ describe('POST /api/portal, upgrade access', () => {
     await expect(response.json()).resolves.toMatchObject({
       error: {
         code: 'waitlist_access_required',
-        message:
-          'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
+        message: 'Paid upgrades open in stages. Join the waitlist or enter an access code.',
       },
     });
     expect(mocks.createPortalSession).not.toHaveBeenCalled();

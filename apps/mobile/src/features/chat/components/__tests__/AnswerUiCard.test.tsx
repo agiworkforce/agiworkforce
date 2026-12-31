@@ -475,7 +475,7 @@ describe('answer-ui cards on mobile', () => {
     expect(onSendMessage).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledWith(
       'Could not send',
-      "Couldn't send that from the card. Type it in the message box instead.",
+      "Couldn't send that. Type it in the message box.",
     );
     expect(getByLabelText('Tell me more')).not.toBeDisabled();
   });
@@ -499,7 +499,7 @@ describe('answer-ui cards on mobile', () => {
     expect(onSendMessage).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledWith(
       'Could not send',
-      "Couldn't send that from the card. Type it in the message box instead.",
+      "Couldn't send that. Type it in the message box.",
     );
   });
 
@@ -639,9 +639,7 @@ describe('answer-ui cards on mobile', () => {
       },
     ]);
 
-    expect(
-      getByText('This chart could not be drawn. The data table below has its values.'),
-    ).toBeTruthy();
+    expect(getByText("Couldn't draw this chart. See the table below.")).toBeTruthy();
     expect(within(getByTestId('answer-ui-chart-table')).getByText('a')).toBeTruthy();
     expect(getByTestId('answer-ui-chart-table').props.accessibilityLabel).toBe(
       ANSWER_UI_CHART_DATA_LABEL,

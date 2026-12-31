@@ -79,11 +79,11 @@ function responseForCancellation(
                   ? ' The provider had already started it, so its seconds still count toward your monthly video limit.'
                   : ''
               }`
-            : 'Cancelled before the video was started. You are not charged and no video seconds were used.'
+            : "Cancelled before it started. You aren't charged."
           : job.providerCancelAcknowledgedAt
-            ? 'Runway acknowledged the task-management request. AGI will verify the terminal provider state before settling the billing reservation.'
+            ? "Cancellation sent. We'll confirm it with the provider before settling the charge."
             : job.cancelRequestedAt
-              ? 'Cancellation was recorded. The video reconciler will attempt it once and verify the provider state without unsafe DELETE retries.'
+              ? "Cancellation saved. We'll confirm it with the provider."
               : 'This video job is already terminal and cannot be cancelled.',
     },
     {

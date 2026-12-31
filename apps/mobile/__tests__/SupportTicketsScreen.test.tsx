@@ -222,7 +222,7 @@ describe('SupportTicketsScreen ticket history', () => {
     await waitFor(() =>
       expect(told).toHaveBeenCalledWith(
         'Ticket raised',
-        'The support team can see it now. Replies appear here.',
+        'Support can see it now. Replies appear here.',
       ),
     );
     told.mockRestore();

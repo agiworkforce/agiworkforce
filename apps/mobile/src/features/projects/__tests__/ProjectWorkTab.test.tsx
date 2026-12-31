@@ -50,9 +50,7 @@ describe('ProjectWorkTab', () => {
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
     expect(
-      await screen.findByText(
-        'Ask for a task in a chat in Launch plan and it will be listed here.',
-      ),
+      await screen.findByText('Ask for a task in a chat in Launch plan to see it here.'),
     ).toBeTruthy();
     expect(screen.queryByText('Multi-step tasks aren’t included in your plan.')).toBeNull();
     await waitFor(() =>
@@ -80,9 +78,7 @@ describe('ProjectWorkTab', () => {
 
     expect(screen.queryByText(/aren’t included in your plan/)).toBeNull();
     expect(
-      await screen.findByText(
-        'Ask for a task in a chat in Launch plan and it will be listed here.',
-      ),
+      await screen.findByText('Ask for a task in a chat in Launch plan to see it here.'),
     ).toBeTruthy();
   });
 });

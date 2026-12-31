@@ -348,7 +348,7 @@
       "keepAwake": "Keep this Mac awake for scheduled tasks",
       "keepAwakeDesc": "When on, uses caffeinate to prevent sleep during scheduled runs. Plug in for long tasks.",
       "keepAwakeTitle": "Garder l’ordinateur éveillé",
-      "keepAwakeHint": "Les tâches planifiées ne s’exécutent que lorsque Desktop est ouvert. Une exécution manquée pendant que l’app était fermée ou l’ordinateur en veille s’exécute une fois à la réouverture de l’app, si elle était prévue au cours des 7 derniers jours.",
+      "keepAwakeHint": "S’exécute uniquement quand Desktop est ouvert. Une exécution manquée des 7 derniers jours est lancée une fois à la réouverture de l’application.",
       "keepAwakeUnavailable": "Indisponible : {{reason}}",
       "loading": "Loading scheduled tasks…",
       "nextRun": "Next run",

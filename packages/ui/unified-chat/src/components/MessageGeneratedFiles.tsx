@@ -459,9 +459,7 @@ export function MessageGeneratedFiles({ message }: MessageGeneratedFilesProps) {
               <DialogTitle className="truncate pe-8">
                 {previewEntry?.fileName ?? 'Generated file preview'}
               </DialogTitle>
-              <DialogDescription>
-                Safe preview of a generated file. Active HTML and SVG content is shown as source.
-              </DialogDescription>
+              <DialogDescription>HTML and SVG are shown as source.</DialogDescription>
             </DialogHeader>
 
             <div className="min-h-0 overflow-auto bg-[var(--chat-surface-overlay)] p-4">
@@ -478,8 +476,7 @@ export function MessageGeneratedFiles({ message }: MessageGeneratedFilesProps) {
                   <div>
                     <h3 className="text-h4 text-[var(--chat-text-primary)]">Preview unavailable</h3>
                     <p className="mt-1 max-w-md text-sm text-[var(--chat-text-muted)]">
-                      This file type cannot be previewed safely here. Download it to open it in a
-                      compatible application.
+                      This file can’t be previewed. Download it to open it.
                     </p>
                   </div>
                 </div>

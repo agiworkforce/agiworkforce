@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web instructions textarea, 8 rows, max 32,000, placeholder 'Describe its role, the steps it follows, and what it should avoid.' (AgentConfigForm.tsx:454-465).
-- Web output examples textarea, 4 rows, max 8,000, help 'A sample answer or two in the shape you want. The agent follows their format.' (AgentConfigForm.tsx:466-480).
+- Web output examples textarea, 4 rows, max 8,000, help 'Show what a good answer looks like.' (AgentConfigForm.tsx:466-480).
 - Web starters: one input per starter 'Conversation starter <n>' with placeholder 'Add a starter', up to 6, each up to 200 characters (AgentConfigForm.tsx:481-495).
 - Mobile starter input label 'Conversation starter' placeholder 'Something a person might ask first' (AgentConfigSections.tsx:191-195).
 
@@ -211,7 +211,7 @@ From reading the code. Not a test result.
 | Over limit value | Browser maxLength prevents typing past the limit; the API refuses a bigger body. | AgentConfigForm.tsx:459, 471, 488; agent-route.ts:48-52 |
 | Empty instructions | Allowed; the prompt then holds only the name and purpose line. | agent-turn-config.ts:111-118 |
 | Agent paused or retired | Turn refused with a message naming the agent. | agent-turn-config.ts:33-41, 73-80 |
-| Agent deleted or unshared mid-chat | Message 'The agent this chat runs as is no longer shared with you or was deleted. Start a new chat to continue.' | agent-turn-config.ts:65-72 |
+| Agent deleted or unshared mid-chat | Message 'This agent was deleted or is no longer shared with you. Start a new chat to continue.' | agent-turn-config.ts:65-72 |
 | Starters with blank entries | Blank entries are filtered out when saving. | AgentConfigForm.tsx:365 |
 | Starter display | not handled in the code (no consumer found). | grep result described above |
 

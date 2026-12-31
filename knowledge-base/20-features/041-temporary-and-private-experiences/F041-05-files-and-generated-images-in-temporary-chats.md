@@ -58,7 +58,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web attach row in the + menu: tooltip 'Kept out of your Library and deleted with this temporary chat.' in a temporary chat; otherwise 'Saved to your Library until you delete them. Deleted files can be restored for N days.' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:156-158, 893-901).
+- Web attach row in the + menu: tooltip 'Not saved to your Library. Deleted with this chat.' in a temporary chat; otherwise 'Saved to your Library until you delete them. Deleted files can be restored for N days.' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:156-158, 893-901).
 - Web generated image: the More menu on the image card has 'Save to Library' only in a temporary chat (apps/web/features/chat/components/ImageGenerationCard.tsx:1114-1127, 1182, 1295, 1322-1337).
 - Mobile generated image: long-press menu or image menu item 'Save to Library' in a temporary chat (apps/mobile/src/features/chat/components/GeneratedImage.tsx:133-141, 286).
 - Mobile file explanation: Local banner says 'attachments never leave this device'; the Cloud banner says nothing about files (TemporaryChatBanner.tsx:12-15).
@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web success toast: 'Saved to your Library. It stays after this chat is gone.' Failure toast: server message or 'This image could not be saved to your Library.' (ImageGenerationCard.tsx:1328-1335).
+- Web success toast: 'Saved to your Library.' Failure toast: server message or 'This image could not be saved to your Library.' (ImageGenerationCard.tsx:1328-1335).
 - Mobile success toast with the same sentence (keepMedia.ts:9); failure alert title 'Could not save to Library'; unsaveable image: 'This image cannot be saved to your Library.' (keepMedia.ts:10-11; GeneratedImage.tsx:263-271).
 - Server 404 'That file is no longer waiting to be kept' if the file is not temporary any more (apps/web/app/api/media/keep/route.ts:36).
 
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 - The product explains what happens to files attached in a temporary chat and for how long they are kept. (source: Brief S41.08)
 - In a temporary chat the user can choose to keep a generated output even though the chat is not saved. (source: Brief S41.09)
 - A file in a temporary chat is never listed in the Library and is hard-deleted about 30 days after it arrives, on the same clock as the conversation; saving to the Library is an explicit action; a legal hold keeps it until released. (source: apps/web/lib/server/temporary-files/retention.ts:15-17)
-- Saved image message: 'Saved to your Library. It stays after this chat is gone.' (source: apps/mobile/src/features/image/services/keepMedia.ts:9)
+- Saved image message: 'Saved to your Library.' (source: apps/mobile/src/features/image/services/keepMedia.ts:9)
 
 **Acceptance criteria**
 
@@ -243,7 +243,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Generate an image in a temporary chat.
   2. More, Save to Library.
   3. End the chat.
-  - Expected: Toast 'Saved to your Library. It stays after this chat is gone.'; image in Library.
+  - Expected: Toast 'Saved to your Library.'; image in Library.
 - **Mobile save**
   1. Mobile Cloud temporary chat; generate image; long-press; Save to Library.
   - Expected: Toast and the item disappears from the menu afterwards.

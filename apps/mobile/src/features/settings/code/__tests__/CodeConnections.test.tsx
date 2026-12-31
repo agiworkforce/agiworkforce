@@ -237,7 +237,7 @@ describe('code settings connections', () => {
     expect(mockDisconnect).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
       'Disconnect acme-inc?',
-      'Cloud sessions can no longer clone or push its repositories. You can connect it again later.',
+      'Cloud sessions can no longer clone or push its repositories. You can connect it again.',
       expect.any(Array),
     );
     const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
@@ -257,7 +257,7 @@ describe('code settings connections', () => {
 
   it('says the GitHub App stays installed when the disconnect only unlinks it from AGI', async () => {
     const stillInstalled =
-      'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+      'GitHub is disconnected from AGI. The GitHub App stays installed until an owner or admin removes it on GitHub.';
     mockDisconnect.mockResolvedValue(stillInstalled);
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<CodeSettingsScreen />);
@@ -359,12 +359,10 @@ describe('default network access', () => {
 
     fireEvent.press(screen.getByLabelText('Network access. Trusted hosts'));
 
-    expect(
-      screen.getByLabelText('Isolated. Commands can reach only AGI, nothing else on the internet.'),
-    ).toBeTruthy();
+    expect(screen.getByLabelText("Isolated. Commands can't reach the internet.")).toBeTruthy();
     expect(
       screen.getByLabelText(
-        'Trusted hosts. Package registries and code hosts only. Required to clone a repository.',
+        'Trusted hosts. Only package registries and code hosts. Needed to clone a repository.',
       ),
     ).toBeTruthy();
     fireEvent.press(screen.getByTestId('code-network-full'));

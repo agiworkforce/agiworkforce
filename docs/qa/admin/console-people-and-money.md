@@ -68,7 +68,7 @@ First run: to confirm
 | 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
 | 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
-| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page, whatever the clock of this computer says; a revoked one says "on" and when | 10 s |
+| 27 | Look at "Support access" | "This account is in no workspace, so there's nothing to grant.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page, whatever the clock of this computer says; a revoked one says "on" and when | 10 s |
 | 28 | Type the address of `team-member` in "Account email or id" | "Look up" is ready | 3 s |
 | 29 | Click "Look up" | The card, with "Support access" and the workspace of the member | 30 s |
 | 30 | Choose "customer consent" in "Purpose" | The line under the fields says that the ticket is the support case in which a member, signed in, agreed | 3 s |
@@ -229,14 +229,14 @@ First run: to confirm
 | 6 | Type the address of `lane-credits` in "Email, account id, customer id, payment intent id or charge id" | The address shows | 5 s |
 | 7 | Click "Look up" | "Looking up…", then "Email", "Account", "Plan", "Stripe customer" and "Payments" | 30 s |
 | 8 | Click "Refund" on a payment | A form "Refund" with the payment id, "Amount", "Reason Stripe records" and "Reason, recorded on the audit entry" | 5 s |
-| 9 | Click "Refund" in the form | "A reason is required; it is written to the audit log with your account." | 5 s |
+| 9 | Click "Refund" in the form | "Enter a reason. It goes to the audit log." | 5 s |
 | 10 | Type `QA refund` in "Reason, recorded on the audit entry" | The words show | 3 s |
 | 11 | Click "Refund" in the form | "Refund" the amount "?" saying it cannot be taken back | 5 s |
 | 12 | Click "Cancel" in the question | Nothing was sent | 3 s |
 | 13 | Click "Refund" in the form again | The same question | 5 s |
 | 14 | Click "Refund" in the question | A sign-in question, then "Refund" an id and amount "is" with Stripe's word for it | 60 s |
 | 15 | Look at "Credits on hold" | A field "How you checked it, for the audit log" and "Clear hold" per purchase; absent when nothing is held | 10 s |
-| 16 | Click "Clear hold" with the field empty | "Write how you checked this purchase. The reason goes to the audit log." | 5 s |
+| 16 | Click "Clear hold" with the field empty | "Write how you checked this purchase. It goes to the audit log." | 5 s |
 | 17 | Type `QA checked` in the field | The words show | 3 s |
 | 18 | Click "Clear hold" | "Clear this hold?" saying credits already spent cannot be taken back | 5 s |
 | 19 | Click "Cancel" | The hold stays | 3 s |
@@ -253,18 +253,18 @@ First run: to confirm
 | 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 26 | Error | Reload | The content again | 30 s |
 | 27 | Refresh | Reload | The saved state, with every half-typed field empty | 30 s |
-| 28 | Repeated press | Click "Look up" with the box empty | "Enter an email, account id, customer id, payment intent id or charge id." | 5 s |
+| 28 | Repeated press | Click "Look up" with the box empty | "Enter an email, or an account, customer, payment intent or charge id." | 5 s |
 | 29 | Repeated press | Rapid-click "Look up" | One question or one change, and the gate counts at most one request | 30 s |
 | 30 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 31 | Session ends while idle | Click "Look up" with the box empty | "Enter an email, account id, customer id, payment intent id or charge id." | 5 s |
+| 31 | Session ends while idle | Click "Look up" with the box empty | "Enter an email, or an account, customer, payment intent or charge id." | 5 s |
 | 32 | Session ends while idle | Click "Look up" | Nothing changes; a red line or the sign-in page shows at the next request; write the words | 30 s |
 | 33 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
 | 34 | Session ends mid-action | Open `http://localhost:3000/admin/refunds` | The page | 30 s |
-| 35 | Session ends mid-action | Click "Look up" with the box empty | "Enter an email, account id, customer id, payment intent id or charge id." | 5 s |
+| 35 | Session ends mid-action | Click "Look up" with the box empty | "Enter an email, or an account, customer, payment intent or charge id." | 5 s |
 | 36 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows the sign-in page | 30 s |
 | 37 | Session ends mid-action | Click "Look up" | Nothing is changed, as the page shows after signing in | 30 s |
 | 38 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 39 | Offline | Click "Look up" with the box empty | "Enter an email, account id, customer id, payment intent id or charge id." | 5 s |
+| 39 | Offline | Click "Look up" with the box empty | "Enter an email, or an account, customer, payment intent or charge id." | 5 s |
 | 40 | Offline | Click "Look up" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
 | 41 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
 | 42 | Input limits | Type `999999` in "Amount" of an open refund form | The field shows it | 3 s |

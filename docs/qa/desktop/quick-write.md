@@ -56,13 +56,13 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop` after DESK-FRESH, gate on Normal, window 1280 by 800. A person sits at the Mac.
 - State: the program is off or missing under Accessibility in macOS (System Settings, "Privacy & Security"); in this run it is listed there as "Electron" or "Terminal". TextEdit shows an empty document.
-- Anchors: in Settings, "General", below "AGI Desktop on macOS", the heading "Quick Write" with "Dictate and write in the app you are using, with a held key."; under it one switch.
+- Anchors: in Settings, "General", below "AGI Desktop on macOS", the heading "Quick Write" with "Dictate and write in any app with a held key."; under it one switch.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up QW-SETTINGS | "Write anywhere" off, with "Hold a key in any app to dictate there, or to have text written for you.", and no other row under "Quick Write" | 10 s |
+| 1 | Set up QW-SETTINGS | "Write anywhere" off, with "Hold a key in any app to dictate or have text written.", and no other row under "Quick Write" | 10 s |
 | 2 | Click the switch "Write anywhere" | A question of the program "Write into other apps with a held key?" with "Cancel" and "Turn On Quick Write". It says that what you type is not kept, what is sent to AGI, and that macOS asks for Accessibility and Microphone | 5 s |
 | 3 | Click "Cancel" | The switch is off | 3 s |
 | 4 | Click the switch "Write anywhere" | No question. In red "You chose Cancel for this, or for several questions like it, a moment ago, so it was not asked again. Try again in a minute." | 5 s |
@@ -76,7 +76,7 @@ First run: to confirm
 | 12 | Click the switch of the program on that page | It is on; macOS may ask for the password of this Mac. From macOS 27.3 it may need the second permission too. Only a person does this; an agent writes BLOCKED | 60 s |
 | 13 | Switch to AGI Desktop | "macOS does not allow it yet" is gone, and "Try it now" stands there with "Hold Right Command. This line goes away when the key works." In a run from the repository the program may stand still for a minute the first time, while it builds its helper | 90 s |
 | 14 | Press Right Command once | "Try it now" is gone: the key reaches the program | 5 s |
-| 15 | Look at "Dictate" | "Dictate key" on "Right Command"; "Tap twice to keep listening" on, with "Tap the Dictate key twice and talk without holding it. Tap once more to finish."; "Clean up dictation" on; "Show words as you speak" on, or greyed out with "This Mac cannot recognize your dictation language." | 5 s |
+| 15 | Look at "Dictate" | "Dictate key" on "Right Command"; "Tap twice to keep listening" on, with "Tap Dictate twice to talk hands-free. Tap once to finish."; "Clean up dictation" on; "Show words as you speak" on, or greyed out with "This Mac cannot recognize your dictation language." | 5 s |
 | 16 | Look at "Write for me" | "Speak key" on "Right Command + Right Option" and "Type key" on "Right Option" | 3 s |
 | 17 | Look at "Words to recognize" | A field "Add a word or name" (read aloud "Word or name to recognize") and "Add", greyed out | 3 s |
 | 18 | Click "Show" beside "More" (read aloud "Show more Quick Write settings") | The button reads "Hide", and "Writing", "Speech", "General" and "Apps Quick Write never types into" are there | 5 s |

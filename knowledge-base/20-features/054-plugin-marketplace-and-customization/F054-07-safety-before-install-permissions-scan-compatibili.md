@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web detail page: 'Permissions' list with the copy 'What this plugin says it needs. Installing it agrees to these; you can remove it at any time.' (constants.ts:200-202).
+- Web detail page: 'Permissions' list with the copy 'Installing agrees to these. You can remove the plugin at any time.' (constants.ts:200-202).
 - Web detail page: 'Security scan' with verdict text 'Passed. No unsafe patterns were found.', 'Needs your review...', or 'Blocked. It cannot be installed.' and a 'Scanned <date>' line (constants.ts:204-209).
 - Web detail page: 'Works with' chips, and when a plugin cannot be installed on the web the label 'Desktop and CLI' with a copyable CLI install command (PluginDetailView.tsx:856,1139; constants.ts:163).
 - Web detail page: 'Needs attention' list with one row and button per problem (PluginDetailView.tsx:337; constants.ts:224).
@@ -244,7 +244,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Web detail shows a spinner 'Loading plugin settings' while settings load; scan and versions failures fall back to null (apps/web/features/directory/services/plugins-directory.ts:1526 readOptional; PluginDetailView.tsx:677). Mobile catches scan, versions and update fetch errors and shows nothing for them (PluginDetailScreen.tsx:93-99). | as cited |
-| No scan record | Web reads 'Not scanned. Scans run on plugins you upload or create and on registry versions.' (packages/ui/ui/src/directory/constants.ts:210). Mobile reads 'Not scanned.' (apps/mobile/src/features/plugins/pluginsModel.ts:12). | as cited |
+| No scan record | Web reads 'Not scanned.' (packages/ui/ui/src/directory/constants.ts:210). Mobile reads 'Not scanned.' (apps/mobile/src/features/plugins/pluginsModel.ts:12). | as cited |
 | Scan verdict review or block | Server refuses the install with the findings; for 'review' the upload path lets a user acknowledge (scanCautionFrom in useDirectoryAdapter.ts); mobile disables Install on 'block' only. | apps/web/lib/services/plugin-marketplace-service.ts:310-322; PluginDetailScreen.tsx:371 |
 | Permissions grew | Installation is switched off and flagged review_required; turning it on is refused until a version update records the permissions. | apps/web/lib/services/plugin-installation-service.ts:317-336,398-420 |
 | Plugin not installable on this surface | Web shows 'Desktop and CLI' and an install command; mobile shows 'Not available on mobile' with the plugin's runtime note. | PluginDetailView.tsx:856; apps/mobile/src/features/plugins/pluginsModel.ts:119-132 |

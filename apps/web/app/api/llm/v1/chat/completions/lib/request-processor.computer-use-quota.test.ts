@@ -242,7 +242,9 @@ describe('computer-use turns are metered as computer use', () => {
     for (const tool of COMPUTER_USE_TOOLS) expect(names).not.toContain(tool);
     expect(names).toContain('device_read_file');
     expect(result.deviceHost?.capabilities).not.toContain('computer.use');
-    expect(systemText(result.llmRequest.messages)).toContain('computer use allowance is used up');
+    expect(systemText(result.llmRequest.messages)).toContain(
+      "You've used this month's computer use allowance. Wait for next month or upgrade.",
+    );
   });
 });
 

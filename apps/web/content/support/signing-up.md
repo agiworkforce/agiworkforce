@@ -82,5 +82,5 @@ pick a model for each message from the ones your plan and trust mode allow.
   field. A password refused as too weak also lists suggestions for a stronger
   one.
 - A sign-up that needs a detail the screen cannot collect ends with a message
-  that starts "This sign-up also needs" and tells you to contact support. Email
+  that starts "We can't collect" and tells you to contact support. Email
   {{CONTACT.email}} to finish creating the account.

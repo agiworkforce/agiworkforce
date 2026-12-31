@@ -26,7 +26,11 @@ describe('getAgiTaskModelEligibility', () => {
     });
 
     expect(result.eligible).toBe(false);
-    expect(result.reason).toContain('supports function tools');
-    expect(result.reason).toContain('not verified for Tasks');
+    expect(result.reason).toContain(
+      "can't run Tasks yet. Choose another model. Project chat still works.",
+    );
+    expect(result.reason).toContain(
+      "can't run Tasks yet. Choose another model. Project chat still works.",
+    );
   });
 });

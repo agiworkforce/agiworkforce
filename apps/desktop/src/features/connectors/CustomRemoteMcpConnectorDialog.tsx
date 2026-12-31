@@ -190,8 +190,7 @@ export function CustomRemoteMcpConnectorDialog({
             </Badge>
           </div>
           <DialogDescription className="mt-1">
-            Save a remote MCP server from a trusted provider or your own infrastructure. You can
-            review and connect it separately after saving.
+            Add a remote MCP server you trust. You connect it after saving.
           </DialogDescription>
         </DialogHeader>
 
@@ -233,10 +232,7 @@ export function CustomRemoteMcpConnectorDialog({
           <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2">
             <div className="flex items-start gap-2 text-xs text-amber-200">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Only add connectors you trust. Remote MCP servers can receive the context and data
-                you choose to send.
-              </span>
+              <span>Only add connectors you trust. They receive the data you choose to send.</span>
             </div>
           </div>
 

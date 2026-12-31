@@ -170,8 +170,7 @@ export function McpResourceList({
     return (
       <div className="flex flex-col items-start gap-2 px-3 py-2">
         <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-          {catalog.connectorLabel} did not finish listing what it offers to read, so this list is
-          incomplete. Its tools are unaffected.
+          {catalog.connectorLabel} didn’t finish loading, so this list may be incomplete.
         </p>
         <button
           type="button"

@@ -127,7 +127,7 @@ export async function handleSaveShortcut(
     if (actions.length > 0 && !startUrl) {
       return {
         success: false,
-        error: 'Recorded shortcuts must be bound to the web site where recording started.',
+        error: 'A shortcut must stay on the site where recording started.',
       } as ExtensionResponse;
     }
     const shortcut: SavedShortcut = {

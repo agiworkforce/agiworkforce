@@ -99,7 +99,7 @@ export function ModeSwitchModal({
             }}
           >
             {targetsCloud
-              ? 'Sign in to use AGI Cloud; your local chat stays on this device.'
+              ? 'Sign in to use AGI Cloud. Your local chat stays on this device.'
               : 'This changes the active model path for the conversation.'}
           </Text>
 

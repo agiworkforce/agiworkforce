@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- High risk notice: 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' replaces the normal sentence and removes 'Allow in this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422).
+- High risk notice: 'This could send private data from this chat outside AGI. Check where it goes first.' replaces the normal sentence and removes 'Allow in this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422).
 - Expired: 'This approval request expired or is no longer active.' with 'Resend' when available; no buttons (ToolCallCard.tsx:371-387).
 - Stakes list shows labelled facts about the action (ToolCallCard.tsx:445-455).
 - API key list shows scopes joined with a dot (ApiKeys.tsx:262-268).

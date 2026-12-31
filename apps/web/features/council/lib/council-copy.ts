@@ -99,11 +99,11 @@ const HOLD_SENTENCE: Readonly<
   plan_approval: ['council.hold.planApproval', 'The plan is ready. Approve it to start the work.'],
   spend_limit: [
     'council.hold.spendLimit',
-    'The council reached its limit. Raise it to go on, or finish with what is there.',
+    'The council reached its limit. Raise it or finish with what is there.',
   ],
   agent_share: [
     'council.hold.agentShare',
-    'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.',
+    'An agent used its share. Raise the limit or finish with what is there.',
   ],
   agent_paused: ['council.hold.agentPaused', 'The council is waiting for an agent you paused.'],
 };

@@ -741,9 +741,7 @@ describe('public settings window appearance', () => {
       'aria-checked',
       'false',
     );
-    expect(
-      screen.getByText('Off. Your instructions are kept and not sent to the model.'),
-    ).toBeVisible();
+    expect(screen.getByText('Off. Your instructions are kept but not used.')).toBeVisible();
   });
 
   it('clears saved memories from Personalization on the public settings window', async () => {
@@ -1298,8 +1296,6 @@ describe('public settings window appearance', () => {
     const general = screen.getByRole('region', { name: 'General desktop settings' });
     expect(within(general).getByText('Storage')).toBeVisible();
     await user.click(within(general).getByRole('button', { name: 'Manage storage' }));
-    expect(
-      await screen.findByText('What AGI keeps on this computer, and what you can clear.'),
-    ).toBeVisible();
+    expect(await screen.findByText('What AGI keeps on this computer.')).toBeVisible();
   });
 });

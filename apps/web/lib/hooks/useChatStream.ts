@@ -688,7 +688,7 @@ function surfaceTermsNotice(response: Response): void {
   if (Number.isFinite(requiredFrom)) {
     const deadline = new Date(requiredFrom).toLocaleDateString(undefined, { dateStyle: 'long' });
     const returnTo = `${window.location.pathname}${window.location.search}`;
-    toast.info(`Our Terms of Service were updated. Accept them by ${deadline} to keep chatting.`, {
+    toast.info(`Our Terms of Service changed. Accept them by ${deadline} to keep chatting.`, {
       duration: 15_000,
       action: {
         label: 'Review terms',
@@ -1729,8 +1729,7 @@ const WEB_INTERACTIVE_CARD_CAPABILITY: InteractiveCardClientCapability = {
   canRespond: WEB_INTERACTIVE_CARD_KINDS.includes(RESPONDABLE_INTERACTIVE_CARD_KIND),
 };
 
-const INTERACTIVE_CARD_RESPONSE_FAILURE_MESSAGE =
-  "Couldn't send that answer, the questions are still waiting for you.";
+const INTERACTIVE_CARD_RESPONSE_FAILURE_MESSAGE = "Couldn't send that answer. Try again.";
 
 /**
  * The client default is one poll per second, 60 requests a minute against a
@@ -5420,10 +5419,7 @@ export function useChatStream(
       if (verdict === 'stalled') {
         useChatStore
           .getState()
-          .setError(
-            'This turn stopped running on the server and will not finish. Send it again to retry.',
-            conversationId as string,
-          );
+          .setError('This turn stopped. Send it again.', conversationId as string);
       }
     };
 

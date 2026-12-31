@@ -230,7 +230,7 @@ From reading the code. Not a test result.
 | Remove after reload | A removal is sent with the message id. | test MessageBubble.rating.test.tsx 'removes a rating given before the page was reloaded' |
 | Report in progress or done (web) | Item shows 'Reporting…' then 'Reported' and is disabled; reverts on failure. State is not saved across reload. | MessageBubble.tsx:1141, 4062-4073 |
 | Offline or Local-mode report (mobile) | Report stays on device; sheet title 'Send this report to AGI?'; consent queues it; connectivity flushes it. | ReportFlagButton.tsx DELIVERY_TITLE; contentReport.ts 341-357 |
-| Device storage full (mobile) | 'Report could not be saved on this device. Free up space and try again.' | ReportFlagButton.tsx handleSubmit catch |
+| Device storage full (mobile) | 'Couldn't save the report. Free up space and try again.' | ReportFlagButton.tsx handleSubmit catch |
 | No mail app (mobile) | Note says the email could not be opened. | ReportFlagButton.tsx MAIL_UNAVAILABLE_NOTE |
 | Signed out (VS Code) | Warning with a 'Sign in' button; rating not recorded. | answerRating.ts:56-70 |
 | Empty or streaming answer | Report hidden on an empty assistant turn and while streaming; rating hidden while streaming. | MessageBubble.tsx (mobile) 1625-1628; test MessageBubbleReport.test.tsx 'hides Report on an empty assistant turn and while streaming' |

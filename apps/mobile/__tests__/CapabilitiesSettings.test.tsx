@@ -185,9 +185,9 @@ describe('Capabilities settings screen', () => {
     mockFetchConnectorDirectory.mockResolvedValue({ connectors: [], available: [] });
   });
 
-  const WEB_SEARCH_LABEL = 'Web search. Let Cloud models search the web for current information.';
+  const WEB_SEARCH_LABEL = 'Web search. Lets Cloud models search the web.';
   const CODE_LABEL =
-    'Code execution and file creation. Run code in a sandbox and create documents, sheets, slides and PDFs.';
+    'Code execution and file creation. Run code and create documents, sheets, slides and PDFs.';
 
   it('lets a long capability title wrap instead of truncating', () => {
     const { getByText } = render(<CapabilitiesScreen />);
@@ -206,15 +206,9 @@ describe('Capabilities settings screen', () => {
     expect(getByLabelText('Local Mode. Private chat runs on this device. Active')).toBeTruthy();
     expect(getByLabelText(WEB_SEARCH_LABEL)).toBeTruthy();
     expect(getByLabelText(`${CODE_LABEL} Cloud only`)).toBeTruthy();
-    expect(
-      getByLabelText('Deep research. Multi-step research with citations in Cloud chats.'),
-    ).toBeTruthy();
-    expect(
-      getByLabelText('Image generation. Allow eligible Cloud chats to create generated images.'),
-    ).toBeTruthy();
-    expect(
-      getByLabelText('Tasks. How work in AGI Cloud keeps going after you close the app'),
-    ).toBeTruthy();
+    expect(getByLabelText('Deep research. Research with sources in Cloud chats.')).toBeTruthy();
+    expect(getByLabelText('Image generation. Lets Cloud chats create images.')).toBeTruthy();
+    expect(getByLabelText('Tasks. How AGI Cloud works after you close the app')).toBeTruthy();
     expect(queryAllByRole('switch')).toHaveLength(3);
     expect(getByLabelText(WEB_SEARCH_LABEL)).toBeDisabled();
     expect(queryByText(/Claude/i)).toBeNull();
@@ -229,9 +223,7 @@ describe('Capabilities settings screen', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/memory');
 
-    fireEvent.press(
-      getByLabelText('Tasks. How work in AGI Cloud keeps going after you close the app'),
-    );
+    fireEvent.press(getByLabelText('Tasks. How AGI Cloud works after you close the app'));
     expect(useContinuityIntroRequest.getState().requested).toBe(true);
   });
 
@@ -244,7 +236,7 @@ describe('Capabilities settings screen', () => {
       useSettingsStore.setState({ toolApprovalPolicy: policy });
       const { getByLabelText, unmount } = render(<CapabilitiesScreen />);
       expect(
-        getByLabelText(`Action approvals. Choose how AGI asks before tool actions. ${label}`),
+        getByLabelText(`Action approvals. When AGI asks before it acts. ${label}`),
       ).toBeTruthy();
       unmount();
     }
@@ -255,7 +247,7 @@ describe('Capabilities settings screen', () => {
 
     const { getByLabelText, queryByLabelText } = render(<CapabilitiesScreen />);
 
-    expect(getByLabelText('Local Mode. New chats run on AGI Cloud servers. Off')).toBeTruthy();
+    expect(getByLabelText('Local Mode. New chats run on AGI Cloud. Off')).toBeTruthy();
     expect(queryByLabelText('Local Mode. Private chat runs on this device. Active')).toBeNull();
   });
 
@@ -265,9 +257,7 @@ describe('Capabilities settings screen', () => {
     for (const stale of ['Local', 'Available', 'Beta', 'Desktop']) {
       expect(queryByText(stale)).toBeNull();
     }
-    expect(
-      getByLabelText('Your artifacts. Open generated previews and files from chat'),
-    ).toBeTruthy();
+    expect(getByLabelText('Your artifacts. Open previews and files from chat')).toBeTruthy();
   });
 
   it('lists no Desktop control row while version 1 ships with Remote hidden', () => {
@@ -375,12 +365,8 @@ describe('Capabilities settings screen', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
 
     const { getByLabelText } = render(<CapabilitiesScreen />);
-    const researchSwitch = getByLabelText(
-      'Deep research. Multi-step research with citations in Cloud chats.',
-    );
-    const imageSwitch = getByLabelText(
-      'Image generation. Allow eligible Cloud chats to create generated images.',
-    );
+    const researchSwitch = getByLabelText('Deep research. Research with sources in Cloud chats.');
+    const imageSwitch = getByLabelText('Image generation. Lets Cloud chats create images.');
 
     fireEvent(researchSwitch, 'valueChange', true);
     fireEvent(imageSwitch, 'valueChange', false);
@@ -497,7 +483,7 @@ describe('Capabilities settings screen', () => {
       expect(useChatStore.getState().features.codeExecution).toBe(true);
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       expect(refreshTier).not.toHaveBeenCalled();
       alert.mockRestore();
@@ -651,9 +637,9 @@ describe('Capabilities settings screen', () => {
   });
 
   describe('Artifacts and Inline visualizations switches', () => {
-    const ARTIFACTS_LABEL = 'Artifacts. Create apps, documents and diagrams that open full screen.';
-    const VISUALS_LABEL = 'Inline visualizations. Show charts and diagrams right in the chat.';
-    const GALLERY_LABEL = 'Your artifacts. Open generated previews and files from chat';
+    const ARTIFACTS_LABEL = 'Artifacts. Create apps, documents and diagrams.';
+    const VISUALS_LABEL = 'Inline visualizations. Show charts and diagrams in the chat.';
+    const GALLERY_LABEL = 'Your artifacts. Open previews and files from chat';
     const REPORTED = ['artifacts', 'inlineVisualizations'];
 
     const settle = () =>
@@ -815,7 +801,7 @@ describe('Capabilities settings screen', () => {
       expect(getByLabelText(VISUALS_LABEL).props.value).toBe(true);
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       alert.mockRestore();
     });
@@ -850,8 +836,8 @@ describe('Capabilities settings screen', () => {
 
   describe('Tool access choice', () => {
     const AUTO_LABEL = 'Auto. AGI chooses for you';
-    const ON_DEMAND_LABEL = 'On demand. Load tools when needed. More steps, lower accuracy';
-    const ALWAYS_LABEL = 'Always available. Ready from the start. Fewer messages, better accuracy';
+    const ON_DEMAND_LABEL = 'On demand. Loads tools when needed. Slower, less accurate';
+    const ALWAYS_LABEL = 'Always available. Always ready. Fewer messages, more accurate';
     const CONNECT_HINT = 'Applies when you connect apps.';
     const CONNECTED = { connectors: [{ connectorId: 'github' }], available: [] };
 
@@ -1019,7 +1005,7 @@ describe('Capabilities settings screen', () => {
       });
       expect(alert).toHaveBeenCalledWith(
         'Not saved',
-        'This setting could not be saved to your account. Check your connection and try again.',
+        "Couldn't save. Check your connection and try again.",
       );
       alert.mockRestore();
     });
@@ -1102,7 +1088,7 @@ describe('Capabilities settings screen', () => {
       ROW_LABEL_TEXT_SCALE_LIMIT,
     );
     expect(
-      screen.getByLabelText('Action approvals. Choose how AGI asks before tool actions. Loading…'),
+      screen.getByLabelText('Action approvals. When AGI asks before it acts. Loading…'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Permissions. Loading…' })).toBeTruthy();
     await act(async () => {
@@ -1110,9 +1096,7 @@ describe('Capabilities settings screen', () => {
       await Promise.resolve();
     });
     expect(
-      screen.getByLabelText(
-        'Action approvals. Choose how AGI asks before tool actions. Unavailable',
-      ),
+      screen.getByLabelText('Action approvals. When AGI asks before it acts. Unavailable'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Permissions. Unavailable' })).toBeTruthy();
   });

@@ -385,8 +385,7 @@ export function ScheduleCard({
           schedule.creditCap !== null &&
           schedule.creditCap !== undefined ? (
             <p role="status" className="break-words rounded-lg bg-muted px-3 py-2 text-xs">
-              Paused: it used its {formatCredits(schedule.creditCap)} cap. Raise the cap in Edit to
-              run it again.
+              Paused: it used its {formatCredits(schedule.creditCap)} cap. Raise the cap in Edit.
             </p>
           ) : null}
 
@@ -404,7 +403,7 @@ export function ScheduleCard({
               <span className="min-w-0 break-words">
                 {schedule.scheduleType === 'event'
                   ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
-                  : `Paused: a run needed your approval. Approve or deny it in Run History; if the request expired, resume the schedule to run it again. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
+                  : `Paused: approve or deny the request in Run History. If it expired, resume the schedule. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
               </span>
               {historyExpanded ? null : (
                 <Button

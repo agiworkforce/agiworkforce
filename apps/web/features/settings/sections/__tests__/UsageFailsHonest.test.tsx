@@ -54,17 +54,17 @@ describe('the usage page before the server figure is read', () => {
   });
 
   it('says it failed, claims no allowance and no plan, and tries again when asked', () => {
-    hookState.error = 'Could not load usage.';
+    hookState.error = "Couldn't load usage. Try again.";
     render(<UsageSection />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load usage.');
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load usage. Try again.");
     showsNoPlan();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(hookState.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('reads as loading again, not as failed, while it tries once more', () => {
-    hookState.error = 'Could not load usage.';
+    hookState.error = "Couldn't load usage. Try again.";
     hookState.loading = true;
     render(<UsageSection />);
 

@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Text: 'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.' code message_too_long (request-processor.ts:3311-3330).
+- Text: 'This message is too long for this model. Shorten it, split it or pick a model with more context.' code message_too_long (request-processor.ts:3311-3330).
 - In-model markers: '[Earlier messages in this conversation were omitted to fit the model context window.]' or a fenced summary (context-window.ts:16; context-compaction.ts:70-80).
 
 **Settings**

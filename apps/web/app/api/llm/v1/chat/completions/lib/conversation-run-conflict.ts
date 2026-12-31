@@ -55,8 +55,7 @@ export function conversationRunConflict(
   return NextResponse.json(
     {
       error: {
-        message:
-          'This conversation already has a response in progress. Stop it before sending a new message.',
+        message: 'This chat is already answering. Stop it before sending a new message.',
         type: 'invalid_request_error',
         code: 'conversation_run_in_progress',
         run_id: activeRun.id,

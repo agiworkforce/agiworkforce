@@ -173,12 +173,16 @@ it('keeps unknown writes locked behind a successful read and never replays the w
   await waitFor(() => expect(result.current.ready).toBe(true));
   fetchMock.mockRejectedValue(new Error('connection lost'));
   act(() => result.current.restore(result.current.conversations[0]!));
-  await waitFor(() => expect(result.current.error).toContain('could not be loaded'));
+  await waitFor(() =>
+    expect(result.current.error).toContain("Couldn't load your chats. Refresh the list."),
+  );
   expect(result.current.notice).toContain('could not confirm');
   expect(result.current.ready).toBe(false);
   expect(writes()).toHaveLength(1);
   act(() => result.current.retry());
-  await waitFor(() => expect(result.current.error).toContain('could not be loaded'));
+  await waitFor(() =>
+    expect(result.current.error).toContain("Couldn't load your chats. Refresh the list."),
+  );
   expect(result.current.notice).toContain('could not confirm');
   expect(writes()).toHaveLength(1);
   fetchMock.mockResolvedValue(json({ ...page, hasMore: false }));
@@ -217,7 +221,9 @@ it('does not publish a late restore after the view unmounts', async () => {
 it('rejects an empty advancing page rather than repeatedly rebuilding it', async () => {
   fetchMock.mockResolvedValue(json({ conversations: [], nextOffset: 50, hasMore: true }));
   const { result } = renderHook(() => useManagedChatList('deleted'));
-  await waitFor(() => expect(result.current.error).toContain('could not be loaded'));
+  await waitFor(() =>
+    expect(result.current.error).toContain("Couldn't load your chats. Refresh the list."),
+  );
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(result.current.ready).toBe(false);
 });
@@ -230,14 +236,18 @@ it('retains confirmed restoration through failed readback, failed retry, and suc
     throw new Error('read unavailable');
   });
   act(() => result.current.restore(result.current.conversations[0]!));
-  await waitFor(() => expect(result.current.error).toContain('could not be loaded'));
+  await waitFor(() =>
+    expect(result.current.error).toContain("Couldn't load your chats. Refresh the list."),
+  );
   expect(result.current.notice).toBe('Restored “Plan”.');
   expect(useChatStore.getState().conversations[0]).toMatchObject({
     isArchived: true,
     isPinned: true,
   });
   act(() => result.current.retry());
-  await waitFor(() => expect(result.current.error).toContain('could not be loaded'));
+  await waitFor(() =>
+    expect(result.current.error).toContain("Couldn't load your chats. Refresh the list."),
+  );
   expect(result.current.notice).toBe('Restored “Plan”.');
   expect(result.current.ready).toBe(false);
   fetchMock.mockResolvedValue(json({ conversations: [], hasMore: false, nextOffset: 0 }));
@@ -330,7 +340,7 @@ it.each([
     expect(result.current.notice).toBe('Restored “Plan”.');
     expect(writes()).toHaveLength(1);
     if (ready) expect(result.current.conversations).toHaveLength(1);
-    else expect(result.current.error).toContain('could not be loaded');
+    else expect(result.current.error).toContain("Couldn't load your chats. Refresh the list.");
   },
 );
 

@@ -273,7 +273,7 @@ export default function ProfileScreen() {
                   lineHeight: 19,
                 }}
               >
-                Your local profile, chats, and memory stay separate from AGI Cloud.
+                Your local profile, chats and memory are separate from AGI Cloud.
               </Text>
             </View>
           </View>
@@ -306,7 +306,7 @@ export default function ProfileScreen() {
                   lineHeight: 19,
                 }}
               >
-                Your Cloud profile, chats and memory stay separate from Local Mode.
+                Your Cloud profile, chats and memory are separate from Local Mode.
               </Text>
             </View>
           </View>

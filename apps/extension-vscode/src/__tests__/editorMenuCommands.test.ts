@@ -79,7 +79,7 @@ describe('Allow and Deny on a comparison whose question is over', () => {
     await handlers.get(`agi-workforce.${command}`)!(uri.with({ scheme: 'agi-proposed' }));
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: this question no longer waits for an answer, so nothing happened. You can close this comparison.`,
+      `${PRODUCT_NAMES.code}: this question was already closed, so nothing happened. You can close this comparison.`,
     );
   });
 });

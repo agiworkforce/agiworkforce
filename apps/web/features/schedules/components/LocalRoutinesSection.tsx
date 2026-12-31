@@ -196,8 +196,8 @@ export function LocalRoutinesSection() {
         <div>
           <h2 className="text-base font-medium">On this computer</h2>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-            Runs while the Desktop app is open. After the app restarts, allow the agent in the
-            folder again. The model may still run in the cloud.
+            Runs while the Desktop app is open. After a restart, allow the agent in the folder
+            again. The model may run in the cloud.
           </p>
         </div>
         <Button
@@ -306,8 +306,7 @@ export function LocalRoutinesSection() {
                     onClick={() =>
                       confirm({
                         title: `Remove ${routine.name}?`,
-                        description:
-                          'The active run will be stopped. Its coding session remains available in Code.',
+                        description: 'The active run stops. Its session stays in Code.',
                         confirmLabel: 'Remove routine',
                         onConfirm: () => {
                           void act(() => invoke('local_routine_remove', { id: routine.id }));
@@ -336,7 +335,7 @@ export function LocalRoutinesSection() {
           <DialogHeader>
             <DialogTitle>New local routine</DialogTitle>
             <DialogDescription>
-              Tool approvals stay on, and it never falls back to a cloud routine.
+              Tool approvals stay on. It never moves to the cloud.
             </DialogDescription>
           </DialogHeader>
           <form

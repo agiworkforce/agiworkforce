@@ -18,7 +18,7 @@ import { listCloudHandoffFiles } from './cloudHandoffGrant';
 export const CLOUD_FOLDER_CONSENT_TTL_MS = 15 * 60 * 1000;
 const FOLDER_DISCOVERY_LIMIT = 1000;
 const EXPIRED_PREVIEW_ERROR =
-  'This payload preview expired. Change the selection to build a fresh preview, or close and pick the folder again.';
+  'This preview expired. Change the selection, or close and pick the folder again.';
 
 export interface CloudFolderReadResult {
   files: ApprovedFolderFile[];
@@ -61,18 +61,16 @@ function plural(count: number, singular: string, pluralLabel = `${singular}s`): 
 function folderReadNotice(result: CloudFolderReadResult): string | null {
   const notices: string[] = [];
   if (result.discoveryTruncated) {
-    notices.push(
-      `File discovery reached its ${FOLDER_DISCOVERY_LIMIT.toLocaleString()}-result limit; files beyond that limit were not reviewed.`,
-    );
+    notices.push(`Only the first ${FOLDER_DISCOVERY_LIMIT.toLocaleString()} files were checked.`);
   }
   if (result.omittedForCap > 0) {
     notices.push(
-      `${result.omittedForCap} eligible ${plural(result.omittedForCap, 'file')} ${result.omittedForCap === 1 ? 'was' : 'were'} left unselected because Managed Cloud accepts at most ${MAX_CHAT_ATTACHMENT_COUNT} files and ${Math.floor(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES / (1024 * 1024))} MB per message.`,
+      `${result.omittedForCap} eligible ${plural(result.omittedForCap, 'file')} ${result.omittedForCap === 1 ? 'was' : 'were'} not selected. A message can have up to ${MAX_CHAT_ATTACHMENT_COUNT} files and ${Math.floor(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES / (1024 * 1024))} MB.`,
     );
   }
   if (result.omittedDuringRead > 0) {
     notices.push(
-      `${result.omittedDuringRead} selected ${plural(result.omittedDuringRead, 'file')} changed, disappeared, or could not be read and ${result.omittedDuringRead === 1 ? 'was' : 'were'} left out.`,
+      `${result.omittedDuringRead} selected ${plural(result.omittedDuringRead, 'file')} changed or couldn't be read, and ${result.omittedDuringRead === 1 ? 'was' : 'were'} left out.`,
     );
   }
   return notices.length > 0 ? notices.join(' ') : null;
@@ -237,9 +235,7 @@ export function CloudFolderAttachSheet({
     }
     if (!isSelectionWithinCaps(selectedFiles.map((f) => f.candidate) as FolderCandidate[])) return;
     if (!previewMatchesFiles(preview, selectedFiles)) {
-      setError(
-        'The selected files no longer match this payload preview. Change the selection and review it again.',
-      );
+      setError('The selected files changed. Review the preview again.');
       return;
     }
     onApprove(selectedFiles.map((f) => f.file));

@@ -216,8 +216,8 @@ export function AutoReloadPanel({
         <div className="min-w-0">
           {heading}
           <p className="mt-1 text-[13px] text-muted-foreground">
-            Buy credits automatically when your balance runs low. Auto-reload takes an extra{' '}
-            {AUTO_RELOAD_EXTRA_DISCOUNT_PERCENT}% off the pack price.
+            Buys credits when your balance runs low, at an extra{' '}
+            {AUTO_RELOAD_EXTRA_DISCOUNT_PERCENT}% off.
           </p>
         </div>
         <Switch

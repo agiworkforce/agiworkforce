@@ -463,7 +463,7 @@ describe('Hiding an invited site and untitled sites', () => {
 
     expect(confirmIrreversible).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        consequence: 'It will no longer show in Shared with you on this device.',
+        consequence: 'It leaves Shared with you on this device.',
       }),
     );
   });

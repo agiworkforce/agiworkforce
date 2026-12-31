@@ -206,7 +206,7 @@ describe('inline completions first-run privacy notice', () => {
     return vi
       .mocked(vscode.window.showInformationMessage)
       .mock.calls.map(([message]) => String(message))
-      .filter((message) => message.includes('surrounding code are sent'));
+      .filter((message) => message.includes('lines of code around the cursor'));
   }
 
   beforeEach(() => {
@@ -223,7 +223,7 @@ describe('inline completions first-run privacy notice', () => {
     await vi.waitFor(() => expect(privacyNotices()).toHaveLength(1));
 
     const [notice] = privacyNotices();
-    expect(notice).toContain('sensitive-file denylist');
+    expect(notice).toContain('look like secrets');
     await vi.waitFor(() => expect(context.globalState.get(NOTICE_KEY)).toBe(true));
   });
 
@@ -264,7 +264,7 @@ describe('inline completions first-run privacy notice', () => {
     configureInlineCompletions(true);
     let closeNotice!: () => void;
     vi.mocked(vscode.window.showInformationMessage).mockImplementation(((message: string) =>
-      String(message).includes('surrounding code are sent')
+      String(message).includes('lines of code around the cursor')
         ? new Promise((resolve) => {
             closeNotice = () => resolve(undefined);
           })

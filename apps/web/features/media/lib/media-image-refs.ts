@@ -39,9 +39,9 @@ const BYTES_PER_MEBIBYTE = 1024 * 1024;
  * The most one image a media request may carry, however it travels. Uploading
  * moves an image out of the body; it does not raise what the model is given.
  */
-export const MEDIA_IMAGE_TOO_LARGE_MESSAGE = `Images for a picture or video can be up to ${Math.floor(
+export const MEDIA_IMAGE_TOO_LARGE_MESSAGE = `Images can be up to ${Math.floor(
   MANAGED_MEDIA_IMAGE_REF_MAX_BYTES / BYTES_PER_MEBIBYTE,
-)} MB each. Attach a smaller image.`;
+)} MB each. Attach a smaller one.`;
 
 /** Thrown when an image is larger than a picture or video request can carry. */
 export class MediaImageTooLargeError extends Error {

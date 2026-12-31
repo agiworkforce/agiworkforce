@@ -187,7 +187,7 @@ async function setLimit(
   const wanted = limitToMicrousd(spend, payer);
   if (wanted === null) {
     throw createError
-      .badRequest('This limit does not fit how your usage is paid for. Set it again.')
+      .badRequest("This limit doesn't match how you pay for usage. Set it again.")
       .asUserSafe();
   }
   const limit = Math.min(settings.runCeilingMicrousd, wanted);

@@ -19,7 +19,7 @@ import { readRequestingDeviceId } from '@/lib/device-steps/requesting-device';
 const SIGNALING_TIMEOUT_MS = 10_000;
 const DEFAULT_TTL_SECONDS = 300;
 const DEVICE_NOT_REGISTERED_MESSAGE =
-  'This device has not finished signing in yet. Close and reopen the app, then try pairing again.';
+  'This device is still signing in. Close and reopen the app, then try again.';
 
 const initiateSchema = z
   .object({

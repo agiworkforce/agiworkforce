@@ -501,8 +501,12 @@ test.describe('AGI Agents journey (web, no provider)', () => {
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Its memories and routines are deleted');
     await expect(dialog).toContainText('Its thread moves to Recently deleted');
-    await expect(dialog).toContainText('Finished files and chats are kept');
-    await expect(dialog).toContainText('Actions it already took in other apps cannot be undone');
+    await expect(dialog).toContainText(
+      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+    );
+    await expect(dialog).toContainText(
+      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+    );
     await shoot(page, 'agent-delete-dialog');
     await dialog.getByRole('button', { name: 'Delete agent' }).click();
     await expect(page).toHaveURL(/\/chat\/agents$/, { timeout: 30_000 });

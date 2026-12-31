@@ -108,8 +108,8 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
           Buy credits
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
+          Adds credits to your balance. Your plan doesn&rsquo;t change.{' '}
+          {purchasedCreditLifetimeLine('web')} Non-refundable except where our{' '}
           <button
             type="button"
             onClick={() => void openExternalUrl(`${WEB_APP_URL}/refund-policy`)}

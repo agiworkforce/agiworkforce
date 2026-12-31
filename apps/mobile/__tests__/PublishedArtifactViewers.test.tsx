@@ -230,9 +230,7 @@ describe('the invited audience', () => {
       mockApiFetch.mockResolvedValue(reply(200, { viewers: [] }));
       const view = renderControls('invited');
 
-      await waitFor(() =>
-        expect(view.getByText('No one is invited yet. Only you can open it.')).toBeTruthy(),
-      );
+      await waitFor(() => expect(view.getByText('Only you can open it.')).toBeTruthy());
     });
 
     it('offers Retry when the list cannot be loaded, and retries', async () => {

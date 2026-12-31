@@ -385,11 +385,11 @@ describe('PluginsPane sections that carry a lock or a notice', () => {
     const noticeRetry = vi.fn();
     adapter.connectors = {
       ...adapter.connectors!,
-      notice: 'Some connector data could not be read.',
+      notice: "Some connectors couldn't be loaded. Retry to refresh.",
       noticeRetry,
     };
     render(<PluginsPane directoryAdapter={adapter} initialFilter="all" gates={{}} />);
-    expect(screen.getByText('Some connector data could not be read.')).toBeTruthy();
+    expect(screen.getByText("Some connectors couldn't be loaded. Retry to refresh.")).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(noticeRetry).toHaveBeenCalledTimes(1);
     expect(names()).toContain('connectors:github');

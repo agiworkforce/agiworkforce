@@ -955,8 +955,8 @@ async function notifyRefundDecision(db: DatabaseAdapter, row: RefundRequestRow):
       title: refunded ? 'Your refund is on its way' : 'Your refund request was declined',
       message: refunded
         ? store
-          ? `${store} refunded this purchase to the payment method you used there. ${store} sets how long it takes to show.`
-          : 'We refunded your payment to the card you paid with. Your bank usually shows it within 5 to 10 business days.'
+          ? `${store} refunded this purchase to your payment method there. ${store} sets how long it takes.`
+          : 'We refunded your card. It usually takes 5 to 10 business days to show.'
         : `We could not refund this payment. ${row.decision_note ?? ''}`.trim(),
       target: { kind: 'settings', id: 'billing' },
       dedupeKey: `refund-request:${row.id}:${row.status}`,

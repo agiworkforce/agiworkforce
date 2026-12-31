@@ -89,7 +89,11 @@ describe('the dispute notice in Settings, Billing', () => {
     const notice = within(screen.getByRole('alert'));
     expect(notice.getByText(/is disputed with your bank/)).toBeInTheDocument();
     expect(screen.queryByText(/didn.t go through/)).toBeNull();
-    expect(screen.queryByText(/keep .* features and credits/i)).toBeNull();
+    expect(
+      screen.queryByText(
+        /until then\. After that you['’]re on Free\. Your chats, projects and files stay\./i,
+      ),
+    ).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link', { name: /Pay / })).toBeNull();
   });
@@ -116,7 +120,11 @@ describe('the dispute notice in Settings, Billing', () => {
       disputeUnknown: true,
       openInvoice: { amountCents: 800, currency: 'usd', url: 'https://example.test/i' },
     });
-    expect(screen.getByText(/could not check whether a card dispute is open/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /We couldn['’]t check for a card dispute, so payment actions are hidden\. Reload this page or contact support\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Update payment method' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Pay / })).toBeNull();
   });

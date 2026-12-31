@@ -128,7 +128,7 @@ describe('RoutingHealthPanel', () => {
     render(<RoutingHealthPanel />);
 
     expect(
-      await screen.findByText(/No provider has recorded an outcome inside its observation window/),
+      await screen.findByText(/No provider was used in this period, so these rows are defaults\./),
     ).toBeInTheDocument();
   });
 

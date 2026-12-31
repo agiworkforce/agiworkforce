@@ -271,7 +271,7 @@ export interface ConnectorExecOptions {
 }
 
 export const CONFIRMED_CONTENT_REDACTED_MESSAGE =
-  'This was not sent because your workspace removes sensitive data, such as an API key, from what leaves it, and what you confirmed would have changed. Remove it and try again.';
+  "Your workspace removes sensitive data, such as API keys, from what's sent, so what you confirmed would have changed. Remove it and try again.";
 
 /**
  * `connectorId` is the canonical catalog id (not a directory or custom server id); it selects

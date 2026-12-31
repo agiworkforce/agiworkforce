@@ -76,7 +76,11 @@ describe('Companion pairing requirements', () => {
 
     expect(screen.getByText('Desktop setup required')).toBeTruthy();
     expect(screen.getByText(/Sign in on Desktop and switch to Managed Cloud/)).toBeTruthy();
-    expect(screen.getByText(/apps do not compare account identities/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Sign in on Desktop and switch to Managed Cloud before you create a code\. The code lets this phone control that computer, whichever account it uses\./,
+      ),
+    ).toBeTruthy();
     expect(
       screen.getByText('Go to Settings, select Capabilities and choose "Pair a phone"'),
     ).toBeTruthy();
@@ -86,7 +90,7 @@ describe('Companion pairing requirements', () => {
   it('does not claim the devices need the same local network', () => {
     const screen = render(<ConnectingView onCancel={jest.fn()} />);
 
-    expect(screen.getByText(/connect across different networks/)).toBeTruthy();
+    expect(screen.getByText(/Keep both apps open and online\./)).toBeTruthy();
     expect(screen.queryByText(/same network/i)).toBeNull();
   });
 
@@ -94,11 +98,17 @@ describe('Companion pairing requirements', () => {
     const screen = render(<CompanionDemoWalkthrough visible onDone={jest.fn()} />);
 
     expect(
-      screen.getByText(/open Settings > Capabilities > Remote Control, and choose Pair a phone/),
+      screen.getByText(
+        /In AGI Desktop, open Settings > Capabilities > Remote Control and choose Pair a phone\. Then scan the QR code\./,
+      ),
     ).toBeTruthy();
     expect(screen.queryByText(/Cowork|Settings > Connections|Managed Cloud/)).toBeNull();
-    expect(screen.getByText(/Account identities are not compared/)).toBeTruthy();
-    expect(screen.getByText(/do not need the same Wi-Fi/)).toBeTruthy();
+    expect(
+      screen.getByText(/Both devices need to be online, but not on the same Wi-Fi\./),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Both devices need to be online, but not on the same Wi-Fi\./),
+    ).toBeTruthy();
   });
 
   it('does not require matching account identities during initial setup', () => {

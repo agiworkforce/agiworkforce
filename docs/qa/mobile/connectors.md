@@ -51,7 +51,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK connectors | A ring, then "Connect your tools to AGI Cloud" with "Open a connector to see what it can do before you connect it." | 20 s |
+| 1 | Set up PHONE-LINK connectors | A ring, then "Connect your tools to AGI Cloud" with "Open a connector to see what it can do." | 20 s |
 | 2 | Look | A row "Action approvals" ("Choose when AGI asks before a connected tool acts."), a switch "Connector discovery" ("Suggest connectors you haven’t connected in new chats."), filter pills starting "All", "Connected", and rows of apps | 15 s |
 | 3 | Look for "Add custom MCP" (read "Add custom MCP connector") and "Link a bank account" | Neither shows: connectors are not released on this build | 3 s |
 | 4 | Scroll to the bottom of the list | A link "How connectors work" | 5 s |
@@ -110,7 +110,7 @@ First run: to confirm
 | 52 | Error | Set up PHONE-LINK connectors/notion | "Could not load connector" with "Could not load this connector. Retry." and "Try again" (read "Retry loading connector") | 30 s |
 | 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 54 | Error | Tap "Try again" | The Notion screen | 15 s |
-| 55 | Error | Set up PHONE-LINK connectors/nothing-here | "Connector not found" with "This connection may have been removed on another device. Return to Connectors to refresh the directory." | 15 s |
+| 55 | Error | Set up PHONE-LINK connectors/nothing-here | "Connector not found" with "This connection may be removed. Go back to Connectors to refresh." | 15 s |
 | 56 | Error | Set up PHONE-LINK connectors/%20 | "This connector link is invalid." | 15 s |
 | 57 | Offline | Set up PHONE-LINK connectors | The list | 20 s |
 | 58 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
@@ -124,7 +124,7 @@ First run: to confirm
 | 66 | Refresh | Set up PHONE-LINK settings/cloud-connectors | The same Connectors screen; the filter is "All" and the search is empty | 20 s |
 | 67 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 68 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 69 | Refresh | Set up PHONE-LINK connectors | "Connect your tools to AGI Cloud" and a box "Switch to AGI Cloud to connect your apps and choose what they may do." with "Switch to AGI Cloud"; no pills and no apps | 10 s |
+| 69 | Refresh | Set up PHONE-LINK connectors | "Connect your tools to AGI Cloud" and a box "Switch to AGI Cloud to connect your apps." with "Switch to AGI Cloud"; no pills and no apps | 10 s |
 | 70 | Refresh | Tap "Switch to AGI Cloud" | The pills and the rows | 15 s |
 
 ### Pass
@@ -155,15 +155,15 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/integrations | "Device features AGI can use, shared only when you start a chat.", "Calendar" with "Not asked", a switch that is off, "Lets AGI suggest times around your upcoming events." and "Open Device Settings"; "Checking permissions..." can stand there first | 15 s |
+| 1 | Set up PHONE-LINK settings/integrations | "Shared only when you start a chat.", "Calendar" with "Not asked", a switch that is off, "Lets AGI suggest times around your upcoming events." and "Open Device Settings"; "Checking permissions..." can stand there first | 15 s |
 | 2 | Tap the switch beside "Calendar" | The phone asks for Calendar access | 8 s |
 | 3 | Tap the button that allows access | The card says "Granted" and the switch is on | 8 s |
-| 4 | Tap the switch | "Revoke Calendar Access" with "To revoke calendar access, go to your device Settings and disable calendar permissions for this app." and "Open Settings" | 5 s |
+| 4 | Tap the switch | "Revoke Calendar Access" with "To stop sharing your calendar, turn it off for this app in Settings." and "Open Settings" | 5 s |
 | 5 | Tap "Cancel" | The card is unchanged | 5 s |
 | 6 | Tap "Open Device Settings" (read "Open device settings") | The phone's settings for AGI. iPhone opens the app's page; Android the app info page | 8 s |
 | 7 | Switch to AGI Mobile | Device Integrations again | 5 s |
 | 8 | Set up PHONE-LINK connectors/bank-complete | The Connectors screen | 10 s |
-| 9 | Set up PHONE-LINK connectors/oauth | A ring with "Cancel", then a box "Could not finish connecting" with "The authorization did not finish. Nothing was connected. Try again in a moment." | 20 s |
+| 9 | Set up PHONE-LINK connectors/oauth | A ring with "Cancel", then a box "Could not finish connecting" with "Couldn't connect. Try again in a moment." | 20 s |
 | 10 | Tap "OK" in the box | The Connectors screen | 8 s |
 
 ### Edge cases
@@ -180,7 +180,7 @@ First run: to confirm
 | 18 | Session ends mid-action | Tap "Cancel", or "OK" when the box came first | The Connectors screen | 8 s |
 | 19 | Input limits | Look at Device Integrations for a field | There is none: a switch and a button | 5 s |
 | 20 | Empty | Set up PHONE-LINK settings/integrations on a phone where access was never asked | "Not asked" | 10 s |
-| 21 | Error | Set up PHONE-LINK settings/integrations after access was refused | "Denied"; a tap on the switch gives "Calendar Access Denied" with "Calendar access was previously denied. Please enable it in your device Settings." and "Open Settings" | 15 s |
+| 21 | Error | Set up PHONE-LINK settings/integrations after access was refused | "Denied"; a tap on the switch gives "Calendar Access Denied" with "Calendar access is off. Turn it on in Settings." and "Open Settings" | 15 s |
 | 22 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
 | 23 | Offline | Set up PHONE-LINK settings/integrations | The card works: it needs no server | 10 s |
 | 24 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
@@ -320,7 +320,7 @@ First run: to confirm
 | 3 | Look at "Tool permissions"; BLOCKED | "Unset tools follow your Action approvals setting.", "Loading tools…", a row for each tool with "Allow", "Ask" and "Deny", and a reset button read "Reset" the tool "to default" | 20 s |
 | 4 | Tap "Deny" on a tool; BLOCKED | It is marked; a failure says "Could not update permission" with "The saved tool policy was not changed." | 15 s |
 | 5 | Look when the tool list fails; BLOCKED | "Could not load the tool list" with "Try again" ("Retry loading tools") | 30 s |
-| 6 | Look at "Recent calls"; BLOCKED | "What this connector was asked to do, without its arguments or results.", "Reading the call log", rows "Worked", "Failed" or "Blocked here" with a time, or "Not called yet.", or "The call log could not be read." with "Retry" ("Retry loading recent calls") | 20 s |
+| 6 | Look at "Recent calls"; BLOCKED | "What this connector was asked to do.", "Reading the call log", rows "Worked", "Failed" or "Blocked here" with a time, or "Not called yet.", or "The call log could not be read." with "Retry" ("Retry loading recent calls") | 20 s |
 | 7 | Look at "Connection health"; BLOCKED | A sentence on what is measured, "Checking…", "Not called in the last hour." or the figures, with "Check again"; a failure "Connector health could not be read." | 20 s |
 | 8 | Look at an app that stopped answering; BLOCKED | "Not responding" with "Check again" (read "Check" the name "again", "Checking…") | 30 s |
 | 9 | Look at an app whose sign-in expired; BLOCKED | "Authorization expired", "Not connected: authorization expired", "Reauthorize" (read "Reauthorize" the name, "Opening authorization…") and on the list a card with "Dismiss" read "Dismiss the notice about" the name | 20 s |
@@ -329,7 +329,7 @@ First run: to confirm
 | 12 | Type a wrong key in that sheet; BLOCKED | The name "did not accept that key. Check it and try again." or "Keys cannot be stored right now. Nothing was saved. Try again later." | 20 s |
 | 13 | Tap "Add custom MCP"; BLOCKED, coming soon | A sheet with "Name (e.g. My Tools)" ("Connector name"), "https://mcp.example.com/sse" ("Connector URL"), "Auth token (optional)", "Cancel" and "Add" ("Add connector") | 10 s |
 | 14 | Type `http://example.com` as the address there; BLOCKED | "Use an address that starts with https://." | 5 s |
-| 15 | Tap "Link a bank account"; BLOCKED because bank linking is off | "Read-only US bank balances and transactions via Plaid. Can’t move money.", then the bank window; after it "Link another bank", a switch read "Include" the account "in chats", "Remove" the bank and "Remove bank" | 60 s |
+| 15 | Tap "Link a bank account"; BLOCKED because bank linking is off | "See US bank balances and transactions via Plaid. Can’t move money.", then the bank window; after it "Link another bank", a switch read "Include" the account "in chats", "Remove" the bank and "Remove bank" | 60 s |
 
 ### Edge cases
 

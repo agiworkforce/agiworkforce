@@ -298,7 +298,11 @@ describe('SecuritySection sessions', () => {
 
   it.each([
     ['was sent but not answered', true, /could not confirm/],
-    ['never left', false, /were not logged out/],
+    [
+      'never left',
+      false,
+      /Your other devices weren['’]t logged out\. Sign in and log them out again\./,
+    ],
   ])(
     'says what is left to check when this session is over and the request %s',
     async (_, sent, said) => {
@@ -326,7 +330,7 @@ describe('SecuritySection sessions', () => {
   it.each([
     [500, true, /could not confirm/],
     [504, true, /could not confirm/],
-    [401, true, /were not logged out/],
+    [401, true, /Your other devices weren['’]t logged out\. Sign in and log them out again\./],
     [500, false, null],
     [401, false, null],
   ])(

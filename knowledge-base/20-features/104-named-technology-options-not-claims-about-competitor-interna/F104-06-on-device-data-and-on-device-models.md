@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - The model's name and size, 'Change', 'Download over cellular too', 'Download <model>' and 'Skip for now' (onboarding.tsx).
-- When no model runs on the device: 'Continue without an account' on the welcome page, 'You can look around, but no AI model runs on this device.' (onboarding.tsx).
+- When no model runs on the device: 'Continue without an account' on the welcome page, 'This device can't run an AI model, but you can look around.' (onboarding.tsx).
 - Download screen: 'The download continues if you leave this screen.', 'Try again', 'Continue to chat' (onboarding.tsx:880-916).
 
 **Journey**

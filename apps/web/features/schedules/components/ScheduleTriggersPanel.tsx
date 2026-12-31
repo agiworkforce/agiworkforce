@@ -69,7 +69,7 @@ const SOURCES: ReadonlyArray<{
     accountLabel: 'Workspace (team) id',
     accountPlaceholder: 'T0123ABCD',
     eventTypes: null,
-    note: 'Post the verification code shown after saving in that workspace to prove it is yours.',
+    note: 'Post the code shown after saving in that workspace.',
   },
   {
     value: 'gmail',
@@ -85,7 +85,7 @@ const SOURCES: ReadonlyArray<{
     accountLabel: null,
     accountPlaceholder: '',
     eventTypes: GOOGLE_CALENDAR_TRIGGER_EVENT_TYPES,
-    note: 'Addressed by its own channel. Waits until the calendar watch is registered for it.',
+    note: 'Waits until the calendar is connected.',
   },
   {
     value: 'connector',
@@ -313,10 +313,7 @@ export default function ScheduleTriggersPanel({
   function regenerateSecret(trigger: EventTrigger) {
     confirm({
       title: `Regenerate the signing secret for “${trigger.name}”?`,
-      description:
-        'Every sender using the current secret stops working at once: its events are rejected ' +
-        `and no longer start ${scheduleName}. The URL stays the same. The new secret is shown ` +
-        'once, and the old one cannot be restored.',
+      description: `Senders with the current secret stop working now and no longer start ${scheduleName}. The URL stays. The new secret is shown once.`,
       confirmLabel: 'Regenerate secret',
       destructive: true,
       onConfirm: async () => {
@@ -357,10 +354,7 @@ export default function ScheduleTriggersPanel({
   async function remove(trigger: EventTrigger) {
     confirm({
       title: `Delete the ${SOURCE_LABELS[trigger.source]} trigger “${trigger.name}”?`,
-      description:
-        `${scheduleName} stops running when these events arrive, and the delivery history for this ` +
-        `trigger is deleted with it. A connector trigger's URL and signing secret stop working and ` +
-        `a new trigger gets new ones. This cannot be undone.`,
+      description: `${scheduleName} stops running on these events, and the trigger's history, URL and secret are deleted. This can't be undone.`,
       confirmLabel: 'Delete trigger',
       destructive: true,
       onConfirm: async () => {

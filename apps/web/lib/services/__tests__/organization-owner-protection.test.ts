@@ -54,7 +54,7 @@ describe('assertOwnerProtection', () => {
         }
       })();
       expect(error?.statusCode).toBe(409);
-      expect(error?.message).toContain('cannot be recovered');
+      expect(error?.message).toContain("can't be recovered");
     }
   });
 

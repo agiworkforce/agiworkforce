@@ -198,15 +198,16 @@ describe('Desktop Stripe upgrade flow', () => {
         JSON.stringify({
           error: {
             code: 'waitlist_access_required',
-            message:
-              'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
+            message: 'Paid upgrades open in stages. Join the waitlist or enter an access code.',
           },
         }),
         { status: 403, headers: { 'Content-Type': 'application/json' } },
       ),
     );
 
-    await expect(action()).resolves.toMatch(/now open in your browser/i);
+    await expect(action()).resolves.toMatch(
+      /Upgrades open in stages\. Join the waitlist or enter an access code on the pricing page in your browser\./i,
+    );
     expect(mocks.openExternalUrl).toHaveBeenCalledWith(expect.stringMatching(/\/pricing$/));
   });
 

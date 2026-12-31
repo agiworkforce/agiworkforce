@@ -255,7 +255,7 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
     await expect(response.json()).resolves.toMatchObject({
       error: {
         code: 'model_may_train',
-        message: expect.stringContaining('Only use models that do not train on your chats'),
+        message: expect.stringContaining('Only use models that don’t train on your chats'),
       },
     });
   });

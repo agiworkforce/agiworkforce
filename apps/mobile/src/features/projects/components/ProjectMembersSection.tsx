@@ -142,7 +142,7 @@ export function ProjectMembersSection({
           marginBottom: 24,
         }}
       >
-        {error ?? 'Only you can open this project. Workspace projects can be shared.'}
+        {error ?? 'Only you can open this project.'}
       </Text>
     );
   }
@@ -174,7 +174,7 @@ export function ProjectMembersSection({
   const confirmStopSharing = () =>
     Alert.alert(
       'Stop sharing this project?',
-      `Workspace members can no longer open ${projectName}, its instructions or its files. Their own chats in it stay with them. You can share it again later.`,
+      `Workspace members lose access to ${projectName}, its instructions and files. Their own chats stay with them. You can share it again.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -263,7 +263,7 @@ export function ProjectMembersSection({
           <Text
             style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 18 }}
           >
-            {'Only you can open this. Sharing includes instructions and files, not chats.'}
+            Only you can open this. Sharing includes instructions and files, not chats.
           </Text>
           <View style={{ gap: 8 }}>
             <OutlineButton

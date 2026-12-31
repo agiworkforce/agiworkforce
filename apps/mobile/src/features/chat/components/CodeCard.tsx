@@ -157,7 +157,7 @@ function downloadCodeBlock(code: string, fenceLanguage: string | undefined): voi
   void exportSourceFile(file.body, file.title, file.extension)
     .then((result) => shareFile(result.uri))
     .catch(() => {
-      Alert.alert('Download failed', 'Could not save this code as a file. Try again.');
+      Alert.alert('Download failed', "Couldn't save this code. Try again.");
     });
 }
 

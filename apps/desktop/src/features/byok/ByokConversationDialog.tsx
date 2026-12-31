@@ -58,9 +58,9 @@ function StartByokChatDialog({ onClose }: { onClose: () => void }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Start a chat on your key?</AlertDialogTitle>
           <AlertDialogDescription>
-            A new chat opens that sends your messages straight to the provider of the model you
-            pick, using the API key you saved for it. That provider bills your key and its own
-            privacy terms apply. Your Local chats stay on this device and nothing from them is sent.
+            Opens a new chat that sends your messages to the model’s provider with your API key. The
+            provider bills your key, and its privacy terms apply. Your Local chats stay on this
+            device.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -113,7 +113,7 @@ function ForkToByokDialog({
     const selected = messages.filter((message) => selectedIds.includes(message.id));
     setPreview(null);
     if (selected.length === 0) {
-      setError('Select at least one message to carry into the chat on your key.');
+      setError('Select at least one message to bring along.');
       return;
     }
     let cancelled = false;
@@ -172,7 +172,7 @@ function ForkToByokDialog({
         })),
       });
       if (!forkId) {
-        setError('None of the selected messages could be carried into the chat on your key.');
+        setError('None of the selected messages could be brought along.');
         return;
       }
       await useChatStore.getState().persistByokFork(forkId);

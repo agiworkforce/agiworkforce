@@ -80,7 +80,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Retire confirmation 'Retire <name>?' with button 'Retire agent' (AgentManagePanel.tsx:206-215).
 - Transfer confirmation "Make <name> the owner?" with button 'Transfer ownership' (AgentManagePanel.tsx:216-235).
 - Delete confirmation 'Delete <name>?' saying versions, files and sharing are deleted for everyone and cannot be recovered, with button 'Delete agent' (AgentManagePanel.tsx:237-254).
-- Help line 'Paused agents take no new chats or runs. Export makes a Markdown agent file.' (AgentManagePanel.tsx:309-311).
+- Help line 'Paused agents take no new chats or runs. Export saves a Markdown file.' (AgentManagePanel.tsx:309-311).
 - Import file picker accepts .md and text/markdown (AgentsPage.tsx:15, 168-176).
 - Mobile confirmations via confirmIrreversible for Retire, Transfer, Delete (AgentManageSections.tsx:510-557).
 

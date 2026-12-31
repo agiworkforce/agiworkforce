@@ -85,7 +85,7 @@ export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry
       title={failed ? 'We could not log you out yet' : 'Logging you out'}
       reason={
         failed
-          ? 'You were away longer than the limit you chose, so your account is hidden until you are logged out. We keep trying. Check your connection, or try again now.'
+          ? "You were away longer than your limit. We're still logging you out. Check your connection or try again."
           : 'You were away longer than the limit you chose.'
       }
       action={

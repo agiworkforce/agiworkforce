@@ -143,8 +143,8 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
           Buy credits
         </h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
+          Adds credits to your balance. Your plan doesn’t change.{' '}
+          {purchasedCreditLifetimeLine('web')} Non-refundable except where our{' '}
           <Link href="/refund-policy" className="underline underline-offset-2">
             refund policy
           </Link>{' '}
@@ -152,11 +152,10 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
         </p>
         {isFreeBillingPlanTier(tier) ? (
           <p className="mt-1 text-[13px] text-muted-foreground">
-            You stay on Free and nothing renews. Buying turns credits on: they pay when you pick a
-            model, an image, Deep Research or a multi-step task that Free does not include, and when
-            your Free usage is used up. You can turn them off below. Until your first payment is{' '}
-            {FIRST_TOP_UP_SETTLED_DAYS} days old, you can add up to{' '}
-            {formatUsdAmount(FIRST_TOP_UP_LIMIT_USD)} in total.
+            You stay on Free and nothing renews. Buying turns credits on: they pay for what Free
+            doesn’t include and when your Free usage runs out. You can turn them off in Billing. You
+            can add up to {formatUsdAmount(FIRST_TOP_UP_LIMIT_USD)} until your first payment is{' '}
+            {FIRST_TOP_UP_SETTLED_DAYS} days old.
           </p>
         ) : null}
       </div>

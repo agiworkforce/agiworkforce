@@ -180,7 +180,11 @@ describe('a provider refusing the tool choice field', () => {
       runToolLoop(processedFor(ACCEPTS_FORCED, { type: 'adaptive' }), { approvalMode: 'auto' }),
     );
 
-    expect(output).toContain('The provider rejected this request as malformed.');
-    expect(output).not.toContain('may have been retired');
+    expect(output).toContain(
+      "The provider didn't accept this request. Try again without unusual attachments.",
+    );
+    expect(output).not.toContain(
+      "This model isn't available and may be retired. Choose another or switch to Auto.",
+    );
   });
 });

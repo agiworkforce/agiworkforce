@@ -656,7 +656,9 @@ describe('a refusal promises a later deletion only where a sweep performs it', (
       expect(refusal).toMatch(/legal hold/u);
       expect(refusal).not.toMatch(/will be deleted|once the hold is released/u);
     }
-    expect(heldDeletionRefusal('message')).toMatch(/^This message is preserved/u);
+    expect(heldDeletionRefusal('message')).toMatch(
+      /^A legal hold protects this message, so it can['’]t be deleted\./u,
+    );
   });
 });
 

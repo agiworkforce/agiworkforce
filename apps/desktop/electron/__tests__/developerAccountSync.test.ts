@@ -235,10 +235,14 @@ describe('reconcileDeveloperAccount', () => {
   it('stops at a refused approval without waiting on the grant', async () => {
     const host = hostCalls({ 'account/status': SIGNED_OUT_HOST, 'account/login': LOGIN });
     const shell = bridge({ signedIn: true, email: 'qa@agiworkforce.com' });
-    shell.approveDeviceCode.mockRejectedValueOnce(new Error('Device sign-in is turned off'));
+    shell.approveDeviceCode.mockRejectedValueOnce(
+      new Error(
+        'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
+      ),
+    );
 
     await expect(reconcileDeveloperAccount(host.call, shell)).rejects.toThrow(
-      'Device sign-in is turned off',
+      'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
     );
     expect(host.methods()).toEqual(['account/status', 'account/login']);
   });

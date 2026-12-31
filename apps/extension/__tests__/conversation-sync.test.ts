@@ -831,7 +831,7 @@ describe('conversation cloud sync', () => {
 
     expect(outcome).toEqual({
       status: 'not-saved',
-      reason: 'This chat could not be saved to your account. Try again in a few minutes.',
+      reason: "Couldn't save this chat to your account. Try again in a few minutes.",
     });
   }, 10_000);
 

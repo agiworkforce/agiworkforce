@@ -99,7 +99,7 @@ function planLabelOf(subscription: SubscriptionPlan): string {
 }
 
 const SESSION_TRUNCATION_HINT =
-  'Use “Log out of all devices” in Security to end the ones not listed here.';
+  'To end sessions not listed here, use “Log out of all devices” in Security.';
 
 interface AccountSession {
   id: string;
@@ -479,7 +479,7 @@ export function AccountSection({
               <AccountRow
                 label="Account deletion scheduled"
                 labelTestId="pending-deletion-title"
-                hint={`Cancellation deadline: ${formatDateTime(
+                hint={`Cancel by ${formatDateTime(
                   deletionStatus.data?.scheduledFor
                     ? new Date(deletionStatus.data.scheduledFor)
                     : null,
@@ -489,7 +489,7 @@ export function AccountSection({
                       ? 'You can cancel any time before then.'
                       : 'Protected cancellation is unavailable. Check the current status again before cancelling.'
                     : 'The cancellation window has closed.'
-                } Erasure is processed after the deadline and may take longer.`}
+                } Deletion starts after that.`}
               >
                 {deletionStatus.data?.canCancel && !canCancelDeletion && (
                   <button
@@ -526,15 +526,17 @@ export function AccountSection({
                 hint={
                   deleteBlockedByPlan ? (
                     <span data-testid="delete-account-plan-note">
-                      {`A ${livePlanLabel} payment is still being collected. You can delete once it settles.`}
+                      A {livePlanLabel} payment is still being collected. You can delete once it
+                      settles.
                     </span>
                   ) : endingPaidPlan ? (
                     <span data-testid="delete-account-plan-note">
-                      {`Deleting ends your cancelled ${livePlanLabel} plan at erasure${livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time is not refunded.`}
+                      Your cancelled {livePlanLabel} plan ends when your account is deleted
+                      {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
                     </span>
                   ) : renewingStore ? (
                     <span data-testid="delete-account-plan-note">
-                      {`Deleting does not cancel your ${livePlanLabel} plan. ${STORE_BILLING_NAME[renewingStore]} keeps charging until you `}
+                      {`Deleting doesn't cancel your ${livePlanLabel} plan. ${STORE_BILLING_NAME[renewingStore]} keeps charging until you  `}
                       <a
                         href={STORE_SUBSCRIPTION_MANAGEMENT_URL[renewingStore]}
                         target="_blank"
@@ -550,7 +552,8 @@ export function AccountSection({
                     </span>
                   ) : renewingPlanSource === 'stripe' ? (
                     <span data-testid="delete-account-plan-note">
-                      {`Deleting stops your ${livePlanLabel} plan renewing and ends it at erasure${livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time is not refunded.`}
+                      Your {livePlanLabel} plan stops renewing and ends when your account is deleted
+                      {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
                     </span>
                   ) : (
                     'Schedule permanent account deletion. You can cancel before the deadline.'
@@ -819,7 +822,7 @@ export function AccountSection({
                                     ]
                                       .filter(Boolean)
                                       .join(' ')
-                                  : 'That device is signed out immediately and has to sign in again to regain access.',
+                                  : 'That device is signed out now.',
                                 confirmLabel: row.isCurrent ? 'Log out' : 'Revoke session',
                                 onConfirm: () => handleRevokeSession(row),
                               })
@@ -892,19 +895,20 @@ export function AccountSection({
                 margin: 0,
               }}
             >
-              Sessions are reported by your account provider across devices. Revoke anything you do
-              not recognize, or log out of all devices in{' '}
-              <SettingsSectionLink
-                section="security"
-                style={{
-                  color: 'var(--chat-accent-primary-text)',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                }}
-              >
-                Security
-              </SettingsSectionLink>
-              .
+              Revoke anything you don&apos;t recognize, or log out of all devices in{' '}
+              <span className="whitespace-nowrap">
+                <SettingsSectionLink
+                  section="security"
+                  style={{
+                    color: 'var(--chat-accent-primary-text)',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Security
+                </SettingsSectionLink>
+                .
+              </span>
             </p>
           </div>
 
@@ -930,7 +934,7 @@ export function AccountSection({
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {deleteAccountMutation.data?.message ??
-                    'Your account deletion has been scheduled. Choose Continue to sign out.'}
+                    'Your account is scheduled for deletion. Choose Continue to sign out.'}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               {deleteAccountMutation.data?.scheduledFor && (
@@ -941,11 +945,9 @@ export function AccountSection({
                     margin: 'calc(var(--space-2) * -1) 0 0',
                   }}
                 >
-                  Cancellation deadline:{' '}
-                  {formatDateTime(new Date(deleteAccountMutation.data.scheduledFor))}. Sign back in
-                  and cancel from Settings &gt; Account any time before then to keep your account.
-                  Erasure is processed after the deadline and may take longer. Choose Continue to
-                  sign out.
+                  To keep your account, sign in and cancel in Settings &gt; Account by{' '}
+                  {formatDateTime(new Date(deleteAccountMutation.data.scheduledFor))}. Choose
+                  Continue to sign out.
                 </p>
               )}
               {deletedReceiptStore && (
@@ -980,22 +982,19 @@ export function AccountSection({
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete your account?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This schedules your account and Cloud chats, projects, memory and artifacts for
-                  permanent deletion. You have {ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to
-                  cancel: sign back in and cancel from Settings &gt; Account before the deadline.
-                  Erasure is processed after that and may take longer. Uploaded files, shared links
-                  and published pages are deleted too. Anything the law or an active legal hold
-                  requires us to keep is kept. Choose Continue after scheduling to sign out.
+                  Your account, chats, projects, memory, artifacts, files, shared links and
+                  published pages are deleted for good. You have{' '}
+                  {ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel in Settings &gt;
+                  Account. Some records are kept, including what the law or a legal hold requires.
                   {pendingRefundRequest ? ` ${PENDING_REFUND_DELETION_NOTICE}` : null}
                 </AlertDialogDescription>
                 <p
                   data-testid="delete-account-workspace-note"
                   className="text-sm text-muted-foreground"
                 >
-                  If you are the only owner of a workspace, deletion is blocked until you make
-                  someone else an owner or delete the workspace in Settings &gt;{' '}
-                  {WORKSPACE_SETTINGS_LABEL}. Projects and agents you shared with a workspace stay
-                  with it, and its owner takes them over.
+                  If you&apos;re the only owner of a workspace, first make someone else an owner or
+                  delete it in Settings &gt; {WORKSPACE_SETTINGS_LABEL}. Projects and agents you
+                  shared stay with the workspace.
                 </p>
                 <RemainingCreditsNotice />
               </AlertDialogHeader>
@@ -1026,8 +1025,7 @@ export function AccountSection({
                 {!deleteAccountMutation.isPending &&
                   !permitsDeletionAction(deleteStatusSnapshot, 'schedule') && (
                     <p role="alert" className="text-sm text-danger">
-                      Deletion status changed. Close this dialog, check the current status, and
-                      reopen the confirmation.
+                      Your deletion status changed. Close this and check it again.
                     </p>
                   )}
                 <AlertDialogCancel disabled={deleteAccountMutation.isPending}>
@@ -1099,8 +1097,7 @@ export function AccountSection({
                   ? 'The cancellation request completed.'
                   : 'The server reported no pending deletion for this request.'
                 : 'Cancellation has not been confirmed.'}{' '}
-              Check the current status before taking another action. A new confirmation is required
-              to try cancellation again.
+              Check the current status, then confirm again.
             </p>
           )}
           <AlertDialogFooter>
@@ -1108,8 +1105,7 @@ export function AccountSection({
               !cancelDeletionMutation.isSuccess &&
               !cancelIntent?.canConfirm() && (
                 <p role="alert" className="text-sm text-danger">
-                  A fresh confirmation is required. Close this dialog, check the current status, and
-                  reopen the confirmation.
+                  Confirm again. Close this and check the current status.
                 </p>
               )}
             <AlertDialogCancel disabled={cancelDeletionMutation.isPending}>

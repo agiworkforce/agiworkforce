@@ -1751,9 +1751,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       if (!userMessage || !userMessage.content.trim()) return;
 
       if (userMessage.attachments && userMessage.attachments.length > 0) {
-        toast.error(
-          'Regenerate is unavailable for a turn with attachments. Re-send the prompt with the files attached.',
-        );
+        toast.error("Can't regenerate a message with attachments. Send it again with the files.");
         return;
       }
 
@@ -1846,9 +1844,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       if (trimmed === userMessage.content.trim()) return true;
 
       if (userMessage.attachments && userMessage.attachments.length > 0) {
-        toast.error(
-          'Editing is unavailable for a turn with attachments. Send a new message with the files attached.',
-        );
+        toast.error("Can't edit a message with attachments. Send a new one with the files.");
         return false;
       }
 

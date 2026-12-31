@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Scorciatoie da tastiera",
   "navLogOut": "Esci",
   "logOutLosesWorkTitle": "Uscire e perdere le modifiche non salvate?",
-  "logOutLosesArtifactChanges": "Non ancora salvato nel tuo account: {{titles}}. Uscendo, queste modifiche vengono cancellate da questo browser e non possono essere recuperate.",
+  "logOutLosesArtifactChanges": "Non ancora salvato: {{titles}}. Uscendo, queste modifiche vengono eliminate per sempre.",
   "logOutAnyway": "Esci comunque",
   "logOutFailed": "Non è stato possibile disconnetterti. Controlla la connessione e riprova.",
   "loggingOut": "Disconnessione in corso…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} file sono ancora in caricamento.",
     "helpPagesMatch_one": "{{count}} pagina corrisponde.",
     "helpPagesMatch_other": "{{count}} pagine corrispondono.",
-    "omittedFiles_one": "Escluso un file che non è testo: {{files}}. Gli skill possono includere file di testo come riferimenti e script.",
-    "omittedFiles_other": "Esclusi {{count}} file che non sono testo: {{files}}. Gli skill possono includere file di testo come riferimenti e script.",
+    "omittedFiles_one": "Escluso {{files}}. Gli skill possono includere solo file di testo.",
+    "omittedFiles_other": "Esclusi {{count}} file: {{files}}. Gli skill possono includere solo file di testo.",
     "pluginDependenciesInstalled_one": "Installato {{plugin}} e il plugin da cui dipende: {{names}}.",
     "pluginDependenciesInstalled_other": "Installato {{plugin}} e i plugin da cui dipende: {{names}}.",
     "projectDuplicatedFiles_one": "Progetto duplicato con {{count}} file.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "Scartare le modifiche non salvate?",
-    "description": "Le modifiche non sono state salvate. Se esci ora, andranno perse.",
+    "description": "Le modifiche non sono salvate. Uscendo vengono scartate.",
     "discard": "Scarta",
     "keepEditing": "Continua a modificare"
   },

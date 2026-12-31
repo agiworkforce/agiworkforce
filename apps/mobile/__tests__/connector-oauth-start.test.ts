@@ -120,10 +120,12 @@ describe('connectConnector', () => {
   });
 
   it('rethrows a non-409 failure rather than starting an authorization', async () => {
-    mockPost.mockRejectedValue(httpError('Connector authorization is not implemented', 501));
+    mockPost.mockRejectedValue(
+      httpError("This provider can't be connected here. Use its own sign-in or credentials.", 501),
+    );
 
     await expect(connectConnector('notion')).rejects.toThrow(
-      'Connector authorization is not implemented',
+      "This provider can't be connected here. Use its own sign-in or credentials.",
     );
     expect(gets('/api/connectors/oauth/start')).toEqual([]);
   });

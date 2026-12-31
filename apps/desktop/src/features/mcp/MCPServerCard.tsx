@@ -58,8 +58,8 @@ function ServerSandboxSetting({
       </div>
       <p className="text-sm text-muted-foreground">
         {sandboxed
-          ? 'Can read your files but only write to its workspace and package caches.'
-          : 'Runs with your full user rights and can change any file you can.'}
+          ? 'Can read your files but only change its own workspace and package caches.'
+          : 'Runs with your full access and can change any file you can.'}
       </p>
       {server.sandboxNotice ? (
         <p role="status" className="text-sm text-foreground">
@@ -77,7 +77,7 @@ function ServerSandboxSetting({
 
 export function approvalCoverageNotice(files: readonly string[] | undefined): string | null {
   if (!files || files.length === 0) return null;
-  return `Turning this on approves this project's server as it is now, including the content of ${files.join(', ')}. If one of them changes, the server turns off and asks again. What those files load is not checked.`;
+  return `Approves this project's server as it is now, including the content of ${files.join(', ')}. If one of them changes, it turns off and asks again. What those files load isn't checked.`;
 }
 
 export default function MCPServerCard({
@@ -193,7 +193,7 @@ export default function MCPServerCard({
             <p className="text-sm text-muted-foreground">
               {server.enabled
                 ? 'Chat can use this server once it is connected.'
-                : 'Chat cannot use this server. Turning it off also stops it if it is running.'}
+                : "Chats can't use this server. Turning it off also stops it."}
             </p>
             {secretsNotice ? (
               <p id={secretsNoticeId} className="text-sm text-foreground">

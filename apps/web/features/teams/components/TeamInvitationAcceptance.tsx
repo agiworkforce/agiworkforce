@@ -119,7 +119,7 @@ export function TeamInvitationAcceptance() {
     confirm({
       title: 'Decline this invitation?',
       description:
-        'This link stops working and you will not join the workspace. To join later, an administrator has to send you a new invitation.',
+        'This link stops working. To join later, ask an administrator for a new invitation.',
       confirmLabel: 'Decline invitation',
       cancelLabel: 'Keep invitation',
       onConfirm: () => respond('decline'),
@@ -168,8 +168,7 @@ export function TeamInvitationAcceptance() {
         ) : !token ? (
           <>
             <p className="s-copy" role="alert">
-              This invitation link is missing or incomplete. Ask the workspace administrator for a
-              new private link.
+              This invitation link is incomplete. Ask the workspace administrator for a new one.
             </p>
             <Action href="/" kind="line">
               Return to AGI
@@ -177,10 +176,7 @@ export function TeamInvitationAcceptance() {
           </>
         ) : !isSignedIn ? (
           <>
-            <p className="s-copy">
-              Sign in with the exact email address that received this invitation. Your private token
-              stays in this browser tab while you authenticate.
-            </p>
+            <p className="s-copy">Sign in with the email address that got this invitation.</p>
             <div className={`s-actions ${styles['actions']}`}>
               <Action href="/login?redirectTo=%2Finvite">Sign in to continue</Action>
               <Action href="/signup?redirectTo=%2Finvite" kind="line">
@@ -191,9 +187,8 @@ export function TeamInvitationAcceptance() {
         ) : (
           <>
             <p className="s-copy">
-              Accepting adds this account to the workspace with the role chosen by its administrator
-              and makes it active. You can switch back to Personal or another workspace from the
-              account menu.
+              Accepting adds this account to the workspace. You can switch back from the account
+              menu.
             </p>
             {error ? (
               <p role="alert" className="s-error">
@@ -219,10 +214,7 @@ export function TeamInvitationAcceptance() {
                 {pendingAction === 'decline' ? 'Declining…' : 'Decline'}
               </button>
             </div>
-            <p className={styles['foot']}>
-              The invitation is bound to the invited email. A forwarded link cannot grant access to
-              a different signed-in account.
-            </p>
+            <p className={styles['foot']}>Only the invited email address can use this link.</p>
           </>
         )}
       </LinkedCard>

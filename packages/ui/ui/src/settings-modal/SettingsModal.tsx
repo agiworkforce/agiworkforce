@@ -111,18 +111,18 @@ function isValidHttpsUrl(value: string): boolean {
 // confirm step, as connector Disconnect once did.
 
 const GOOGLE_CONNECTOR_DATA_NOTE =
-  'What a Google connector sent to your chats is removed too and cannot be brought back.';
+  "What a Google connector added to your chats is deleted too. This can't be undone.";
 
 const REMOVE_PLUGIN_CONFIRM = {
   title: 'Remove plugin?',
-  description: `This plugin's commands and skills will no longer be available, and connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE}`,
+  description: `Its commands and skills stop working, and connectors it added are disconnected. ${GOOGLE_CONNECTOR_DATA_NOTE}`,
   confirmText: 'Remove',
   variant: 'destructive',
 } as const;
 
 const REMOVE_SKILL_CONFIRM = {
   title: 'Delete skill?',
-  description: 'This removes it from your account. Chats that already used it are not affected.',
+  description: "Removed from your account. Chats that used it don't change.",
   confirmText: 'Delete',
   variant: 'destructive',
 } as const;
@@ -929,7 +929,7 @@ function AddCustomConnectorForm({
               >
                 {clientSecretWithoutId
                   ? 'Enter the OAuth Client ID that goes with this secret.'
-                  : 'Only for servers that do not register clients. Leave the token empty for OAuth.'}
+                  : "Only for servers that don't register clients. Leave empty for OAuth."}
               </span>
               {adapter?.customConnectorOAuthRedirectUri ? (
                 <p className="flex flex-col gap-1 text-caption text-muted-foreground">
@@ -949,7 +949,7 @@ function AddCustomConnectorForm({
           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
-        Only use connectors you trust. They can read the chat context you share with their tools.
+        Only use connectors you trust. They can read the chat you share with them.
       </p>
 
       {error && (
@@ -1144,7 +1144,7 @@ function ConnectorsPanel({
           onDisconnect={() =>
             void confirm({
               title: `Disconnect ${detailConnector.name}?`,
-              description: `The assistant will no longer be able to use ${detailConnector.name}. ${GOOGLE_CONNECTOR_DATA_NOTE} You can connect it again later.`,
+              description: `The assistant can no longer use ${detailConnector.name}. ${GOOGLE_CONNECTOR_DATA_NOTE} You can connect it again.`,
               confirmText: 'Disconnect',
               variant: 'destructive',
             }).then((confirmed) => {
@@ -1459,8 +1459,8 @@ function SkillsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
         <h2 className="text-h4 text-foreground">Skills</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           {canAuthor
-            ? 'Instruction sets for focused work. Use one in chat with / or @, or write your own.'
-            : 'Instruction sets for focused work. Use one in chat with / or @.'}
+            ? 'Instructions for specific tasks. Use one with / or @, or write your own.'
+            : 'Instructions for specific tasks. Use one with / or @.'}
         </p>
       </div>
 
@@ -1816,7 +1816,7 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
                         </p>
                         {plugin.installable === false ? (
                           <span
-                            title="No longer available on this surface: installed, but the server does not run it."
+                            title="Installed, but not available here."
                             className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground"
                           >
                             {plugin.statusLabel ?? 'Unavailable'}

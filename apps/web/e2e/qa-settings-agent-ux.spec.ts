@@ -773,7 +773,9 @@ for (const fixture of [
     await openNotifications(page);
     const note = page.getByRole('note', { name: 'Browser delivery status', exact: true });
     await expect(note).toContainText(`Browser delivery: ${fixture.label}`);
-    await expect(note).toContainText('Saved channels are kept');
+    await expect(note).toContainText(
+      'For Reply ready, Usage and Agent run updates. Email and mobile are separate.',
+    );
     await expect(page.getByRole('combobox', { name: 'Reply ready', exact: true })).toHaveValue(
       'browserReplyReady',
     );
@@ -930,7 +932,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(dialog.getByText(/Scheduled runs do not see your chats/)).toHaveCount(0);
       const instructions = dialog.getByLabel('Task instructions', { exact: true });
       await expect(instructions).toHaveAccessibleDescription(
-        /Recent chats.*only when selected below.*Search past chats.*Settings/,
+        /Write it so it stands alone\. Recent chats are used only if you pick them below\./,
       );
       await instructions.focus();
       await expect(instructions).toBeFocused();
@@ -1038,7 +1040,9 @@ for (const width of [1440, 320]) {
         .click();
     }
     await expect(
-      page.getByText('Runs continue on the server while you are away.', { exact: false }),
+      page.getByText("Tasks keep running while you're away. Results are in Tasks.", {
+        exact: false,
+      }),
     ).toBeVisible();
     await expect(
       page.getByText('Advanced Account Security needs email.', {
@@ -1244,7 +1248,7 @@ for (const selection of ['inherited', 'none', 'explicit'] as const) {
       name: 'Discard unsaved changes?',
       exact: true,
     });
-    await expect(confirm).toContainText('If you leave now, they will be lost.');
+    await expect(confirm).toContainText("Your notes aren't saved. Leaving discards them.");
     await confirm.getByRole('button', { name: 'Keep editing', exact: true }).click();
     await expect(confirm).toBeHidden();
     await expect(page).toHaveURL(/\/chat\/agents\/new(?:[?#]|$)/);

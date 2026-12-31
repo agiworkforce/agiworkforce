@@ -555,7 +555,9 @@ describe('PATCH /api/share/[token], the workspace that stores the link decides',
     const response = await call('public', { 'x-agi-organization-id': 'personal' });
 
     expect(response.status).toBe(403);
-    expect((await response.json()).error.message).toMatch(/belongs to another workspace/);
+    expect((await response.json()).error.message).toMatch(
+      /This chat is in another workspace\. Switch to it and try again\./,
+    );
     wroteNothing();
   });
 
@@ -582,7 +584,9 @@ describe('PATCH /api/share/[token], the workspace that stores the link decides',
     const response = await call('public');
 
     expect(response.status).toBe(403);
-    expect((await response.json()).error.message).toMatch(/belongs to another workspace/);
+    expect((await response.json()).error.message).toMatch(
+      /This chat is in another workspace\. Switch to it and try again\./,
+    );
     wroteNothing();
   });
 

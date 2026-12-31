@@ -26,7 +26,7 @@ export const DAILY_BRIEF_SCHEDULE_PREFERENCE_KEY = 'dailyBriefScheduleId';
 export const DAILY_BRIEF_DEFAULT_TIME = '08:00';
 export const DAILY_BRIEF_NAME = 'Daily brief';
 export const DAILY_BRIEF_DESCRIPTION =
-  'A short morning summary of your calendar, email and recent chats.';
+  'A morning summary of your calendar, email and recent chats.';
 export const DAILY_BRIEF_SETUP_FAILED = 'Could not set up the daily brief.';
 export const DAILY_BRIEF_PAUSE_FAILED = 'Could not pause the daily brief.';
 export const DAILY_BRIEF_TIME_FAILED = 'Could not change the daily brief time.';

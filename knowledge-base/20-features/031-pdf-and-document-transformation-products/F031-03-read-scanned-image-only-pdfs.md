@@ -68,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - A model that can read images for the chat path
-- For project knowledge: a managed route admitted for the plan; the privacy setting 'Only use models that do not train on your chats' may block reading (scanned-document-text.ts:62-68)
+- For project knowledge: a managed route admitted for the plan; the privacy setting 'Only use models that don’t train on your chats' may block reading (scanned-document-text.ts:62-68)
 
 **Screens and controls**
 
@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 1. Attach a scanned 2-page PDF to a Web chat on an image-capable model: the answer uses the printed words
 2. Attach a 40-page scan: pages beyond the image or byte budget are named in an omission note
 3. Upload a scanned PDF to a project: stored text begins with the 'Recognised from page images' note
-4. Upload a scan while 'Only use models that do not train on your chats' is on and no such route exists: the file is kept and a withheld message is shown
+4. Upload a scan while 'Only use models that don’t train on your chats' is on and no such route exists: the file is kept and a withheld message is shown
 5. Upload a project PDF with more scanned pages than the cap: refused with 'Split it and upload the parts.'
 6. Mobile Local with a scan: no crash, and the model is told content could not be extracted
 
@@ -247,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open its stored text
   - Expected: Begins with the 'Recognised from page images' note
 - **Privacy setting**
-  1. Turn on 'Only use models that do not train on your chats'
+  1. Turn on 'Only use models that don’t train on your chats'
   2. Upload a scan
   - Expected: File kept, withheld message shown
 - **Mobile Local scan**

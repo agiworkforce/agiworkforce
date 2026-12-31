@@ -118,9 +118,7 @@ export default function ReleaseDashboardPage() {
         <header>
           <PageTitle>Releases</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            What production is serving, what the migration ledger recorded for it, and every
-            promotion, rollback and rollback drill the audit trail holds. Each claim on this page is
-            a row; nothing here is asserted from configuration.
+            What production runs, its migrations, and every promotion, rollback and drill on record.
           </p>
           <button
             type="button"
@@ -219,7 +217,7 @@ export default function ReleaseDashboardPage() {
               {data.ledger.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                   {data.unreadable.includes('ledger')
-                    ? 'The ledger could not be read, so this is not a claim that nothing shipped.'
+                    ? "Couldn't read the ledger, so this list may be incomplete."
                     : 'No production deployment has been recorded.'}
                 </p>
               ) : (
@@ -248,7 +246,7 @@ export default function ReleaseDashboardPage() {
               {data.events.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                   {data.unreadable.includes('events')
-                    ? 'The audit trail could not be read, so this is not a claim that nothing happened.'
+                    ? "Couldn't read the audit trail, so this list may be incomplete."
                     : 'No release event recorded yet.'}
                 </p>
               ) : (

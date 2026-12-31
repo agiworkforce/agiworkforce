@@ -1362,7 +1362,7 @@ pub(crate) fn grouped(count: usize) -> String {
 /// The sentence under a refused account. It names no sign-in and no retry:
 /// both reach the same refusal.
 const ACCOUNT_UNAVAILABLE_HINT: &str =
-    "Retrying, switching models or signing in again does not change this; the account is restored on the web.";
+    "Restore the account on the web. Trying again or signing in again won't help.";
 
 /// Local mode needs no account and no plan, so every refusal that turns on the
 /// account offers it.

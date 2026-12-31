@@ -417,7 +417,8 @@ export function TabularGridView({ title, content, sheets }: TabularGridViewProps
             color: colors.textMuted,
           }}
         >
-          {`Showing first ${SPREADSHEET_ROW_CAP} of ${sortedRows.length.toLocaleString()} rows. Share as CSV for the full data.`}
+          Showing {SPREADSHEET_ROW_CAP} of {sortedRows.length.toLocaleString()} rows. Share as CSV
+          for all of them.
         </Text>
       ) : null}
     </View>

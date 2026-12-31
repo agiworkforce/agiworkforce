@@ -120,10 +120,7 @@ function InvoiceTable({ invoices }: { invoices: EnterpriseInvoiceSummary[] }) {
         style={{ borderCollapse: 'collapse' }}
         aria-labelledby="enterprise-invoices-heading"
       >
-        <caption className="sr-only">
-          Invoices issued on this enterprise contract, newest first, with the period, due date,
-          status and amount of each.
-        </caption>
+        <caption className="sr-only">Invoices on this contract, newest first.</caption>
         <thead>
           <tr style={{ color: 'var(--text-3)' }}>
             <th scope="col" className="px-5 py-2 font-medium">
@@ -254,8 +251,7 @@ export function WorkspaceEnterpriseContract({
         <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-2)' }}>
           <p>No contract is on record for this workspace.</p>
           <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Contact your account team to confirm the agreement and seat allowance. Contract terms
-            and invoices appear here once they are recorded.
+            Contract terms and invoices appear here once your account team adds them.
           </p>
         </div>
       </section>

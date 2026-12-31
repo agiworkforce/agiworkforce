@@ -153,8 +153,8 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   accountLimit: 'you have reached a usage limit on your account.',
   interrupted: 'the response stopped part way through; the part that arrived is kept above.',
   sharedFreeAllowance:
-    'the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.',
-  timeBudget: 'this answer needed more time than one run allows and stopped before it was written.',
+    "everyone on Free shares this model's allowance, and it's used up. This isn't your own limit.",
+  timeBudget: 'this answer took too long and stopped.',
   emptyResponse: 'no response was returned.',
 };
 

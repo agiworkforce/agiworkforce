@@ -356,8 +356,7 @@ function durableTurnUnreachableResponse(
   return NextResponse.json(
     {
       error: {
-        message:
-          'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.',
+        message: 'This reply is still in progress. Reload the chat in a moment to see it.',
         type: 'server_error',
         code: 'agent_turn_unreachable',
         run_id: run.id,
@@ -782,7 +781,7 @@ async function dispatchChatCompletions(
       {
         error: {
           message:
-            'This message was blocked because it appears to contain a secret, such as an API key or access token. Remove it and send the message again.',
+            "This message looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.",
           type: 'invalid_request_error',
           code: 'secret_detected',
         },
@@ -803,7 +802,7 @@ async function dispatchChatCompletions(
         {
           error: {
             message:
-              'This guidance was blocked because it appears to contain a secret, such as an API key or access token. Remove it and try again.',
+              "This looks like it has an API key or token in it, so it wasn't sent. Remove it and try again.",
             type: 'invalid_request_error',
             code: 'secret_detected',
           },

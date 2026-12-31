@@ -464,7 +464,9 @@ describe('what the person writes', () => {
     });
     const late = state.messages.find((message) => message.id === 'said');
     if (late) {
-      expect(state.limitations.map((entry) => entry.text).join()).toContain('came while the final');
+      expect(state.limitations.map((entry) => entry.text).join()).toContain(
+        'Your last message came too late to be used in this answer.',
+      );
     }
   });
 });

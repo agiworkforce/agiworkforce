@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Profile loading | Web shows 'Loading profile…' and disables the fields until the profile is ready. | apps/web/features/settings/sections/GeneralSection.tsx:285-289 |
 | Save error | Web shows the error text in red; mobile alerts 'Name not saved to your account'. | GeneralSection.tsx:158-166; apps/mobile/src/features/settings/personalization/index.tsx:426-430 |
-| Photo too large or wrong type | Web shows 'Pick an image under N MB.' or 'Pick a PNG, JPEG, GIF, WebP, or HEIC image.' | GeneralSection.tsx:108-119 |
+| Photo too large or wrong type | Web shows 'Pick an image under N MB.' or 'Pick a PNG, JPEG, GIF, WebP or HEIC image.' | GeneralSection.tsx:108-119 |
 | Billing check fails | 503 with try-again message, nothing deleted. | delete-account/route.ts:408-418 |
 | Already scheduled | Returns the existing deadline as success if still in the future; 409 if the window closed. | delete-account/route.ts:536-566 |
 | Step-up cancelled | Web does not show an error for a cancelled step-up. | AccountSection.tsx:972 |

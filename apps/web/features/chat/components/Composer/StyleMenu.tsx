@@ -142,8 +142,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
     e.stopPropagation();
     confirm({
       title: `Delete "${custom.name}"?`,
-      description:
-        'This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.',
+      description: "This style is deleted on all your devices. This can't be undone.",
       confirmLabel: 'Delete style',
       onConfirm: () => {
         deleteCustomStyle(custom.id);

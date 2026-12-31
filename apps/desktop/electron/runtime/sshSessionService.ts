@@ -29,7 +29,7 @@ export async function connectSshSession(
       type: 'warning',
       title: 'Connect this SSH project?',
       message: `${shownValue(input.name, { head: 200, tail: 0 })} on ${shownValue(input.hostAlias, { head: 200, tail: 0 })}`,
-      detail: `Project: ${shownValue(input.remotePath, { head: 800, tail: 0 })}\n\nThis uses your SSH configuration to resolve the host and account; trusted SSH config may run local Match commands. The connection requires an existing trusted host key and your SSH agent or configured identity files. It starts the remote AGI CLI, which must already be signed in to the same account. Local account credentials are not sent. Remote project configuration may run programs on that host. File tools and diffs run through the agent; the host file editor, PTY, jump hosts and password prompts are unsupported. Access lasts until disconnect or app exit.`,
+      detail: `Project: ${shownValue(input.remotePath, { head: 800, tail: 0 })}\n\nUses your SSH configuration, which may run local Match commands, with a host key you already trust and your SSH agent or key files. The remote AGI CLI must be signed in to the same account. Your credentials here aren't sent. The project's configuration may run programs on that host. The file editor, terminal, jump hosts and password prompts don't work over SSH. Access lasts until you disconnect or quit.`,
       buttons: ['Cancel', 'Connect'],
       defaultId: 0,
       cancelId: 0,

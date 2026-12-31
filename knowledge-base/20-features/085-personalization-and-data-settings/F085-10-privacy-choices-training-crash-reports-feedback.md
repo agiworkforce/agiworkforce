@@ -2,7 +2,7 @@
 id: "F085-10"
 type: "feature"
 title: "Privacy choices: training, crash reports, feedback"
-aliases: ["Only use models that do not train on your chats", "Use my chats", "Use my voice", "Help improve models", "Share crash and error reports", "Product analytics", "Share usage events", "Export diagnostics", "Share diagnostics?", "keepOutOfProviderTraining", "allowChatsForModelImprovement", "allowVoiceForModelImprovement", "shareTelemetry", "S85.12", "S85.13", "S85.14"]
+aliases: ["Only use models that don’t train on your chats", "Use my chats", "Use my voice", "Help improve models", "Share crash and error reports", "Product analytics", "Share usage events", "Export diagnostics", "Share diagnostics?", "keepOutOfProviderTraining", "allowChatsForModelImprovement", "allowVoiceForModelImprovement", "shareTelemetry", "S85.12", "S85.13", "S85.14"]
 area: "85 Personalization and data settings"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F085-10 Privacy choices: training, crash reports, feedback
 
-Switches that decide where chat content may go and what is reported. 'Only use models that do not train on your chats' limits Cloud routing. 'Use my chats' and 'Use my voice' record a choice but nothing uses it today. Crash and analytics controls differ by app. Feedback-content sharing does not exist.
+Switches that decide where chat content may go and what is reported. 'Only use models that don’t train on your chats' limits Cloud routing. 'Use my chats' and 'Use my voice' record a choice but nothing uses it today. Crash and analytics controls differ by app. Feedback-content sharing does not exist.
 
 Area: [85. Personalization and data settings](README.md). Requirement items: [S85.12](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8512), [S85.13](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8513), [S85.14](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8514).
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Turn on 'Only use models that do not train on your chats' so a Free-plan Auto chat uses a no-training model.
+- Turn on 'Only use models that don’t train on your chats' so a Free-plan Auto chat uses a no-training model.
 - Leave 'Use my chats' off so a future model-improvement use has no consent.
 - Turn on crash reports on the CLI with `agi config set crash-reports true`.
 - Export a redacted diagnostics file on Chrome to attach to a support request.
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings > Privacy toggles 'Share crash and error reports', 'Only use models that do not train on your chats', and under heading 'Help improve <product> models' the toggles 'Use my chats' and 'Use my voice' (apps/web/features/settings/sections/PrivacySection.tsx:54-88).
+- Web and Desktop: Settings > Privacy toggles 'Share crash and error reports', 'Only use models that don’t train on your chats', and under heading 'Help improve <product> models' the toggles 'Use my chats' and 'Use my voice' (apps/web/features/settings/sections/PrivacySection.tsx:54-88).
 - Mobile (Cloud mode, signed in): Settings > Privacy shows the same two training switches and a 'Product analytics' switch; signed out or in Local mode it shows 'AGI Cloud privacy controls' with footnote 'Model training, routing and analytics choices apply to AGI Cloud chats.' (apps/mobile/src/features/settings/cloud-privacy/PrivacyCloudControls.tsx:19-47; TrainingPreferenceGroups.tsx:42-72; ProductAnalyticsConsentGroup.tsx:29).
 - Mobile diagnostics: the settings row that runs 'Share diagnostics?' consent then exports (apps/mobile/src/features/settings/diagnostics/shareDiagnostics.ts:13-17; apps/mobile/src/features/settings/index.tsx:597-602).
 - CLI: config keys crash-reports and product-analytics via `agi config set` (apps/cli/src/config.rs:1473-1477, :1596-1607).
@@ -88,8 +88,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web banner after save as above; when a pending denial exists: 'Telemetry is off on this browser. Review your account setting before choosing again.' (PrivacySection.tsx:258).
-- Refusals when a provider may train: 'This model's provider may train on what you send. Choose another model, or turn off Only use models that do not train on your chats in Settings > Privacy.' (apps/web/lib/server/provider-training-opt-out.ts:15-16).
+- Web banner after save as above; when a pending denial exists: 'Telemetry is off in this browser. Check your account setting first.' (PrivacySection.tsx:258).
+- Refusals when a provider may train: 'This model's provider may train on what you send. Choose another model, or turn off Only use models that don’t train on your chats in Settings > Privacy.' (apps/web/lib/server/provider-training-opt-out.ts:15-16).
 
 **Settings**
 
@@ -139,14 +139,14 @@ From reading the code. Not a test result.
 - Feedback-content choice is not applicable anywhere. (source: S85.13 (brief))
 - The user can choose whether crash reports and diagnostics are sent, and the choice is honoured (web, desktop, cli, vscode, chrome per brief). (source: S85.14 (brief))
 - The two improvement switches are off until turned on; any future use must read them and treat a missing or unreadable choice as no. (source: docs/decisions/2026-11-13-founder-decisions.md:55-70)
-- 'Only use models that do not train on your chats' limits which providers a chat may reach; it is not consent to anything. (source: docs/decisions/2026-11-13-founder-decisions.md:64-66)
+- 'Only use models that don’t train on your chats' limits which providers a chat may reach; it is not consent to anything. (source: docs/decisions/2026-11-13-founder-decisions.md:64-66)
 - Product crash reporting on Web and Desktop fails closed with explicit consent; Mobile, Chrome, VS Code and Desktop native diagnostics are local-only. (source: docs/decisions/wire-or-cut.md:131)
 - Security behaviour fails closed. (source: AGENTS.md section 6 (doc: AGENTS.md))
 
 **Acceptance criteria**
 
 1. All Web toggles are off for a new account.
-2. Turning on 'Only use models that do not train on your chats' makes a Free Auto chat use a no-training model or refuse with the stated message.
+2. Turning on 'Only use models that don’t train on your chats' makes a Free Auto chat use a no-training model or refuse with the stated message.
 3. With the opt-out on, transcription, speech, embeddings, image and video calls to a provider that may train are refused.
 4. If the settings read fails, side calls behave as opted out.
 5. Turning off crash reports stops browser reporting at once even if the save fails.
@@ -268,7 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open Settings > Privacy.
   - Expected: All four switches off.
 - **Free Auto chat with opt-out**
-  1. Free account, turn on 'Only use models that do not train on your chats'.
+  1. Free account, turn on 'Only use models that don’t train on your chats'.
   2. Send a chat on Auto.
   - Expected: Served by a no-training model or a clear refusal.
 - **Side call refusal**

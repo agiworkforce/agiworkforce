@@ -188,7 +188,7 @@ export function NotebookPanel({
               } at ${new Date(lastRun.finishedAt).toLocaleTimeString()}${
                 lastRun.completed ? '' : ', stopped at the first error'
               }.`
-            : 'Cells build on what ran before them. Run all runs every cell from the top.'}
+            : 'Cells build on earlier ones. Run all starts from the top.'}
       </p>
 
       <div className={styles['cells']}>

@@ -115,7 +115,7 @@ function providerErrorResponse(error: unknown, context: Record<string, unknown>)
     return NextResponse.json(
       {
         error:
-          'The identity provider rejected this configuration. Check the metadata, certificate, and client credentials against your IdP.',
+          'The identity provider rejected this setup. Check the metadata, certificate and client credentials.',
       },
       { status: 502 },
     );
@@ -406,7 +406,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            'This connection changed while it was being updated, and its domain is no longer verified. Verify the domain again, then retry.',
+            'This connection changed and its domain is no longer verified. Verify it again, then retry.',
           code: 'CONNECTION_CHANGED',
         },
         { status: 409 },

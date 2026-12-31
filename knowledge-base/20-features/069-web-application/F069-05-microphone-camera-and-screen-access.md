@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Other dictation errors: no microphone, busy, interrupted, blocked by site, and a generic one (voice-input-store.ts:454-466).
 - Live voice denied: 'Microphone access was denied. Allow the microphone to use voice mode.' (live-voice-session.ts:62).
 - Reconnect: 'Reconnecting <n> of <max>' (VoiceModeSurface.tsx:318-325).
-- Capture: preview image; on submit, 'Your note was sent, but your screenshot could not be stored and was not attached.' if storage dropped it (ComposerFeedbackDialog.tsx:143-147).
+- Capture: preview image; on submit, 'Your note was sent without the screenshot.' if storage dropped it (ComposerFeedbackDialog.tsx:143-147).
 
 **Settings**
 

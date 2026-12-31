@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Toast 'Redirecting to checkout...' during checkout start.
-- Waitlist message: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (apps/web/lib/server/billing-waitlist-access.ts:9-10).
+- Waitlist message: 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (apps/web/lib/server/billing-waitlist-access.ts:9-10).
 - Toast 'Please sign in to upgrade.' if no user.
 
 **Settings**

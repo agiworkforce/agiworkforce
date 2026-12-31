@@ -57,7 +57,7 @@ async function notifyReconnectRequired(
     category: 'connector',
     severity: 'warning',
     title: `Reconnect ${name}`,
-    message: `The ${name} authorization expired or was revoked, so its tools stop working until you connect it again.`,
+    message: `${name} access expired or was revoked. Connect it again to use its tools.`,
     target: { kind: 'settings', id: 'connectors' },
     dedupeKey: `connector-expired:${connectorId}:${new Date().toISOString().slice(0, 10)}`,
   });

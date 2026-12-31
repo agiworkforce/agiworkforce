@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Server: 'Model <id> is on the <Plan> plan, not yours. Choose a model your plan includes.' code model_not_available (request-processor.ts:5342-5345).
 - Server: 'Deep Research is available on <plans> plans. Upgrade your plan to use it.' code plan_upgrade_required (request-processor.ts:1514-1516).
-- Mobile temporary: '<Feature> is unavailable right now' with 'It’s paused while we fix an issue and will come back without an update.' (apps/mobile/src/lib/Capabilities.tsx:156-171).
+- Mobile temporary: '<Feature> is unavailable right now' with 'Paused while we fix an issue. No update needed.' (apps/mobile/src/lib/Capabilities.tsx:156-171).
 - CLI: 'Your <plan> plan does not include '<model>', and no provider key for it is set.' (errors.rs:397-402).
 
 **Settings**

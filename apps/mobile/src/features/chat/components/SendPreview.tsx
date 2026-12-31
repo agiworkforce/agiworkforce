@@ -13,8 +13,7 @@ export interface SendPreviewProps {
 }
 
 const SIGN_IN_FOR_CLOUD = 'Sign in for AGI Cloud';
-const SIGN_IN_FOR_CLOUD_DETAIL =
-  'Sign in to use AGI Cloud chat. Local Mode stays available on this device.';
+const SIGN_IN_FOR_CLOUD_DETAIL = 'Sign in to use AGI Cloud. Local Mode works without an account.';
 
 function destinationLabel(presentation: SendPreviewPresentation): string {
   if (presentation.staysLocal) return 'Stays on device';

@@ -82,7 +82,9 @@ describe('WEB-ARTIFACTS-STORE-CLOUD-SYNC-CONFLICTS-01 · panel', () => {
 
     render(<ArtifactsPanel />);
 
-    expect(screen.getByTestId(NOTICE).textContent).toMatch(/changed this artifact first/i);
+    expect(screen.getByTestId(NOTICE).textContent).toMatch(
+      /This artifact changed elsewhere, so the newer version is shown\. Yours is one version back\./i,
+    );
     expect(screen.getByTestId('artifact-preview').textContent).toBe(THEIRS);
   });
 
@@ -129,10 +131,14 @@ describe('WEB-ARTIFACTS-STORE-CLOUD-SYNC-CONFLICTS-01 · panel', () => {
     });
     render(<ArtifactsPanel />);
 
-    expect(screen.getByTestId(NOTICE).textContent).toMatch(/was deleted somewhere else/i);
+    expect(screen.getByTestId(NOTICE).textContent).toMatch(
+      /This artifact was deleted elsewhere\. Your unsaved edit is only here\./i,
+    );
     expect(screen.getByTestId('artifact-preview').textContent).toBe(MINE);
     fireEvent.click(screen.getByRole('button', { name: 'Let it go' }));
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('It cannot be brought back.');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      "The artifact is already deleted. This deletes your edit too and can't be undone.",
+    );
     expect(useArtifactsStore.getState().artifacts).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

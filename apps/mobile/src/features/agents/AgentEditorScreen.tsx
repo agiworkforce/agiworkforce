@@ -87,7 +87,7 @@ function AgentEditor({ agentId, onLeave }: { agentId: string | null; onLeave: ()
       <CloudFeatureGate
         title="Agent"
         feature="Agents"
-        description="Agents run in AGI Cloud; switching won’t upload your local chats."
+        description="Agents run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}

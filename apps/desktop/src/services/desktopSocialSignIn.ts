@@ -64,13 +64,13 @@ export async function completeSocialSignIn(
     if (reloaded.status === 'needs_second_factor') {
       throw new ClerkAuthError(
         'mfa_required',
-        'This account requires a second factor. Sign in with your email and password to enter your code.',
+        'This account needs a second step. Sign in with your email and password to enter your code.',
       );
     }
     if (reloaded.firstFactorVerificationStatus === 'transferable') {
       throw new ClerkAuthError(
         'identifier_not_found',
-        'No AGI account is linked to that provider account yet. Create an AGI account first, then link the provider.',
+        'No AGI account uses that sign-in yet. Create an account first, then link it.',
       );
     }
     throw new ClerkAuthError(

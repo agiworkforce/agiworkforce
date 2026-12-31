@@ -124,14 +124,13 @@ const SLACK_TASK_DIRECTIVE =
   'with the result itself rather than a description of what you did.';
 
 const SECRET_REFUSAL =
-  'This message was not answered because it appears to contain a secret, such as an API key or ' +
-  'access token. Remove it and send the message again.';
+  'This message may contain a secret, such as an API key, so AGI didn’t answer. Remove it and send again.';
 
 const CONTENT_SAFETY_UNAVAILABLE =
   'Your content safety preference could not be verified, so nothing was sent to a model. Try again in a moment.';
 
 const NO_TRAINING_MODEL_MESSAGE =
-  'No model on your plan keeps your chats out of training right now, so this message was not answered.';
+  "No model on your plan keeps your chats out of training right now, so this wasn't answered.";
 
 export interface SlackTurnObserver {
   routed(route: ScheduledRunRoute): Promise<void>;

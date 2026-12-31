@@ -84,9 +84,7 @@ describe('native mobile IAP hook', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.catalog).toBeNull();
-    expect(result.current.error).toBe(
-      'Native purchases are unavailable right now. Please try again shortly.',
-    );
+    expect(result.current.error).toBe('Purchases are unavailable right now. Try again soon.');
   });
 
   it('keeps native store exception details out of the purchase UI', async () => {
@@ -351,9 +349,7 @@ describe('native mobile IAP hook', () => {
     });
 
     await waitFor(() =>
-      expect(result.current.error).toBe(
-        'Purchase confirmed. Your updated plan is taking longer to load. Reopen Billing to refresh it.',
-      ),
+      expect(result.current.error).toBe('Purchase confirmed. Reopen Billing to see your new plan.'),
     );
     expect(mockVerifyPurchase).toHaveBeenCalledTimes(1);
     expect(mockFinishTransaction).toHaveBeenCalledWith(
@@ -681,9 +677,7 @@ describe('native mobile IAP hook', () => {
       await act(async () => result.current.restore());
 
       await waitFor(() => expect(result.current.restoring).toBe(false));
-      expect(result.current.error).toBe(
-        'Payment is pending in the store. Access will update after payment completes.',
-      );
+      expect(result.current.error).toBe('Payment is pending. Your plan updates once it completes.');
       expect(mockVerifyPurchase).not.toHaveBeenCalled();
     });
 
@@ -822,7 +816,7 @@ describe('native mobile IAP hook', () => {
 
     await waitFor(() =>
       expect(result.current.error).toBe(
-        'The purchase could not be verified yet. It has not been discarded. Try Restore purchases shortly.',
+        "Couldn't verify the purchase yet. It isn't lost. Try Restore purchases soon.",
       ),
     );
     expect(mockFinishTransaction).not.toHaveBeenCalled();

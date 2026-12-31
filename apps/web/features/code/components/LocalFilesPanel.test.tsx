@@ -93,7 +93,7 @@ describe('the files panel of a local coding session', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Close README.md' }));
     const confirmDialog = await screen.findByRole('alertdialog');
-    expect(confirmDialog).toHaveTextContent('Your unsaved edits to README.md cannot be recovered.');
+    expect(confirmDialog).toHaveTextContent("Your unsaved edits to README.md can't be recovered.");
     await userEvent.click(within(confirmDialog).getByRole('button', { name: 'Discard' }));
 
     await waitFor(() => expect(screen.queryByRole('tab')).not.toBeInTheDocument());

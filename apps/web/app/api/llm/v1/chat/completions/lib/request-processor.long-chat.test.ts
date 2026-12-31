@@ -579,7 +579,7 @@ describe('a chat that reached its plan context cap', () => {
     const error = await errorOf(result.response);
     expect(error.code).toBe('message_too_long');
     expect(error.message).toBe(
-      'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+      'This message is too long for this model. Shorten it, split it or pick a model with more context.',
     );
   });
 });

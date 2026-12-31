@@ -66,7 +66,7 @@ const TOGGLES: ReadonlyArray<ToggleSpec> = [
   {
     id: 'keepOutOfProviderTraining',
     row: 'noTrainingModels',
-    description: 'Keeps your chats off models whose provider may train on them.',
+    description: 'Skips models whose provider may train on your chats.',
     defaultValue: false,
   },
 ];
@@ -76,19 +76,19 @@ const MODEL_IMPROVEMENT_TOGGLES: ReadonlyArray<ToggleSpec> = [
     id: 'allowChatsForModelImprovement',
     row: 'useMyChats',
     ariaLabel: `Use my chats to improve ${PRODUCT_COPYRIGHT_NAME} models`,
-    description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your chats to improve its own models.`,
+    description: `Lets ${PRODUCT_COPYRIGHT_NAME} use your chats to improve its own models.`,
     defaultValue: false,
   },
   {
     id: 'allowVoiceForModelImprovement',
     row: 'useMyVoice',
     ariaLabel: `Use my voice recordings to improve ${PRODUCT_COPYRIGHT_NAME} models`,
-    description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your voice recordings to improve its own models.`,
+    description: `Lets ${PRODUCT_COPYRIGHT_NAME} use your voice recordings to improve its own models.`,
     defaultValue: false,
   },
 ];
 
-const MODEL_IMPROVEMENT_NOTE = `Both are off unless you turn them on. Nothing is used for this today. These choices apply only if ${PRODUCT_COPYRIGHT_NAME} starts improving its own models, and they don’t change which providers serve your chats.`;
+const MODEL_IMPROVEMENT_NOTE = `Both are off unless you turn them on. ${PRODUCT_COPYRIGHT_NAME} doesn't train on your data today; your choice applies only if that changes. It doesn't change which providers get your chats.`;
 
 function defaultPrivacyState(): Record<ToggleKey, boolean> {
   return [...TOGGLES, ...MODEL_IMPROVEMENT_TOGGLES].reduce(
@@ -121,43 +121,41 @@ const PROCESSING_LOCATIONS: ReadonlyArray<{ feature: string; where: string }> = 
   {
     feature: 'Chat',
     where:
-      'Cloud, then the AI provider that serves the model you chose. Titles, suggested follow-ups, summaries and memory can use a small OpenAI or Anthropic model instead.',
+      'Cloud, then the provider of your model. Titles, follow-ups, summaries and memory can use a small OpenAI or Anthropic model.',
   },
   {
     feature: 'Files you attach',
-    where: 'Stored by Cloud in Cloudflare R2 and sent with your message to the model provider.',
+    where: 'Stored in Cloudflare R2 and sent with your message to the model provider.',
   },
   {
     feature: 'Memory and past-chat search',
     where:
-      'Stored in Cloud and added to your message before it reaches the model provider. For search, the text goes to a Google model, directly or through Vercel’s gateway.',
+      'Stored in Cloud and sent with your message to the model provider. For search, the text goes to a Google model, directly or through Vercel’s gateway.',
   },
   {
     feature: 'Web search and Deep Research',
-    where: 'Your search queries go from Cloud to Perplexity’s search service.',
+    where: 'Your searches go to Perplexity.',
   },
   {
     feature: 'Image and video generation',
     where:
-      'Cloud sends your prompt to OpenAI or Google for images, and to Google or OpenRouter for video.',
+      'Your prompt goes to OpenAI or Google for images, and to Google or OpenRouter for video.',
   },
   {
     feature: 'Dictation',
-    where: 'Your recording goes from Cloud to OpenAI for transcription.',
+    where: 'Your recording goes to OpenAI.',
   },
   {
     feature: 'Voice mode',
-    where:
-      'Cloud sets up the call, then your audio streams directly between your device and OpenAI.',
+    where: 'Your audio goes straight from your device to OpenAI.',
   },
   {
     feature: 'Read aloud',
-    where: 'Uses the voices built into your browser.',
+    where: 'In your browser, with its own voices.',
   },
   {
     feature: 'Connectors',
-    where:
-      'Cloud calls the connected service for you, and what it returns goes to the model provider with your message.',
+    where: 'Results from connected apps go to the model provider with your message.',
   },
 ];
 
@@ -208,8 +206,7 @@ function ExpandableSection({
   );
 }
 
-const BROWSER_SYNC_STATEMENT =
-  'Artifacts you create here are synced to your account; conversations are stored in your account directly, not synced from this browser.';
+const BROWSER_SYNC_STATEMENT = 'Your chats and artifacts are stored in your account.';
 
 type PrivacyLane = {
   active: boolean;
@@ -278,7 +275,7 @@ export function PrivacySection() {
           values,
           busy: false,
           message: pendingDenial
-            ? 'Telemetry is off on this browser. Review your account setting before choosing again.'
+            ? 'Telemetry is off in this browser. Check your account setting first.'
             : message,
           failed: pendingDenial || (message !== null && !acknowledged),
         });
@@ -290,7 +287,7 @@ export function PrivacySection() {
           ready: null,
           values: previous?.lane === lane ? previous.values : defaultPrivacyState(),
           busy: false,
-          message: `${message ? `${message} ` : ''}The latest privacy settings could not be loaded. Retry loading them.`,
+          message: `${message ? `${message} ` : ''}Your privacy settings couldn't be loaded. Try again.`,
           failed: true,
         }));
       } finally {
@@ -372,7 +369,7 @@ export function PrivacySection() {
       operation,
       acknowledged
         ? 'Your privacy setting was saved.'
-        : 'We could not confirm whether your change was saved. Review the latest settings before choosing again.',
+        : "We couldn't confirm that your change was saved. Check the settings before you choose again.",
       acknowledged,
     );
   }
@@ -502,33 +499,27 @@ export function PrivacySection() {
               neither, app/settings/byok says so in as many words, and the
               three trust boundaries are the one thing that must not blur.
             */}
-            Local Mode and your own key belong to the CLI. {BYOK_SURFACES.availability} In Local
-            Mode, conversations stay on your device and are never transmitted to AGI servers, and
-            conversations on your key go directly to your chosen provider. Hosted Web and Desktop
-            have neither mode: they store no provider keys of yours, so everything you send there is
-            a Cloud request.
+            Chats on the web and in Desktop go through Cloud, except with a model on your device.
+            Local Mode and your own keys work in the CLI. {BYOK_SURFACES.availability}
           </p>
           <p style={{ margin: 0 }}>
-            Cloud conversations are encrypted in transit and at rest. We do not sell your data, and
-            we do not use your prompts, responses, files or voice recordings to train or improve
-            AGI-owned models. The <SettingName id="modelImprovement" /> choices below apply only if
-            that changes, and both stay off unless you turn them on. Cloud requests are routed to
-            the hosted provider serving the model you selected, and provider-side handling is
-            governed by that provider&rsquo;s terms, the current list is at{' '}
+            Cloud chats are encrypted in transit and at rest. We don&rsquo;t sell your data, and we
+            do not use your prompts, responses, files or voice recordings to train or improve
+            AGI-owned models. Your messages go to the provider of the model you pick, under that
+            provider&rsquo;s terms. See the list at{' '}
             <SettingsPageLink
               href="/subprocessors"
               style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
             >
               /subprocessors
             </SettingsPageLink>
-            . On the Free plan, a chat on the default model goes to OpenAI, or to Anthropic when
-            OpenAI cannot answer.
+            . On Free, the default model sends your chat to OpenAI, or to Anthropic if OpenAI
+            can&rsquo;t answer.
           </p>
           <p style={{ margin: 'var(--space-2) 0 0' }}>
-            How long we keep it: a chat stays in your history until you delete it, and a deleted
-            chat stays in Recently deleted for 30 days, then is deleted for good. A temporary chat
-            and its attachments are removed after 30 days. When you delete your account, erasure
-            starts 24 hours after you confirm, and you can cancel until then.
+            Chats stay until you delete them, then 30 more days in Recently deleted. Temporary chats
+            are deleted after 30 days. If you delete your account, erasure starts after 24 hours,
+            and you can cancel until then.
           </p>
         </ExpandableSection>
 
@@ -542,8 +533,7 @@ export function PrivacySection() {
             ))}
           </dl>
           <p style={{ margin: 'var(--space-2) 0 0' }}>
-            Cloud runs on our own server in the United States. The providers named here, and what
-            each one receives, are listed at{' '}
+            Cloud runs on our own server in the United States. See what each provider receives at{' '}
             <SettingsPageLink
               href="/subprocessors"
               style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
@@ -556,9 +546,8 @@ export function PrivacySection() {
 
         <ExpandableSection title={<SettingName id="dataUse" />}>
           <p style={{ margin: '0 0 var(--space-2)' }}>
-            Browser crash reports help us fix bugs faster, and product analytics, when you allow it,
-            shows which parts of the product work. Sensitive request fields are removed before error
-            reports are sent. Neither setting controls server operational logs.
+            Crash reports help us fix bugs. Product analytics shows us which features work.
+            Sensitive fields are removed from error reports. Server logs are kept either way.
           </p>
         </ExpandableSection>
 
@@ -602,7 +591,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="sharedLinks" />}
-            hint="Review and revoke links created from Web conversations."
+            hint="Review or revoke the links you created."
           >
             <SettingsSectionLink section="shared-links" style={PRIVACY_LINK_STYLE}>
               Manage
@@ -624,7 +613,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="recentlyDeleted" />}
-            hint="Put back a chat you deleted in the last 30 days."
+            hint="Restore chats deleted in the last 30 days."
           >
             <SettingsSectionLink section="deleted-chats" style={PRIVACY_LINK_STYLE}>
               Manage
@@ -648,7 +637,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="temporaryChats" />}
-            hint="Not saved to history or search, and deleted after 30 days. Project chats are saved."
+            hint="Not in your history or search. Deleted after 30 days. Project chats are still saved."
           >
             <Switch
               checked={newChatsTemporary}
@@ -667,7 +656,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="privacyRequests" />}
-            hint="Review your consent record, or ask us to access, correct, or erase your data."
+            hint="See your consent record, or ask to access, correct or erase your data."
           >
             <a href="/privacy/requests" style={PRIVACY_LINK_STYLE}>
               Open
@@ -687,7 +676,7 @@ export function PrivacySection() {
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
             label={<SettingName id="uploadedFiles" />}
-            hint="Files and generated media. Review or delete them in your Library."
+            hint="Review or delete your files and generated media."
           >
             <a href="/chat/library" style={PRIVACY_LINK_STYLE}>
               Manage
@@ -745,7 +734,7 @@ export function PrivacySection() {
           Delete your account
         </p>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          Permanently deleting your account, including all your conversations, is handled from{' '}
+          Delete your account and all your chats in{' '}
           <SettingsSectionLink
             section="account"
             style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}

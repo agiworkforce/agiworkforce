@@ -274,7 +274,7 @@ describe('ProjectCard, a menu that no container can cut off', () => {
       await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
       expect((await screen.findByRole('alertdialog')).textContent).toMatch(
-        /its scheduled tasks are paused\. This cannot be undone\./,
+        /its scheduled tasks pause\. This can['’]t be undone\./,
       );
     },
   );
@@ -326,7 +326,9 @@ describe('ProjectCard, what the role allows', () => {
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toContain('instructions and files are deleted');
-    expect(dialog.textContent).toContain('anyone it is shared with loses access');
-    expect(dialog.textContent).toContain('cannot be undone');
+    expect(dialog.textContent).toContain(
+      "Its instructions and files are deleted, and people it's shared with lose access. Its chats move to “All Chats” and its scheduled tasks pause. This can't be undone.",
+    );
+    expect(dialog.textContent).toContain("can't be undone");
   });
 });

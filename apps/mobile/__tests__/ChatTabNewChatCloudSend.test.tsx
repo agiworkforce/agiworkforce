@@ -670,7 +670,9 @@ describe('Chat tab new chat Cloud send', () => {
       expect(mockSendMessage).not.toHaveBeenCalled();
       expect(alertSpy).toHaveBeenCalledWith(
         "You're offline",
-        expect.stringContaining('Your message is still in the composer'),
+        expect.stringContaining(
+          "You're offline. Reconnect to start a new chat. Your message is saved here.",
+        ),
       );
     });
 
@@ -715,7 +717,9 @@ describe('Chat tab new chat Cloud send', () => {
     expect(mockSendMessage).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
       "You're offline",
-      expect.stringContaining('Your message is still in the composer'),
+      expect.stringContaining(
+        "You're offline. Reconnect to start a new chat. Your message is saved here.",
+      ),
     );
   });
 
@@ -733,7 +737,7 @@ describe('Chat tab new chat Cloud send', () => {
     expect(mockSendMessage).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
       'No compatible local models',
-      expect.stringContaining('Your draft stays on this device'),
+      expect.stringContaining("This device can't run a model. AGI Cloud can answer instead."),
       expect.any(Array),
     );
   });

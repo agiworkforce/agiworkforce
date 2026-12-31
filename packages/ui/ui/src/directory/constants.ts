@@ -104,9 +104,9 @@ export const COMMUNITY_BADGE: DirectoryBadgeKind = 'community';
 export const UPDATE_BADGE: DirectoryBadgeKind = 'update';
 export const UNREVIEWED_BADGE: DirectoryBadgeKind = 'unreviewed';
 export const DIRECTORY_TRUST_COPY =
-  'Only add skills and plugins you trust. They can carry instructions or scripts that act on your data.';
+  'Only add skills and plugins you trust. They can act on your data.';
 export const PLUGIN_UNREVIEWED_NOTE =
-  'You added this yourself, so it is not reviewed. Read its files before relying on it.';
+  "You added this yourself, so it isn't reviewed. Read its files first.";
 export const CONNECTED_GLYPH_LABEL = 'Connected';
 export const DIRECTORY_CUSTOM_HEADING = 'Your custom connectors';
 
@@ -170,15 +170,13 @@ export const PLUGIN_LAST_UPDATED_LABEL = 'Last updated';
 export const PLUGIN_TABS_LABEL = 'Plugin contents';
 export const PLUGIN_SKILLS_TAB_LABEL = 'Skills';
 export const PLUGIN_CONNECTORS_TAB_LABEL = 'Connectors';
-export const PLUGIN_SKILLS_TAB_COPY =
-  'Invoke by typing / in chat, or let AGI use them automatically for relevant tasks.';
-export const PLUGIN_CONNECTORS_TAB_COPY =
-  'Tools and data sources this plugin connects to. Connect each one so AGI can use it.';
+export const PLUGIN_SKILLS_TAB_COPY = 'Type / in chat, or let AGI use them when they fit.';
+export const PLUGIN_CONNECTORS_TAB_COPY = 'Connect each one so AGI can use it.';
 export const PLUGIN_SKILLS_TAB_EMPTY = 'This plugin ships no skills the web app can load.';
 export const PLUGIN_CONNECTORS_TAB_EMPTY = 'This plugin needs no connectors.';
 export const PLUGIN_CONNECTORS_HEADING = 'Connectors';
 export const PLUGIN_CONNECTORS_NEVER_CONNECTED_NOTE =
-  'Installing never connects a service. Each connector stays off until you connect it.';
+  'Each connector stays off until you connect it.';
 export const PLUGIN_CONNECTOR_STATUS_LABELS: Record<DirectoryConnectorStatus, string> = {
   connected: 'Connected',
   'not-connected': 'Not connected',
@@ -195,11 +193,10 @@ export const PLUGIN_CATEGORY_LABEL = 'Category';
 export const PLUGIN_PUBLISHER_LABEL = 'Publisher';
 export const PLUGIN_PUBLISHER_MORE_PREFIX = 'More from';
 export const PLUGIN_PUBLISHER_WEBSITE_LABEL = 'Website';
-export const PLUGIN_COMMUNITY_NOTE =
-  'Built by its publisher, not by AGI Workforce. Check what it includes first.';
+export const PLUGIN_COMMUNITY_NOTE = 'Made by its publisher, not AGI Workforce. Check it first.';
 export const PLUGIN_PERMISSIONS_HEADING = 'Permissions';
 export const PLUGIN_PERMISSIONS_COPY =
-  'What this plugin says it needs. Installing it agrees to these; you can remove it at any time.';
+  'Installing agrees to these. You can remove the plugin at any time.';
 export const PLUGIN_SCAN_HEADING = 'Security scan';
 export const PLUGIN_SCAN_VERDICT_LABELS: Record<DirectoryPluginScanVerdict, string> = {
   pass: 'Passed. No unsafe patterns were found.',
@@ -207,8 +204,7 @@ export const PLUGIN_SCAN_VERDICT_LABELS: Record<DirectoryPluginScanVerdict, stri
   block: 'Blocked. It cannot be installed.',
 };
 export const PLUGIN_SCAN_DATE_PREFIX = 'Scanned';
-export const PLUGIN_SCAN_NONE_COPY =
-  'Not scanned. Scans run on plugins you upload or create and on registry versions.';
+export const PLUGIN_SCAN_NONE_COPY = 'Not scanned.';
 export const PLUGIN_VERSION_INSTALLED_LABEL = 'Installed version';
 export const PLUGIN_VERSION_UPDATE_PREFIX = 'Update to';
 export const PLUGIN_VERSION_CHOOSE_LABEL = 'Choose a version';
@@ -216,7 +212,7 @@ export const PLUGIN_VERSION_SWITCH_LABEL = 'Switch version';
 export const PLUGIN_VERSION_CURRENT_SUFFIX = '(installed)';
 export const PLUGIN_VERSION_CONFIRM_TITLE_PREFIX = 'Switch to version';
 export const PLUGIN_VERSION_CONFIRM_BODY =
-  'The plugin moves to this version for your account and stays on it until you choose another.';
+  'Your account stays on this version until you choose another.';
 export const PLUGIN_VERSION_NEW_PERMISSIONS_PREFIX = 'It also asks for:';
 export const PLUGIN_VERSION_ADDED_SKILLS_PREFIX = 'It adds these skills:';
 export const PLUGIN_VERSION_REMOVED_SKILLS_PREFIX = 'It removes these skills:';
@@ -273,7 +269,7 @@ export const CONNECTOR_REQUIRED_BY_PLUGINS_COPY =
   'This connector is required by the following plugins:';
 
 export const CONNECTOR_TRUST_COPY =
-  'Only use connectors you trust. AGI cannot verify what their tools do or whether they change.';
+  "Only use connectors you trust. AGI can't check what their tools do.";
 export const CONNECTOR_CATEGORIES_LABEL = 'Categories';
 export const CONNECTOR_MADE_BY_LABEL = 'Made by';
 export const CONNECTOR_AUTHOR_LABEL = 'Author';
@@ -362,7 +358,7 @@ export function deleteSkillConfirmTitle(name: string): string {
   return `Delete /${name}?`;
 }
 export const DELETE_SKILL_CONFIRM_DESCRIPTION =
-  'The skill and its files are deleted from your account and cannot be recovered. It stops appearing in chat and the / menu. Chats that already used it keep their replies.';
+  'The skill and its files are deleted for good and leave the / menu. Chats that used it keep their replies.';
 export const DELETE_SKILL_CONFIRM_LABEL = 'Delete';
 export const DELETE_PLUGIN_LABEL = 'Delete plugin';
 export const DELETE_PLUGIN_HINT = 'Deleting removes this plugin and its files for good.';
@@ -378,7 +374,7 @@ export const CONNECTOR_CARD_ACTION_LABELS: Record<DirectoryConnectableMode, stri
 };
 export const CONNECTOR_DESKTOP_ONLY_LABEL = 'Available on desktop and CLI';
 export const CONNECTOR_DESKTOP_ONLY_COPY =
-  'This connector runs on your computer. Connect it from the desktop app or the CLI.';
+  'This runs on your computer. Connect it in the desktop app or the CLI.';
 export const CONNECTOR_DESKTOP_DOWNLOAD_LABEL = 'Get the desktop app';
 export const CONNECTOR_NEEDS_SETUP_LABEL = 'Needs setup';
 export const CONNECTOR_UNAVAILABLE_LABEL = 'Not available yet';
@@ -429,7 +425,7 @@ export const UPLOAD_DONE_LABEL = 'Done';
 export const UPLOAD_BUSY_LABEL = 'Uploading';
 export const UPLOAD_CAUTION_TITLE = 'This upload could not be fully verified';
 export const UPLOAD_CAUTION_BODY =
-  'The security scan found patterns that can be unsafe, depending on where the file came from. Continue only if you trust its source.';
+  'The scan found patterns that can be unsafe. Continue only if you trust the source.';
 export const UPLOAD_CAUTION_CONTINUE_LABEL = 'Continue anyway';
 
 export const CREATE_PLUGIN_LABEL = 'Create a plugin';
@@ -443,7 +439,7 @@ export const CREATE_PLUGIN_SKILL_HEADING = 'Skills';
 export const CREATE_PLUGIN_SKILL_NAME_LABEL = 'Skill name';
 export const CREATE_PLUGIN_SKILL_NAME_PLACEHOLDER = 'draft-release-notes';
 export const CREATE_PLUGIN_SKILL_NAME_HINT =
-  'Lowercase letters, numbers and hyphens. This is what you type after a slash in chat.';
+  'Lowercase letters, numbers and hyphens. You type this after / in chat.';
 export const CREATE_PLUGIN_SKILL_DESCRIPTION_LABEL = 'Skill description';
 export const CREATE_PLUGIN_SKILL_DESCRIPTION_PLACEHOLDER = 'Draft release notes from a changelog.';
 export const CREATE_PLUGIN_SKILL_BODY_LABEL = 'Instructions';
@@ -461,18 +457,18 @@ export const CUSTOMIZE_PLUGIN_LABEL = 'Customize';
 export const CUSTOMIZE_PLUGIN_HINT = 'Make your own copy of this plugin and edit its skills.';
 export const CUSTOMIZE_CONFIRM_TITLE_PREFIX = 'Customize';
 export const CUSTOMIZE_CONFIRM_BODY =
-  'You get your own copy with the same skills and files, which you can edit. The original is turned off so your chats use your copy; you can turn it back on from its page.';
+  'You get your own copy to edit, and the original is turned off. You can turn it back on from its page.';
 export const CUSTOMIZE_CONFIRM_LABEL = 'Make my copy';
 export const SUBMIT_PLUGIN_LABEL = 'Submit to the directory';
 export const SUBMIT_PLUGIN_UPDATE_LABEL = 'Submit this version';
 export const SUBMIT_PLUGIN_HINT = 'Once it is approved, anyone can find and install it.';
 export const SUBMIT_PLUGIN_CONFIRM_TITLE_PREFIX = 'Submit';
 export const SUBMIT_PLUGIN_CONFIRM_BODY =
-  'Every submission is reviewed before it is listed. Once it is approved, anyone can find and install it, and you can withdraw it at any time.';
+  'We review every submission. Once approved, anyone can find and install it. You can withdraw it at any time.';
 export const SUBMIT_PLUGIN_CONFIRM_LABEL = 'Submit for review';
 export const WITHDRAW_SUBMISSION_LABEL = 'Withdraw';
 export const WITHDRAW_SUBMISSION_CONFIRM_TITLE_PREFIX = 'Withdraw';
 export const WITHDRAW_SUBMISSION_CONFIRM_BODY =
-  'If it is listed, it leaves the directory and everyone who installed it loses it. You can submit it again later.';
+  "If it's listed, it leaves the directory and everyone who installed it loses it. You can submit it again.";
 export const WITHDRAW_SUBMISSION_CONFIRM_LABEL = 'Withdraw it';
 export const SUBMISSION_REVIEW_NOTE_LABEL = 'Reviewer note';

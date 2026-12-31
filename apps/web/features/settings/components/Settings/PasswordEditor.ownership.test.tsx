@@ -200,7 +200,7 @@ describe('password editor admission and lifetime', () => {
     mount();
 
     expect(await screen.findByLabelText('New Password')).toHaveAccessibleDescription(
-      'Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted.',
+      "Use at least 8 characters. Common or leaked passwords aren't accepted.",
     );
     const confirm = screen.getByLabelText('Confirm Password');
     expect(confirm).toHaveAttribute('type', 'password');

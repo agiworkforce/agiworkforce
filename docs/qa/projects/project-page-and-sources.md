@@ -135,10 +135,10 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the tab "Sources" | "Loading..." at most briefly, then "Give AGI more context", "Add files or text to give AGI context." and "Add sources" | 15 s |
-| 2 | Click "Add sources" | A window "Add sources": "Drag sources here", "Or use the options below to upload files, add text, or connect services.", "Upload", "Text input", a greyed "Google Drive" with "Coming soon", "Adding sources from Google Drive is coming soon." | 5 s |
+| 2 | Click "Add sources" | A window "Add sources": "Drag sources here", "Or upload files, add text or connect a service.", "Upload", "Text input", a greyed "Google Drive" with "Coming soon", "Adding sources from Google Drive is coming soon." | 5 s |
 | 3 | Click "Upload" | The Mac's file window | 5 s |
 | 4 | Choose `notes.txt` | "Upload" greys while "Uploading “notes.txt”..." with a percent shows on the page behind the window; then the window closes, with "1 source" and "notes.txt" | 30 s |
-| 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "The embedding provider did not respond; keyword search still works and indexing retries automatically." with "Retry indexing" | 60 s |
+| 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "Keyword search only for now. Retry indexing if this stays." with "Retry indexing" | 60 s |
 | 6 | Click "Add sources" | The window "Add sources" | 5 s |
 | 7 | Click "Text input" | The window "Add text": "Title (optional)" (grey "e.g. Project notes"), "Content" (grey "Paste or type text to add as a source...") with the cursor, "Back", a greyed "Add text" | 5 s |
 | 8 | Click "Back" | "Add sources" with its choices again | 3 s |
@@ -252,21 +252,21 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the tab "Sources" | "Create from your sources", "Each opens a new chat in this project, grounded in its sources." and "Briefing doc", "Study guide", "FAQ", "Timeline", "Mind map", "Data table", "Quiz", "Flashcards", "Learning overview", "Infographic", "Slide deck" | 10 s |
+| 1 | Click the tab "Sources" | "Create from your sources", "Opens a new chat based on this project's sources." and "Briefing doc", "Study guide", "FAQ", "Timeline", "Mind map", "Data table", "Quiz", "Flashcards", "Learning overview", "Infographic", "Slide deck" | 10 s |
 | 2 | Click the row "Notes" ("Kept beside your sources and used as one") | It opens: the turning AGI mark, then an empty editor and a greyed "Save notes" | 15 s |
 | 3 | Click inside the editor | The cursor is in it | 3 s |
 | 4 | Type `QA note` | "Unsaved changes" and "Save notes" is no longer grey | 3 s |
-| 5 | Click the tab "Chats" | A dialog "Discard unsaved changes?" with "Your notes have not been saved. If you leave now, they will be lost.", "Keep editing", "Discard" | 3 s |
+| 5 | Click the tab "Chats" | A dialog "Discard unsaved changes?" with "Your notes aren't saved. Leaving discards them.", "Keep editing", "Discard" | 3 s |
 | 6 | Click "Keep editing" | Still on "Sources" with "QA note" | 3 s |
 | 7 | Click "Save notes" | "Saving…", then "Notes saved. The assistant uses them as a source in this project."; the sources show "Notes.md" | 20 s |
 | 8 | Click "Briefing doc" | A new chat in the project opens; your message starts "Write a briefing document from this project's sources" and the answer starts "Test model answer to: Write a briefing document". An answer about live sources or a web search is FAIL | 30 s |
 | 9 | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 10 | Click the three dots at the top right | The list with "Project settings" | 3 s |
 | 11 | Click "Project settings" | The window "Project settings" | 10 s |
-| 12 | Scroll to "Default model" | "New chats in this project start on this model. You can still switch in any chat." and a box "No default, use the model you last picked" | 5 s |
+| 12 | Scroll to "Default model" | "New chats here start on this model. You can switch in any chat." and a box "No default, use the model you last picked" | 5 s |
 | 13 | Click the box under "Default model" | The list of models on your plan | 3 s |
 | 14 | Choose the second line of the list | The box shows that model | 3 s |
-| 15 | Scroll to "New chats start with" | "Tools on for every new chat here. You can turn them off in any chat.", "Run code", "Research", "Skill" with "No Skill" | 5 s |
+| 15 | Scroll to "New chats start with" | "On in every new chat here. You can turn them off in any chat.", "Run code", "Research", "Skill" with "No Skill" | 5 s |
 | 16 | Click the box beside "Research" | It is ticked | 3 s |
 | 17 | Scroll to "Memory" | A tick box "Use memories from outside this project"; below it "No memories that only this project uses yet.", a box with grey "e.g. This project targets the EU market." (read aloud "Add a memory only this project uses") and a greyed "Add" | 10 s |
 | 18 | Click that box | The cursor is in it | 2 s |
@@ -348,7 +348,7 @@ First run: to confirm
 | 89 | Error | Switch to the first browser tab | The editor with "QA err" and without "QA other tab" | 5 s |
 | 90 | Error | Click inside the editor | The cursor is in it | 3 s |
 | 91 | Error | Type `QA first tab` | "Unsaved changes" | 3 s |
-| 92 | Error | Click "Save notes" | No "Notes saved." Instead "These notes were changed somewhere else after you opened them, so yours were not saved. The newer notes are below. Copy what you want to keep into yours, then save again to replace them.", the text with "QA other tab" (read aloud "Newer notes") and "Use newer notes"; the editor still has "QA first tab" | 20 s |
+| 92 | Error | Click "Save notes" | No "Notes saved." Instead "These notes changed elsewhere, so yours weren't saved. The newer ones are below. Copy what you need, then save again to replace them.", the text with "QA other tab" (read aloud "Newer notes") and "Use newer notes"; the editor still has "QA first tab" | 20 s |
 | 93 | Error | Click "Use newer notes" | A dialog "Use the newer notes?" with "What you wrote here has not been saved and will be lost.", "Cancel" and "Use newer notes" | 3 s |
 | 94 | Error | Click "Cancel" | The editor still has "QA first tab" | 3 s |
 | 95 | Error | Click "Save notes" | "Notes saved.", the newer text goes, and the sources show one "Notes.md" | 20 s |
@@ -456,9 +456,9 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look on a source from Google Drive for "Refresh from Google Drive" (read aloud "Refresh" the name "from Google Drive") | BLOCKED: Drive is coming soon. A refresh says the file "was updated from Google Drive" or "is already up to date"; "Google Drive needs its connector." with "Set up connectors", and on a shared project "Google Drive files can’t be added to a shared project", show only then | 3 s |
-| 2 | Look on a source for "Retry indexing", and on a shared project as a member who can only view | On this stack "Retry indexing" shows. BLOCKED for a member without a team: "Only the project owner can retry indexing." and "No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources." | 3 s |
-| 3 | Look on the Health project for "Connect health records" | BLOCKED without the Health space; its line reads "Health stays out of your other chats, and only uses models that keep chats out of training." | 3 s |
-| 4 | Look in "Project settings" after a skill, model or memory went away elsewhere | BLOCKED: "(no longer in your Skills)", "(not available on your plan)", or "The saved fact is no longer in the loaded list. Your unsaved edit is kept here." with "Discard edit" and the box "Unsaved project memory edit" | 3 s |
+| 2 | Look on a source for "Retry indexing", and on a shared project as a member who can only view | On this stack "Retry indexing" shows. BLOCKED for a member without a team: "Only the project owner can retry indexing." and "No sources yet. Only the owner and editors can add them." | 3 s |
+| 3 | Look on the Health project for "Connect health records" | BLOCKED without the Health space; its line reads "Health stays out of your other chats and only uses models that don't train on them." | 3 s |
+| 4 | Look in "Project settings" after a skill, model or memory went away elsewhere | BLOCKED: "(no longer in your Skills)", "(not available on your plan)", or "This memory is no longer in the list. Your edit is kept here." with "Discard edit" and the box "Unsaved project memory edit" | 3 s |
 | 5 | Look for "Load more chats" on a large project and at the "Tasks" tab of a plan without tasks | A `free` account reads "Tasks are not on your plan" with "Upgrade". BLOCKED for the chats: more than 80 warn and load more ("Loading...") | 3 s |
 | 6 | Look in an AGI Code notebook session at `http://localhost:3000/code` | BLOCKED without a cloud sandbox: "Notebook", "Add cell", "Add markdown", "Run all", "Upload file", "Refresh files", "Sandbox files", "No files yet.", "Download" with a file name | 3 s |
 | 7 | Look on a notebook cell, filled and empty | BLOCKED for the same reason: "Cell type" ("code", "markdown"), "Cell language", "Run cell", "Delete cell", "Cell" or "notes", "Shift+Enter to run and add a cell, Cmd/Ctrl+Enter to run in place", "Markdown notes. This cell is never executed." | 3 s |

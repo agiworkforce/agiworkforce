@@ -34,9 +34,9 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Share", top right | A dialog "Share chat": "Shares a read-only copy of the chat as it is now. Later messages aren’t added.", "Link expires after" with "1 day", "7 days" (chosen, "Recommended") and "30 days", "Anyone with the link can read the snapshot without signing in.", "Cancel" and "Create public link, 7 days" | 5 s |
+| 1 | Click "Share", top right | A dialog "Share chat": "Shares the chat as it is now. Later messages aren’t added.", "Link expires after" with "1 day", "7 days" (chosen, "Recommended") and "30 days", "Anyone with the link can read the snapshot without signing in.", "Cancel" and "Create public link, 7 days" | 5 s |
 | 2 | Click "1 day" | The button reads "Create public link, 1 day" | 2 s |
-| 3 | Click "Create public link, 1 day" | "Creating…", then "Public link ready", "Anyone with this link can read this 2-message snapshot until" a time tomorrow and "Messages added after it was shared stay private until you update the link, which keeps the same address.", a box with the link, "Copy", "The link does not require sign-in. Remove secrets, personal data, and private files before sharing it.", "Revoke share", "Update link", "Done" | 15 s |
+| 3 | Click "Create public link, 1 day" | "Creating…", then "Public link ready", "Anyone with this link can read this 2-message snapshot until" a time tomorrow and "New messages stay private until you update the link.", a box with the link, "Copy", "No sign-in is needed to open this link. Remove anything private before sharing.", "Revoke share", "Update link", "Done" | 15 s |
 | 4 | Click "Copy" | The button reads "Copied" for two seconds and a toast says "Link copied" | 3 s |
 | 5 | Click in the text editor | The text cursor is in it | 3 s |
 | 6 | Press Command V | An address that starts `http://localhost:3000/share/` | 3 s |
@@ -45,10 +45,10 @@ First run: to confirm
 | 9 | Click the message box | The cursor blinks in it | 2 s |
 | 10 | Type `QA echo later` | The words are in the box | 2 s |
 | 11 | Press Return | The answer "later" | 15 s |
-| 12 | Click "Share" | A ring "Checking whether this chat is already shared", then "Public link ready" with the same link, still "2-message snapshot", and "Messages added after it was shared stay private until you update the link, which keeps the same address." | 10 s |
+| 12 | Click "Share" | A ring "Checking whether this chat is already shared", then "Public link ready" with the same link, still "2-message snapshot", and "New messages stay private until you update the link." | 10 s |
 | 13 | Click "Update link" | A question "Update the shared link?": "Anyone with the link will see this chat as it is now, including 2 messages added since it was shared. The snapshot it shows today is replaced and cannot be restored." | 3 s |
 | 14 | Click "Update link" in the question | A toast "Link updated" and the dialog says "4-message snapshot" | 15 s |
-| 15 | Click "Revoke share" | A question "Revoke this share?": "Anyone holding the link loses access immediately. A new link can be created, but it will be a different URL, the old one stays dead." | 3 s |
+| 15 | Click "Revoke share" | A question "Revoke this share?": "The link stops working now and can't be restored. You can create a new one." | 3 s |
 | 16 | Press Escape | Only the question closes; the link is still there | 3 s |
 | 17 | Click "Revoke share" | The same question | 3 s |
 | 18 | Click "Revoke share" in the question | The dialog is "Share chat" again with the three expiry choices and no link | 10 s |
@@ -57,7 +57,7 @@ First run: to confirm
 | 21 | Type `QA short` | The words are in the box | 3 s |
 | 22 | Press Return | "Short answer from the test model." | 15 s |
 | 23 | Click "Share" | The dialog with one more field, "Who can open this", set to "Anyone with the link" | 10 s |
-| 24 | Choose "Everyone in this workspace (2)" in "Who can open this" | "Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not." and the button "Share with workspace, 7 days" | 3 s |
+| 24 | Choose "Everyone in this workspace (2)" in "Who can open this" | "Only signed-in members of your workspace can open the link." and the button "Share with workspace, 7 days" | 3 s |
 | 25 | Click "Share with workspace, 7 days" | "Shared with your workspace", "Everyone in your workspace can read this 2-message snapshot until" a time, "Nobody else can, link or not." and "The link now refuses everyone outside your workspace. Your 2 members can open it while signed in, until it expires." | 15 s |
 | 26 | Choose "Anyone with the link" in "Who can open this" | A question "Make this readable by anyone with the link?" with "Open the link" | 3 s |
 | 27 | Click "Open the link" | A toast "Anyone with the link can open this now" and the title "Public link ready" | 10 s |
@@ -146,7 +146,7 @@ First run: to confirm
 | 15 | Click "Continue in a new chat" | "Setting up your conversation…", then a chat of your own named "Test chat QA code" with both messages | 30 s |
 | 16 | Type `QA short` | The words are in the box | 3 s |
 | 17 | Press Return | The answer, in your copy only | 15 s |
-| 18 | Open `http://localhost:3000/share/abcdefghijklmnopqrstuvwx` | "Shared conversation unavailable", "This link may have expired, been revoked, or been entered incorrectly. Ask the sender for a new link." and "Open chat" | 15 s |
+| 18 | Open `http://localhost:3000/share/abcdefghijklmnopqrstuvwx` | "Shared conversation unavailable", "This link may be expired, removed or mistyped. Ask the sender for a new one." and "Open chat" | 15 s |
 | 19 | Click "Open chat" | A new chat of the signed-in account | 10 s |
 | 20 | Open `http://localhost:3000/chat/from-share/bad` | "This share link is invalid." and "Start a new chat" | 10 s |
 | 21 | Click "Start a new chat" | A new chat | 10 s |

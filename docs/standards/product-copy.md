@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Design system maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 The list of "can make mistakes" notices was read against the code on 2026-12-26. The rest was last read on
 2026-12-05.
@@ -41,6 +41,28 @@ copy follows the leaders where they agree and takes the clearer one where they d
   a period ends a sentence (`scripts/check-em-dash-in-copy.mjs`, `pnpm check:em-dash`).
 - **Second person, active voice.** "You have reached a usage limit", not "A usage limit has
   been reached".
+
+## How long a text may be
+
+Owner instruction of 2026-12-30: the interface is concise. A screen shows only what its reader
+needs to decide or act now; background, mechanics and policy live in Help, Docs, the legal pages
+or the setting they belong to.
+
+| Text                       | Length and content                                                                                                                                  | Example                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Toggle or setting          | One sentence that says what turning it on does. No how, no why                                                                                      | "Reads each finished reply aloud in the voice below."                         |
+| Helper text, section intro | One sentence, or nothing when the label is enough                                                                                                   | "Choose which tools run on their own, ask first or are blocked."              |
+| Empty state                | What appears here, and the way to fill it                                                                                                           | "No shared chats yet. Use Share in a chat to create a read-only link."        |
+| Error                      | What failed, then the next step. "Couldn't X. Try again." Name data that was not changed or sent only when the reader would worry                   | "Couldn't check your billing, so nothing was deleted. Try again."             |
+| Irreversible confirmation  | What is lost, who loses it, what stays, then "This can't be undone."                                                                                | "All memories on this device are deleted. This can't be undone."              |
+| Disclosure                 | Never dropped to save space: what is shared, with whom, whether it may train a model, where it is kept, what it costs and who can see it, each once | "To answer you, AGI Cloud sends your messages, photos, files and voice to: …" |
+
+- Use contractions: "can't", "isn't", "you're".
+- Leave out reassurance ("rather than", "never silently"), the names of our own systems (webhook,
+  ledger, entitlement, admission) and what the product does not do, unless the reader could
+  reasonably expect it.
+- Say a fact once per screen. A heading, its helper text and its toggle do not repeat each other.
+- Text the law or an app store requires stays on its screen, in as few words as it allows.
 
 ## How the leaders write it
 
@@ -94,12 +116,12 @@ upgrade, retry). Today no client reads it: `suggestedAction` is used only in
 `turn-error-notice.ts`. Keep a hand-written remedy consistent with the class's
 `suggestedAction`. Never show an upstream provider's raw text.
 
-| Good, from our UI                                                                                                                                      | Why                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| "The model took too long to respond. Retry, or pick a faster model from the model picker." (`apps/web/features/chat/lib/turn-error-notice.ts:139-140`) | Fact, then two concrete ways on                        |
-| "Your workspace administrator has turned this off for your account. Ask an administrator if you need it." (`turn-error-notice.ts:157-158`)             | Says who decided and who can change it                 |
-| "Could not save usage limit reset alerts. Try again." (`apps/mobile/src/features/settings/notifications/useCloudReminders.ts:41`)                      | Short, one line, one action                            |
-| "Your 5-hour and weekly limits go back to full now. This uses one reset and cannot be undone." (`UsageSection.tsx:480`)                                | Confirmation names the effect and that it is permanent |
+| Good, from our UI                                                                                                                | Why                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| "This model took too long to answer. Try again or pick a faster one." (`apps/web/features/chat/lib/turn-error-notice.ts`)        | Fact, then two concrete ways on                        |
+| "Your workspace admin turned this off. Ask them if you need it." (`turn-error-notice.ts`)                                        | Says who decided and who can change it                 |
+| "Couldn't save usage limit reset alerts. Try again." (`apps/mobile/src/features/settings/notifications/useCloudReminders.ts:41`) | Short, one line, one action                            |
+| "Your 5-hour and weekly limits go back to full now. This uses one reset and can't be undone." (`UsageSection.tsx`)               | Confirmation names the effect and that it is permanent |
 
 Patterns to avoid, each found in our source:
 

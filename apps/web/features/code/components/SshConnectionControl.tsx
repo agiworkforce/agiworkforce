@@ -94,8 +94,7 @@ export function SshConnectionControl({
           <DialogHeader>
             <DialogTitle>SSH coding environment</DialogTitle>
             <DialogDescription>
-              Uses your SSH agent or keys and an already trusted host key. No passwords or jump
-              hosts. Credentials stay on the host.
+              Uses your SSH keys and a host you already trust. Credentials stay on the host.
             </DialogDescription>
           </DialogHeader>
           {error && (
@@ -160,7 +159,7 @@ export function SshConnectionControl({
                       confirm({
                         title: 'Disconnect this SSH environment?',
                         description:
-                          'This closes its local transport. Reconnect and review any remote work whose completion was not confirmed.',
+                          "Disconnects from the host. Reconnect to check work that wasn't confirmed.",
                         confirmLabel: 'Disconnect',
                         onConfirm: async () => {
                           setBusy(true);

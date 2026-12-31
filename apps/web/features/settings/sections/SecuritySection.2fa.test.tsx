@@ -149,7 +149,7 @@ describe('SecuritySection mocked child composition (not enrollment integration)'
   it('distinguishes unconfirmed availability from confirmed unavailable and available', () => {
     const view = render(<SecuritySection />);
     expect(screen.getByLabelText('Account security availability')).toHaveTextContent(
-      'availability has not been confirmed',
+      'We couldn’t check authenticator app availability.',
     );
     fixture.status = {
       enabled: false,
@@ -164,11 +164,11 @@ describe('SecuritySection mocked child composition (not enrollment integration)'
     fixture.status = { ...fixture.status, enrollmentAvailable: true };
     view.rerender(<SecuritySection />);
     expect(screen.getByLabelText('Account security availability')).toHaveTextContent(
-      'supported second factor',
+      'Works with authenticator apps (TOTP) and backup codes.',
     );
     view.rerender(<SecuritySection twoFactorActive={false} />);
     expect(screen.getByLabelText('Account security availability')).toHaveTextContent(
-      'availability has not been confirmed',
+      'We couldn’t check authenticator app availability.',
     );
   });
 

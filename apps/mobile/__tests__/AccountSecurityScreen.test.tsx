@@ -724,7 +724,7 @@ describe('Mobile Account Security screen', () => {
 
     expect(alertSpy).toHaveBeenLastCalledWith(
       'Could not confirm device sign-out',
-      'The server may have received the request. The device list will be refreshed.',
+      "We couldn't confirm this. Refreshing your devices.",
     );
     alertSpy.mockRestore();
   });
@@ -758,7 +758,7 @@ describe('Mobile Account Security screen', () => {
     const screen = render(<AccountSecurityScreen />);
 
     await waitFor(() =>
-      expect(screen.getByText('This device could not be matched to a listed session')).toBeTruthy(),
+      expect(screen.getByText("This device isn't in the list of sessions")).toBeTruthy(),
     );
     expect(screen.getByLabelText('Macintosh. Unknown')).toBeTruthy();
   });
@@ -845,7 +845,9 @@ describe('Mobile Account Security screen', () => {
       await waitFor(() => expect(mockSignOut).toHaveBeenCalledWith({ endedByServer: true }));
       expect(alertSpy).toHaveBeenLastCalledWith(
         'Check your other devices',
-        expect.stringContaining('could not confirm that your other devices were logged out'),
+        expect.stringContaining(
+          "You're logged out here, but we couldn't confirm your other devices. Sign in to check them.",
+        ),
       );
       alertSpy.mockRestore();
     });
@@ -879,7 +881,9 @@ describe('Mobile Account Security screen', () => {
       await waitFor(() =>
         expect(alertSpy).toHaveBeenLastCalledWith(
           'Check your other devices',
-          expect.stringContaining('were not logged out'),
+          expect.stringContaining(
+            "Your other devices weren't logged out. Sign in and log them out again.",
+          ),
         ),
       );
       alertSpy.mockRestore();
@@ -1253,9 +1257,7 @@ describe('Mobile Account Security screen', () => {
 
       expect(await screen.findByLabelText('Passkeys and security keys. 2')).toBeTruthy();
       expect(
-        screen.getByText(
-          'Use passkeys or security keys to sign in. They resist phishing better than passwords.',
-        ),
+        screen.getByText("Sign in with passkeys or security keys. They're safer than passwords."),
       ).toBeTruthy();
       expect(screen.queryByText('Work laptop')).toBeNull();
       expect(screen.queryByText('Desk key')).toBeNull();
@@ -1398,9 +1400,7 @@ describe('Mobile Account Security screen', () => {
       await waitFor(() => expect(screen.queryByLabelText('Sign-in methods. Checking…')).toBeNull());
       expect(screen.queryByText('Passkeys and security keys')).toBeNull();
       expect(
-        screen.queryByText(
-          'Use passkeys or security keys to sign in. They resist phishing better than passwords.',
-        ),
+        screen.queryByText("Sign in with passkeys or security keys. They're safer than passwords."),
       ).toBeNull();
     });
 

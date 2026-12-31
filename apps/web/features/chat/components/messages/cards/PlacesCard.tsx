@@ -5,8 +5,7 @@ import { GOOGLE_MAPS_ATTRIBUTION, type PlacesCardBody } from '@agiworkforce/type
 import { PlaceRow } from './map/PlaceRow';
 
 export const PLACES_EMPTY_MESSAGE = 'No places matched this search.';
-export const PLACES_STORED_MESSAGE =
-  'Place details are not saved with the chat. Ask again to see them.';
+export const PLACES_STORED_MESSAGE = "Place details aren't saved. Ask again to see them.";
 
 export interface PlacesCardProps {
   body: PlacesCardBody;

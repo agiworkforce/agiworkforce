@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Failure panel text: 'This task is terminally failed. Trying again starts a new generation.' when retryable, else 'Resend the prompt to start a new generation. This older attempt cannot be replayed safely.' (MessageBubble.tsx:3353-3357).
+- Failure panel text: 'This task is terminally failed. Trying again starts a new generation.' when retryable, else 'Send the prompt again to start over. This attempt can't be resumed.' (MessageBubble.tsx:3353-3357).
 - 'Try video again' button with a refresh icon (3358-3370).
 
 **Journey**

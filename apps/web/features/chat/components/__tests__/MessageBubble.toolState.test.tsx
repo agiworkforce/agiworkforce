@@ -71,7 +71,7 @@ describe('a turn paused on a tool approval', () => {
     );
 
     const prose = proseElement(container);
-    const card = screen.getByText(/Waiting for your approval/i);
+    const card = screen.getByText('Waiting for your approval');
     expect(precedes(prose, card)).toBe(true);
   });
 

@@ -98,7 +98,7 @@ const SUMMARY_SECTION_META: Record<
 > = {
   pinned: {
     title: 'Pinned',
-    description: 'Kept at the top and preferred whenever nothing else matches.',
+    description: 'Kept at the top and used first.',
   },
   'from-chats': {
     title: 'Learned from chats',
@@ -106,7 +106,7 @@ const SUMMARY_SECTION_META: Record<
   },
   'added-by-you': {
     title: 'Added by you',
-    description: 'Written or imported by hand rather than learned from a chat.',
+    description: 'Written or imported by you.',
   },
 };
 

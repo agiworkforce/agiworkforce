@@ -254,13 +254,12 @@ function Report({ report }: { report: AdminCouncilReport }) {
     <>
       {stuck.councils > 0 ? (
         <p role="status" className="text-sm text-danger">
-          Stuck now: {formatCount(stuck.councils)}. A worker should be driving each of these, and
-          none has moved for {formatCount(stuck.afterMinutes)} minutes.
+          Stuck now: {formatCount(stuck.councils)}. None has moved for{' '}
+          {formatCount(stuck.afterMinutes)} minutes.
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          No council is stuck: each running one has moved in the last{' '}
-          {formatCount(stuck.afterMinutes)} minutes.
+          No council is stuck. All moved in the last {formatCount(stuck.afterMinutes)} minutes.
         </p>
       )}
       {councils.started === 0 ? (
@@ -425,8 +424,7 @@ export default function CouncilOperationsPanel({
       {reply === null && !error ? <Spinner /> : null}
       {reply?.available === false ? (
         <p className="text-sm text-muted-foreground">
-          Not available yet: this database does not hold the council tables. The figures appear once
-          the database is up to date.
+          Not available until the database is up to date.
         </p>
       ) : null}
       {reply?.available ? <Report report={reply} /> : null}

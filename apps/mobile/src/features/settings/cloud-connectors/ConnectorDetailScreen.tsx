@@ -131,7 +131,7 @@ function unavailableNotice(
   if (mode === 'desktop-and-cli') {
     return {
       title: 'Desktop and CLI',
-      body: `${name} runs on your computer, so connect it from AGI Desktop or AGI CLI.`,
+      body: `${name} runs on your computer. Connect it in AGI Desktop or AGI CLI.`,
     };
   }
   if (mode === 'needs-setup') {
@@ -594,7 +594,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
         if (!opened) {
           Alert.alert(
             `Could not open ${name} authorization`,
-            'No browser was available to complete the authorization. Nothing was connected.',
+            "Couldn't open a browser. Nothing was connected.",
           );
           return;
         }
@@ -602,7 +602,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
         if (!isActionCurrent(account) || !refreshed || refreshed.connection) return;
         Alert.alert(
           `${name} is not connected yet`,
-          'Finish signing in to AGI Cloud in the browser, then try again.',
+          'Finish signing in in the browser, then try again.',
         );
       } catch (connectError) {
         if (!isActionCurrent(account)) return;
@@ -646,10 +646,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
         const opened = await openUntrustedUrlInAppBrowser(start.authorizeUrl);
         if (!isActionCurrent(account)) return;
         if (!opened) {
-          Alert.alert(
-            'Could not open authorization',
-            'No browser was available to complete the authorization. Nothing changed.',
-          );
+          Alert.alert('Could not open authorization', "Couldn't open a browser. Nothing changed.");
           return;
         }
         await load();
@@ -754,13 +751,13 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
       {!FEATURES.connectors ? (
         <SettingsInfo
           title="Connectors are unavailable"
-          body="This build does not include the Managed Cloud connector capability."
+          body="Connectors aren't available in this version."
           icon={Plug}
         />
       ) : !isCloudModeActive ? (
         <CloudSyncBlockedBanner
           onSwitchToCloud={() => setAppMode('cloud')}
-          message="Switch to AGI Cloud to connect your apps and choose what they may do."
+          message="Switch to AGI Cloud to connect your apps."
         />
       ) : loading && !loaded ? (
         <View style={{ alignItems: 'center', gap: 10, paddingVertical: 36 }}>
@@ -799,7 +796,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
       ) : loaded && !connection && !listing ? (
         <SettingsInfo
           title="Connector not found"
-          body="This connection may have been removed on another device. Return to Connectors to refresh the directory."
+          body="This connection may be removed. Go back to Connectors to refresh."
           icon={Link2}
         />
       ) : connection ? (
@@ -810,7 +807,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
               body={
                 connection.source === 'oauth'
                   ? 'Its tools will not run until you reauthorize it.'
-                  : 'Its tools will not run. Disconnect it, then add it again.'
+                  : "Its tools won't run. Disconnect it, then add it again."
               }
               icon={AlertTriangle}
             />
@@ -853,8 +850,8 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
                   lineHeight: 18,
                 }}
               >
-                {connectorName} has not answered its recent requests, so its tools may fail. If this
-                continues, reconnect it.
+                {connectorName} isn’t responding, so its tools may fail. If this continues,
+                reconnect it.
               </Text>
               <Pressable
                 disabled={loading}
@@ -902,8 +899,8 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
                 }}
               >
                 {keyCredentialsPath
-                  ? `${connectorName} needs a working key to run. Replace it below.`
-                  : `${connectorName} needs reconnecting. Disconnect it here, then add it again.`}
+                  ? `${connectorName} needs a working key. Replace it below.`
+                  : `${connectorName} needs reconnecting. Disconnect it, then add it again.`}
               </Text>
             </View>
           ) : null}
@@ -982,8 +979,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
                       lineHeight: 18,
                     }}
                   >
-                    This grant can no longer be renewed, so {connectorName} tools will not run until
-                    you authorize it again.
+                    Authorize {connectorName} again to use its tools.
                   </Text>
                 </View>
               ) : null}

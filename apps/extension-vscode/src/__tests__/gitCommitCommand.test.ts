@@ -98,7 +98,11 @@ describe('Git Commit', () => {
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
       expect.any(String),
-      expect.objectContaining({ detail: expect.stringContaining('Untracked files are left out') }),
+      expect.objectContaining({
+        detail: expect.stringContaining(
+          "Untracked files aren't included. Use Source Control to choose files.",
+        ),
+      }),
       'Commit 1 file',
     );
     expect(git('show', '--name-only', '--format=%s', 'HEAD').trim().split(/\n+/)).toEqual([

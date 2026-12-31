@@ -95,7 +95,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/TemporaryChatBanner.tsx",
-    "text": "Personalized uses your profile, instructions and response style. Unpersonalized leaves them out."
+    "text": "Personalized uses your profile, instructions and response style."
    }
   ],
   "needs": "a signed-in account in Cloud mode and saved custom instructions",
@@ -211,7 +211,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/TemporaryChatBanner.tsx",
-    "text": "Personalized uses your profile, instructions and response style. Unpersonalized leaves them out."
+    "text": "Personalized uses your profile, instructions and response style."
    }
   ],
   "needs": "none for the Privacy cards; a signed-in Cloud account for the personalization switch",
@@ -227,7 +227,7 @@
    },
    {
     "file": "apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx",
-    "text": "Where each feature processes your data"
+    "text": "Where your data goes"
    },
    {
     "file": "apps/mobile/src/features/settings/cloud-privacy/DataUseScreen.tsx",
@@ -237,6 +237,6 @@
   "needs": "none",
   "note": "Rows marked iOS-only appear only on iPhone, so a Mac-simulated test may show fewer rows.",
   "reachable": "yes",
-  "where": "Settings > Data controls > Privacy > \"Data use & access\" > scroll to \"Where each feature processes your data\""
+  "where": "Settings > Data controls > Privacy > \"Data use & access\" > scroll to \"Where your data goes\""
  }
 }

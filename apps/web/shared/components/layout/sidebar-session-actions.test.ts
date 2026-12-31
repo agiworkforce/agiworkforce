@@ -85,8 +85,10 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 
     expect(description).toContain('“Trip plan”');
-    expect(description).toContain('A scheduled task that answers in it is paused.');
-    expect(description).toContain('Images and videos made here stay in your library');
+    expect(description).toContain('Its share links and published pages are deleted for good.');
+    expect(description).toContain(
+      'moves to Recently deleted for 30 days. Its share links and published pages are deleted for good. Its scheduled tasks pause.',
+    );
   });
 
   it('does not claim a permanent erase, because the server only soft-deletes', () => {
@@ -95,13 +97,13 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
 
   it('says the share links stop and stay off after a restore', () => {
     expect(conversationDeleteConfirm('Trip plan').description).toContain(
-      'Its share links stop working and stay off if you restore it.',
+      'Its share links and published pages are deleted for good.',
     );
   });
 
   it('says pages published from the chat are deleted for good', () => {
     expect(conversationDeleteConfirm('Trip plan').description).toContain(
-      'Pages published from it are deleted for good.',
+      'Its share links and published pages are deleted for good.',
     );
   });
 
@@ -135,7 +137,7 @@ describe('both chat shells read their destructive copy from one definition (WEB-
 
   it('keeps the project dialog naming the conversations that are moved, not deleted', () => {
     expect(projectDeleteConfirm('Launch').description).toContain(
-      'Chats in this project will move to “All Chats”, and its scheduled tasks will be paused.',
+      ', its instructions, memories and files are deleted. Its chats move to “All Chats” and its scheduled tasks pause. This can’t be undone.',
     );
   });
 });

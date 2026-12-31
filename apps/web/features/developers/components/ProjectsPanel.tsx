@@ -135,7 +135,7 @@ function ProjectEditor({
           <DialogHeader>
             <DialogTitle>{initial ? `Edit ${initial.name}` : 'New project'}</DialogTitle>
             <DialogDescription>
-              Keys you create in this project share its usage and its monthly limit.
+              Keys in this project share its usage and monthly limit.
             </DialogDescription>
           </DialogHeader>
           <div className="mt-4 flex flex-col gap-4">
@@ -166,8 +166,8 @@ function ProjectEditor({
               />
               <p id={`${fieldId}-limit-help`} className="text-xs text-muted-foreground">
                 {!parsedLimit.valid
-                  ? 'Enter a whole number of credits, or leave it empty for no limit.'
-                  : 'Once the project has used this many bought or given credits in a calendar month, its keys are refused until the month ends. Usage your plan covers does not count. Leave it empty for no limit.'}
+                  ? 'Enter a whole number of credits, or leave it empty.'
+                  : "Keys are refused after this many bought or given credits in a month. Usage your plan covers doesn't count. Empty means no limit."}
               </p>
             </div>
           </div>
@@ -395,13 +395,13 @@ function OwnedProjectsPanel({
               'counts.archiveProjectKeys',
               keys,
               {
-                one: 'Its {{value}} key is revoked, and requests made with it stop working at once. An archived project cannot be restored.',
+                one: "Its {{value}} key stops working now. An archived project can't be restored.",
                 other:
-                  'Its {{value}} keys are revoked, and requests made with them stop working at once. An archived project cannot be restored.',
+                  "Its {{value}} keys stop working now. An archived project can't be restored.",
               },
               { value: keys.toLocaleString() },
             )
-          : 'An archived project cannot be restored, and no new key can be created in it.',
+          : "An archived project can't be restored, and it can't have new keys.",
       confirmLabel: 'Archive project',
       onCancel: () => {
         if (intent.phase === 'confirming') finish(intent);
@@ -434,8 +434,7 @@ function OwnedProjectsPanel({
           <div>
             <CardTitle className="text-foreground">Projects</CardTitle>
             <CardDescription>
-              A project groups API keys, counts their usage together and can cap what they spend
-              each month. Keys created without one are in the default project.
+              Groups API keys, counts their usage together and can cap their monthly spending.
             </CardDescription>
           </div>
           <Button

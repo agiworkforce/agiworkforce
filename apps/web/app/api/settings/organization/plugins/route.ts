@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic';
 const MANAGE_PERMISSION = 'policy.manage';
 const PLUGIN_RESOURCE_TYPE = 'organization_plugin';
 const DEPENDENCIES_REFUSED_MESSAGE =
-  'A workspace plugin cannot declare dependencies. Publish the plugins it depends on to the workspace as well, and choose how members get each one.';
+  "A workspace plugin can't depend on others. Publish those to the workspace too.";
 
 async function respondWithPlugins(
   organizationId: string,

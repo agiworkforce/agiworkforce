@@ -70,7 +70,7 @@
     "delete": {
       "action": "Delete ads data",
       "confirmTitle": "Delete your ads data?",
-      "confirmBody": "This permanently deletes your ad history, hidden ads and hidden topics. You can't undo it.",
+      "confirmBody": "Your ad history, hidden ads and hidden topics are deleted for good. This can't be undone.",
       "confirmAction": "Delete ads data",
       "done": "Your ads data was deleted."
     },

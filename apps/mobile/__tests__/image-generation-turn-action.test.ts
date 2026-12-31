@@ -770,8 +770,7 @@ describe('runImageGenerationTurn', () => {
 });
 
 describe('a failed picture in the chat', () => {
-  const SAFETY_SENTENCE =
-    'Your prompt was flagged by our content safety filters. Please try a different prompt.';
+  const SAFETY_SENTENCE = 'Your prompt was blocked by our safety filters. Try a different one.';
 
   function failTurn(response: ImageGenResponse) {
     const callbacks = createCallbacks();
@@ -814,14 +813,14 @@ describe('a failed picture in the chat', () => {
       success: false,
       status: 'failed',
       retryable: true,
-      error: 'The image generation service is temporarily busy. Please try again in a few moments.',
+      error: 'Image generation is busy. Try again in a moment.',
     });
 
     await outcome;
     expect(callbacks.fail).toHaveBeenCalledWith(
       'conversation-1',
       'assistant-1',
-      'The image generation service is temporarily busy. Please try again in a few moments.',
+      'Image generation is busy. Try again in a moment.',
     );
   });
 

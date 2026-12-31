@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - 'AI permission' panel with, for each connected app, a legend and a tool list with checkboxes, 'Checking your connected apps' while loading, an error line if the list fails, and buttons 'Allow' and "Don't allow" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx:57-140).
 - After granting, a review control lets the viewer reopen the choice (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:300).
-- Sign-in banner 'Create an account or sign in to use this app's AI and saved data.' with 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:274).
+- Sign-in banner 'Sign in or create an account to use this app's AI and saved data.' with 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:274).
 
 **Journey**
 

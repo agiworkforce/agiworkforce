@@ -170,7 +170,7 @@ First run: to confirm
 | 6 | Drag `items.csv` onto the message box | A second card "items.csv" that says "Spreadsheet" | 10 s |
 | 7 | Type `QA files` | The words are in the box, the cards stay | 1 s |
 | 8 | Press Return | Your message shows the picture and "items.csv"; the answer starts "I received 1 pictures" | 20 s |
-| 9 | Click the plus ("Add attachments and tools") | A menu whose first line is "Add photos & files", with how many files and how large each may be under it | 2 s |
+| 9 | Click the plus ("Add attachments and tools") | A menu whose first line is "Add photos & files", with how many files and how large each may be under it; its tip reads "Saved to your Library. Deleted files can be restored for" with the number of days. In AGI Desktop "Use this computer" says "Lets AGI use your approved folders, apps and browser." | 2 s |
 | 10 | Click "Add photos & files" | The file window opens again | 2 s |
 | 11 | Press Escape | The window closes and nothing was attached | 2 s |
 | 12 | Drag `picture.png` onto the message box | A small picture stands in the box; the message of step 8 above it still shows its own | 10 s |
@@ -349,7 +349,7 @@ First run: to confirm
 | 24 | Click "Temporary chat" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
 | 25 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 26 | Click "More" | "Temporary chat" is among the lines, with a tick | 2 s |
-| 27 | Hover "Add photos & files" in that menu | "Kept out of your Library and deleted with this temporary chat." | 2 s |
+| 27 | Hover "Add photos & files" in that menu | "Not saved to your Library. Deleted with this chat." | 2 s |
 | 28 | Click "Temporary chat" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |

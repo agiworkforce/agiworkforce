@@ -189,8 +189,8 @@ export function scanWithheldNotice(reason: ScanWithheldReason): string {
 function unreadableUploadSummary(mimeType: string, extractedText: string | null): string | null {
   if (extractedText !== null) return null;
   return mimeType.trim().toLowerCase().startsWith('image/')
-    ? 'Not readable: text is not extracted from images, so only this file name reaches the model.'
-    : 'Not readable: no text could be extracted from this file, so only its name reaches the model.';
+    ? 'Not readable: the model sees only the name of this picture.'
+    : 'Not readable: no text found, so the model sees only the name of this file.';
 }
 
 export type ProjectKnowledgeRegistration = {
@@ -226,6 +226,7 @@ type ProjectKnowledgeCapacityCheck = Pick<
 async function assertReplacesCurrent(
   db: Pick<ProjectKnowledgeScope['db'], 'query'>,
   projectId: string,
+  projectOwnerUserId: string,
   fileName: string,
   replacesFileId: string | null | undefined,
 ): Promise<void> {
@@ -237,8 +238,14 @@ async function assertReplacesCurrent(
         and (file_name = $2 or id = $3::uuid)
         and deleted_at is null
         and superseded_at is null
+        and exists (
+          select 1 from user_projects owner_project
+           where owner_project.id = project_knowledge_files.project_id
+             and owner_project.user_id = $4
+             and owner_project.deleted_at is null
+        )
         for update`,
-    [projectId, fileName, replacesFileId],
+    [projectId, fileName, replacesFileId, projectOwnerUserId],
   );
   if (replacesFileId === null) {
     if (current.length === 0) return;
@@ -287,7 +294,13 @@ async function admitProjectKnowledgeFile(
   }
 
   const replacesFileId = body.replacesFileId ?? null;
-  await assertReplacesCurrent(db, projectId, body.fileName.trim(), body.replacesFileId);
+  await assertReplacesCurrent(
+    db,
+    projectId,
+    project.ownerUserId,
+    body.fileName.trim(),
+    body.replacesFileId,
+  );
 
   const [countRow] = await db.query<{ count: number; replaces_current?: boolean }>(
     `select count(*)::int as count,
@@ -510,7 +523,7 @@ export async function registerProjectKnowledgeFile(
         () => selectCommittedKnowledgeFile(tx, scope, checksumSha256, sealed.key),
       );
       if (held) return { outcome: 'held', row: held };
-      await assertReplacesCurrent(tx, projectId, fileName, body.replacesFileId);
+      await assertReplacesCurrent(tx, projectId, projectOwnerUserId, fileName, body.replacesFileId);
       // The project id comes from the client, so every write below re-binds it
       // to the caller and the admitted workspace in its own statement. A
       // project the caller cannot reach inserts nothing and updates nothing.

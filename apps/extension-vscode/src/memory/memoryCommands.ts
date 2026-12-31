@@ -23,8 +23,8 @@ export const vscodeMemoryCommandUi: MemoryCommandUi = {
     const action = 'Forget';
     const picked = await vscode.window.showWarningMessage(
       memories.length === 1
-        ? 'Forget this memory? It is deleted from your account and cannot be restored.'
-        : `Forget these ${memories.length} memories? They are deleted from your account and cannot be restored.`,
+        ? "Forget this memory? It's deleted from your account and can't be restored."
+        : `Forget these ${memories.length} memories? They're deleted from your account and can't be restored.`,
       { modal: true, detail: memories.map((memory) => `• ${memory}`).join('\n') },
       action,
     );

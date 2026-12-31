@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- A chat model that can read the file. On Web a model without document or image input blocks the send with: 'The selected model can't read the attached document. Switch to Auto, choose a document-capable model, or remove the file.' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5444-5450)
+- A chat model that can read the file. On Web a model without document or image input blocks the send with: 'This model can't read documents. Switch to Auto or remove the file.' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5444-5450)
 - A free promotional model accepts images only or text only, so a PDF is blocked there (ChatComposerNew.tsx:1550-1553, 5441-5444)
 - The plan allows enough attachments per message: the server limit comes from the plan (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4178-4184; packages/contracts/types/src/billing-catalog.ts:776-778)
 - Mobile Local: a Local model loaded on the device; Mobile Cloud: sign-in and consent to upload

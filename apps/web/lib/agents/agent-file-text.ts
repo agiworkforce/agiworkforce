@@ -56,7 +56,7 @@ const TEXT_EXTENSIONS = new Set([
 ]);
 
 export const AGENT_FILE_UNSUPPORTED_MESSAGE =
-  'Add a text, Markdown, CSV, JSON, code, PDF, Word, Excel or PowerPoint file.';
+  'Add a text, code, PDF, Word, Excel or PowerPoint file.';
 
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf('.');

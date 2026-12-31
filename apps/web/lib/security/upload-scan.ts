@@ -490,20 +490,19 @@ async function runExternalScanner(bytes: Uint8Array): Promise<UploadScanFinding[
   }
 }
 
-export const UPLOAD_REJECTED_MESSAGE =
-  'This file could not be accepted because its contents failed a safety check.';
+export const UPLOAD_REJECTED_MESSAGE = "This file failed a safety check, so it wasn't added.";
 
 export const UPLOAD_ENCRYPTED_MESSAGE =
-  'This file is password protected, so its contents could not be checked. Remove the password and upload it again.';
+  "This file has a password, so we couldn't check it. Remove the password and upload it again.";
 
 export const UPLOAD_SCAN_UNAVAILABLE_MESSAGE =
   "We couldn't check this file for safety. Try again later.";
 
 export const UPLOAD_LIMITS_EXCEEDED_MESSAGE =
-  "This file is too complex for us to check for safety, so it wasn't added. Try a smaller or simpler file.";
+  'This file is too complex to check for safety. Try a smaller or simpler one.';
 
 export const UPLOAD_STORAGE_FULL_MESSAGE =
-  "There isn't enough storage left for this file. Delete files in your Library to make room.";
+  'Not enough storage left. Delete files in your Library to make room.';
 
 export const UPLOAD_CHANGED_DURING_CHECK_MESSAGE =
   'This file changed while we were checking it. Upload it again.';

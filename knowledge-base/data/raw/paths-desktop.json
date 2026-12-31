@@ -27299,7 +27299,7 @@
             "where": "Scheduled > (routine card) > Run History (clock icon) > run row shows \"skipped\" and a note such as \"Skipped the run scheduled for ...\" or \"Ran late: scheduled for ...\"",
             "steps": [
               "Sign in and open \"Scheduled\" in the left sidebar.",
-              "Make sure a routine has a recurring schedule and its run was missed (for example the computer was asleep or the app was closed when it was due). The \"If A Run Is Missed\" setting in the routine form decides whether it runs late or is skipped.",
+              "Make sure a routine has a recurring schedule and its run was missed (for example the computer was asleep or the app was closed when it was due). The \"If a run is missed\" setting in the routine form decides whether it runs late or is skipped.",
               "Click the Run History (clock) icon on the routine card.",
               "Read the run row: a skipped run shows the word \"skipped\" in place of the status, plus a note explaining why. A late run shows the note \"Ran late: scheduled for ...\".",
               "Compare with Expected: the history should say that the occurrence was missed or skipped and why."
@@ -27319,7 +27319,7 @@
                 "file": "apps/web/features/schedules/components/ScheduleCard.tsx"
               }
             ],
-            "note": "The note text is built in code (a template string), so the full sentence is not one literal; the setting label \"If A Run Is Missed\" is in apps/web/features/schedules/components/ScheduleForm.tsx. The desktop Recent results section (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx) also shows the same timing note. Whether a missed run is shown in a live test was not verified."
+            "note": "The note text is built in code (a template string), so the full sentence is not one literal; the setting label \"If a run is missed\" is in apps/web/features/schedules/components/ScheduleForm.tsx. The desktop Recent results section (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx) also shows the same timing note. Whether a missed run is shown in a live test was not verified."
           }
         ]
       },

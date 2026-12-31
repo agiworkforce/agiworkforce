@@ -98,7 +98,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Chips fade in with a short stagger; they are hidden while the person is typing (Web) or while the composer has text (Mobile).
 - After answering, the clarify card turns read-only and shows each answer, 'Skipped' or 'No answer'.
 - A card that can no longer be answered says so: turn ended, turn failed or superseded by a newer message (Chrome strings spClarifyExpired*).
-- A failed answer shows an error line: "Couldn't send that answer, the questions are still waiting for you." (apps/web/lib/hooks/useChatStream.ts:1354).
+- A failed answer shows an error line: "Couldn't send that answer. Try again." (apps/web/lib/hooks/useChatStream.ts:1354).
 
 **Settings**
 

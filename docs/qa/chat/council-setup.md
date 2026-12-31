@@ -43,7 +43,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the plus ("Add attachments and tools") | The menu, with "Council" under "Deep Research" and "Very high cost" at the end of its line. It has no tick: nobody turned it on for you | 5 s |
 | 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent. A moment later "Very high cost", "Usually" and "at most" with shares of your week stand above the box, and no model is named | 2 s |
-| 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
+| 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models work as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
 | 4 | Look at the list | One line for each who takes part: "Architect", "Independent responder" three times, "Critic" twice and "Adjudicator", each with the name of a model at the right. Staff can change these numbers; write the ones you see | 10 s |
 | 5 | Look at the end of the dialog | "Usually" with a share of your week, then "At most, then it stops" with a share; below them the number of agents, "about" a number of model calls, and tokens. No amount of money anywhere | 10 s |
 | 6 | Look at the two shares again | "Usually" is never higher than "At most, then it stops" | 2 s |
@@ -56,7 +56,7 @@ First run: to confirm
 | 13 | Press Return | **Uses usage.** "QA short" stands once at the right of the transcript; below it a line of work with a clock and "Follow along", and "Council" is gone from the message box: it was for one message | 30 s |
 | 14 | Look | An answer, above it "Council of 7 agents" and a time, and "Open report". With the test model also "Finished with gaps." because it writes no plan and no review a council can read | 600 s |
 
-A yellow sentence under the figures says when a part of your plan would not last, such as "This usually needs more than what is left of your week, so the council may have to wait.", and "the rest would be paid with your usage credits." where they are on. The council is held to the limit that was shown. When what you send is much larger than what the figures counted, it is refused with "What you are sending is larger than what this limit was worked out for. Look at the new estimate, then send it again.": the words are back in the box and the new figures stand above it. BLOCKED on the test stack when the figures were read again before you sent.
+A yellow sentence under the figures says when a part of your plan would not last, such as "This usually needs more than what is left of your week, so the council may have to wait.", and "the rest would be paid with your usage credits." where they are on. The council is held to the limit that was shown. When what you send is much larger than what the figures counted, it is refused with "This is larger than the estimate. Check the new estimate, then send it again.": the words are back in the box and the new figures stand above it. BLOCKED on the test stack when the figures were read again before you sent.
 
 ### Edge cases
 
@@ -136,7 +136,7 @@ First run: to confirm
 | 3 | Choose "Low cost" | Fewer lines: one architect, two responders, one critic, one adjudicator. "Usually" becomes smaller within a few seconds | 10 s |
 | 4 | Click "Add" beside "Specialists" ("Add to Specialists") | A new line with a role, a model with "Chosen for you", and an x. The figures below change | 10 s |
 | 5 | Click the role of the new line ("Role") | A list of roles, among them "Researcher", "Data analyst", "Domain expert" and, last, "Custom role" | 3 s |
-| 6 | Choose "Custom role" | Two fields under the line: "Role name" ("Role name, such as Contract lawyer") and "Instructions for this role" ("What this role should look at, and what it should leave to others") | 3 s |
+| 6 | Choose "Custom role" | Two fields under the line: "Role name" ("Role name, such as Contract lawyer") and "Instructions for this role" ("What this role looks at, and what it leaves to others") | 3 s |
 | 7 | Click "Use this council" | The dialog stays open. "Name this role." stands under the field and "Name your custom role before you continue." at the end | 3 s |
 | 8 | Type `Tax reader` in "Role name" | Both sentences are gone | 3 s |
 | 9 | Type `Look only at the tax side.` in "Instructions for this role" | The words are in the field | 3 s |
@@ -283,7 +283,7 @@ First run: to confirm
 | 28 | Click the switch "Lockdown mode" | It is off | 10 s |
 | 29 | Open `http://localhost:3000/chat` | A new chat | 10 s |
 
-In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use models on this device") "Council" is greyed out with "Council runs in the cloud. Choose a cloud model in a new chat to use it." A chat with an agent has no "Council" at all. A council in a chat whose project was archived is refused like a message: "This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying." In a chat with connected account or health data a model that trains on it is refused by name in the setup, with one offered in its place. Where staff turned it off, the line gives that reason. The workspace switch is "Council" in the workspace console.
+In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use models on this device") "Council" is greyed out with "Council runs in the cloud. Start a new chat with a cloud model." A chat with an agent has no "Council" at all. A council in a chat whose project was archived is refused like a message: "This project is archived, deleted or unavailable. Restore it or move this chat out of it." In a chat with connected account or health data a model that trains on it is refused by name in the setup, with one offered in its place. Where staff turned it off, the line gives that reason. The workspace switch is "Council" in the workspace console.
 
 ### Edge cases
 

@@ -174,7 +174,9 @@ describe('what the control says before it is used', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
 
-    expect(temporaryRow().getAttribute('title')).toContain('skips memory');
+    expect(temporaryRow().getAttribute('title')).toContain(
+      "Isn't saved to history, search, memory or your Library. Connectors ask before every call, and those services keep their own records.",
+    );
   });
 });
 

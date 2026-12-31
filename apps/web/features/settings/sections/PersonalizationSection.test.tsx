@@ -181,7 +181,7 @@ describe('PersonalizationSection instructions', () => {
     expect(screen.getByRole('textbox', { name: 'Instructions for AGI' })).toHaveValue(
       'Always cite sources.',
     );
-    expect(screen.getByText(/not sent to the model/i)).toBeVisible();
+    expect(screen.getByText(/Off\. Your instructions are kept but not used\./i)).toBeVisible();
   });
 
   it('reads a stored off state back as off', async () => {

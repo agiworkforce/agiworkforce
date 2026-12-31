@@ -1046,7 +1046,7 @@ impl MigrationReport {
         }
         if self.history_only > 0 {
             parts.push(format!(
-                "Kept {} conversation(s) as history only: they show in agi history and agi --search, and cannot be resumed, because they do not record which provider and privacy mode they ran on. Start a new session to continue that work.",
+                "Kept {} conversation(s) as history only. They don't record which provider and privacy mode they used, so they can't be resumed. Find them with agi history and agi --search.",
                 self.history_only
             ));
         }
@@ -2138,7 +2138,7 @@ mod tests {
         );
         assert_eq!(list_sessions(&conn, 10).unwrap()[0].id, "legacy-session");
         assert!(
-            imported.message().contains("cannot be resumed"),
+            imported.message().contains("can't be resumed"),
             "{}",
             imported.message()
         );

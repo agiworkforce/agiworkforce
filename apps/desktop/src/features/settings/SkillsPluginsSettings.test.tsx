@@ -47,7 +47,9 @@ describe('SkillsPluginsSettings', () => {
     expect(screen.getByPlaceholderText('plugin-name@marketplace')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Install plugin' })).toBeDisabled();
     expect(
-      screen.getByText(/These actions are off because the claude command is not installed/i),
+      screen.getByText(
+        /These are off because the claude command isn['’]t installed or isn['’]t on your PATH\./i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Claude Code has no plugins installed on this machine/i),

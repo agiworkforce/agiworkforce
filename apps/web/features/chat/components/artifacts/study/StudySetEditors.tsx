@@ -265,7 +265,8 @@ export function QuizEditor({
       </div>
       {!isQuizComplete(quiz) ? (
         <p className="text-xs text-muted-foreground" role="status">
-          {`Every question needs its text, filled-in options and a correct answer before it can be saved. A quiz holds up to ${MAX_QUESTIONS} questions and each text up to ${MAX_TEXT} characters.`}
+          Each question needs text, options and a correct answer. Up to {MAX_QUESTIONS} questions,{' '}
+          {MAX_TEXT} characters each.
         </p>
       ) : null}
       <EditorActions
@@ -349,7 +350,7 @@ export function FlashcardsEditor({
       </Button>
       {!complete ? (
         <p className="text-xs text-muted-foreground" role="status">
-          {`Every card needs both sides before it can be saved. A set holds up to ${MAX_CARDS} cards and each text up to ${MAX_TEXT} characters.`}
+          Each card needs both sides. Up to {MAX_CARDS} cards, {MAX_TEXT} characters each.
         </p>
       ) : null}
       <EditorActions onCancel={onCancel} onSave={() => onSave(set)} saveDisabled={!complete} />

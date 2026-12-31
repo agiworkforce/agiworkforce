@@ -302,9 +302,7 @@ describe('map search card header', () => {
 
       expect(queryAllByRole('button')).toHaveLength(0);
       expect(
-        getByText(
-          'One of these places could not be matched to the area the others are in, so no route is offered. Open each place to check it first.',
-        ),
+        getByText("One place may be wrong, so there's no route. Check each place."),
       ).toBeTruthy();
     });
   });

@@ -67,9 +67,9 @@ export const CLOUD_TASK_LIST_POLL_INTERVAL_MS = 15_000;
 export const CLOUD_TASK_SEARCH_DEBOUNCE_MS = 300;
 
 const SCREEN_TITLE = 'Tasks';
-const REMOTE_NOTE = `Every agent run on your AGI Cloud account; paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`;
+const REMOTE_NOTE = `Every agent run on your account. Paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`;
 const BACKGROUND_ALERTS_OFF_NOTE =
-  'Approval alerts are off. Paused tasks wait silently while the app is closed.';
+  'Approval alerts are off. Paused tasks wait without telling you.';
 
 function Header({ onBack, onOpenSchedules }: { onBack: () => void; onOpenSchedules?: () => void }) {
   const colors = useThemeColors();
@@ -183,7 +183,7 @@ function CloudTasksGate({
             textAlign: 'center',
           }}
         >
-          Switch to AGI Cloud to see your runs; on-device chats stay local.
+          Switch to AGI Cloud to see your runs. Local chats stay here.
         </Text>
         <Button
           title={signedIn ? 'Switch to AGI Cloud' : 'Sign in to AGI Cloud'}
@@ -618,7 +618,7 @@ export function CloudTasksScreen() {
       .catch(() => {
         Alert.alert(
           'Could not run it again',
-          'The original request could not be loaded. Check your connection and try again.',
+          "Couldn't load the original request. Check your connection and try again.",
         );
       })
       .finally(() => setRerunning(false));
@@ -627,7 +627,7 @@ export function CloudTasksScreen() {
   const handleConfirmStop = useCallback(() => {
     Alert.alert(
       'Stop this task?',
-      'AGI stops working on it now and this run cannot be resumed. You can run it again from the start.',
+      "AGI stops now and can't resume this run. You can start it again.",
       [
         { text: 'Keep it running', style: 'cancel' },
         { text: 'Stop task', style: 'destructive', onPress: () => void stopRun() },

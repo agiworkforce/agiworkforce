@@ -91,7 +91,7 @@ describe('an action said to be done, however the sentence says it', () => {
     'Make sure the extension has been updated, then reload.',
     'Check that your email has been changed before you sign out.',
     "If you've cancelled your plan, you can resume it.",
-    'Once I have refunded a payment, it cannot be undone.',
+    "Once I have refunded a payment, it can't be undone.",
     'I can refund a payment only after you confirm it.',
     'The extension has stopped responding.',
     'Has your refund been issued?',

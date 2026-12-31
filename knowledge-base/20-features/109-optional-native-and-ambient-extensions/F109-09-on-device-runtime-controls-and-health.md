@@ -88,7 +88,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Status text: 'Loaded in memory', 'Another local model is loaded in memory', 'Not loaded; an installed model loads on use', 'Working…', 'Managed by the system; availability is checked on use' (performance.tsx:732-753).
-- Load failure: 'Failed to load: Try again, or choose a smaller model.'; unload failure: 'Failed to unload: Wait for any active response to finish, then try again.' (performance.tsx:503-545).
+- Load failure: 'Failed to load: Try again, or choose a smaller model.'; unload failure: 'Failed to unload: Wait for the current reply, then try again.' (performance.tsx:503-545).
 - Benchmark with no available model: 'Choose an available on-device model in Models before running a benchmark. Download it first if needed.' also announced to screen readers (performance.tsx:420-426).
 - AICore note: 'AICore is downloading its model. This device moves to Tier 1 when done.' (performance.tsx:67-72).
 - In chat, local failures read: 'Your device is too warm to run the on-device model. Let it cool down, then try again.' and 'This device ran out of memory for the on-device model. Close other apps, or choose a smaller model.' (apps/mobile/stores/chat/chatExecutionStore.ts:1389-1416).
@@ -218,7 +218,7 @@ From reading the code. Not a test result.
 | No model selected | 'No local model selected. Download one to see stats.'; benchmark button disabled. | performance.tsx:406, :836 |
 | Busy | Load, unload and benchmark are disabled while one runs; second tap ignored. | performance.tsx:408-410, :503-505, :763 |
 | Load error | Red text with 'Failed to load' and a retry hint. | performance.tsx:503-524 |
-| Unload error | 'Wait for any active response to finish, then try again.' | performance.tsx:527-545 |
+| Unload error | 'Wait for the current reply, then try again.' | performance.tsx:527-545 |
 | Thermal | Local inference stops with a throttled message. | selector.ts:36-38 |
 | Benchmark interrupted | 'Benchmark was interrupted. No result was saved.' | performanceMonitor.ts:157 |
 | Accessibility | Benchmark start and result are announced; status line is a polite live region; thermal state has a label. | performance.tsx:416-426, :456-466, :729-731 |
@@ -257,7 +257,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Unload during reply**
   1. Start a long local reply.
   2. Tap Unload.
-  - Expected: 'Wait for any active response to finish, then try again.'
+  - Expected: 'Wait for the current reply, then try again.'
 - **CLI probe**
   1. Run 'agi models status' with a local server stopped.
   - Expected: Provider listed as 'not running' with a 'not reachable' error.

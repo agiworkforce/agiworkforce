@@ -116,7 +116,7 @@ export function withoutAccountMemoryScope(fact: string): string {
 }
 
 export const AGENT_MEMORY_OFF_MESSAGE =
-  'Memory is off for this agent. Turn it on in the agent’s memory settings to save or forget anything here.';
+  'Memory is off for this agent. Turn it on in the agent’s memory settings.';
 
 const MEMORY_OFF_REASONS: ReadonlySet<MemoryIneligibilityReason> = new Set([
   'user_memory_disabled',

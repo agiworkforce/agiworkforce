@@ -100,7 +100,7 @@ export default function MandatoryRestrictionsPanel() {
   const impose = () =>
     confirm({
       title: `Restrict ${kind} ${id}?`,
-      description: `Every model request that would reach ${kind} ${id} is refused from the next request on, for every account, and no deploy rollback reopens it. Lifting it later needs a typed phrase.`,
+      description: `Every request to ${kind} ${id} is refused from now on, for everyone, even after a rollback. Lifting it needs a typed phrase.`,
       confirmLabel: 'Restrict',
       destructive: true,
       onConfirm: () =>
@@ -126,7 +126,7 @@ export default function MandatoryRestrictionsPanel() {
     const key = `${subject.kind}:${subject.id}`;
     confirm({
       title: `Lift the restriction on ${subject.kind} ${subject.id}?`,
-      description: `It was held because: ${subject.reason}. Requests can reach it again on the next request unless the catalog itself still restricts it.`,
+      description: `Held because: ${subject.reason}. Requests can reach it again now, unless the catalog restricts it.`,
       confirmLabel: 'Lift',
       destructive: true,
       onConfirm: () =>
@@ -156,9 +156,9 @@ export default function MandatoryRestrictionsPanel() {
       <div>
         <h2 className="text-h5">Mandatory restrictions</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Legal, privacy or security holds on a route, model, developer, operator or gateway
-          {revision !== null ? `, revision ${revision}` : ''}. A hold stops model requests only; web
-          search is switched off under Kill switches.
+          Legal, privacy or security holds on a route, model, developer, operator or gateway{' '}
+          {revision !== null ? `, revision ${revision}` : ''}. Turn web search off under Kill
+          switches.
         </p>
       </div>
       {dialog}

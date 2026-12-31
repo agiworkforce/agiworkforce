@@ -1094,7 +1094,7 @@ describe('fixes from the committed-tree eval', () => {
       const id = /\[id: (delete-your-account#\d+)\]/.exec(userMessage)?.[1] ?? '';
       return {
         kind: 'answer',
-        answer: 'Settings, Account carries Delete account, marked "This cannot be undone."',
+        answer: 'Settings, Account carries Delete account, marked "This can\'t be undone."',
         citedChunkIds: [id],
         citedRunIds: [],
       };

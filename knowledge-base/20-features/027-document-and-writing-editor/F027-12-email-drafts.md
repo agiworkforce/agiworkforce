@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Copy state 'Email copied' or 'Copy failed, clipboard unavailable'.
-- Notice 'This message is too long for a mail link, so it was copied. Paste it into the new email.' or the failure variant (EmailBlock.tsx:140-175).
+- Notice 'Too long for a mail link, so it was copied. Paste it into your email.' or the failure variant (EmailBlock.tsx:140-175).
 - Error 'Changes could not be saved. Your draft is kept here; try again.' (EmailBlock.tsx:150-155).
 - CLI: the approval screen text only.
 

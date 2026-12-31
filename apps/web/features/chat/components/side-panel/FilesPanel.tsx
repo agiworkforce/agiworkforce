@@ -53,10 +53,7 @@ export function FilesPanel({
   const empty = outputs.length === 0;
   const newFile = { conversationId, ...(onRequestEdits ? { onRequestEdits } : {}) };
   const problem = persistenceDegraded
-    ? t(
-        'files.notSaved',
-        'Files are not being saved, because this browser has no room left. They go away when you close this tab.',
-      )
+    ? t('files.notSaved', 'Browser storage is full. Files are lost when you close this tab.')
     : cloudSyncStatus === 'error'
       ? (cloudSyncError ?? t('files.savingFailed', 'Saving failed. AGI tries again.'))
       : null;

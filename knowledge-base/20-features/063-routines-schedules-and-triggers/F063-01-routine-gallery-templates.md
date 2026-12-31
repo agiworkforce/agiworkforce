@@ -78,7 +78,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Template card: icon, name, one-line description, cadence label such as 'Fridays at 4:00 PM' (SchedulesPage.tsx:210-245)
 - 'Close templates' button on the web gallery panel (SchedulesPage.tsx:1172)
-- Helper line 'Opens a filled-in form to review before saving.' (web) and 'Each template opens the create form filled in, for you to review before saving.' (Tauri, DesktopCloudSchedules.tsx:1039)
+- Helper line 'Opens a filled-in form to review before saving.' (web) and 'Templates open filled in, so you can review them before saving.' (Tauri, DesktopCloudSchedules.tsx:1039)
 
 **Journey**
 
@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile briefing loses recent chats**
   1. On mobile in Cloud mode choose 'Daily briefing'
   2. Save
-  3. Open the same routine on web and open 'What Each Run Can Use'
+  3. Open the same routine on web and open 'What each run can use'
   - Expected: Expected by the shared list: Recent chats ticked. Code suggests it will be unticked (gap)
 - **Chrome template fill**
   1. Open the Schedules section
