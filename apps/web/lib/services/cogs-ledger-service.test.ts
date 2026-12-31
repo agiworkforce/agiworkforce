@@ -450,7 +450,7 @@ describe('cogs ledger · retail-equivalent cost and value multiplier', () => {
       discounted.routeId,
     );
     expect(retail).toBe(
-      LLMCostCalculator.calculateListCost(discounted.modelKey, {
+      LLMCostCalculator.calculateListCost(discounted.provider, discounted.modelKey, {
         promptTokens: usage.inputTokens,
         completionTokens: usage.outputTokens,
         totalTokens: 2_000_000,

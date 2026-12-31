@@ -473,7 +473,7 @@ export async function settleStreamBilling(input: {
       : estimateCostMicrousd;
     providerCostMicrousd = tokenProviderCostMicrousd + serverTools.providerMicrousd;
     billedCostMicrousd =
-      (LLMCostCalculator.calculateListCostMicrousd(model, tokenUsage) ??
+      (LLMCostCalculator.calculateListCostMicrousd(provider, model, tokenUsage) ??
         tokenProviderCostMicrousd) + serverTools.chargeMicrousd;
     costSource = reportedAdmitted ? 'provider_reported' : 'estimated';
   } else {

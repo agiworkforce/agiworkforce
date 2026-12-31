@@ -359,6 +359,7 @@ interface ExtractedChatTokens {
   cacheWriteTotalTokens: number;
   cacheWrite1hSubsetTokens: number;
   cacheWrite12hSubsetTokens: number;
+  reasoningTokens: number;
   speed?: 'fast';
 }
 
@@ -374,6 +375,7 @@ function extractChatTokens(usage: Record<string, unknown>): ExtractedChatTokens 
       numeric(usage['cacheWrite1hTokens']) ?? numeric(usage['cacheCreation1hInputTokens']) ?? 0,
     cacheWrite12hSubsetTokens:
       numeric(usage['cacheWrite12hTokens']) ?? numeric(usage['cacheCreation12hInputTokens']) ?? 0,
+    reasoningTokens: numeric(usage['reasoningTokens']) ?? 0,
     ...(usage['speed'] === 'fast' ? { speed: 'fast' as const } : {}),
   };
 }
@@ -386,6 +388,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
   cacheCreationInputTokens: number;
   cacheCreation1hInputTokens: number;
   cacheCreation12hInputTokens: number;
+  reasoningTokens: number;
   speed?: 'fast';
 } {
   return {
@@ -396,6 +399,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
     cacheCreationInputTokens: tokens.cacheWriteTotalTokens,
     cacheCreation1hInputTokens: tokens.cacheWrite1hSubsetTokens,
     cacheCreation12hInputTokens: tokens.cacheWrite12hSubsetTokens,
+    reasoningTokens: tokens.reasoningTokens,
     ...(tokens.speed ? { speed: tokens.speed } : {}),
   };
 }
@@ -460,14 +464,15 @@ function sumRetailCostCentsFromObservations(
     if (tokens.promptTokens === 0 && tokens.completionTokens === 0) continue;
     pricedCalls += 1;
     const observedModel = text(observation['model']) ?? fallback.model;
-    const list = LLMCostCalculator.listPriceRoute(observedModel);
-    summedDollars += LLMCostCalculator.calculateCostDollars(
-      list?.provider ?? text(observation['provider']) ?? fallback.provider,
+    const priced = [
+      text(observation['provider']) ?? fallback.provider,
       observedModel,
       chatTokenUsageInput(tokens),
       pricedAt,
-      list?.routeId,
-    );
+    ] as const;
+    summedDollars +=
+      LLMCostCalculator.calculateListCostDollars(...priced) ??
+      LLMCostCalculator.calculateCostDollars(...priced);
   }
   if (pricedCalls === 0) return null;
   const summedCents = summedDollars * 100;
@@ -495,14 +500,14 @@ export function resolveRetailCostCents(input: {
     if (perCall !== null) return perCall;
   }
 
-  const tokens = extractChatTokens(input.usage);
-  const list = LLMCostCalculator.listPriceRoute(model);
-  return LLMCostCalculator.calculateCost(
-    list?.provider ?? input.provider,
+  const priced = [
+    input.provider,
     model,
-    chatTokenUsageInput(tokens),
+    chatTokenUsageInput(extractChatTokens(input.usage)),
     pricedAt,
-    list?.routeId,
+  ] as const;
+  return (
+    LLMCostCalculator.calculateListCost(...priced) ?? LLMCostCalculator.calculateCost(...priced)
   );
 }
 

@@ -466,6 +466,7 @@ export function observedListLedgerMicrousd(
 ): number {
   const observedCallListMicrousd = (observation: ProviderUsageObservation): number =>
     LLMCostCalculator.calculateListCostMicrousd(
+      observation.provider ?? fallbackPricing.provider,
       observation.model ?? fallbackPricing.model,
       toTokenUsage(observation),
     ) ?? toLedgerMicrousd(observedCallProviderCostDollars(observation, fallbackPricing));
@@ -479,7 +480,11 @@ export function observedListLedgerMicrousd(
   }
 
   const { fast, standard } = splitAggregateBySpeed(usage);
-  const standardList = LLMCostCalculator.calculateListCostMicrousd(fallbackPricing.model, standard);
+  const standardList = LLMCostCalculator.calculateListCostMicrousd(
+    fallbackPricing.provider,
+    fallbackPricing.model,
+    standard,
+  );
   if (standardList === null && fast.length === 0) {
     return observedProviderUsageLedgerMicrousd(usage, fallbackPricing);
   }

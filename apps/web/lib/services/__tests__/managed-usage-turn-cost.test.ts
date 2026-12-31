@@ -219,7 +219,7 @@ function listMicrousd(
   model: string,
   tokens: { promptTokens: number; completionTokens: number },
 ): number {
-  const microusd = LLMCostCalculator.calculateListCostMicrousd(model, {
+  const microusd = LLMCostCalculator.calculateListCostMicrousd('open_router', model, {
     ...tokens,
     totalTokens: tokens.promptTokens + tokens.completionTokens,
     reasoningTokens: 0,
@@ -315,7 +315,7 @@ describe('the list price an agent turn settles at', () => {
     };
 
     expect(
-      LLMCostCalculator.calculateListCostMicrousd(unlistedModel, {
+      LLMCostCalculator.calculateListCostMicrousd('open_router', unlistedModel, {
         promptTokens: 1_000,
         completionTokens: 100,
         totalTokens: 1_100,
