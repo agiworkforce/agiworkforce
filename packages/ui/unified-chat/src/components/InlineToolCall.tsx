@@ -332,6 +332,10 @@ export function InlineToolCall({
   const displayLabel = failureSentence ?? label;
   const suffix = failureSentence ? '' : (statusLabel ?? labelSuffix(status, errorMessage));
   const colorClass = colorClassForStatus(status);
+  // An error has no length limit, so beside it the name keeps its width and the error gives way.
+  const errorSuffix = status === 'error' && suffix !== '';
+  const errorLabelClass = 'max-w-[60%] shrink-0 whitespace-normal break-words';
+  const errorSuffixClass = cn('min-w-0', isExpandable ? 'truncate' : 'break-words');
 
   if (iconStyle === 'plain') {
     const plainSuffix =
@@ -373,6 +377,7 @@ export function InlineToolCall({
                 status === 'error'
                   ? 'whitespace-normal break-words text-[color:var(--chat-destructive-text)]'
                   : 'truncate',
+                errorSuffix && plainSuffix && errorLabelClass,
                 status === 'running' && 'chat-activity-shimmer',
               )}
               title={displayLabel}
@@ -391,7 +396,8 @@ export function InlineToolCall({
             {plainSuffix ? (
               <span
                 className={cn(
-                  'inline-tool-call__suffix shrink-0',
+                  'inline-tool-call__suffix',
+                  errorSuffix ? errorSuffixClass : 'shrink-0',
                   status === 'error' && 'text-[color:var(--chat-destructive-text)]',
                   status === 'awaiting-approval' && 'text-[color:var(--chat-warning-fg)]',
                 )}
@@ -489,6 +495,7 @@ export function InlineToolCall({
             className={cn(
               'inline-tool-call__label min-w-0 text-sm font-normal',
               status === 'error' ? 'flex-1 whitespace-normal break-words' : 'truncate',
+              errorSuffix && cn('flex-none', errorLabelClass),
               colorClass,
             )}
             title={displayLabel}
@@ -506,11 +513,17 @@ export function InlineToolCall({
             >
               {argSummary}
             </span>
-          ) : (
+          ) : errorSuffix ? null : (
             <span className="flex-1 min-w-0" aria-hidden="true" />
           )}
           {suffix ? (
-            <span className={cn('inline-tool-call__suffix text-xs shrink-0', colorClass)}>
+            <span
+              className={cn(
+                'inline-tool-call__suffix text-xs',
+                errorSuffix ? cn('flex-1 text-end', errorSuffixClass) : 'shrink-0',
+                colorClass,
+              )}
+            >
               {suffix}
             </span>
           ) : null}
@@ -609,7 +622,13 @@ export function InlineToolCall({
             aria-hidden="true"
           />
         )}
-        <span className={cn('inline-tool-call__label text-sm font-normal shrink-0', colorClass)}>
+        <span
+          className={cn(
+            'inline-tool-call__label text-sm font-normal shrink-0',
+            errorSuffix && errorLabelClass,
+            colorClass,
+          )}
+        >
           {displayLabel}
         </span>
         {argSummary ? (
@@ -623,11 +642,17 @@ export function InlineToolCall({
           >
             {argSummary}
           </span>
-        ) : (
+        ) : errorSuffix ? null : (
           <span className="flex-1 min-w-0" aria-hidden="true" />
         )}
         {suffix ? (
-          <span className={cn('inline-tool-call__suffix text-xs shrink-0', colorClass)}>
+          <span
+            className={cn(
+              'inline-tool-call__suffix text-xs',
+              errorSuffix ? cn('flex-1 text-end', errorSuffixClass) : 'shrink-0',
+              colorClass,
+            )}
+          >
             {suffix}
           </span>
         ) : null}

@@ -25,15 +25,13 @@ function stripStackFrames(text: string): string {
   return lines.slice(0, firstFrame).join('\n');
 }
 
-export function humanizeToolErrorText(raw: string): string {
+export function humanizeToolErrorText(raw: string, maxChars = MAX_ERROR_DISPLAY_CHARS): string {
   let text = raw.trim().replace(TOOL_ERROR_LABEL_PREFIX, '');
   text = stripTrustFence(text.trim()).trim();
   text = text.replace(FENCE_ENTITY, (entity) => FENCE_ENTITY_DECODE[entity] ?? entity);
   text = stripStackFrames(text).trim();
   if (!text) return NO_ERROR_DETAIL_TEXT;
-  return text.length > MAX_ERROR_DISPLAY_CHARS
-    ? `${text.slice(0, MAX_ERROR_DISPLAY_CHARS).trimEnd()}…`
-    : text;
+  return text.length > maxChars ? `${text.slice(0, maxChars).trimEnd()}…` : text;
 }
 
 export type ToolFailureKind =

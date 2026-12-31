@@ -420,7 +420,7 @@ function AgentEditor({
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3 max-md:flex-col max-md:items-start">
             <AgentAvatar icon={draft.icon} accentColor={draft.accentColor} size="lg" />
-            <div className="min-w-0">
+            <div className="min-w-0 max-md:w-full">
               <div className="flex min-w-0 items-center gap-2">
                 <PageTitle className="truncate">{agent ? agent.name : 'New agent'}</PageTitle>
                 {agent ? (

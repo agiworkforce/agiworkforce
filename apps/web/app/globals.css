@@ -1316,12 +1316,25 @@ html[data-list-folded] .served-open-list {
 html[style*='--agi-list-width'] .served-open-list {
   width: var(--agi-list-width, auto) !important;
 }
+/* The folded buttons of the served page take the same room beside them as the measured page gives. */
+html[data-list-folded] .served-folded-list ~ * [data-shell-first-row] {
+  height: 2.75rem;
+}
+html[data-list-folded] .served-folded-list ~ * [data-window-edge] {
+  padding-inline-start: var(--agi-window-folded-title);
+}
 @media (width < 900px), (width < 1024px) and (height <= 500px) {
   .served-folded-list {
     display: contents;
   }
   html .served-open-list {
     display: none;
+  }
+  html .served-folded-list ~ * [data-shell-first-row] {
+    height: 2.75rem;
+  }
+  html .served-folded-list ~ * [data-window-edge] {
+    padding-inline-start: var(--agi-window-folded-title);
   }
 }
 
