@@ -143,44 +143,46 @@ First run: to confirm
 | 21 | Open `http://localhost:3000/admin#models` | "Free quota models" with its gates; "The free model gates could not be read." with "Retry" when its read fails | 40 s |
 | 22 | Look at "Record a console check" | The steps with the links "Free Tier page", "Free Quota tab of Model usage" and "QwenCloud, Free quota" (or "Alibaba Cloud Model Studio, Free quota for new users"), the ticks and "Record console check" greyed out until ticked; "Recording…" while it works. Do not record: it is a statement about a real provider account | 10 s |
 | 23 | Look at "Services" on the same page | A list of jobs, each with a choice that shows its price: "Usual choice, now" a model first, then from cheap to dear | 20 s |
-| 24 | Choose "Perplexity standard search, 0.5¢ a search" beside "Web search in chat" and click "Change" | "Web search in chat: use Perplexity standard search?" | 5 s |
-| 25 | Click "Change" in the question | "Web search in chat is now Perplexity standard search." after the sign-in question, and "Undo" beside it | 40 s |
-| 26 | Click "Undo", then "Change" in the question | "Perplexity Fast Search" again | 40 s |
-| 27 | Open `http://localhost:3000/admin#operations` | "Council" under "Settings" | 30 s |
-| 28 | Look at "Council" | "Window", a line that says whether a council is stuck, then "Started", "Success rate" and the tables, or "No council was started in this window."; "Not available yet" on a database without its tables | 30 s |
-| 29 | Click "Settings, Council" | The page moves to "Settings" | 5 s |
-| 30 | Click "Kill switches (can_use_council)" | The tab "Models and routing" with "Kill switches" | 20 s |
-| 31 | Open `http://localhost:3000/admin#operations` | "Council" again | 30 s |
-| 32 | Click "feature flag council.release" | The tab "Features" with the feature flags | 20 s |
+| 24 | Choose "Perplexity standard search, 0.5¢ a search" in "Web search in chat" | "Change" beside it is ready | 5 s |
+| 25 | Click "Change" beside it | "Web search in chat: use Perplexity standard search?" | 5 s |
+| 26 | Click "Change" in the question | "Web search in chat is now Perplexity standard search." after the sign-in question, and "Undo" beside it | 40 s |
+| 27 | Click "Undo" | "Web search in chat: use Perplexity Fast Search?" | 5 s |
+| 28 | Click "Change" in the question | "Web search in chat is now Perplexity Fast Search." | 40 s |
+| 29 | Open `http://localhost:3000/admin#operations` | "Council" under "Settings" | 30 s |
+| 30 | Look at "Council" | "Window", a line that says whether a council is stuck, then "Started", "Success rate" and the tables, or "No council was started in this window."; "Not available yet" on a database without its tables | 30 s |
+| 31 | Click "Settings, Council" | The page moves to "Settings" | 5 s |
+| 32 | Click "Kill switches (can_use_council)" | The tab "Models and routing" with "Kill switches" | 20 s |
+| 33 | Open `http://localhost:3000/admin#operations` | "Council" again | 30 s |
+| 34 | Click "feature flag council.release" | The tab "Features" with the feature flags | 20 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 33 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 34 | Loading | Open `http://localhost:3000/admin#operations` | Spinners and "Reading the queues…", never "Nothing has given up" first | 40 s |
-| 35 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 36 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 37 | Error | Reload | Red lines and "Try again" under "Background jobs"; "Dead letters" is not shown | 40 s |
-| 38 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 39 | Error | Reload | The content again | 30 s |
-| 40 | Refresh | Reload | The saved state, with every half-typed field empty | 30 s |
-| 41 | Repeated press | Type another number in one "New value" | "Change" is ready | 5 s |
-| 42 | Repeated press | Rapid-click "Change" | One question or one change, and the gate counts at most one request | 30 s |
-| 43 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 44 | Session ends while idle | Type another number in one "New value" | "Change" is ready | 5 s |
-| 45 | Session ends while idle | Click "Change" | Nothing changes; a red line or the sign-in page shows at the next request; write the words | 30 s |
-| 46 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
-| 47 | Session ends mid-action | Open `http://localhost:3000/admin#operations` | The page | 30 s |
-| 48 | Session ends mid-action | Type another number in one "New value" | "Change" is ready | 5 s |
-| 49 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows the sign-in page | 30 s |
-| 50 | Session ends mid-action | Click "Change" | Nothing is changed, as the page shows after signing in | 30 s |
-| 51 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 52 | Offline | Type another number in one "New value" | "Change" is ready | 5 s |
-| 53 | Offline | Click "Change" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
-| 54 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
-| 55 | Input limits | Type `-1` in a "New value" | "Change" is greyed out with a line that says the allowed range | 5 s |
-| 56 | Empty | Look at "Dead letters" with no dead job | "Nothing has given up." | 10 s |
+| 35 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 36 | Loading | Open `http://localhost:3000/admin#operations` | Spinners and "Reading the queues…", never "Nothing has given up" first | 40 s |
+| 37 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 38 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 39 | Error | Reload | Red lines and "Try again" under "Background jobs"; "Dead letters" is not shown | 40 s |
+| 40 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 41 | Error | Reload | The content again | 30 s |
+| 42 | Refresh | Reload | The saved state, with every half-typed field empty | 30 s |
+| 43 | Repeated press | Type another number in one "New value" | "Change" is ready | 5 s |
+| 44 | Repeated press | Rapid-click "Change" | One question or one change, and the gate counts at most one request | 30 s |
+| 45 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 46 | Session ends while idle | Type another number in one "New value" | "Change" is ready | 5 s |
+| 47 | Session ends while idle | Click "Change" | Nothing changes; a red line or the sign-in page shows at the next request; write the words | 30 s |
+| 48 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 49 | Session ends mid-action | Open `http://localhost:3000/admin#operations` | The page | 30 s |
+| 50 | Session ends mid-action | Type another number in one "New value" | "Change" is ready | 5 s |
+| 51 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows the sign-in page | 30 s |
+| 52 | Session ends mid-action | Click "Change" | Nothing is changed, as the page shows after signing in | 30 s |
+| 53 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 54 | Offline | Type another number in one "New value" | "Change" is ready | 5 s |
+| 55 | Offline | Click "Change" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
+| 56 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
+| 57 | Input limits | Type `-1` in a "New value" | "Change" is greyed out with a line that says the allowed range | 5 s |
+| 58 | Empty | Look at "Dead letters" with no dead job | "Nothing has given up." | 10 s |
 
 ### Pass
 
