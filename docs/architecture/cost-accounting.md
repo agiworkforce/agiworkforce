@@ -238,11 +238,18 @@ first ten days of the month.
 | 6. Compute the month's revenue from Stripe's and the stores' reports, never from the console's estimate, and set cost against it                                                                                                                                                  | The outputs above                              | The month's figures, in the private business archive   |
 | 7. Compare what payments really cost with `PAYMENT_COST_POLICY`. A gap that stays for months changes the policy's version                                                                                                                                                         | Step 4                                         | A decision, and a code change without the figures      |
 
-The query for step 3:
+The query for step 3. A provider's own figure never holds the fee and the tax we assume, so they are
+added to it here; the estimate already holds them, and an invoice shows them:
 
 ```sql
 select provider,
-       sum(coalesce(provider_reported_cost_microusd, provider_estimated_cost_microusd)) as microusd
+       sum(coalesce(
+         provider_reported_cost_microusd
+           + coalesce((metadata->>'purchaseFeeMicrousd')::bigint, 0)
+           + coalesce((metadata->>'purchaseTaxMicrousd')::bigint, 0),
+         provider_estimated_cost_microusd,
+         provider_cost_cents::bigint * 10000
+       )) as microusd
   from provider_cost_events
  where occurred_at >= '<first day of the month>' and occurred_at < '<first day of the next month>'
    and unit_basis <> 'active_user_month'
