@@ -26,7 +26,7 @@ import {
   type DeliveredUsagePosition,
   type SettledCostPosition,
 } from './cogs-ledger-service';
-import { usageCostCentsSql } from './provider-purchase-costs';
+import { usageCostMicrousdSql } from './provider-purchase-costs';
 
 const WINDOW_START = new Date('2026-09-01T00:00:00.000Z');
 const WINDOW_END = new Date('2026-10-01T00:00:00.000Z');
@@ -215,7 +215,7 @@ describe('both sides are read in whole microUSD out of the period asked for', ()
           }),
           user_id: 'user_1',
           provider: 'anthropic',
-          provider_cost_cents: '4',
+          provider_cost_microusd: '40000',
           billed_cents: '9',
           customer_canonical_microusd: null,
           created_at: new Date('2026-09-10T00:00:00.000Z'),
@@ -231,7 +231,7 @@ describe('both sides are read in whole microUSD out of the period asked for', ()
       `${MANAGED_USAGE_COST_SOURCE_PREFIX}%`,
     ]);
     expect(calls[0]?.sql).toContain('e.source_ref like $3::text');
-    expect(calls[0]?.sql).toContain(`${usageCostCentsSql('e')} as provider_cost_cents`);
+    expect(calls[0]?.sql).toContain(`${usageCostMicrousdSql('e')} as provider_cost_microusd`);
     expect(positions[0]?.providerCostMicrousd).toBe(4 * MICROUSD_PER_CENT);
     expect(positions[0]?.customerChargedMicrousd).toBe(9 * MICROUSD_PER_CENT);
   });
@@ -244,7 +244,7 @@ describe('both sides are read in whole microUSD out of the period asked for', ()
           source_ref: 'managed_usage:user_1:idem-00000001:' + HASH_A,
           user_id: 'user_1',
           provider: 'anthropic',
-          provider_cost_cents: '4',
+          provider_cost_microusd: '40000',
           billed_cents: '9',
           customer_canonical_microusd: '86500',
           created_at: '2026-09-10T00:00:00.000Z',
@@ -312,7 +312,7 @@ describe('both sides are read in whole microUSD out of the period asked for', ()
             source_ref: `${MANAGED_USAGE_COST_SOURCE_PREFIX}user_1:idem-00000001:${HASH_A}`,
             user_id: 'user_1',
             provider: 'anthropic',
-            provider_cost_cents: '40',
+            provider_cost_microusd: '400000',
             billed_cents: '1',
             customer_canonical_microusd: '10000',
             created_at: '2026-09-10T00:00:00.000Z',

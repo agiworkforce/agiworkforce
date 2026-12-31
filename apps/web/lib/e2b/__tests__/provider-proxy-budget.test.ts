@@ -24,7 +24,7 @@ describe('coding-harness daily spend', () => {
     expect(await getCodeHarnessDailySpendCents(db, 'user-1')).toBe(431);
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('coalesce(actual_cost_cents, estimated_cost_cents)');
+    expect(sql).toContain('coalesce(actual_cost_microusd, estimated_cost_microusd)');
     expect(sql).toContain("interval '24 hours'");
     expect(sql).toContain("status <> 'declined'");
     expect(params).toEqual(['user-1', 'code_harness', 'code-proxy:%']);

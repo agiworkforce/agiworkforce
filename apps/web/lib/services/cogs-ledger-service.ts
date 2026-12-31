@@ -24,7 +24,8 @@ import {
   PURCHASE_ADDED_CENTS_KEY,
   PURCHASE_FEE_KEY,
   PURCHASE_TAX_KEY,
-  usageCostCentsSql,
+  costMicrousdSql,
+  usageCostMicrousdSql,
 } from '@/lib/services/provider-purchase-costs';
 
 export const COGS_CAPABILITIES = [
@@ -1096,6 +1097,8 @@ export async function recordSettledProviderCost(
 
 interface CogsSummaryRow {
   provider_cost_cents: number | string | null;
+  provider_cost_microusd: number | string | null;
+  absorbed_provider_cost_microusd: number | string | null;
   billed_cents: number | string | null;
   stripe_fee_cents: number | string | null;
   refund_cents: number | string | null;
@@ -1111,7 +1114,6 @@ interface CogsSummaryRow {
   cache_savings_cents: number | string | null;
   cache_write_premium_cents: number | string | null;
   store_commission_cents: number | string | null;
-  absorbed_provider_cost_cents?: number | string | null;
   uncollected_cents?: number | string | null;
 }
 
@@ -1120,18 +1122,39 @@ function numberFrom(value: number | string | null | undefined): number {
   return Number.isFinite(parsed) ? Number(parsed) : 0;
 }
 
+/** A total in whole cents, rounded once, after it was summed in microUSD. */
+function centsFromMicrousdTotal(value: number | string | null | undefined): number {
+  return Math.round(numberFrom(value) / microusdFromCents(1));
+}
+
+/**
+ * The period's cost of goods. `cogs_summary` sums whole cents, so its two provider
+ * costs are read again beside it in microUSD, and its margin is moved by the
+ * difference.
+ */
 export async function summarizeCogs(
   periodStart: Date,
   periodEnd: Date,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<CogsSummary> {
-  const [row] = await db.query<CogsSummaryRow>('select * from public.cogs_summary($1, $2)', [
-    periodStart.toISOString(),
-    periodEnd.toISOString(),
-  ]);
+  const [row] = await db.query<CogsSummaryRow>(
+    `select summary.*, cost.*
+       from public.cogs_summary($1, $2) summary
+      cross join (
+        select coalesce(sum(${costMicrousdSql('event')}), 0) as provider_cost_microusd,
+               coalesce(sum(${costMicrousdSql('event')}) filter (
+                 where event.task_outcome = 'undelivered'
+               ), 0) as absorbed_provider_cost_microusd
+          from public.provider_cost_events event
+         where event.occurred_at >= $1::timestamptz
+           and event.occurred_at < $2::timestamptz
+      ) cost`,
+    [periodStart.toISOString(), periodEnd.toISOString()],
+  );
+  const providerCostCents = centsFromMicrousdTotal(row?.provider_cost_microusd);
 
   return {
-    providerCostCents: numberFrom(row?.provider_cost_cents),
+    providerCostCents,
     billedCents: numberFrom(row?.billed_cents),
     stripeFeeCents: numberFrom(row?.stripe_fee_cents),
     refundCents: numberFrom(row?.refund_cents),
@@ -1140,14 +1163,17 @@ export async function summarizeCogs(
     discountCents: numberFrom(row?.discount_cents),
     supportAdjustmentCents: numberFrom(row?.support_adjustment_cents),
     taxCents: numberFrom(row?.tax_cents),
-    grossMarginCents: numberFrom(row?.gross_margin_cents),
+    grossMarginCents:
+      numberFrom(row?.gross_margin_cents) +
+      numberFrom(row?.provider_cost_cents) -
+      providerCostCents,
     cacheReadUnits: numberFrom(row?.cache_read_units),
     cacheWriteUnits: numberFrom(row?.cache_write_units),
     compactionSavedUnits: numberFrom(row?.compaction_saved_units),
     cacheSavingsCents: numberFrom(row?.cache_savings_cents),
     cacheWritePremiumCents: numberFrom(row?.cache_write_premium_cents),
     storeCommissionCents: numberFrom(row?.store_commission_cents),
-    absorbedProviderCostCents: numberFrom(row?.absorbed_provider_cost_cents),
+    absorbedProviderCostCents: centsFromMicrousdTotal(row?.absorbed_provider_cost_microusd),
     uncollectedCents: numberFrom(row?.uncollected_cents),
   };
 }
@@ -1254,7 +1280,7 @@ export function managedUsageCostSourceRef(request: {
 
 // The charge is set against the usage, so the fee and tax AGI pays on it are left out here too.
 const SETTLED_COST_POSITIONS_SQL = `select e.source_ref, e.user_id, e.provider,
-          ${usageCostCentsSql('e')} as provider_cost_cents, e.billed_cents, e.customer_canonical_microusd, e.created_at
+          ${usageCostMicrousdSql('e')} as provider_cost_microusd, e.billed_cents, e.customer_canonical_microusd, e.created_at
      from public.provider_cost_events e
     where e.created_at >= $1::timestamptz
       and e.created_at < $2::timestamptz
@@ -1274,7 +1300,7 @@ interface SettledCostRow {
   source_ref: string;
   user_id: string | null;
   provider: string;
-  provider_cost_cents: number | string | null;
+  provider_cost_microusd: number | string | null;
   billed_cents: number | string | null;
   customer_canonical_microusd: number | string | null;
   created_at: string | Date;
@@ -1308,7 +1334,7 @@ export async function readSettledCostPositions(
     sourceRef: row.source_ref,
     userId: row.user_id,
     provider: row.provider,
-    providerCostMicrousd: microusdFromCents(numberFrom(row.provider_cost_cents)),
+    providerCostMicrousd: numberFrom(row.provider_cost_microusd),
     customerChargedMicrousd:
       row.customer_canonical_microusd === null || row.customer_canonical_microusd === undefined
         ? microusdFromCents(numberFrom(row.billed_cents))
@@ -1424,47 +1450,78 @@ export interface TaskEconomics {
 
 interface TaskEconomicsRow {
   delivered_tasks: number | string | null;
-  delivered_task_cost_cents: number | string | null;
+  delivered_microusd: number | string | null;
   repeated_tasks: number | string | null;
-  repeat_cost_cents: number | string | null;
+  repeat_microusd: number | string | null;
   undelivered_events: number | string | null;
-  undelivered_cost_cents: number | string | null;
-  unattributed_cost_cents: number | string | null;
+  undelivered_microusd: number | string | null;
+  unattributed_microusd: number | string | null;
   stopped_tasks?: number | string | null;
-  stopped_cost_cents?: number | string | null;
+  stopped_microusd: number | string | null;
 }
+
+/** The counts of `task_economics` (0445), with its costs summed in microUSD over the same rows. */
+const TASK_ECONOMICS_SQL = `with priced as (
+    select event.task_ref, event.task_outcome, ${costMicrousdSql('event')} as microusd,
+           row_number() over (
+             partition by event.task_ref order by event.occurred_at, event.id
+           ) as attempt
+      from public.provider_cost_events event
+     where event.occurred_at >= $1::timestamptz
+       and event.occurred_at < $2::timestamptz
+  )
+  select tasks.*, cost.*
+    from public.task_economics($1, $2) tasks
+   cross join (
+     select sum(microusd) filter (
+              where task_ref is not null and task_outcome = 'delivered' and attempt = 1
+            ) as delivered_microusd,
+            sum(microusd) filter (
+              where task_ref is not null and task_outcome = 'delivered' and attempt > 1
+            ) as repeat_microusd,
+            sum(microusd) filter (
+              where task_ref is not null and task_outcome = 'undelivered'
+            ) as undelivered_microusd,
+            sum(microusd) filter (
+              where task_ref is not null and task_outcome = 'stopped'
+            ) as stopped_microusd,
+            sum(microusd) filter (where task_ref is null) as unattributed_microusd
+       from priced
+   ) cost`;
 
 export async function summarizeTaskEconomics(
   periodStart: Date,
   periodEnd: Date,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<TaskEconomics> {
-  const [row] = await db.query<TaskEconomicsRow>('select * from public.task_economics($1, $2)', [
+  const [row] = await db.query<TaskEconomicsRow>(TASK_ECONOMICS_SQL, [
     periodStart.toISOString(),
     periodEnd.toISOString(),
   ]);
 
   const deliveredTasks = numberFrom(row?.delivered_tasks);
-  const deliveredTaskCostCents = numberFrom(row?.delivered_task_cost_cents);
 
   return {
     deliveredTasks,
-    deliveredTaskCostCents,
-    costPerDeliveredTaskCents: deliveredTasks > 0 ? deliveredTaskCostCents / deliveredTasks : null,
+    deliveredTaskCostCents: centsFromMicrousdTotal(row?.delivered_microusd),
+    costPerDeliveredTaskCents:
+      deliveredTasks > 0
+        ? numberFrom(row?.delivered_microusd) / microusdFromCents(1) / deliveredTasks
+        : null,
     repeatedTasks: numberFrom(row?.repeated_tasks),
-    repeatCostCents: numberFrom(row?.repeat_cost_cents),
+    repeatCostCents: centsFromMicrousdTotal(row?.repeat_microusd),
     undeliveredEvents: numberFrom(row?.undelivered_events),
-    undeliveredCostCents: numberFrom(row?.undelivered_cost_cents),
-    unattributedCostCents: numberFrom(row?.unattributed_cost_cents),
+    undeliveredCostCents: centsFromMicrousdTotal(row?.undelivered_microusd),
+    unattributedCostCents: centsFromMicrousdTotal(row?.unattributed_microusd),
     stoppedTasks: numberFrom(row?.stopped_tasks),
-    stoppedCostCents: numberFrom(row?.stopped_cost_cents),
+    stoppedCostCents: centsFromMicrousdTotal(row?.stopped_microusd),
   };
 }
 
 interface CogsAccountAttributionRow {
   active_accounts: number | string | null;
-  attributed_cost_cents: number | string | null;
-  unattributed_cost_cents: number | string | null;
+  attributed_microusd: number | string | null;
+  unattributed_microusd: number | string | null;
 }
 
 export interface CogsAccountAttribution {
@@ -1486,10 +1543,10 @@ export async function summarizeCogsAccountAttribution(
 ): Promise<CogsAccountAttribution> {
   const [row] = await db.query<CogsAccountAttributionRow>(
     `select count(distinct event.user_id)::bigint as active_accounts,
-            coalesce(sum(event.provider_cost_cents)
-              filter (where event.user_id is not null), 0)::bigint as attributed_cost_cents,
-            coalesce(sum(event.provider_cost_cents)
-              filter (where event.user_id is null), 0)::bigint as unattributed_cost_cents
+            sum(${costMicrousdSql('event')})
+              filter (where event.user_id is not null) as attributed_microusd,
+            sum(${costMicrousdSql('event')})
+              filter (where event.user_id is null) as unattributed_microusd
        from public.provider_cost_events event
       where event.occurred_at >= $1::timestamptz
         and event.occurred_at < $2::timestamptz`,
@@ -1497,8 +1554,8 @@ export async function summarizeCogsAccountAttribution(
   );
   return {
     activeAccounts: numberFrom(row?.active_accounts),
-    attributedCostCents: numberFrom(row?.attributed_cost_cents),
-    unattributedCostCents: numberFrom(row?.unattributed_cost_cents),
+    attributedCostCents: centsFromMicrousdTotal(row?.attributed_microusd),
+    unattributedCostCents: centsFromMicrousdTotal(row?.unattributed_microusd),
   };
 }
 
@@ -1583,7 +1640,7 @@ export async function getOrganizationMonthToDateSpendCents(
 ): Promise<number> {
   const [row] = await db.query<OrganizationSpendRow>(
     // A workspace's spend is its usage; the fee and tax AGI pays on it are not part of it.
-    `select coalesce(sum(${usageCostCentsSql('event')}), 0)::bigint as spend_cents
+    `select round(coalesce(sum(${usageCostMicrousdSql('event')}), 0) / 10000)::bigint as spend_cents
        from public.provider_cost_events event
       where event.organization_id = $1
         and event.occurred_at >= $2::timestamptz
@@ -1605,7 +1662,7 @@ interface OrganizationSpendOverviewRow {
   held_microusd: number | string | null;
   used_pct: number | string | null;
   highest_alert_pct: number | null;
-  provider_cost_cents: number | string | null;
+  provider_cost_microusd: number | string | null;
   members_with_spend: number | string | null;
 }
 
@@ -1651,7 +1708,15 @@ export async function summarizeOrganizationSpend(
 ): Promise<OrganizationSpendSummary[]> {
   const db = options.db ?? getNeonDb();
   const rows = await db.query<OrganizationSpendOverviewRow>(
-    'select * from public.organization_spend_overview()',
+    // The overview's own provider cost sums whole cents; this one covers the same rows and month.
+    `select overview.*,
+            (select sum(${costMicrousdSql('event')})
+               from public.provider_cost_events event
+              where event.organization_id = overview.organization_id
+                and event.occurred_at >=
+                    date_trunc('month', now() at time zone 'utc') at time zone 'utc'
+            ) as provider_cost_microusd
+       from public.organization_spend_overview() overview`,
   );
   return Promise.all(
     rows.map(async (row) => {
@@ -1669,7 +1734,7 @@ export async function summarizeOrganizationSpend(
         heldMicrousd: numberFrom(row.held_microusd),
         usedPct: row.used_pct === null ? null : numberFrom(row.used_pct),
         highestAlertPct: row.highest_alert_pct,
-        providerCostCents: numberFrom(row.provider_cost_cents),
+        providerCostCents: centsFromMicrousdTotal(row.provider_cost_microusd),
         membersWithSpend: numberFrom(row.members_with_spend),
         topMembers: members.map((member) => ({
           userId: member.user_id,
