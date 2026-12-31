@@ -305,7 +305,7 @@ describe('CloudReflectSection', () => {
     render(<CloudReflectSection />);
 
     const chart = await screen.findByRole('img', {
-      name: 'Conversation activity across 1 active days',
+      name: 'Conversation activity across 1 active day',
     });
     const bars = Array.from(chart.querySelectorAll<HTMLElement>('div'));
     expect(bars).toHaveLength(31);

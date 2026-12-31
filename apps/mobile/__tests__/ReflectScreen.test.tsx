@@ -140,7 +140,7 @@ describe('Reflect activity chart', () => {
     } satisfies ReflectRecap);
     const screen = render(<ReflectScreen />);
 
-    const chart = await screen.findByLabelText('Conversation activity across 1 active days');
+    const chart = await screen.findByLabelText('Conversation activity across 1 active day');
     const heights = React.Children.toArray(chart.props.children).map(
       (bar) =>
         StyleSheet.flatten((bar as React.ReactElement<{ style: object }>).props.style) as {

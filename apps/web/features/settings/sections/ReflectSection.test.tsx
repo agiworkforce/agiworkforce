@@ -261,9 +261,10 @@ describe('ReflectSection activity chart accessibility', () => {
 
     const chart = await screen.findByRole('img', { name: /conversation activity across/i });
     expect(chart).toHaveAccessibleName(
-      'Conversation activity across 71 active days, peaking at 100 conversations in a day',
+      'Conversation activity across 71 active days, peaking at 100 conversations in a day, one bar per week',
     );
     expect(chart.querySelectorAll('div')).toHaveLength(53);
+    expect(screen.getByText('Chats per week')).toBeInTheDocument();
     expect(screen.getByText('Jul 18, 2025')).toBeInTheDocument();
     expect(screen.getByText('Jul 18, 2026')).toBeInTheDocument();
   });

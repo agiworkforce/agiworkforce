@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
   type ManagedCloudReflectActivityBucket,
   type ManagedCloudReflectRange,
   type ManagedCloudReflectRecap,
@@ -88,6 +89,7 @@ export function CloudReflectSection() {
     [recap, timezone],
   );
   const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
   const firstDate = activity[0]?.startDate ?? null;
   const lastDate = activity[activity.length - 1]?.endDate ?? null;
   const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
@@ -171,7 +173,7 @@ export function CloudReflectSection() {
           <div>
             <div
               role="img"
-              aria-label={`Conversation activity across ${recap.dailyActivity.length} active days`}
+              aria-label={`Conversation activity across ${recap.dailyActivity.length} active ${recap.dailyActivity.length === 1 ? 'day' : 'days'}${weekly ? ', one bar per week' : ''}`}
               className="flex h-24 items-end gap-0.5 rounded-lg border border-border bg-card/40 p-3 sm:gap-1"
             >
               {activity.map((bucket) => (
@@ -191,6 +193,7 @@ export function CloudReflectSection() {
             </div>
             <div className="mt-1 flex justify-between text-xs text-muted-foreground">
               <span>{formatDateKey(firstDate, chartYear)}</span>
+              {weekly && <span>Chats per week</span>}
               <span>{formatDateKey(lastDate, chartYear)}</span>
             </div>
             <ul className="sr-only">

@@ -31,9 +31,9 @@ const SETTINGS_STACK = { ...HIDDEN, swipeEnabled: false };
 // A full-screen page takes the whole window even where the sidebar is
 // permanent: the camera pages lay out against the window size.
 const FULL_SCREEN = { ...HIDDEN, drawerType: 'front' as const };
-// The voice screen is always dark and asks for light status bar text; the
-// themed drawer pulled over it would sit under that light text.
-const VOICE_SCREEN = { ...FULL_SCREEN, swipeEnabled: false };
+// Voice, camera and scan are always dark and ask for light status bar text; the
+// themed drawer pulled over them would sit under that light text.
+const DARK_SCREEN = { ...FULL_SCREEN, swipeEnabled: false };
 
 // The permanent sidebar draws itself open whatever the drawer state says, so an
 // open state left from the overlay would come back open when the window narrows.
@@ -148,11 +148,11 @@ export default function AppLayout() {
             <Drawer.Screen name="support/[ticketId]" options={HIDDEN} />
             <Drawer.Screen name="feedback" options={HIDDEN} />
             <Drawer.Screen name="about" options={HIDDEN} />
-            <Drawer.Screen name="camera" options={FULL_SCREEN} />
+            <Drawer.Screen name="camera" options={DARK_SCREEN} />
             <Drawer.Screen name="compare" options={HIDDEN} />
-            <Drawer.Screen name="scan" options={FULL_SCREEN} />
+            <Drawer.Screen name="scan" options={DARK_SCREEN} />
             <Drawer.Screen name="translate" options={HIDDEN} />
-            <Drawer.Screen name="voice" options={VOICE_SCREEN} />
+            <Drawer.Screen name="voice" options={DARK_SCREEN} />
             <Drawer.Screen name="widget-setup" options={HIDDEN} />
             <Drawer.Screen name="open/[target]/[id]" options={HIDDEN} />
             <Drawer.Screen name="agents/index" options={HIDDEN} />

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Fingerprint } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { Text } from '@/components/ui/Text';
@@ -87,8 +88,11 @@ export function AppLockOverlay({
 }
 
 function LockWindow({ children }: { children: ReactNode }) {
+  const { statusBarStyle } = useTheme();
   return (
     <>
+      {/* The page behind may have asked for light text; the lock has the theme's colours. */}
+      <StatusBar style={statusBarStyle} />
       <View
         testID="app-lock-in-app"
         accessibilityViewIsModal

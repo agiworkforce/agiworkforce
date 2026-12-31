@@ -15,7 +15,10 @@ import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { CloudAccountRequired, CloudSyncBlockedBanner } from '@/src/features/settings/Common';
-import { bucketManagedCloudReflectActivity } from '@agiworkforce/cloud-contracts';
+import {
+  bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
+} from '@agiworkforce/cloud-contracts';
 import { getDeviceTimeZone } from '@/src/platform/deviceTimeZone';
 import {
   REFLECT_RANGES,
@@ -162,6 +165,7 @@ export default function ReflectScreen() {
     ? bucketManagedCloudReflectActivity(recap, getDeviceTimeZone() ?? 'UTC')
     : [];
   const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
   const firstDate = activity[0]?.startDate ?? null;
   const lastDate = activity[activity.length - 1]?.endDate ?? null;
   const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
@@ -393,7 +397,7 @@ export default function ReflectScreen() {
                 </Text>
                 <View
                   accessible
-                  accessibilityLabel={`Conversation activity across ${recap.dailyActivity.length} active days`}
+                  accessibilityLabel={`Conversation activity across ${recap.dailyActivity.length} active ${recap.dailyActivity.length === 1 ? 'day' : 'days'}${weekly ? ', one bar per week' : ''}`}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'flex-end',
@@ -430,6 +434,11 @@ export default function ReflectScreen() {
                   <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
                     {formatDate(firstDate, chartYear)}
                   </Text>
+                  {weekly && (
+                    <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
+                      Chats per week
+                    </Text>
+                  )}
                   <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
                     {formatDate(lastDate, chartYear)}
                   </Text>

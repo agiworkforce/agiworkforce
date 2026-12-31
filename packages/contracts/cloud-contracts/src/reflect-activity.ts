@@ -26,6 +26,13 @@ function dateKeyOfDay(day: number): string {
  * ranges. `period.end` is exclusive. A sampled recap starts at its oldest
  * sampled day, because the days before it are unknown rather than empty.
  */
+/** Long periods are drawn with one bar per week, which the chart has to say. */
+export function isWeeklyReflectActivity(
+  buckets: readonly ManagedCloudReflectActivityBucket[],
+): boolean {
+  return buckets.some((bucket) => bucket.startDate !== bucket.endDate);
+}
+
 export function bucketManagedCloudReflectActivity(
   recap: Pick<ManagedCloudReflectRecap, 'period' | 'dailyActivity' | 'sampled'>,
   timeZone: string,

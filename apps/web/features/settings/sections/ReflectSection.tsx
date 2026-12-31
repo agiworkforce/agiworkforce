@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { AgiMark, Button, translateUiPlural } from '@agiworkforce/ui';
 import {
   bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
   type ManagedCloudReflectActivityBucket,
   type ManagedCloudReflectRange,
 } from '@agiworkforce/cloud-contracts';
@@ -95,6 +96,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
   const dailyActivity = recap?.dailyActivity ?? [];
   const maxDailyCount = Math.max(1, ...dailyActivity.map((day) => day.conversationCount));
   const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
   const firstDate = activity[0]?.startDate ?? null;
   const lastDate = activity[activity.length - 1]?.endDate ?? null;
   const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
@@ -237,7 +239,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
             <div>
               <div
                 role="img"
-                aria-label={`Conversation activity across ${dailyActivity.length} active days, peaking at ${maxDailyCount} conversations in a day`}
+                aria-label={`Conversation activity across ${dailyActivity.length} active ${dailyActivity.length === 1 ? 'day' : 'days'}, peaking at ${maxDailyCount} conversations in a day${weekly ? ', one bar per week' : ''}`}
                 className="flex h-28 items-end justify-between gap-0.5 rounded-lg border border-border p-3 sm:gap-1"
               >
                 {activity.map((bucket) => (
@@ -257,6 +259,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
               </div>
               <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                 <span>{formatDate(firstDate, chartYear)}</span>
+                {weekly && <span>Chats per week</span>}
                 <span>{formatDate(lastDate, chartYear)}</span>
               </div>
             </div>
