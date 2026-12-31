@@ -386,4 +386,16 @@ describe('ServicesPanel', () => {
       (within(search).getByLabelText('Web search in chat') as HTMLSelectElement).disabled,
     ).toBe(true);
   });
+
+  it('says beside the job why it did not change', async () => {
+    stepUp.sendWithStepUp.mockRejectedValueOnce(new Error('Too many requests.'));
+    render(<ServicesPanel />);
+    const search = await waitFor(() => card('Web search in chat'));
+    fireEvent.change(within(search).getByLabelText('Web search in chat'), {
+      target: { value: 'perplexity-standard' },
+    });
+    fireEvent.click(within(search).getByRole('button', { name: 'Change' }));
+
+    expect(await within(search).findByRole('alert')).toBeTruthy();
+  });
 });

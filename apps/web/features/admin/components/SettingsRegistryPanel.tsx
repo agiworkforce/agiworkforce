@@ -315,11 +315,13 @@ function ServiceRow({
   view,
   choices,
   busy,
+  failure,
   onChange,
 }: {
   view: SettingView;
   choices: readonly SettingChoice[];
   busy: boolean;
+  failure: string | null;
   onChange: (pending: Pending) => void;
 }) {
   const [picked, setPicked] = useState(String(view.value ?? ''));
@@ -358,6 +360,11 @@ function ServiceRow({
         </label>
         <p className="mt-1 text-sm text-muted-foreground">{view.description}</p>
         {view.problem ? <p className="mt-1 text-sm text-danger">{view.problem}</p> : null}
+        {failure ? (
+          <p role="alert" className="mt-1 text-sm text-danger">
+            {failure}
+          </p>
+        ) : null}
         {view.lastChange ? (
           <p className="mt-1 text-sm text-muted-foreground">
             Changed by {view.lastChange.actorLabel ?? 'an unknown operator'} on{' '}
@@ -426,6 +433,7 @@ export default function SettingsRegistryPanel({
   const [view, setView] = useState<SettingsView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
@@ -454,6 +462,7 @@ export default function SettingsRegistryPanel({
           setBusyKey(pending.view.key);
           setNotice(null);
           setError(null);
+          setFailure(null);
           try {
             await sendWithStepUp(
               withStepUp,
@@ -466,7 +475,10 @@ export default function SettingsRegistryPanel({
             setNotice(`${pending.view.label} is now ${pending.after}.`);
             await load();
           } catch (e) {
-            if (!isStepUpCancelled(e)) setError(toUserMessage(e, 'The setting did not change.'));
+            if (isStepUpCancelled(e)) return;
+            const message = toUserMessage(e, 'The setting did not change.');
+            if (pending.view.area === 'services') setFailure({ key: pending.view.key, message });
+            else setError(message);
           } finally {
             setBusyKey(null);
           }
@@ -524,6 +536,7 @@ export default function SettingsRegistryPanel({
                     view={setting}
                     choices={setting.choices ?? []}
                     busy={busyKey === setting.key}
+                    failure={failure?.key === setting.key ? failure.message : null}
                     onChange={change}
                   />
                 </li>
