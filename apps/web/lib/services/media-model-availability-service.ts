@@ -41,8 +41,8 @@ const IMAGE_API_PROVIDER: Readonly<Record<string, string>> = {
 
 const VIDEO_ADAPTER_PROVIDERS = new Set(['google', 'runway', 'open_router']);
 
-/** The model Automatic uses for each kind, named first so an app can preselect it. */
-export type LeadingMediaModels = Readonly<Partial<Record<MediaKind, string | null>>>;
+/** The models Automatic would use for each kind, best first; the first that can run leads the answer. */
+export type LeadingMediaModels = Readonly<Partial<Record<MediaKind, readonly (string | null)[]>>>;
 
 export interface MediaModelAvailabilityEvidence {
   getEnv?: (name: string) => string | undefined;
@@ -169,14 +169,13 @@ export function resolveMediaModelAvailability(
     const candidates = getModels({
       modelTypes: [kind],
       requireCapabilities: kind === 'image' ? { imageGen: true } : { videoGen: true },
-    })
-      .filter((model) => isCatalogSelectable(model, kind))
-      .sort((a, b) => Number(b.id === leading[kind]) - Number(a.id === leading[kind]));
+    }).filter((model) => isCatalogSelectable(model, kind));
+    const admissions: ManagedMediaModelAdmission[] = [];
 
     for (const model of candidates) {
       const provider = mediaAdapterProvider(model, kind);
       const storageConfigured = kind === 'image' ? imageStorageConfigured : videoStorageConfigured;
-      models.push({
+      admissions.push({
         model_id: model.id,
         name: model.name,
         kind,
@@ -185,6 +184,13 @@ export function resolveMediaModelAvailability(
         ...(kind === 'image' ? imageShape(model) : videoShape(model)),
       });
     }
+    const lead = (leading[kind] ?? []).find((id) =>
+      admissions.some((admission) => admission.model_id === id && admission.state === 'enabled'),
+    );
+    models.push(
+      ...admissions.filter((admission) => admission.model_id === lead),
+      ...admissions.filter((admission) => admission.model_id !== lead),
+    );
   }
 
   return {

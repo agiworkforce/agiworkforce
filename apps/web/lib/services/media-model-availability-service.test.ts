@@ -176,18 +176,31 @@ describe('image edit support', () => {
 });
 
 describe('the order of the answer', () => {
-  it('names the leading model of each kind first and keeps every other one', () => {
-    const plain = resolveMediaModelAvailability().models;
-    const last = plain.filter((model) => model.kind === 'video').at(-1)!.model_id;
+  const everyKey = { getEnv: () => 'configured', videoStorageConfigured: true };
+  const videos = (leading: readonly (string | null)[], evidence = everyKey) =>
+    resolveMediaModelAvailability(evidence, { video: leading }).models.filter(
+      (model) => model.kind === 'video',
+    );
 
-    const led = resolveMediaModelAvailability({}, { video: last }).models;
+  it('names the leading model first and keeps every other one', () => {
+    const plain = videos([]);
+    const last = plain.at(-1)!.model_id;
 
-    expect(led.find((model) => model.kind === 'video')?.model_id).toBe(last);
+    const led = videos([null, last]);
+
+    expect(led[0]?.model_id).toBe(last);
     expect(led.map((model) => model.model_id).sort()).toEqual(
       plain.map((model) => model.model_id).sort(),
     );
-    expect(led.filter((model) => model.kind === 'image')).toEqual(
-      plain.filter((model) => model.kind === 'image'),
+  });
+
+  it('passes over a model that is unknown or cannot run, and takes the next', () => {
+    const last = videos([]).at(-1)!.model_id;
+    expect(videos(['retired-model', last])[0]?.model_id).toBe(last);
+
+    const noKeys = { getEnv: () => '', videoStorageConfigured: true };
+    expect(videos([last], noKeys).map((model) => model.model_id)).toEqual(
+      videos([]).map((model) => model.model_id),
     );
   });
 });

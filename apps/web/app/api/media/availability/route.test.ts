@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { ManagedMediaModelAvailabilityResponseSchema } from '@agiworkforce/cloud-contracts';
+import { findRoutingSlotModel } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
@@ -81,7 +82,10 @@ describe('GET /api/media/availability', () => {
 
     expect(mocks.resolveAvailability).toHaveBeenCalledWith(
       {},
-      { image: 'saved-image', video: 'console-video' },
+      {
+        image: ['saved-image', 'console-image', findRoutingSlotModel('image_generation')],
+        video: [null, 'console-video', findRoutingSlotModel('video_generation')],
+      },
     );
   });
 

@@ -3371,6 +3371,7 @@ const ChatComposerNewComponent = ({
   const handleMakeVideoFromAttachments = useCallback(() => {
     if (!videoChipModel) return;
     setVideoModelId(videoChipModel.id);
+    setVideoModelPicked(true);
     setVideoInputKind('first_frame');
     setVideoMode(true);
     setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
@@ -6270,7 +6271,10 @@ const ChatComposerNewComponent = ({
               ? [
                   {
                     label: `Use ${videoInputCapableModel.label}`,
-                    onChoose: () => setVideoModelId(videoInputCapableModel.id),
+                    onChoose: () => {
+                      setVideoModelId(videoInputCapableModel.id);
+                      setVideoModelPicked(true);
+                    },
                   },
                 ]
               : []),
@@ -7840,7 +7844,7 @@ const ChatComposerNewComponent = ({
                 type="button"
                 onClick={() => {
                   setVideoMode(false);
-                  setVideoModelId(availableVideoModels[0]?.id ?? '');
+                  setVideoModelPicked(false);
                   setVideoAspectRatio('16:9');
                   setVideoResolution('720p');
                   setShowVideoAspectMenu(false);

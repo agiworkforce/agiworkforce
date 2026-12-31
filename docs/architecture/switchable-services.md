@@ -54,7 +54,8 @@ model company's search price, so the search part of that figure is an upper boun
 - A model a person picked, or saved in Settings, always wins. A chat that is under way may keep the
   model it started with (`preferCurrentModelWhenEligible`).
 - A picture or video model that has no key any more, or that a workspace blocks, is skipped and the
-  usual one runs.
+  usual one runs. The website shows the video model before it asks for it, so a person in a workspace
+  that blocks that model is told so and picks another.
 - A workspace that requires zero retention or its own region keeps Deep Research on the search of the
   model company it already admitted.
 - `AGI_WEB_SEARCH_PREFER_NATIVE` and `AGI_CHAT_SEARCH_PATH` are deployment switches for measuring and

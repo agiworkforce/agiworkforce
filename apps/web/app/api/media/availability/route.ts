@@ -42,8 +42,8 @@ async function handleGetAvailability(request: NextRequest): Promise<NextResponse
   const availability: ManagedMediaModelAvailabilityReply = resolveMediaModelAvailability(
     {},
     {
-      image: saved.imageModel ?? image ?? findRoutingSlotModel('image_generation'),
-      video: saved.videoModel ?? video ?? findRoutingSlotModel('video_generation'),
+      image: [saved.imageModel, image, findRoutingSlotModel('image_generation')],
+      video: [saved.videoModel, video, findRoutingSlotModel('video_generation')],
     },
   );
   return NextResponse.json(availability);
