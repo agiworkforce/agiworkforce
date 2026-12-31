@@ -182,6 +182,37 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     expect((booking['usage'] as { inputTokens: number }).inputTokens).toBeGreaterThan(0);
   });
 
+  it('absorbs the counts and the thinking of an attempt stopped before its answer', async () => {
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) => {
+        Object.assign(sink as ToolLoopStepSink, {
+          openingUsage: { inputTokens: 12, cacheReadTokens: 40_000, cacheWriteTokens: 9_000 },
+          thinkingText: 'Let me see. '.repeat(50),
+        });
+        return stoppedStream(sink as ToolLoopStepSink, 0);
+      },
+    );
+    const usage = createObservedProviderUsage();
+
+    await drain(
+      runToolLoop({ ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        shouldPropagateExecutionError: () => true,
+      }),
+    ).catch(() => undefined);
+
+    expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0, outputTokens: 0 });
+    const [booking] = mockRecordAbsorbedManagedUsage.mock.calls[0] as [Record<string, unknown>];
+    expect(booking['usage']).toMatchObject({
+      inputTokens: 12,
+      cacheReadTokens: 40_000,
+      cacheWriteTokens: 9_000,
+    });
+    expect((booking['usage'] as { outputTokens: number }).outputTokens).toBeGreaterThan(100);
+  });
+
   it('absorbs a failed attempt that is rotated away from instead of billing it (item 7)', async () => {
     const encoder = new TextEncoder();
     mockBuildToolLoopStream

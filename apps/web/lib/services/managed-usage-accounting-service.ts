@@ -811,17 +811,12 @@ export function providerAttemptWasAbandoned(error: unknown, signal?: AbortSignal
 export async function recordAbandonedProviderAttempt(input: {
   reservation: ManagedUsageRequestReservation;
   attemptRef: string;
-  promptTokens: number;
+  usage: ProviderUsageObservationInput;
   pricing: ProviderUsagePricingContext;
 }): Promise<void> {
-  const promptTokens = Math.max(0, Math.round(input.promptTokens));
-  if (promptTokens <= 0) return;
   const usage = createObservedProviderUsage();
-  accumulateObservedProviderUsage(
-    usage,
-    { inputTokens: promptTokens, outputTokens: 0, tokenSource: 'estimated' },
-    input.pricing,
-  );
+  accumulateObservedProviderUsage(usage, input.usage, input.pricing);
+  if (usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens <= 0) return;
   const accumulator = createAbsorbedAttemptAccumulator();
   accumulator.note(input.attemptRef, 'attempt_abandoned', usage, input.pricing);
   await accumulator.flush(input.reservation);

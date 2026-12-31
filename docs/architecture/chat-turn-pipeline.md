@@ -270,11 +270,13 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    request-scoped stream lives in that invocation (`after` in `route.ts`).
 
 4. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
-   delivered output as completed (`resolveBilledOutcome`), priced on the prompt estimate and the
-   delivered text when the provider has not reported counts yet (`stoppedTurnUsage`), and the
-   partial answer is stored. A stop before any output, and a provider stream that throws without
-   a client stop, settle through the same function as failed: the hold is refunded in full, and
-   for a thrown stream what the attempt cost is recorded as absorbed spend, never charged.
+   delivered output as completed (`resolveBilledOutcome`) and the partial answer is stored. When the
+   provider has not reported its final counts yet, `stoppedTurnUsage` prices the prompt counts the
+   provider opened the answer with (`openingUsage`, which the Anthropic adapter sends), or else the
+   prompt estimate, and the thinking and text it had written. A stop before any answer, and a
+   provider stream that throws without a client stop, settle through the same function as failed:
+   the hold is refunded in full, and what the attempt is known to have cost is recorded as absorbed
+   spend, never charged.
 5. Failures before the stream starts are refunded by `refundFailedReservation` in
    `apps/web/app/api/llm/v1/chat/completions/route.ts`: a secret block, a conversation run
    conflict, an agent run that could not be created, a failed provider-start mark, a provider error before the first byte once

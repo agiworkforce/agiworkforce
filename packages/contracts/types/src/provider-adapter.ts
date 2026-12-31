@@ -328,7 +328,18 @@ export interface StreamChunkResponseMeta {
   serviceTier?: string;
   provider?: string;
   upstreamFrameShape?: UpstreamFrameShape;
+  /**
+   * The prompt counts the provider sent as the answer began. They are not the
+   * call's usage: a `usage` chunk closes a finished call and replaces them. They
+   * stand in for it only where the stream is stopped or cut before that chunk.
+   */
+  openingUsage?: OpeningPromptUsage;
 }
+
+export type OpeningPromptUsage = Pick<
+  StreamChunkUsage,
+  'inputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'cacheWrite1hTokens'
+>;
 
 export interface UpstreamFrameShape {
   frames: number;
