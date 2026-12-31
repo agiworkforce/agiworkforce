@@ -1,9 +1,30 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { Screen, ScreenContainer } from 'react-native-screens';
 import { useTheme } from '@/src/ui/theme';
 
 type StatusBarText = 'light' | 'dark';
+
+// Counted, because the lock and an idle cover can be up at the same time.
+let covers = 0;
+const coverListeners = new Set<() => void>();
+
+function changeCovers(by: 1 | -1): void {
+  covers += by;
+  for (const listener of coverListeners) listener();
+}
+
+function subscribeToCovers(listener: () => void): () => void {
+  coverListeners.add(listener);
+  return () => coverListeners.delete(listener);
+}
 
 const SetSceneStatusBar = createContext<((style: StatusBarText | null) => void) | null>(null);
 
@@ -16,11 +37,13 @@ const SetSceneStatusBar = createContext<((style: StatusBarText | null) => void) 
 export function SceneStatusBar({ children }: { children: ReactNode }) {
   const { statusBarStyle } = useTheme();
   const [pageStyle, setPageStyle] = useState<StatusBarText | null>(null);
+  const isCovered = useSyncExternalStore(subscribeToCovers, () => covers > 0);
+  const style = isCovered ? statusBarStyle : (pageStyle ?? statusBarStyle);
   return (
     <SetSceneStatusBar.Provider value={setPageStyle}>
       {Platform.OS === 'ios' ? (
         <ScreenContainer style={styles.owner} pointerEvents="none">
-          <Screen activityState={2} statusBarStyle={pageStyle ?? statusBarStyle} />
+          <Screen activityState={2} statusBarStyle={style} />
         </ScreenContainer>
       ) : null}
       {children}
@@ -35,6 +58,14 @@ export function useSceneStatusBar(style: StatusBarText | null): void {
     setPageStyle?.(style);
     return () => setPageStyle?.(null);
   }, [setPageStyle, style]);
+}
+
+/** For a cover in the theme's colours: the dark page behind it no longer sets the style. */
+export function useStatusBarCover(): void {
+  useEffect(() => {
+    changeCovers(1);
+    return () => changeCovers(-1);
+  }, []);
 }
 
 const styles = StyleSheet.create({

@@ -6,6 +6,7 @@ import { Pressable } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { useTheme, zIndex } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { useStatusBarCover } from '@/src/ui/SceneStatusBar';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 
 // Renders ABOVE the mounted app instead of replacing it. Swapping the tree for
@@ -89,6 +90,7 @@ export function AppLockOverlay({
 
 function LockWindow({ children }: { children: ReactNode }) {
   const { statusBarStyle } = useTheme();
+  useStatusBarCover();
   return (
     <>
       {/* The page behind may have asked for light text; the lock has the theme's colours. */}

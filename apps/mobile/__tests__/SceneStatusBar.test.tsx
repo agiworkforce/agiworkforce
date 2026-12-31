@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import { Screen } from 'react-native-screens';
 import { SceneStatusBar, useSceneStatusBar } from '@/src/ui/SceneStatusBar';
+import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import AuthLayout from '../app/(auth)/_layout';
@@ -74,6 +75,17 @@ describe('SceneStatusBar', () => {
 
     screen.rerender(<DarkPage dark={false} />);
     expect(requested()).toBe('dark');
+  });
+
+  it('gives the bar back to the theme while the lock covers a dark page', () => {
+    setTheme('light');
+    const screen = render(<DarkPage dark />, { wrapper: SceneStatusBar });
+    const requested = () => screen.UNSAFE_getByType(Screen).props.statusBarStyle;
+    const lock = render(<AppLockOverlay onUnlock={jest.fn()} />);
+    expect(requested()).toBe('dark');
+
+    lock.unmount();
+    expect(requested()).toBe('light');
   });
 
   it.each([
