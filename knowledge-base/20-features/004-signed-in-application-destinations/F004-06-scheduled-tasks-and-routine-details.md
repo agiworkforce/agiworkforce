@@ -97,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Row errors per schedule such as 'Schedule could not be run.' and 'The run finished, but the schedule summary could not be refreshed.'
 - Card notes: paused because of cap or approval ('Paused: a run needed your approval. Approve or deny it in Run History...' ScheduleCard.tsx:349).
 - Plan message 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076).
-- History states: 'Loading run history…', 'Retry Run History', 'No runs recorded yet.', 'Load More Runs' (ScheduleRunHistory.tsx:188-247).
+- History states: 'Loading run history…', 'Retry Run History', 'No runs recorded yet.', 'Load more runs' (ScheduleRunHistory.tsx:188-247).
 
 **Settings**
 

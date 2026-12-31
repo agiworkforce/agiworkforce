@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
@@ -87,11 +87,11 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
 | [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 13 | 100 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
-## Writer 3: 18 files, 213 parts, 1053 labels
+## Writer 3: 18 files, 213 parts, 1051 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 105 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
+| [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 103 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
 | [settings/settings-window-and-search.md](settings/settings-window-and-search.md) | Settings window: open, move, search, save, links to a section | first | `free` | needs sign-in | 22 | 60 | `apps/web/features/settings/components`, `apps/web/app/settings/[section]` and 16 more | 3 flows, 0 confirmed |
 | [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 60 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
 | [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 10 | 72 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 4 more | 4 flows, 0 confirmed |

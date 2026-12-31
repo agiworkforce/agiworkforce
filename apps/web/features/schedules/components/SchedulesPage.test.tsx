@@ -803,7 +803,7 @@ describe('SchedulesPage', () => {
     await choose(user, 'Morning brief', 'Run history');
 
     expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Load More Runs' }));
+    await user.click(screen.getByRole('button', { name: 'Load more runs' }));
     expect(await screen.findByText('Provider request failed.')).toBeInTheDocument();
     expect(listRuns).toHaveBeenNthCalledWith(2, schedule.id, { limit: 20, offset: 20 });
   });
@@ -826,13 +826,13 @@ describe('SchedulesPage', () => {
     await choose(user, 'Morning brief', 'Run history');
     await screen.findByText('Three priorities are ready.');
 
-    await user.click(screen.getByRole('button', { name: 'Load More Runs' }));
+    await user.click(screen.getByRole('button', { name: 'Load more runs' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'History page is temporarily unavailable.',
     );
     expect(screen.getByText('Three priorities are ready.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Retry Loading More Runs' }));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Second page output.')).toBeInTheDocument();
     expect(listRuns).toHaveBeenNthCalledWith(3, schedule.id, { limit: 20, offset: 20 });
   });

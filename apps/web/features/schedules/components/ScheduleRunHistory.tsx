@@ -234,7 +234,7 @@ export function ScheduleRunHistory({
             {scheduleErrorMessage(state.error, 'More run history could not be loaded.')}
           </p>
           <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onLoadMore}>
-            Retry Loading More Runs
+            Retry
           </Button>
         </div>
       )}
@@ -248,7 +248,7 @@ export function ScheduleRunHistory({
           aria-busy={state.loadingMore}
         >
           {state.loadingMore && <Spinner size="sm" aria-hidden="true" />}
-          {state.loadingMore ? 'Loading More…' : 'Load More Runs'}
+          {state.loadingMore ? 'Loading more…' : 'Load more runs'}
         </Button>
       )}
     </div>

@@ -292,7 +292,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: AGI Mobile signed in as `lane-mobile`. The iPhone simulator has the Reminders app.
-- State: Reminders access was not asked before. The path used below is `reminder-review?title=QA%20reminder`.
+- State: iPhone only; on Android the link opens a new chat. Reminders access was not asked before. The path used below is `reminder-review?title=QA%20reminder`.
 - Anchors: a back arrow ("Cancel reminder") with "Review Reminder" at the top.
 
 ### Steps
