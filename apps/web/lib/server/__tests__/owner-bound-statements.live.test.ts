@@ -78,9 +78,6 @@ describe.skipIf(!live)('statements that bind their owner', () => {
         [owner, other],
       ]);
     }
-    await service.execute('delete from public.organization_members where organization_id = $1', [
-      organizationId,
-    ]);
     await service.execute('delete from public.organizations where id = $1', [organizationId]);
     await service.execute('delete from public.profiles where id = any($1)', [[owner, other]]);
     await service.dispose();
