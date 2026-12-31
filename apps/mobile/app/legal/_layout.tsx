@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
-import { useThemeColors } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function LegalLayout() {
-  const colors = useThemeColors();
+  const { colors, statusBarStyle } = useTheme();
 
   return (
     <Stack
       screenOptions={{
+        statusBarStyle,
         headerStyle: { backgroundColor: colors.surfaceBase },
         headerTintColor: colors.textPrimary,
         headerTitleStyle: { color: colors.textPrimary },

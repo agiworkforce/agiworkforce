@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { SceneStatusBar } from '@/src/ui/SceneStatusBar';
 import { TimeFocusReminder } from '@/src/features/settings/notifications/TimeFocusReminder';
 
 export default function TabsLayout() {
@@ -7,6 +8,7 @@ export default function TabsLayout() {
       <TimeFocusReminder />
       <Tabs
         tabBar={() => null}
+        screenLayout={({ children }) => <SceneStatusBar>{children}</SceneStatusBar>}
         screenOptions={{
           headerShown: false,
           tabBarStyle: { display: 'none' },

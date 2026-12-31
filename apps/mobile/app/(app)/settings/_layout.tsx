@@ -43,7 +43,7 @@ function isInHistory(state: NavigationState | undefined, routeKey: string): bool
 
 export default function SettingsLayout() {
   const navigation = useNavigation();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, statusBarStyle } = useTheme();
 
   // A settings page opened from a chat must go Back to that chat, so each visit
   // starts at the Settings page instead of the pages the last visit left behind.
@@ -78,6 +78,7 @@ export default function SettingsLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
+        statusBarStyle,
         contentStyle: { backgroundColor: isDark ? colors.background : colors.surfaceBase },
       }}
     />

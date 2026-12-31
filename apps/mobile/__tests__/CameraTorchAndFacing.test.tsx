@@ -2,6 +2,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Screen } from 'react-native-screens';
+import { SceneStatusBar } from '@/src/ui/SceneStatusBar';
 
 let cameraProps: Record<string, unknown> = {};
 
@@ -72,7 +73,7 @@ describe('camera torch and facing', () => {
   });
 
   it('asks for light status bar text over the dark camera', () => {
-    const screen = render(<CameraScreen />);
+    const screen = render(<CameraScreen />, { wrapper: SceneStatusBar });
 
     expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('light');
   });

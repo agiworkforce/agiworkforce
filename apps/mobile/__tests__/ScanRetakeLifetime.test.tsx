@@ -68,6 +68,7 @@ jest.mock('expo-haptics', () => ({
 
 import ScanScreen from '@/app/(app)/scan';
 import { Screen } from 'react-native-screens';
+import { SceneStatusBar } from '@/src/ui/SceneStatusBar';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -86,7 +87,7 @@ beforeEach(() => {
 
 describe('scan over a dark page', () => {
   it('asks for light status bar text with a captured picture in front', async () => {
-    const screen = render(<ScanScreen />);
+    const screen = render(<ScanScreen />, { wrapper: SceneStatusBar });
     await screen.findByLabelText('Send to AI');
 
     expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('light');
