@@ -248,6 +248,8 @@ export function stoppedTurnUsage(input: {
   deliveredText: string;
   deliveredThinking?: string;
   estimatedPromptTokens: number;
+  /** The most the call was allowed to write, which an estimate never exceeds. */
+  maxOutputTokens?: number | undefined;
   model: string;
 }): UsageAccumulator {
   if (input.deliveredNothing) return input.usage;
@@ -258,7 +260,13 @@ export function stoppedTurnUsage(input: {
     : (input.deliveredThinking ?? '') + input.deliveredText;
   const stopped = {
     ...usage,
-    outputTokens: Math.max(usage.outputTokens, estimateTokens(written, input.model)),
+    outputTokens: Math.max(
+      usage.outputTokens,
+      Math.min(
+        estimateTokens(written, input.model),
+        input.maxOutputTokens ?? Number.POSITIVE_INFINITY,
+      ),
+    ),
   };
   if (usage.inputTokens > 0 || reportedOutput) {
     return { ...stopped, inputTokens: usage.inputTokens || input.estimatedPromptTokens };
@@ -778,6 +786,7 @@ export async function buildAdapterStreamResponse(
         .map((block) => (block.type === 'thinking' ? block.thinking : ''))
         .join(''),
       estimatedPromptTokens: processed.estimatedPromptTokens,
+      maxOutputTokens: processed.llmRequest.max_tokens,
       model: modelUsed,
     });
 

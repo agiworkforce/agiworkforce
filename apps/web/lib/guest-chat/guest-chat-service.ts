@@ -33,6 +33,7 @@ import { logger } from '@/lib/logger';
 import type { ResolvePromptOptions } from '@/lib/prompts/prompt-registry';
 import { openRouterFailoverSlugFor, openRouterSlugFor } from '@/lib/services/aggregator-routing';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
+import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import {
   LLMCostCalculator,
   normalizeProviderId,
@@ -285,7 +286,6 @@ async function recordGuestTurnCost(
   model: GuestChatModel,
   usage: GuestChatUsage,
   costMicrousd: number,
-  now: Date,
 ): Promise<void> {
   const tokens = guestTokenUsage(usage);
   if (tokens.totalTokens === 0) return;
@@ -296,13 +296,7 @@ async function recordGuestTurnCost(
       provider: model.provider,
       model: model.modelKey,
       routeId: model.routeId,
-      actualCostCents: LLMCostCalculator.calculateCost(
-        model.provider,
-        model.modelKey,
-        tokens,
-        now,
-        model.routeId,
-      ),
+      actualCostCents: ledgerCentsFromMicrousd(costMicrousd),
       providerEstimatedCostMicrousd: costMicrousd,
       sourceRef: `guest-chat:${randomUUID()}`,
       taskOutcome: usage.outputTokens > 0 ? 'delivered' : 'undelivered',
@@ -451,6 +445,6 @@ export async function settleGuestSpend(input: {
   if (delta !== 0) {
     for (const key of input.hold.keys) await input.store.increment(key, delta);
   }
-  await recordGuestTurnCost(input.model, input.usage, cost, input.now);
+  await recordGuestTurnCost(input.model, input.usage, cost);
   return input.hold.reservedMicrousd + delta;
 }

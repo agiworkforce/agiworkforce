@@ -6034,9 +6034,9 @@ export async function* runToolLoop(
             0,
           ),
         }),
-        outputTokens: estimateTokens(
-          (stepSink.thinkingText ?? '') + stepSink.text,
-          attemptRequest.model,
+        outputTokens: Math.min(
+          estimateTokens((stepSink.thinkingText ?? '') + stepSink.text, attemptRequest.model),
+          attemptRequest.max_tokens ?? Number.POSITIVE_INFINITY,
         ),
         tokenSource: 'estimated' as const,
       });

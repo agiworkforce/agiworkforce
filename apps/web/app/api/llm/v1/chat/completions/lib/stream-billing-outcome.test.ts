@@ -110,6 +110,23 @@ describe('stoppedTurnUsage', () => {
     expect(usage.outputTokens).toBe(2 * textOnly.outputTokens);
   });
 
+  it('never estimates more output than the call was allowed to write, and keeps what was reported', () => {
+    const input = {
+      usage: { inputTokens: 0, outputTokens: 0 },
+      openingUsage: OPENING,
+      deliveredNothing: false,
+      deliveredText: ANSWER_SO_FAR,
+      estimatedPromptTokens: 4_000,
+      maxOutputTokens: 100,
+      model: 'any-model',
+    };
+
+    expect(stoppedTurnUsage(input).outputTokens).toBe(100);
+    expect(
+      stoppedTurnUsage({ ...input, usage: { inputTokens: 12, outputTokens: 130 } }).outputTokens,
+    ).toBe(130);
+  });
+
   it('refunds a stop before any answer even when the provider had opened the turn', () => {
     const input = {
       usage: { inputTokens: 0, outputTokens: 0 },

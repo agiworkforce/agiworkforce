@@ -16,6 +16,8 @@ import { modelRegistry } from '@agiworkforce/model-registry';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
 import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 
+import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+
 import {
   CHAT_SYSTEM_PROMPT_ID,
   CHAT_SYSTEM_PROMPT_PINNED_VERSION,
@@ -473,6 +475,7 @@ describe('guest spend caps', () => {
       model: model.modelKey,
       routeId: model.routeId,
       providerEstimatedCostMicrousd: settled,
+      actualCostCents: ledgerCentsFromMicrousd(settled),
       billedCents: 0,
       customerCanonicalMicrousd: 0,
       usage: { promptTokens: 40_000, completionTokens: 2_000, cacheReadInputTokens: 10_000 },
