@@ -103,9 +103,23 @@ describe.skipIf(!live)('statements that bind their owner', () => {
       );
     expect((await lookup(organizationId))?.conversationId).toBe(chats.workspace);
     expect(await lookup(null)).toBeNull();
+    // The owner connection skips row security, so the statement alone decides here.
+    expect(
+      await findActiveCloudAgentRunForConversation(service, {
+        userId: owner,
+        conversationId: chats.workspace,
+      }),
+    ).toBeNull();
   });
 
   it('counts ads and switches usage credits for the caller alone', async () => {
+    await service.execute(
+      `insert into public.ad_decisions
+         (user_id, conversation_id, message_id, arm, outcome, reason, topic, provider, ad_id,
+          ad_advertiser, ad_title)
+       values ($1, $2, $3, 'ads', 'ad', 'test', 'travel', 'test', 'test-ad', 'Test', 'Test')`,
+      [other, chats.own, randomUUID()],
+    );
     expect(await readAdCapState(service, { userId: owner, conversationId: chats.own })).toEqual({
       adsToday: 0,
       adsInConversation: 0,

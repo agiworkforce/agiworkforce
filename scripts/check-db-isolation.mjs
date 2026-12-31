@@ -383,10 +383,11 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'saveCloudAgentInputCheckpoint',
     ],
     reason:
-      'journalling and state writes on one run, each keyed by its primary key and owner; a run ' +
-      'belongs to exactly one workspace, so a workspace predicate cannot change which row answers. ' +
-      'Executors pass the run they hold, some on the owner connection, and the user routes that ' +
-      'archive, restore or cancel pass a row-security handle bound to the active workspace',
+      'journalling and state writes on one run, each keyed by its primary key and owner, so no other ' +
+      "account's run can answer. They are not bound to the active workspace: an executor finishes " +
+      'the run it holds, some on the owner connection, where no workspace is active and such a ' +
+      "predicate would refuse every workspace's run. The user routes that archive, restore or " +
+      'cancel pass a row-security handle bound to the active workspace',
   },
   {
     match: /lib\/agents\/agent-thread-cards\.ts$/,
@@ -399,6 +400,7 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
   {
     match: /lib\/services\/retrieval-search-service\.ts$/,
     functions: ['readIndexedSourceText'],
+    tables: ['web_artifacts', 'web_conversations'],
     reason:
       "the rows returned are chunks of the caller's own documents in the admitted workspace, or " +
       "of the chat's file scope, both bound inside the statement; the chat and health space joins " +
@@ -409,12 +411,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
 
 // An entry with `functions` covers only statements inside those functions; the same file's
 // other statements stay policed. An entry without it covers the whole file, which is how the
-// older entries above are written.
-function workspaceScopeExempt(relativePath, where = null) {
+// older entries above are written. With `tables`, only those relations go without a workspace;
+// the others in the same statement must still name one.
+function workspaceScopeExempt(relativePath, where, table) {
   return WORKSPACE_SCOPE_ALLOWLIST.some(
     (entry) =>
       entry.match.test(relativePath) &&
-      (!entry.functions || (where !== null && entry.functions.includes(where))),
+      (!entry.functions || (where !== null && entry.functions.includes(where))) &&
+      (!entry.tables || entry.tables.includes(table)),
   );
 }
 
@@ -2758,11 +2762,12 @@ for (const file of files) {
     for (const t of tables) policedByTable.set(t, (policedByTable.get(t) ?? 0) + 1);
     const lower = sql.toLowerCase();
 
-    const workspaceTables = tables.filter((t) => WORKSPACE_SCOPED_TABLES.has(t));
+    const workspaceTables = tables.filter(
+      (t) => WORKSPACE_SCOPED_TABLES.has(t) && !workspaceScopeExempt(rel, where, t),
+    );
     if (
       sqlUnscopedRelations(sql, workspaceTables, constrainsByWorkspace).length > 0 &&
-      !carriesWorkspacePredicateHelper(sql, source, rel) &&
-      !workspaceScopeExempt(rel, where)
+      !carriesWorkspacePredicateHelper(sql, source, rel)
     ) {
       workspaceScoped += 1;
       workspaceCounts.set(rel, (workspaceCounts.get(rel) ?? 0) + 1);

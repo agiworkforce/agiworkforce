@@ -2317,6 +2317,17 @@
           ],
           "summary": "The Chrome extension row about purchases no longer says a purchase is never completed. It says the extension is built to stop before one and hand the page back, that it can miss an unusual checkout page, and that you should watch it on any page with your card.",
           "note": "Wording only, recorded 2026-12-30. The shared descriptions the page renders its rows from (packages/contracts/types/src/tool-approval-policy.ts, in copySources) use shorter sentences: the warning about private data leaving AGI and the description of Routine actions say the same with fewer words. Every rule and the date of this page are unchanged."
+        },
+        {
+          "date": "2026-12-26",
+          "digest": "33babc0b69ba3d2c",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "summary": "The three permission choices are described in one to three short sentences. They now say in the same place that a tool you already allowed no longer asks, and that spending and permanent deletes always ask.",
+          "note": "Wording only, recorded 2026-12-30. The rows come from packages/contracts/types/src/tool-approval-policy.ts (in copySources). Every rule and the date of this page are unchanged."
         }
       ]
     },
