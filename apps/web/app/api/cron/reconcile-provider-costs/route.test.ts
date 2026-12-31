@@ -79,7 +79,7 @@ function settledCost(overrides: Record<string, unknown> = {}): Record<string, un
     source_ref: 'managed_usage:user_1:key_1:hash_1',
     user_id: 'user_1',
     provider: 'openai',
-    provider_cost_cents: 10,
+    provider_cost_microusd: 100000,
     billed_cents: 25,
     customer_canonical_microusd: 250_000,
     created_at: '2026-09-09T10:00:00.000Z',
@@ -240,7 +240,7 @@ describe('GET /api/cron/reconcile-provider-costs', () => {
     vi.stubGlobal('fetch', routeFetch({}));
     stubLedger({
       costs: [
-        settledCost({ provider_cost_cents: 80, customer_canonical_microusd: 250_000 }),
+        settledCost({ provider_cost_microusd: 800000, customer_canonical_microusd: 250_000 }),
         settledCost({ source_ref: 'managed_usage:user_1:key_2:hash_2' }),
       ],
       delivered: [

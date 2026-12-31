@@ -273,11 +273,6 @@ export const ACCEPTED_HAZARDS = Object.freeze([
     reason: 'a ratio of two money amounts, not a money amount; nothing stores it',
   },
   {
-    file: 'apps/web/lib/services/cogs-ledger-service.ts',
-    code: 'costPerDeliveredTaskCents: deliveredTasks > 0 ? deliveredTaskCostCents / deliveredTasks : null,',
-    reason: 'a per-task average reported to an operator; no money column receives it',
-  },
-  {
     file: 'apps/web/lib/services/spend-limit-service.ts',
     code: "if (typeof value === 'string') return Number.parseFloat(value) || 0;",
     reason:

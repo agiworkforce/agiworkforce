@@ -60,7 +60,7 @@ describe('observed managed usage uses the real precise cost owner', () => {
     accumulateObservedProviderUsage(usage, { inputTokens: 12761, outputTokens: 110 }, pricing);
     const expected = Math.ceil(12761 * model.inputCost + 110 * model.outputCost);
     expect(
-      LLMCostCalculator.calculateListCost(model.id, {
+      LLMCostCalculator.calculateListCost(model.provider, model.id, {
         promptTokens: 12761,
         completionTokens: 110,
         totalTokens: 12871,
@@ -128,7 +128,11 @@ describe('observed managed usage uses the real precise cost owner', () => {
       cacheCreationInputTokens: observation.cacheWriteTokens,
       cacheCreation1hInputTokens: observation.cacheWrite1hTokens,
     };
-    const expected = LLMCostCalculator.calculateListCostMicrousd(model.id, tokenUsage);
+    const expected = LLMCostCalculator.calculateListCostMicrousd(
+      model.provider,
+      model.id,
+      tokenUsage,
+    );
     expect(expected).not.toBeNull();
     expect(observedListLedgerMicrousd(usage, pricing)).toBe(expected);
   });
@@ -193,7 +197,7 @@ describe('observed managed usage uses the real precise cost owner', () => {
     );
     const wrongDollars =
       8 *
-      (LLMCostCalculator.calculateListCost(model.id, {
+      (LLMCostCalculator.calculateListCost(model.provider, model.id, {
         promptTokens: 12761,
         completionTokens: 110,
         totalTokens: 12871,

@@ -29,6 +29,7 @@ import {
   MICROUSD_PER_USD,
   SAFETY_DECLINED_ANSWER,
   type InteractiveCard,
+  type OpeningPromptUsage,
   type StreamChunk,
 } from '@agiworkforce/types';
 import { OpenAIWireAssembler } from '@agiworkforce/provider-protocol';
@@ -234,28 +235,37 @@ export function resolveBilledOutcome(input: {
  * Providers report token counts only as their stream ends, so a reader who stops
  * mid-answer leaves the observed counts at zero after the provider has billed the
  * prompt and the output so far, and `resolveBilledOutcome` would refund the turn
- * the reader kept. The prompt estimate the reservation was sized on and the text
- * that reached the reader stand in for counts the provider had not reported yet.
+ * the reader kept. The prompt counts the provider opened the answer with, or else
+ * the estimate the reservation was sized on, and what it had thought and written
+ * stand in for counts the provider had not reported yet.
  * A turn that delivered nothing keeps its observed counts, so a stop before any
  * output still refunds in full.
  */
 export function stoppedTurnUsage(input: {
   usage: UsageAccumulator;
+  openingUsage?: OpeningPromptUsage | undefined;
   deliveredNothing: boolean;
   deliveredText: string;
+  deliveredThinking?: string;
   estimatedPromptTokens: number;
   model: string;
 }): UsageAccumulator {
   if (input.deliveredNothing) return input.usage;
-  return {
-    ...input.usage,
-    inputTokens:
-      input.usage.inputTokens > 0 ? input.usage.inputTokens : input.estimatedPromptTokens,
-    outputTokens: Math.max(
-      input.usage.outputTokens,
-      estimateTokens(input.deliveredText, input.model),
-    ),
+  const { usage, openingUsage } = input;
+  const reportedOutput = usage.outputTokens > 0;
+  const written = reportedOutput
+    ? input.deliveredText
+    : (input.deliveredThinking ?? '') + input.deliveredText;
+  const stopped = {
+    ...usage,
+    outputTokens: Math.max(usage.outputTokens, estimateTokens(written, input.model)),
   };
+  if (usage.inputTokens > 0 || reportedOutput) {
+    return { ...stopped, inputTokens: usage.inputTokens || input.estimatedPromptTokens };
+  }
+  if (!openingUsage) return { ...stopped, inputTokens: input.estimatedPromptTokens };
+  ingestUsageChunk(stopped, { type: 'usage', ...openingUsage });
+  return stopped;
 }
 
 /**
@@ -473,7 +483,7 @@ export async function settleStreamBilling(input: {
       : estimateCostMicrousd;
     providerCostMicrousd = tokenProviderCostMicrousd + serverTools.providerMicrousd;
     billedCostMicrousd =
-      (LLMCostCalculator.calculateListCostMicrousd(model, tokenUsage) ??
+      (LLMCostCalculator.calculateListCostMicrousd(provider, model, tokenUsage) ??
         tokenProviderCostMicrousd) + serverTools.chargeMicrousd;
     costSource = reportedAdmitted ? 'provider_reported' : 'estimated';
   } else {
@@ -503,7 +513,8 @@ export async function settleStreamBilling(input: {
       ...(absorbedProviderCostMicrousd > 0
         ? {
             absorbedProviderCostMicrousd,
-            absorbedReason: 'provider_failed_after_output',
+            absorbedReason:
+              input.cancelled === true ? 'attempt_abandoned' : 'provider_failed_after_output',
           }
         : {}),
       usage: {
@@ -679,6 +690,7 @@ export async function buildAdapterStreamResponse(
   const encoder = new TextEncoder();
   let firstTokenTimestampMs: number | null = null;
   let upstreamProvider: string | undefined;
+  let openingUsage: OpeningPromptUsage | undefined;
 
   const generatedFileRefs = new Map<string, GeneratedFileRef>();
   const sourceCollector = new AssistantTurnSourceCollector();
@@ -755,14 +767,24 @@ export async function buildAdapterStreamResponse(
   const blockedBeforeAnyContent = (stopReason: string): boolean =>
     isBlockedFinishReason(stopReason) && assembler.lastError === null && turnDeliveredNothing();
 
-  const stoppedUsage = (): UsageAccumulator =>
+  const stoppedUsage = (deliveredNothing = turnDeliveredNothing()): UsageAccumulator =>
     stoppedTurnUsage({
       usage,
-      deliveredNothing: turnDeliveredNothing(),
+      openingUsage,
+      deliveredNothing,
       deliveredText: assembler.canonicalText(),
+      deliveredThinking: assembler
+        .canonicalThinkingBlocks()
+        .map((block) => (block.type === 'thinking' ? block.thinking : ''))
+        .join(''),
       estimatedPromptTokens: processed.estimatedPromptTokens,
       model: modelUsed,
     });
+
+  // Never charged: what a turn that is refunded had cost by then. A provider that
+  // opened its answer has billed the prompt, whether or not the reader got a word.
+  const absorbedUsage = (): UsageAccumulator =>
+    stoppedUsage(openingUsage === undefined && turnDeliveredNothing());
 
   const turnTruncated = (): boolean =>
     isTurnTruncated({
@@ -957,6 +979,9 @@ export async function buildAdapterStreamResponse(
           if (chunk.type === 'response-meta' && typeof chunk.provider === 'string') {
             upstreamProvider = chunk.provider;
           }
+          if (chunk.type === 'response-meta' && chunk.openingUsage) {
+            openingUsage = chunk.openingUsage;
+          }
           if (chunk.type === 'tool-use-start') toolCallsSeen += 1;
           if (chunk.type === 'stop') lastStopReason = chunk.reason;
           if (chunk.type === 'error') {
@@ -1051,7 +1076,7 @@ export async function buildAdapterStreamResponse(
             // The provider reports counts only as its stream ends, so what a
             // failed stream cost is priced on the prompt estimate and the text
             // that arrived. It is recorded as absorbed spend, never charged.
-            absorbedUsage: streamBillingUsage(stoppedUsage(), streamStartedAt),
+            absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt),
             outcome: 'failed',
             errorClass: classifyError(streamError).category,
             ...(request.signal.aborted ? { cancelled: true } : {}),
@@ -1156,7 +1181,7 @@ export async function buildAdapterStreamResponse(
           usage: streamBillingUsage(usage, streamStartedAt),
           ...(assembler.lastError === null
             ? {}
-            : { absorbedUsage: streamBillingUsage(stoppedUsage(), streamStartedAt) }),
+            : { absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt) }),
           outcome: assembler.lastError === null ? 'completed' : 'failed',
           errorClass: lastErrorCode,
           ...(safetyBlocked ? { safetyBlocked: true } : {}),
@@ -1286,6 +1311,7 @@ export async function buildAdapterStreamResponse(
             provider: providerUsed,
             model: modelUsed,
             usage: streamBillingUsage(stoppedUsage(), streamStartedAt),
+            absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt),
             outcome: 'failed',
             cancelled: true,
           });

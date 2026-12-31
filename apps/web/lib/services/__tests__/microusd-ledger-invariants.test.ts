@@ -98,8 +98,8 @@ describe('anti-arbitrage', () => {
 
   it('prices a list-route turn in microUSD wherever it prices one in cents', () => {
     const usage = usageOf(50_000, 5_000);
-    const cents = LLMCostCalculator.calculateListCost(MODEL, usage);
-    const microusd = LLMCostCalculator.calculateListCostMicrousd(MODEL, usage);
+    const cents = LLMCostCalculator.calculateListCost('anthropic', MODEL, usage);
+    const microusd = LLMCostCalculator.calculateListCostMicrousd('anthropic', MODEL, usage);
     if (cents === null) {
       expect(microusd).toBeNull();
       return;

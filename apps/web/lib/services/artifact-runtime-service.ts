@@ -19,6 +19,7 @@ import {
   getTierPolicy,
   isFlagshipModel,
   type PrivacyMode,
+  type OpeningPromptUsage,
   type StreamChunk,
 } from '@agiworkforce/types';
 import { resolveOriginPrivacyMode } from '@agiworkforce/artifacts';
@@ -491,6 +492,8 @@ export async function buildArtifactConnectorPlan(
 /** What a provider call had reported and written by the time it ended, however it ended. */
 interface ProviderProgress {
   usage: UsageAccumulator;
+  openingUsage?: OpeningPromptUsage;
+  thinking: string;
   text: string;
 }
 
@@ -501,6 +504,10 @@ async function* recordingProgress(
   for await (const chunk of chunks) {
     ingestUsageChunk(progress.usage, chunk);
     if (chunk.type === 'text-delta') progress.text += chunk.delta;
+    if (chunk.type === 'thinking-delta') progress.thinking += chunk.delta;
+    if (chunk.type === 'response-meta' && chunk.openingUsage) {
+      progress.openingUsage = chunk.openingUsage;
+    }
     yield chunk;
   }
 }
@@ -749,7 +756,11 @@ export async function completeArtifactPrompt(input: {
   });
 
   const observedUsage = createObservedProviderUsage();
-  const progress: ProviderProgress = { usage: createUsageAccumulator(), text: '' };
+  const progress: ProviderProgress = {
+    usage: createUsageAccumulator(),
+    thinking: '',
+    text: '',
+  };
   let providerCompleted = false;
   try {
     await markManagedUsageProviderStarted(reservation);
@@ -795,8 +806,10 @@ export async function completeArtifactPrompt(input: {
         : 0;
       const consumed = stoppedTurnUsage({
         usage: progress.usage,
+        openingUsage: progress.openingUsage,
         deliveredNothing: !progress.text.trim(),
         deliveredText: progress.text,
+        deliveredThinking: progress.thinking,
         estimatedPromptTokens,
         model: route.modelKey,
       });

@@ -20,16 +20,19 @@ const MICROUSD_PER_CENT = MICROUSD_PER_USD / 100;
  * yet been charged against. A declined row never reached the provider. A call the
  * proxy cut off costs the customer nothing, but the provider may bill it, so what
  * the company absorbed for it counts here: repeating it must reach the ceiling.
+ * It is summed in microUSD, because a call under half a cent is 0 in the cents
+ * columns, and any number of those would never reach the ceiling.
  */
 export async function getCodeHarnessDailySpendCents(
   db: DatabaseAdapter,
   userId: string,
 ): Promise<number> {
   const rows = await db.query<{ spent_cents: number | string | null }>(
-    `select coalesce(
-              sum(coalesce(actual_cost_cents, estimated_cost_cents))
-                + ceil(sum(absorbed_cost_microusd) / ${MICROUSD_PER_CENT}),
-              0
+    `select ceil(
+              coalesce(
+                sum(coalesce(actual_cost_microusd, estimated_cost_microusd) + absorbed_cost_microusd),
+                0
+              ) / ${MICROUSD_PER_CENT}
             )::bigint as spent_cents
        from public.managed_usage_requests
       where user_id = $1

@@ -6025,24 +6025,28 @@ export async function* runToolLoop(
         // Grounding is priced against Google's free pool by recordGroundingSpend.
         searchSettledApartFor: GOOGLE_GROUNDING_PROVIDER,
       };
+      // What a step cut before its usage came is known to have used: the prompt counts the
+      // provider opened with, or else our own estimate, and everything it wrote, thinking included.
+      const unreportedUsage = () => ({
+        ...(stepSink.openingUsage ?? {
+          inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+            (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+            0,
+          ),
+        }),
+        outputTokens: estimateTokens(
+          (stepSink.thinkingText ?? '') + stepSink.text,
+          attemptRequest.model,
+        ),
+        tokenSource: 'estimated' as const,
+      });
       const estimateUnreportedUsage = (): void => {
         if (stepUsage.providerCalls > 0 || !stepSink.text.trim()) return;
-        accumulateObservedProviderUsage(
-          stepUsage,
-          {
-            inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-              (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-              0,
-            ),
-            outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
-            tokenSource: 'estimated',
-          },
-          {
-            provider: attemptProcessed.provider,
-            model: attemptRequest.model,
-            routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-          },
-        );
+        accumulateObservedProviderUsage(stepUsage, unreportedUsage(), {
+          provider: attemptProcessed.provider,
+          model: attemptRequest.model,
+          routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+        });
       };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
@@ -6143,10 +6147,7 @@ export async function* runToolLoop(
             await recordAbandonedProviderAttempt({
               reservation: processed.managedUsage,
               attemptRef: providerAttemptOperationKey(step, attempt),
-              promptTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-                (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-                0,
-              ),
+              usage: unreportedUsage(),
               pricing: {
                 provider: attemptProcessed.provider,
                 model: attemptRequest.model,
