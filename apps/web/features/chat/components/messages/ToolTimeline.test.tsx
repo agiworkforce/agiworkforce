@@ -137,7 +137,7 @@ describe('ToolTimeline · streaming disclosure', () => {
       );
     });
 
-    const updatedButton = screen.getByRole('button', { name: /^Ran a command/ });
+    const updatedButton = screen.getByRole('button', { name: /^Used a tool/ });
     fireEvent.click(updatedButton);
 
     await waitFor(() => {
@@ -157,6 +157,21 @@ describe('ToolTimeline · header metadata', () => {
 
     expect(screen.getByText(/read a file/i)).toBeInTheDocument();
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      ['get_weather', 'web_search', 'search_places'],
+      'Checked the weather, searched the web, searched for places',
+    ],
+    [['save_memory'], 'Saved to memory'],
+    [['execute_code'], 'Ran code'],
+    [['create_schedule'], 'Used a tool'],
+    [['preview_search', 'running_shell'], 'Used 2 tools'],
+  ])('sums up %j with words that are true of those tools', (names, words) => {
+    render(<ToolTimeline tools={names.map((name) => ({ name, status: 'completed' as const }))} />);
+
+    expect(screen.getByRole('button', { name: words })).toBeInTheDocument();
   });
 
   it('shows the running status phrase (statusPhrase, else "Working...") when a tool is running', () => {

@@ -264,47 +264,142 @@ export interface ToolTimelineEntry {
   command?: string | null;
 }
 
+export type ToolStepKind =
+  | 'command'
+  | 'code'
+  | 'file-create'
+  | 'file-edit'
+  | 'file-read'
+  | 'file-search'
+  | 'codebase-search'
+  | 'list'
+  | 'web-search'
+  | 'web-fetch'
+  | 'place-search'
+  | 'weather'
+  | 'image'
+  | 'memory-save'
+  | 'memory-search'
+  | 'tool';
+
+const TOOL_NAMES_BY_STEP_KIND: Record<Exclude<ToolStepKind, 'tool'>, readonly string[]> = {
+  command: [
+    'bash',
+    'bash_execute',
+    'powershell',
+    'run_command',
+    'shell_command',
+    'terminal_execute',
+    'terminal_run',
+    'device_run_command',
+    'device_start_command',
+  ],
+  code: [
+    'execute_code',
+    'code_execute',
+    'code_execution',
+    'code_interpreter',
+    'run_code',
+    'run_tool_script',
+    'jupyter_execute',
+  ],
+  'file-create': [
+    'write',
+    'write_file',
+    'file_write',
+    'file_create',
+    'create_office_file',
+    'device_write_file',
+  ],
+  'file-edit': [
+    'edit',
+    'multiedit',
+    'applypatch',
+    'notebook_edit',
+    'edit_file',
+    'file_edit',
+    'code_edit',
+    'device_edit_file',
+  ],
+  'file-read': ['read', 'read_file', 'file_read', 'open_file', 'device_read_file'],
+  'file-search': ['search_files', 'device_find_files', 'device_search_text'],
+  'codebase-search': ['grep', 'grep_files', 'glob', 'codesearch'],
+  list: ['ls', 'list_files', 'list_directory', 'device_list_folder'],
+  'web-search': [
+    'web_search',
+    'websearch',
+    'search_web',
+    'browser_search',
+    'brave_search',
+    'google_search',
+    'google_search_grounding',
+    'perplexity',
+    'perplexity_search',
+    'search_images',
+  ],
+  'web-fetch': ['web_fetch', 'webfetch', 'url_fetch', 'fetch_url'],
+  'place-search': ['search_places', 'search_maps'],
+  weather: ['get_weather'],
+  image: ['generate_image', 'edit_image'],
+  'memory-save': ['save_memory'],
+  'memory-search': ['search_memory'],
+};
+
+const STEP_KIND_BY_TOOL_NAME: ReadonlyMap<string, ToolStepKind> = new Map(
+  Object.entries(TOOL_NAMES_BY_STEP_KIND).flatMap(([kind, names]) =>
+    names.map((name) => [name, kind as ToolStepKind] as const),
+  ),
+);
+
+/**
+ * What a step did, for the one line that sums a turn's steps up. Only a tool named above is
+ * claimed to have done something in particular: part of a name is not evidence of what ran.
+ */
+export function toolStepKind(toolName: string): ToolStepKind {
+  return STEP_KIND_BY_TOOL_NAME.get(toolName.toLowerCase()) ?? 'tool';
+}
+
+interface StepPhrase {
+  one: string;
+  many: (count: number) => string;
+}
+
+const same = (words: string): StepPhrase => ({ one: words, many: () => words });
+
+const TIMELINE_PHRASES: Readonly<Record<ToolStepKind, StepPhrase>> = {
+  command: { one: 'Ran 1 command', many: (count) => `Ran ${count} commands` },
+  code: same('ran code'),
+  'file-create': { one: 'created a file', many: (count) => `created ${count} files` },
+  'file-edit': { one: 'edited a file', many: (count) => `edited ${count} files` },
+  'file-read': { one: 'read a file', many: (count) => `read ${count} files` },
+  'file-search': same('searched your files'),
+  'codebase-search': same('searched the codebase'),
+  list: { one: 'listed a directory', many: (count) => `listed ${count} directories` },
+  'web-search': { one: 'searched the web', many: (count) => `ran ${count} searches` },
+  'web-fetch': { one: 'fetched a page', many: (count) => `fetched ${count} pages` },
+  'place-search': same('searched for places'),
+  weather: same('checked the weather'),
+  image: { one: 'created an image', many: (count) => `created ${count} images` },
+  'memory-save': same('saved to memory'),
+  'memory-search': same('checked memory'),
+  tool: { one: 'used a tool', many: (count) => `used ${count} tools` },
+};
+
 export function summarizeToolTimeline(entries: ToolTimelineEntry[]): string {
   if (entries.length === 0) return '';
 
-  let commands = 0;
-  let filesCreated = 0;
-  let filesRead = 0;
-  let searches = 0;
-  let other = 0;
-
+  const counts = new Map<ToolStepKind, number>();
   for (const entry of entries) {
-    const name = entry.name.toLowerCase();
-    if (
-      entry.command ||
-      name.includes('bash') ||
-      name.includes('command') ||
-      name.includes('shell')
-    ) {
-      commands += 1;
-    } else if (name.includes('write') || name.includes('create')) {
-      filesCreated += 1;
-    } else if (name.includes('read') || name.includes('view')) {
-      filesRead += 1;
-    } else if (name.includes('search') || name.includes('web_search')) {
-      searches += 1;
-    } else {
-      other += 1;
-    }
+    const kind = entry.command ? 'command' : toolStepKind(entry.name);
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
 
-  const parts: string[] = [];
-  if (commands > 0) parts.push(commands === 1 ? 'Ran 1 command' : `Ran ${commands} commands`);
-  if (searches > 0) parts.push(searches === 1 ? 'searched the web' : `ran ${searches} searches`);
-  if (filesCreated > 0)
-    parts.push(filesCreated === 1 ? 'created a file' : `created ${filesCreated} files`);
-  if (filesRead > 0) parts.push(filesRead === 1 ? 'read a file' : `read ${filesRead} files`);
-  if (other > 0 && parts.length === 0) {
-    parts.push(entries.length === 1 ? 'Used 1 tool' : `Used ${entries.length} tools`);
+  const parts = [...counts].map(([kind, count]) =>
+    count === 1 ? TIMELINE_PHRASES[kind].one : TIMELINE_PHRASES[kind].many(count),
+  );
+  if (counts.size === 1 && counts.has('tool')) {
+    const [only = ''] = parts;
+    return only.charAt(0).toUpperCase() + only.slice(1);
   }
-
-  if (parts.length === 0)
-    return entries.length === 1 ? 'Used 1 tool' : `Used ${entries.length} tools`;
-
-  return [parts[0], ...parts.slice(1)].join(', ');
+  return parts.join(', ');
 }
