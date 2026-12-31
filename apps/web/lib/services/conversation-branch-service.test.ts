@@ -156,6 +156,7 @@ describe('conversation branch service', () => {
     expect(copySql).toContain('row_number() over');
     expect(copySql).toContain('with recursive lineage');
     expect(copySql).toContain('ancestor.id = lineage.parent_id');
+    expect(copySql).toContain('source.user_id = $4');
     expect(copySql).toMatch(
       /not thread_state\.has_variants\s+or source_message\.id in \(select id from lineage\)/,
     );
@@ -171,6 +172,7 @@ describe('conversation branch service', () => {
       sourceConversation.id,
       '0190a000-0000-7000-8000-0000000000bb',
       targetConversation.id,
+      'user-1',
     ]);
 
     const [mapSql, mapParams] = execute.mock.calls.find(([sql]) =>

@@ -33,7 +33,8 @@ export async function readAdCapState(
     `with last_ad as (
        select max(created_at) as at
          from public.ad_decisions
-        where conversation_id = $2::uuid
+        where user_id = $1
+          and conversation_id = $2::uuid
           and outcome = 'ad'
      )
      select (select count(*)
@@ -43,12 +44,14 @@ export async function readAdCapState(
                 and created_at > now() - interval '24 hours')::int as ads_today,
             (select count(*)
                from public.ad_decisions
-              where conversation_id = $2::uuid
+              where user_id = $1
+                and conversation_id = $2::uuid
                 and outcome = 'ad')::int as ads_in_conversation,
             (select at from last_ad) as last_ad_at,
             (select count(*)
                from public.ad_turn_facts
-              where conversation_id = $2::uuid
+              where user_id = $1
+                and conversation_id = $2::uuid
                 and created_at > (select at from last_ad))::int as answers_since`,
     [input.userId, input.conversationId],
   );

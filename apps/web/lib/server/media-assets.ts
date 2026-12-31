@@ -149,7 +149,10 @@ export async function upsertVideoMediaAsset(
        $1, $2, $3, 'video', $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::uuid,
        exists (
          select 1 from public.web_conversations c
-          where c.id = $13::uuid and coalesce(c.is_temporary, false)
+          where c.id = $13::uuid
+            and c.user_id = $2
+            and c.organization_id is not distinct from $3::uuid
+            and coalesce(c.is_temporary, false)
        )
      )
      on conflict (id) do update
@@ -275,7 +278,10 @@ export async function insertScannedChatFileMediaAsset(
          when $8::uuid is null then $10::boolean
          else exists (
            select 1 from public.web_conversations c
-            where c.id = $8::uuid and coalesce(c.is_temporary, false)
+            where c.id = $8::uuid
+              and c.user_id = $1
+              and c.organization_id is not distinct from $2::uuid
+              and coalesce(c.is_temporary, false)
             for share of c
          )
        end)
@@ -488,7 +494,10 @@ export async function getMediaAssetByContentHash(
           when $5::uuid is null then $4::boolean
           else exists (
             select 1 from public.web_conversations c
-             where c.id = $5::uuid and coalesce(c.is_temporary, false)
+             where c.id = $5::uuid
+               and c.user_id = $1
+               and c.organization_id is not distinct from $3::uuid
+               and coalesce(c.is_temporary, false)
           )
         end
         and not temporary_chat

@@ -891,6 +891,7 @@ export async function findActiveCloudAgentRunForConversation(
   const rows = await db.query<CloudAgentRunRow>(
     `select * from public.cloud_agent_runs
         where user_id = $1
+          and organization_id is not distinct from public.current_app_org_id()
           and conversation_id = $2
           and state = any($4::text[])
           and cancellation_requested_at is null
