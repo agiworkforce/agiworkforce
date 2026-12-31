@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ToolCallCard, classifyToolFailure, toolFailureReason } from '../ToolCallCard';
@@ -132,6 +132,16 @@ describe('ToolCallCard failure reason', () => {
       />,
     );
     expect(container.querySelector('.inline-tool-call__label')?.textContent).toBe('Searched Gmail');
+  });
+
+  it('shows the whole error once the row is opened', () => {
+    const error = `The build stopped. ${'one more line of output. '.repeat(40)}Last words.`;
+    const { container } = render(
+      <ToolCallCard id="call-6" name="Run code" status="error" error={error} />,
+    );
+    const closed = container.querySelector('[aria-expanded="false"]');
+    if (closed) fireEvent.click(closed);
+    expect(container.querySelector('pre')?.textContent).toContain('Last words.');
   });
 
   it('draws the surface mark in the badge position and the letter badge without one', () => {

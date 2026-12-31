@@ -174,79 +174,124 @@ export function SkillEditorDialog({
           <form
             aria-label={editorTitle}
             onSubmit={handleSubmit}
-            className="flex min-h-0 flex-1 scroll-p-1 flex-col gap-4 overflow-y-auto p-1"
+            className="flex min-h-0 flex-1 flex-col gap-4 p-1"
           >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => importInputRef.current?.click()}
-              >
-                Import a SKILL.md
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Fills these fields from the file&rsquo;s frontmatter and body.
-              </p>
-              <input
-                ref={importInputRef}
-                type="file"
-                accept={IMPORT_ACCEPT}
-                className="hidden"
-                onChange={importSkillFile}
-                aria-label="Import a SKILL.md file"
-              />
-            </div>
-            {importErrors.length > 0 ? (
-              <ul role="alert" className="list-disc space-y-1 ps-4 text-xs text-danger">
-                {importErrors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={nameId}>Name</Label>
-              <Input
-                id={nameId}
-                value={draft.name}
-                onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
-                placeholder="release-notes"
-                maxLength={SKILL_DRAFT_NAME_MAX_LENGTH}
-                autoFocus={mode === 'create'}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={descriptionId}>Description</Label>
-              <Textarea
-                id={descriptionId}
-                value={draft.description}
-                onChange={(event) =>
-                  setDraft((prev) => ({ ...prev, description: event.target.value }))
-                }
-                placeholder="What this does and when to use it."
-                rows={2}
-                maxLength={SKILL_DRAFT_DESCRIPTION_MAX_LENGTH}
-              />
-            </div>
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor={bodyId}>Instructions</Label>
-              {bodyLoading ? (
-                <p className="text-xs text-muted-foreground">Loading current instructions…</p>
-              ) : (
-                <Textarea
-                  id={bodyId}
-                  value={draft.body}
-                  onChange={(event) => setDraft((prev) => ({ ...prev, body: event.target.value }))}
-                  placeholder="Step-by-step instructions the model follows when this skill is selected."
-                  rows={12}
-                  className="min-h-[220px] resize-y font-mono text-xs"
-                  spellCheck={false}
-                  maxLength={SKILL_DRAFT_BODY_MAX_LENGTH}
-                />
-              )}
-              {bodyError ? (
-                <p role="alert" className="text-xs text-danger">
-                  {bodyError}
+            <div className="relative -m-1 flex min-h-0 flex-auto scroll-p-1 flex-col gap-4 overflow-y-auto p-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => importInputRef.current?.click()}
+                >
+                  Import a SKILL.md
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Fills these fields from the file&rsquo;s frontmatter and body.
                 </p>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept={IMPORT_ACCEPT}
+                  className="hidden"
+                  onChange={importSkillFile}
+                  aria-label="Import a SKILL.md file"
+                />
+              </div>
+              {importErrors.length > 0 ? (
+                <ul role="alert" className="list-disc space-y-1 ps-4 text-xs text-danger">
+                  {importErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={nameId}>Name</Label>
+                <Input
+                  id={nameId}
+                  value={draft.name}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
+                  placeholder="release-notes"
+                  maxLength={SKILL_DRAFT_NAME_MAX_LENGTH}
+                  autoFocus={mode === 'create'}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={descriptionId}>Description</Label>
+                <Textarea
+                  id={descriptionId}
+                  value={draft.description}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, description: event.target.value }))
+                  }
+                  placeholder="What this does and when to use it."
+                  rows={2}
+                  maxLength={SKILL_DRAFT_DESCRIPTION_MAX_LENGTH}
+                />
+              </div>
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Label htmlFor={bodyId}>Instructions</Label>
+                {bodyLoading ? (
+                  <p className="text-xs text-muted-foreground">Loading current instructions…</p>
+                ) : (
+                  <Textarea
+                    id={bodyId}
+                    value={draft.body}
+                    onChange={(event) =>
+                      setDraft((prev) => ({ ...prev, body: event.target.value }))
+                    }
+                    placeholder="Step-by-step instructions the model follows when this skill is selected."
+                    rows={12}
+                    className="min-h-[220px] resize-y font-mono text-xs"
+                    spellCheck={false}
+                    maxLength={SKILL_DRAFT_BODY_MAX_LENGTH}
+                  />
+                )}
+                {bodyError ? (
+                  <p role="alert" className="text-xs text-danger">
+                    {bodyError}
+                  </p>
+                ) : null}
+              </div>
+              {mode === 'edit' && workspaceShare ? (
+                <section
+                  aria-label="Share with your workspace"
+                  className="flex flex-col gap-2 rounded-lg border border-border p-3"
+                >
+                  <p className="text-sm font-medium text-foreground">Share with your workspace</p>
+                  <p className="text-xs text-muted-foreground">
+                    Every member can add it from Skills. Publish again after changes.
+                  </p>
+                  {workspaceShare.error ? (
+                    <p role="alert" className="text-xs text-danger">
+                      {workspaceShare.error}
+                    </p>
+                  ) : null}
+                  {workspaceShare.shared ? (
+                    <p role="status" className="text-xs text-foreground">
+                      Shared. Members can add it from Skills now.
+                    </p>
+                  ) : null}
+                  <div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={workspaceShare.sharing || dirty}
+                      aria-busy={workspaceShare.sharing}
+                      onClick={() =>
+                        confirmShare({
+                          title: `Share ${baseline.name} with your workspace?`,
+                          description:
+                            'Everyone in the workspace can see its instructions and files and use it. An admin can retire it later, but copies people made stay.',
+                          confirmLabel: 'Share with workspace',
+                          onConfirm: () => workspaceShare.onShare(),
+                        })
+                      }
+                    >
+                      {workspaceShare.sharing ? <Spinner size="sm" aria-hidden="true" /> : null}
+                      Share with workspace
+                    </Button>
+                  </div>
+                </section>
               ) : null}
             </div>
             {showValidation ? (
@@ -260,47 +305,6 @@ export function SkillEditorDialog({
               <p role="alert" className="text-xs text-danger">
                 {submitError}
               </p>
-            ) : null}
-            {mode === 'edit' && workspaceShare ? (
-              <section
-                aria-label="Share with your workspace"
-                className="flex flex-col gap-2 rounded-lg border border-border p-3"
-              >
-                <p className="text-sm font-medium text-foreground">Share with your workspace</p>
-                <p className="text-xs text-muted-foreground">
-                  Every member can add it from Skills. Publish again after changes.
-                </p>
-                {workspaceShare.error ? (
-                  <p role="alert" className="text-xs text-danger">
-                    {workspaceShare.error}
-                  </p>
-                ) : null}
-                {workspaceShare.shared ? (
-                  <p role="status" className="text-xs text-foreground">
-                    Shared. Members can add it from Skills now.
-                  </p>
-                ) : null}
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={workspaceShare.sharing || dirty}
-                    aria-busy={workspaceShare.sharing}
-                    onClick={() =>
-                      confirmShare({
-                        title: `Share ${baseline.name} with your workspace?`,
-                        description:
-                          'Everyone in the workspace can see its instructions and files and use it. An admin can retire it later, but copies people made stay.',
-                        confirmLabel: 'Share with workspace',
-                        onConfirm: () => workspaceShare.onShare(),
-                      })
-                    }
-                  >
-                    {workspaceShare.sharing ? <Spinner size="sm" aria-hidden="true" /> : null}
-                    Share with workspace
-                  </Button>
-                </div>
-              </section>
             ) : null}
             <DialogFooter role="group" aria-label="Skill actions">
               <Button type="button" variant="ghost" onClick={() => requestClose(false)}>

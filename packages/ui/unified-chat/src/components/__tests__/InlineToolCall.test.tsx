@@ -515,3 +515,43 @@ describe('InlineToolCall, surface mark and failure reason', () => {
     expect(container.querySelector('.inline-tool-call__suffix')?.textContent).toBe('Running');
   });
 });
+
+// jsdom has no layout, so these hold the classes that share the row out, not the drawn widths.
+describe('InlineToolCall, a long error beside the name', () => {
+  const longError = `Traceback (most recent call last): ${'File "main.py", line 3, in <module> '.repeat(8)}`;
+
+  it.each(['badge', 'lucide', 'plain'] as const)(
+    'keeps the name from being squeezed and holds the error to one line: %s',
+    (iconStyle) => {
+      const { container } = render(
+        <InlineToolCall
+          id={`long-${iconStyle}`}
+          label="Run code"
+          status="error"
+          iconStyle={iconStyle}
+          errorMessage={longError}
+          body={<pre>{longError}</pre>}
+        />,
+      );
+      const label = container.querySelector('.inline-tool-call__label')!;
+      const suffix = container.querySelector('.inline-tool-call__suffix')!;
+
+      expect(label.classList.contains('shrink-0')).toBe(true);
+      expect(label.classList.contains('flex-1')).toBe(false);
+      expect(label.classList.contains('max-w-[60%]')).toBe(true);
+      expect(suffix.classList.contains('shrink-0')).toBe(false);
+      expect(suffix.classList.contains('min-w-0')).toBe(true);
+      expect(suffix.classList.contains('truncate')).toBe(true);
+    },
+  );
+
+  it('wraps the error where there is nothing to open', () => {
+    const { container } = render(
+      <InlineToolCall id="long-flat" label="Run code" status="error" errorMessage={longError} />,
+    );
+    const suffix = container.querySelector('.inline-tool-call__suffix')!;
+
+    expect(suffix.classList.contains('truncate')).toBe(false);
+    expect(suffix.classList.contains('break-words')).toBe(true);
+  });
+});

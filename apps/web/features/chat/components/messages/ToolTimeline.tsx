@@ -24,7 +24,7 @@ import { ToolCallCard, type ToolCall, type ToolCallStatus } from '../ToolCallCar
 import { FileTypeIcon } from './FileTypeIcon';
 import type { ResearchSource } from '../../stores/research-panel-store';
 import { parseQualifiedMcpToolName, describeMcpTool } from '@agiworkforce/cloud-contracts';
-import { runStatusLabel } from '@agiworkforce/types';
+import { runStatusLabel, toolStepKind, type ToolStepKind } from '@agiworkforce/types';
 import {
   readConnectorConnectRequest,
   type ConnectorConnectRequest,
@@ -242,16 +242,7 @@ function groupTools(tools: ToolEntry[]): EntryGroup[] {
 }
 
 function buildCompactSummary(tools: ToolEntry[]): string {
-  type Bucket =
-    | 'connector'
-    | 'shell'
-    | 'file-read'
-    | 'file-write'
-    | 'file-edit'
-    | 'web-search'
-    | 'web-fetch'
-    | 'codebase-search'
-    | 'list';
+  type Bucket = 'connector' | ToolStepKind;
 
   const connectorNames = new Set<string>();
   for (const tool of tools) {
@@ -260,38 +251,7 @@ function buildCompactSummary(tools: ToolEntry[]): string {
   }
 
   function categorize(name: string): Bucket {
-    if (parseQualifiedMcpToolName(name)) return 'connector';
-    const n = name.toLowerCase();
-    if (
-      n.includes('bash') ||
-      n.includes('exec') ||
-      n.includes('run') ||
-      n.includes('command') ||
-      n.includes('terminal') ||
-      n.includes('script')
-    )
-      return 'shell';
-    if (n.includes('create') || n.includes('write') || n.includes('new')) return 'file-write';
-    if (n.includes('edit') || n.includes('patch') || n.includes('update')) return 'file-edit';
-    if (
-      n.includes('read') ||
-      n.includes('view') ||
-      n.includes('cat') ||
-      n.includes('open') ||
-      n.includes('show')
-    )
-      return 'file-read';
-    if (
-      (n.includes('web') || n.includes('perplexity')) &&
-      (n.includes('search') || n.includes('query'))
-    )
-      return 'web-search';
-    if (n.includes('fetch') || n.includes('http') || n.includes('url') || n.includes('web'))
-      return 'web-fetch';
-    if (n.includes('search') || n.includes('grep') || n.includes('find') || n.includes('ripgrep'))
-      return 'codebase-search';
-    if (n.includes('list') || n.includes('ls') || n.includes('dir')) return 'list';
-    return 'shell';
+    return parseQualifiedMcpToolName(name) ? 'connector' : toolStepKind(name);
   }
 
   const counts = new Map<Bucket, number>();
@@ -328,12 +288,14 @@ function buildCompactSummary(tools: ToolEntry[]): string {
           other: 'used {{count}} integrations',
         });
       }
-      case 'shell':
+      case 'command':
         return translateUiPlural('chat', 'counts.toolSummaryCommands', n, {
           one: 'ran a command',
           other: 'ran {{count}} commands',
         });
-      case 'file-write':
+      case 'code':
+        return translateUi('chat', 'toolSummary.ranCode', 'ran code');
+      case 'file-create':
         return translateUiPlural('chat', 'counts.toolSummaryCreatedFiles', n, {
           one: 'created a file',
           other: 'created {{count}} files',
@@ -361,6 +323,26 @@ function buildCompactSummary(tools: ToolEntry[]): string {
         return translateUiPlural('chat', 'counts.toolSummaryListedDirectories', n, {
           one: 'listed a directory',
           other: 'listed {{count}} directories',
+        });
+      case 'file-search':
+        return translateUi('chat', 'toolSummary.searchedFiles', 'searched your files');
+      case 'place-search':
+        return translateUi('chat', 'toolSummary.searchedPlaces', 'searched for places');
+      case 'weather':
+        return translateUi('chat', 'toolSummary.checkedWeather', 'checked the weather');
+      case 'image':
+        return translateUiPlural('chat', 'counts.toolSummaryImages', n, {
+          one: 'created an image',
+          other: 'created {{count}} images',
+        });
+      case 'memory-save':
+        return translateUi('chat', 'toolSummary.savedMemory', 'saved to memory');
+      case 'memory-search':
+        return translateUi('chat', 'toolSummary.checkedMemory', 'checked memory');
+      case 'tool':
+        return translateUiPlural('chat', 'counts.stepUsedTools', n, {
+          one: 'used a tool',
+          other: 'used {{count}} tools',
         });
     }
   }

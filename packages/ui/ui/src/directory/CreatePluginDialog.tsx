@@ -172,113 +172,115 @@ export function CreatePluginDialog({
           if (!next && !busy) requestClose();
         }}
       >
-        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+        <DialogContent className="flex max-h-[85vh] max-w-lg flex-col">
           <DialogHeader>
             <DialogTitle>{result ? result.title : title}</DialogTitle>
             <DialogDescription>{result ? '' : intro}</DialogDescription>
           </DialogHeader>
 
-          {result ? (
-            <ul className="flex flex-col gap-1 text-sm text-foreground">
-              {result.lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <Field label={CREATE_PLUGIN_NAME_LABEL}>
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={CREATE_PLUGIN_NAME_PLACEHOLDER}
-                  className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
-                />
-              </Field>
-              <Field label={CREATE_PLUGIN_DESCRIPTION_LABEL}>
-                <input
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder={CREATE_PLUGIN_DESCRIPTION_PLACEHOLDER}
-                  className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
-                />
-              </Field>
-
-              <div className="flex flex-col gap-3">
-                <h3 className={LABEL_CLASS}>{CREATE_PLUGIN_SKILL_HEADING}</h3>
-                {skills.map((skill, index) => (
-                  <div
-                    key={index}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
-                  >
-                    <Field
-                      label={CREATE_PLUGIN_SKILL_NAME_LABEL}
-                      hint={CREATE_PLUGIN_SKILL_NAME_HINT}
-                    >
-                      <input
-                        value={skill.name}
-                        onChange={(event) => updateSkill(index, { name: event.target.value })}
-                        placeholder={CREATE_PLUGIN_SKILL_NAME_PLACEHOLDER}
-                        className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
-                      />
-                    </Field>
-                    <Field label={CREATE_PLUGIN_SKILL_DESCRIPTION_LABEL}>
-                      <input
-                        value={skill.description}
-                        onChange={(event) =>
-                          updateSkill(index, { description: event.target.value })
-                        }
-                        placeholder={CREATE_PLUGIN_SKILL_DESCRIPTION_PLACEHOLDER}
-                        className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
-                      />
-                    </Field>
-                    <Field label={CREATE_PLUGIN_SKILL_BODY_LABEL}>
-                      <textarea
-                        value={skill.body}
-                        rows={4}
-                        onChange={(event) => updateSkill(index, { body: event.target.value })}
-                        placeholder={CREATE_PLUGIN_SKILL_BODY_PLACEHOLDER}
-                        className={cn(FIELD_CLASS, 'resize-y', DIRECTORY_FOCUS_RING)}
-                      />
-                    </Field>
-                    {skills.length > 1 ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSkills((current) =>
-                            current.filter((_, position) => position !== index),
-                          )
-                        }
-                        className={cn(
-                          'inline-flex min-h-8 w-fit items-center gap-2 rounded-lg border border-border px-3 text-xs text-foreground hover:bg-muted',
-                          DIRECTORY_FOCUS_RING,
-                        )}
-                      >
-                        <Trash2 aria-hidden className="size-3.5" />
-                        {CREATE_PLUGIN_REMOVE_SKILL_LABEL}
-                      </button>
-                    ) : null}
-                  </div>
+          <div className="relative -m-1 min-h-0 overflow-y-auto overscroll-contain p-1">
+            {result ? (
+              <ul className="flex flex-col gap-1 text-sm text-foreground">
+                {result.lines.map((line) => (
+                  <li key={line}>{line}</li>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => setSkills((current) => [...current, emptySkill()])}
-                  className={cn(DIRECTORY_CREATE_BUTTON, 'w-fit gap-2')}
-                >
-                  <Plus aria-hidden className="size-3.5" />
-                  {CREATE_PLUGIN_ADD_SKILL_LABEL}
-                </button>
-              </div>
+              </ul>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <Field label={CREATE_PLUGIN_NAME_LABEL}>
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={CREATE_PLUGIN_NAME_PLACEHOLDER}
+                    className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
+                  />
+                </Field>
+                <Field label={CREATE_PLUGIN_DESCRIPTION_LABEL}>
+                  <input
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder={CREATE_PLUGIN_DESCRIPTION_PLACEHOLDER}
+                    className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
+                  />
+                </Field>
 
-              {error ? (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-danger"
-                >
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          )}
+                <div className="flex flex-col gap-3">
+                  <h3 className={LABEL_CLASS}>{CREATE_PLUGIN_SKILL_HEADING}</h3>
+                  {skills.map((skill, index) => (
+                    <div
+                      key={index}
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
+                    >
+                      <Field
+                        label={CREATE_PLUGIN_SKILL_NAME_LABEL}
+                        hint={CREATE_PLUGIN_SKILL_NAME_HINT}
+                      >
+                        <input
+                          value={skill.name}
+                          onChange={(event) => updateSkill(index, { name: event.target.value })}
+                          placeholder={CREATE_PLUGIN_SKILL_NAME_PLACEHOLDER}
+                          className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
+                        />
+                      </Field>
+                      <Field label={CREATE_PLUGIN_SKILL_DESCRIPTION_LABEL}>
+                        <input
+                          value={skill.description}
+                          onChange={(event) =>
+                            updateSkill(index, { description: event.target.value })
+                          }
+                          placeholder={CREATE_PLUGIN_SKILL_DESCRIPTION_PLACEHOLDER}
+                          className={cn(FIELD_CLASS, DIRECTORY_FOCUS_RING)}
+                        />
+                      </Field>
+                      <Field label={CREATE_PLUGIN_SKILL_BODY_LABEL}>
+                        <textarea
+                          value={skill.body}
+                          rows={4}
+                          onChange={(event) => updateSkill(index, { body: event.target.value })}
+                          placeholder={CREATE_PLUGIN_SKILL_BODY_PLACEHOLDER}
+                          className={cn(FIELD_CLASS, 'resize-y', DIRECTORY_FOCUS_RING)}
+                        />
+                      </Field>
+                      {skills.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSkills((current) =>
+                              current.filter((_, position) => position !== index),
+                            )
+                          }
+                          className={cn(
+                            'inline-flex min-h-8 w-fit items-center gap-2 rounded-lg border border-border px-3 text-xs text-foreground hover:bg-muted',
+                            DIRECTORY_FOCUS_RING,
+                          )}
+                        >
+                          <Trash2 aria-hidden className="size-3.5" />
+                          {CREATE_PLUGIN_REMOVE_SKILL_LABEL}
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSkills((current) => [...current, emptySkill()])}
+                    className={cn(DIRECTORY_CREATE_BUTTON, 'w-fit gap-2')}
+                  >
+                    <Plus aria-hidden className="size-3.5" />
+                    {CREATE_PLUGIN_ADD_SKILL_LABEL}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {error && !result ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-danger"
+            >
+              {error}
+            </p>
+          ) : null}
 
           <DialogFooter>
             {result ? (

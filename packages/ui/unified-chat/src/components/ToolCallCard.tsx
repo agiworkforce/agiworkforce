@@ -341,7 +341,8 @@ const ToolCallCardComponent = ({
   );
   const displayError = useMemo(() => {
     const raw = errorDetail ?? error;
-    return raw ? humanizeToolErrorText(raw) : undefined;
+    // The opened row scrolls, so it is where the whole message can be read.
+    return raw ? humanizeToolErrorText(raw, Number.POSITIVE_INFINITY) : undefined;
   }, [errorDetail, error]);
 
   const durationLabel =

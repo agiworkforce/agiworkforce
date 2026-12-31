@@ -96,6 +96,38 @@ describe('the list in the page the server sends', () => {
     );
   });
 
+  // jsdom draws nothing, so this holds that the rules reach the elements of the served page.
+  it('keeps the room for the folded buttons before the app has measured the window', () => {
+    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//gu,
+      '',
+    );
+    const page = document.createElement('div');
+    page.innerHTML =
+      '<div class="served-folded-list"></div><nav class="served-open-list"></nav>' +
+      '<div><div data-shell-first-row=""></div><header data-window-edge=""></header></div>';
+    document.body.append(page);
+    const spacer = page.querySelector('[data-shell-first-row]')!;
+    const header = page.querySelector('[data-window-edge]')!;
+    const reaching = (source: string, element: Element, declaration: string) =>
+      [...source.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].some(
+        ([, selector, body]) =>
+          body!.includes(declaration) &&
+          selector!.includes('served-folded-list') &&
+          element.matches(selector!.trim()),
+      );
+    const narrow = /@media \(width < 900px\)[^{]*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/u.exec(css)![1]!;
+    const wide = css.replace(narrow, '');
+
+    expect(reaching(narrow, spacer, 'height: 2.75rem')).toBe(true);
+    expect(reaching(narrow, header, 'padding-inline-start')).toBe(true);
+    expect(reaching(wide, spacer, 'height: 2.75rem')).toBe(false);
+
+    document.documentElement.setAttribute('data-list-folded', '');
+    expect(reaching(wide, spacer, 'height: 2.75rem')).toBe(true);
+    expect(reaching(wide, header, 'padding-inline-start')).toBe(true);
+  });
+
   it.each([
     'shared/components/layout/WebAppShell.tsx',
     'features/code/CloudCodePage.tsx',

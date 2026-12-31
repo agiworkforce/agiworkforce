@@ -123,6 +123,18 @@ describe('AgentEditorPage', () => {
     },
   );
 
+  // jsdom has no layout: this holds that the stacked text column is bound to the page's width,
+  // without which a description on one line runs past the edge of a phone.
+  it('keeps the stacked header text inside the page', async () => {
+    const api = fakeApi({ get: vi.fn(async () => managedAgent({})) });
+    render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={api} />);
+    const heading = await screen.findByRole('heading', { name: 'Release notes writer' });
+    const column = heading.parentElement!.parentElement!;
+
+    expect(column.parentElement!.className).toContain('max-md:items-start');
+    expect(column).toHaveClass('min-w-0', 'max-md:w-full');
+  });
+
   it('names each icon choice apart from the sidebar destinations', () => {
     render(<AgentEditorPage agentId={null} api={fakeApi()} />);
     const icons = within(screen.getAllByRole('group', { name: 'Icon' })[0]!);

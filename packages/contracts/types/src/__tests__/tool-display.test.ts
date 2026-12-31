@@ -6,6 +6,7 @@ import {
   getFileExtensionIconName,
   skillLoadActivitySummary,
   summarizeToolTimeline,
+  toolStepKind,
   CATEGORY_ICON_NAME,
   TOOL_ICON_NAME,
   DEFAULT_TOOL_ICON_NAME,
@@ -140,7 +141,7 @@ describe('summarizeToolTimeline', () => {
       { name: 'read_file', filePath: 'a.ts' },
       { name: 'read_file', filePath: 'b.ts' },
     ]);
-    expect(summary).toBe('Ran 1 command, read 2 files');
+    expect(summary).toBe('Ran a command, read 2 files');
   });
 
   it('summarizes a file-creation run', () => {
@@ -148,12 +149,52 @@ describe('summarizeToolTimeline', () => {
       { name: 'write_file', filePath: 'out.py' },
       { name: 'write_file', filePath: 'out2.py' },
     ]);
-    expect(summary).toBe('created 2 files');
+    expect(summary).toBe('Created 2 files');
+  });
+
+  it('starts with a capital letter whichever step comes first', () => {
+    expect(summarizeToolTimeline([{ name: 'save_memory' }])).toBe('Saved to memory');
+    expect(
+      summarizeToolTimeline([
+        { name: 'read_file', filePath: 'a.ts' },
+        { name: 'bash', command: 'ls' },
+      ]),
+    ).toBe('Read a file, ran a command');
   });
 
   it('returns an empty string for an empty timeline', () => {
     expect(summarizeToolTimeline([])).toBe('');
   });
+
+  it('says what a known tool did and claims nothing for an unknown one', () => {
+    expect(summarizeToolTimeline([{ name: 'get_weather' }, { name: 'search_places' }])).toBe(
+      'Checked the weather, searched for places',
+    );
+    expect(summarizeToolTimeline([{ name: 'create_schedule' }])).toBe('Used a tool');
+    expect(summarizeToolTimeline([{ name: 'running_shell' }, { name: 'preview_search' }])).toBe(
+      'Used 2 tools',
+    );
+  });
+});
+
+describe('toolStepKind', () => {
+  it.each([
+    ['get_weather', 'weather'],
+    ['save_memory', 'memory-save'],
+    ['search_places', 'place-search'],
+    ['execute_code', 'code'],
+    ['search_files', 'file-search'],
+    ['Bash', 'command'],
+  ])('knows %s', (name, kind) => {
+    expect(toolStepKind(name)).toBe(kind);
+  });
+
+  it.each(['bash_like_thing', 'category_lookup', 'show_preview', 'constructor', ''])(
+    'does not guess from part of the name %j',
+    (name) => {
+      expect(toolStepKind(name)).toBe('tool');
+    },
+  );
 });
 
 describe('skillLoadActivitySummary', () => {

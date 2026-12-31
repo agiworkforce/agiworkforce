@@ -2,7 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CreatePluginDialog } from '../CreatePluginDialog';
-import { CREATE_PLUGIN_NAME_LABEL, UPLOAD_CANCEL_LABEL } from '../constants';
+import {
+  CREATE_PLUGIN_LABEL,
+  CREATE_PLUGIN_NAME_LABEL,
+  CREATE_PLUGIN_SUBMIT_LABEL,
+  UPLOAD_CANCEL_LABEL,
+} from '../constants';
 
 afterEach(cleanup);
 
@@ -13,6 +18,24 @@ function renderDialog() {
 }
 
 const cancel = () => fireEvent.click(screen.getByRole('button', { name: UPLOAD_CANCEL_LABEL }));
+
+// jsdom has no layout: this holds which part of the window scrolls, not where it is drawn.
+describe('CreatePluginDialog long form', () => {
+  it('scrolls the fields and leaves the title and the buttons outside them', () => {
+    renderDialog();
+    const scroller = screen.getByLabelText(CREATE_PLUGIN_NAME_LABEL).closest('.overflow-y-auto')!;
+
+    expect(scroller.getAttribute('role')).toBeNull();
+    expect(scroller.classList.contains('relative')).toBe(true);
+    expect(scroller.classList.contains('min-h-0')).toBe(true);
+    expect(scroller.contains(screen.getByRole('heading', { name: CREATE_PLUGIN_LABEL }))).toBe(
+      false,
+    );
+    for (const name of [UPLOAD_CANCEL_LABEL, CREATE_PLUGIN_SUBMIT_LABEL]) {
+      expect(scroller.contains(screen.getByRole('button', { name }))).toBe(false);
+    }
+  });
+});
 
 describe('CreatePluginDialog closing', () => {
   it('closes at once when nothing was typed', () => {
