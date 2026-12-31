@@ -43,10 +43,9 @@ One search through our own tool counts as one credit, whichever way we buy it
 (`SEARCH_RATE_CARD_FEATURES`).
 
 Deep Research is the one place where a person's price moved: with the model company's own search a
-search counted as 2 credits (OpenAI, Anthropic) or 2.8 (Google), with ours it counts as 1. We keep
-more on each search all the same: 0.1 cents paid against 0.5 cents counted, where both were 1 to 1.4
-cents before. Its searches also count toward the plan's daily search limit now, as they always did for
-a model without a search of its own. The credits shown before a run are still worked out with the
+search counted as 2 credits (OpenAI, Anthropic) or 2.8 (Google), with ours it counts as 1. Its
+searches also count toward the plan's daily search limit now, as they always did for a model without a
+search of its own. The credits shown before a run are still worked out with the
 model company's search price, so the search part of that figure is an upper bound.
 
 ## When a choice does not apply
