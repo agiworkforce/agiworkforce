@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Per answer phase: queued, streaming, done, stopped, failed (use-compare-answers.ts:8).
 - Failed answer text 'This model could not answer. Try again.' unless a more specific user message exists (use-compare-answers.ts, ANSWER_FAILED_MESSAGE).
 - Web note about plan concurrency: 'Your plan runs <n> answer(s) at a time, so the rest start as each one finishes.' (CompareAnswersPage.tsx:100-105).
-- Mobile Local-mode text: 'Comparing models needs AGI Cloud. Nothing was sent.' (index.tsx:82-84).
+- Mobile in Local mode shows the shared Cloud-only page: 'Model comparisons are available in AGI Cloud', with 'Model comparisons run in AGI Cloud. Your local chats aren’t uploaded.' and a button to switch or sign in (compare/index.tsx).
 - Mobile attachment text: 'Compare sends prompt text only...' (index.tsx:79-80).
 
 **Settings**
