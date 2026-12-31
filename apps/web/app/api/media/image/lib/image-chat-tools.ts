@@ -27,18 +27,13 @@ import {
   latestConversationImageAssetId,
 } from '@/lib/server/media-assets';
 import { isImageStorageConfigured } from '@/lib/server/media-storage';
+import { lastKnownMediaModel } from '@/lib/server/platform-services';
 import { logger } from '@/lib/logger';
 import {
   evaluateModelAccessForOrganization,
   modelPolicyRefusalInit,
 } from '@/lib/services/model-policy-gate';
-import {
-  automaticImageModel,
-  getDefaultProvider,
-  imageAspectRatiosForModel,
-  resolveImageCatalogModel,
-  type ImageProvider,
-} from './image-generation-provider';
+import { automaticImageModel, imageAspectRatiosForModel } from './image-generation-provider';
 import { generateManagedImage, type ManagedImageModelAsk } from './managed-image-generation';
 
 const IMAGE_TOOL_SURFACES: Readonly<Record<string, ManagedMediaSurface>> = {
@@ -108,13 +103,7 @@ export function imageChatToolOffer(
   if (!IMAGE_TOOL_SURFACES[surface]) return null;
   if (!canUseBillingPlanCapability(planTier, 'image_generation')) return null;
   if (!isImageStorageConfigured()) return null;
-  let provider: ImageProvider;
-  try {
-    provider = getDefaultProvider();
-  } catch {
-    return null;
-  }
-  const model = resolveImageCatalogModel(provider);
+  const model = automaticImageModel({ chosenModelId: lastKnownMediaModel('image') });
   if (!model) return null;
   return {
     edit: editCapableModel(),

@@ -24,6 +24,7 @@ export function chargeMicrousdForProviderCost(providerMicrousd: number): number 
 
 export const RATE_CARD_FEATURES = [
   'web_search_perplexity',
+  'web_search_perplexity_fast',
   'web_search_grounding',
   'web_search_anthropic',
   'web_search_openai',
@@ -63,6 +64,7 @@ export const AGENTIC_SEARCH_LABEL = 'Agentic search';
 
 const AGENTIC_SEARCH_FEATURES: ReadonlySet<string> = new Set<RateCardFeature>([
   'web_search_perplexity',
+  'web_search_perplexity_fast',
   'web_search_grounding',
   'web_search_anthropic',
   'web_search_openai',
@@ -132,7 +134,16 @@ export const FEATURE_RATE_CARD: Readonly<Record<RateCardFeature, RateCardEntry>>
     providerCogsBasis: 'rate_card',
     includedInPlans: 'interactive_chat',
     source: 'https://docs.perplexity.ai/getting-started/pricing',
-    verifiedOn: '2026-09-10',
+    verifiedOn: '2026-12-31',
+  },
+  web_search_perplexity_fast: {
+    unit: 'request',
+    providerCogsMicrousd: 1_000,
+    providerCogsBasis: 'rate_card',
+    includedInPlans: 'interactive_chat',
+    source:
+      'https://docs.perplexity.ai/docs/getting-started/pricing (Search API with search_type fast, $1.00 per 1,000 requests)',
+    verifiedOn: '2026-12-31',
   },
   web_search_grounding: {
     unit: 'request',

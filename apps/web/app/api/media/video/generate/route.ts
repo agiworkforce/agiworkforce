@@ -76,6 +76,7 @@ import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { isVideoStorageConfigured } from '@/lib/server/media-storage';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { isVideoProviderReleaseEnabled } from '@/lib/server/video-provider-release-policy';
+import { chosenMediaModel } from '@/lib/server/platform-services';
 import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
 import {
   CLASSIFIER_MAX_IMAGE_BYTES,
@@ -371,6 +372,7 @@ function wireVideoProvider(model: ModelMetadata): VideoProvider | null {
 function resolveVideoModel(
   requestedProvider?: VideoProvider,
   requestedModelId?: string,
+  chosenModelId?: string | null,
 ): { provider: VideoProvider; model: ModelMetadata } {
   if (requestedModelId) {
     const requestedModel = getModelMetadataById(requestedModelId);
@@ -391,7 +393,7 @@ function resolveVideoModel(
     return { provider, model: requestedModel };
   }
 
-  const slotModelId = findRoutingSlotModel('video_generation');
+  const slotModelId = chosenModelId ?? findRoutingSlotModel('video_generation');
   const slotModel = slotModelId ? getModelMetadataById(slotModelId) : null;
   let provider: VideoProvider;
   if (requestedProvider) {
@@ -1214,7 +1216,13 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     saved = resolved.choice;
     modelNotice = resolved.notice;
   }
-  let { provider, model } = saved ?? resolveVideoModel(requestedProvider, requestedModelId);
+  let { provider, model } =
+    saved ??
+    resolveVideoModel(
+      requestedProvider,
+      requestedModelId,
+      requestedModelId ? null : await chosenMediaModel('video'),
+    );
   if (
     !modelKeepsInputsOutOfTraining(model.id) &&
     (await sideCallTrainingOptOut(scopedDb, userId))

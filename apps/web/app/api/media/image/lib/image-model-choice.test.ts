@@ -35,6 +35,19 @@ describe('resolveImageModelChoice on Automatic', () => {
     expect(choice.ok && choice.notice).toBeFalsy();
   });
 
+  it('hands the model of the founder’s console to Automatic, for the picture and for the edit notice', () => {
+    resolveImageModelChoice({
+      savedModelId: null,
+      needsEdit: true,
+      chosenModelId: GOOGLE_MODEL.id,
+    });
+
+    expect(automaticImageModel.mock.calls.map(([options]) => options)).toEqual([
+      { needsEdit: true, chosenModelId: GOOGLE_MODEL.id },
+      { chosenModelId: GOOGLE_MODEL.id },
+    ]);
+  });
+
   it('says so when an edit has to run on another model because Automatic cannot edit', () => {
     const choice = resolveImageModelChoice({ savedModelId: null, needsEdit: true });
 

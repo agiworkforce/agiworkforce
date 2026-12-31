@@ -580,6 +580,20 @@ Built from: `Metric`, `Section`, `Spinner`.
 
 No props.
 
+### ServicesPanel
+
+Which service does each job, with what one use costs us.
+
+File: [`SettingsRegistryPanel.tsx`](../../../apps/web/features/admin/components/SettingsRegistryPanel.tsx). Imported by 1 file of the web app. Tested in `SettingsRegistryPanel.test.tsx`.
+
+Used in: `features/admin/pages/OperatorDashboardPage.tsx`.
+
+Shown on: `/admin`.
+
+Built from: `SettingsRegistryPanel`.
+
+No props.
+
 ### SettingsRegistryPanel
 
 Every tunable value of the platform in one place: its value, where that came from, its bounds and default, who changed it last, and a rollback to what it replaced.
@@ -590,9 +604,13 @@ Used in: `app/admin/staff/StaffRoleShell.tsx`, `features/admin/pages/OperatorDas
 
 Shown on: `/admin`, `/admin/staff/[role]`.
 
-Built from: `SettingCard`, `Spinner`; the hooks `useConfirmAction`, `useStepUp`.
+Built from: `ServiceRow`, `SettingCard`, `Spinner`; the hooks `useConfirmAction`, `useStepUp`.
 
-No props.
+| Prop | Type | Default |
+| --- | --- | --- |
+| `title` | `string` | `'Settings'` |
+| `intro` | `string` | `'Values you can change without a deploy. Every change is rec...` |
+| `areas` | `readonly SettingArea[]` | `GENERAL_AREAS` |
 
 ### StaffAccessPanel
 
@@ -698,7 +716,7 @@ Used in: `app/admin/page.tsx`.
 
 Shown on: `/admin`.
 
-Built from: `AccountLookupPanel`, `ActionAnswer`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel` and 34 more; the hooks `useActionAnswer`, `useConfirmAction`, `useStepUp`.
+Built from: `AccountLookupPanel`, `ActionAnswer`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel` and 35 more; the hooks `useActionAnswer`, `useConfirmAction`, `useStepUp`.
 
 Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 

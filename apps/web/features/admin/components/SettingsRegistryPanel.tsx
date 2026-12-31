@@ -17,6 +17,7 @@ import {
   settingDefinition,
   settingToInputText,
   validateSettingValue,
+  type SettingArea,
   type SettingDefinition,
   type SettingValue,
 } from '../lib/settings-definitions';
@@ -29,6 +30,10 @@ import { sendWithStepUp } from './staff-admin-request';
 const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
+
+/** Services have a panel of their own, beside the models they choose between. */
+const SERVICE_AREAS = ['services'] as const satisfies readonly SettingArea[];
+const GENERAL_AREAS: readonly SettingArea[] = SETTING_AREAS.filter((area) => area !== 'services');
 
 const SOURCE_LABEL: Record<SettingView['source'], string> = {
   override: 'Set in this console',
@@ -44,16 +49,23 @@ export function ownerLabel(capability: SettingView['manageCapability']): string 
     : `the CEO and ${roles.map((role) => role.charAt(0).toUpperCase() + role.slice(1)).join(' and ')}`;
 }
 
+function choiceText(choice: SettingChoice): string {
+  return [choice.name, choice.cost, choice.unavailable].filter(Boolean).join(', ');
+}
+
 function describe(view: SettingView, value: SettingValue | null): string {
   const definition = settingDefinition(view.key);
   if (value === null || !definition) return 'not available';
-  return describeSettingValue(definition, value);
+  const choice = view.choices?.find((candidate) => candidate.value === value);
+  return choice?.name ?? describeSettingValue(definition, value);
 }
 
 function boundsText(view: SettingView, definition: SettingDefinition | null): string | null {
   if (view.min === null || view.max === null || !definition) return null;
   return `${describeSettingValue(definition, view.min)} to ${describeSettingValue(definition, view.max)}`;
 }
+
+type SettingChoice = NonNullable<SettingView['choices']>[number];
 
 interface Pending {
   view: SettingView;
@@ -107,7 +119,7 @@ function SettingCard({
       return;
     }
     setProblem(null);
-    const after = describeSettingValue(definition as SettingDefinition, checked.value);
+    const after = describe(view, checked.value);
     onChange({
       view,
       body: {
@@ -193,17 +205,35 @@ function SettingCard({
           <label htmlFor={fieldId} className="text-sm text-muted-foreground">
             New value{definition.unit === 'microusd' ? ' in dollars' : ''}
           </label>
-          <input
-            id={fieldId}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              setProblem(null);
-            }}
-            inputMode="decimal"
-            autoComplete="off"
-            className={FIELD_CLASS}
-          />
+          {definition.type === 'enum' ? (
+            <select
+              id={fieldId}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                setProblem(null);
+              }}
+              className={FIELD_CLASS}
+            >
+              {definition.options.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={fieldId}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                setProblem(null);
+              }}
+              inputMode="decimal"
+              autoComplete="off"
+              className={FIELD_CLASS}
+            />
+          )}
           {typedPhrase ? (
             <>
               <label htmlFor={phraseId} className="text-sm text-muted-foreground">
@@ -280,13 +310,119 @@ function SettingCard({
   );
 }
 
+/** One service on one line: the job, the choice with its price, and the way back. */
+function ServiceRow({
+  view,
+  choices,
+  busy,
+  onChange,
+}: {
+  view: SettingView;
+  choices: readonly SettingChoice[];
+  busy: boolean;
+  onChange: (pending: Pending) => void;
+}) {
+  const [picked, setPicked] = useState(String(view.value ?? ''));
+  const { rollback } = view;
+  const fieldId = `service-${view.key}`;
+
+  function submit(action: 'set' | 'rollback', value: SettingValue | null) {
+    const after = describe(view, value ?? view.default);
+    onChange({
+      view,
+      body:
+        action === 'set'
+          ? { action, key: view.key, value }
+          : { action, key: view.key, expected: value },
+      resource: settingChangeResource(
+        view.key,
+        action,
+        value === null ? 'default' : encodeSettingValue(value),
+      ),
+      title: `${view.label}: use ${after}?`,
+      confirmLabel: 'Change',
+      consequence: `${view.description} It works for everyone within seconds, and you can change it back here.`,
+      after,
+    });
+  }
+
+  return (
+    <li
+      role="group"
+      aria-label={view.label}
+      className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
+    >
+      <div className="min-w-0 md:max-w-xs">
+        <label htmlFor={fieldId} className="text-base font-medium">
+          {view.label}
+        </label>
+        <p className="mt-1 text-sm text-muted-foreground">{view.description}</p>
+        {view.problem ? <p className="mt-1 text-sm text-danger">{view.problem}</p> : null}
+        {view.lastChange ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Changed by {view.lastChange.actorLabel ?? 'an unknown operator'} on{' '}
+            {formatDateTime(view.lastChange.at)}.
+          </p>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 md:w-[36rem] md:shrink-0 md:flex-nowrap">
+        <select
+          id={fieldId}
+          value={picked}
+          disabled={!view.editable || busy}
+          onChange={(event) => setPicked(event.target.value)}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border md:min-w-0 md:flex-1"
+        >
+          {choices.map((choice) => (
+            <option
+              key={choice.value}
+              value={choice.value}
+              disabled={choice.unavailable !== null && choice.value !== view.value}
+            >
+              {choiceText(choice)}
+            </option>
+          ))}
+        </select>
+        {view.editable ? (
+          <button
+            type="button"
+            disabled={busy || picked === view.value}
+            onClick={() => submit('set', picked)}
+            className={ACTION_CLASS}
+          >
+            Change
+          </button>
+        ) : null}
+        {view.editable && rollback ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => submit('rollback', rollback.value)}
+            className={ACTION_CLASS}
+          >
+            Undo
+          </button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
 /**
  * Every tunable value of the platform in one place: its value, where that came from,
  * its bounds and default, who changed it last, and a rollback to what it replaced. The
  * server sends only what the signed-in role may read and says which it may change; a
  * change needs a fresh proof and a confirmation, and is audited with its role.
  */
-export default function SettingsRegistryPanel() {
+export default function SettingsRegistryPanel({
+  title = 'Settings',
+  intro = 'Values you can change without a deploy. Every change is recorded.',
+  areas = GENERAL_AREAS,
+}: {
+  title?: string;
+  intro?: string;
+  areas?: readonly SettingArea[];
+}) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -342,20 +478,20 @@ export default function SettingsRegistryPanel() {
 
   const groups = useMemo(
     () =>
-      SETTING_AREAS.map((area) => ({
-        area,
-        settings: (view?.settings ?? []).filter((setting) => setting.area === area),
-      })).filter((group) => group.settings.length > 0),
-    [view],
+      areas
+        .map((area) => ({
+          area,
+          settings: (view?.settings ?? []).filter((setting) => setting.area === area),
+        }))
+        .filter((group) => group.settings.length > 0),
+    [areas, view],
   );
 
   return (
-    <section aria-label="Settings" className="flex flex-col gap-6">
+    <section aria-label={title} className="flex flex-col gap-6">
       <div>
-        <h2 className="text-h5">Settings</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Values you can change without a deploy. Every change is recorded.
-        </p>
+        <h2 className="text-h5">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{intro}</p>
       </div>
       {dialog}
       {stepUpDialog}
@@ -377,17 +513,44 @@ export default function SettingsRegistryPanel() {
       {view === null && !error ? <Spinner /> : null}
       {groups.map((group) => (
         <div key={group.area} className="flex flex-col gap-3">
-          <h3 className="text-base font-medium">{SETTING_AREA_LABEL[group.area]}</h3>
-          {group.settings.map((setting) => (
-            <SettingCard
-              key={`${setting.key}:${JSON.stringify(setting.value)}:${setting.source}`}
-              view={setting}
-              busy={busyKey === setting.key}
-              onChange={change}
-            />
-          ))}
+          {groups.length > 1 ? (
+            <h3 className="text-base font-medium">{SETTING_AREA_LABEL[group.area]}</h3>
+          ) : null}
+          {group.area === 'services' ? (
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+              {group.settings.map((setting) => (
+                <ServiceRow
+                  key={`${setting.key}:${JSON.stringify(setting.value)}:${setting.source}`}
+                  view={setting}
+                  choices={setting.choices ?? []}
+                  busy={busyKey === setting.key}
+                  onChange={change}
+                />
+              ))}
+            </ul>
+          ) : (
+            group.settings.map((setting) => (
+              <SettingCard
+                key={`${setting.key}:${JSON.stringify(setting.value)}:${setting.source}`}
+                view={setting}
+                busy={busyKey === setting.key}
+                onChange={change}
+              />
+            ))
+          )}
         </div>
       ))}
     </section>
+  );
+}
+
+/** Which service does each job, with what one use costs us. */
+export function ServicesPanel() {
+  return (
+    <SettingsRegistryPanel
+      title="Services"
+      intro="Who does each job, and what one use costs us. A change works within seconds."
+      areas={SERVICE_AREAS}
+    />
   );
 }

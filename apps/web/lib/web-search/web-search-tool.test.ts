@@ -30,6 +30,7 @@ import {
   type WebSearchOutcome,
   type WebSearchResultItem,
 } from './web-search-tool';
+import { DEFAULT_WEB_SEARCH_MODE, WEB_SEARCH_MODES } from '@/lib/web-search/web-search-modes';
 import { normalizeSourceUrlKey } from './source-url-key';
 import {
   configuredWebSearchProviders,
@@ -198,7 +199,11 @@ describe('executeWebSearch, happy path', () => {
       [string, RequestInit] | undefined;
     expect(call).toBeDefined();
     const body = JSON.parse(call![1].body as string);
-    expect(body).toEqual({ query: 'agi workforce', max_results: WEB_SEARCH_MAX_RESULTS });
+    expect(body).toEqual({
+      query: 'agi workforce',
+      max_results: WEB_SEARCH_MAX_RESULTS,
+      search_type: DEFAULT_WEB_SEARCH_MODE.searchType,
+    });
   });
 
   it('salvages valid entries and drops malformed ones (missing url)', async () => {
@@ -244,7 +249,17 @@ describe('executeWebSearch, happy path', () => {
     expect(JSON.parse(call[1].body as string)).toEqual({
       query: 'latest python release',
       max_results: expected,
+      search_type: DEFAULT_WEB_SEARCH_MODE.searchType,
     });
+  });
+
+  it('asks the provider for the kind of search it was told to buy', async () => {
+    for (const mode of WEB_SEARCH_MODES) {
+      const fetchImpl = fetchReturning(jsonResponse({ results: [] }));
+      await executeWebSearch({ query: 'agi' }, { fetchImpl, apiKey: 'k', mode });
+      const call = (fetchImpl as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(call[1].body as string).search_type, mode.id).toBe(mode.searchType);
+    }
   });
 
   it('offers the model a bounded result count with guidance for single facts', () => {

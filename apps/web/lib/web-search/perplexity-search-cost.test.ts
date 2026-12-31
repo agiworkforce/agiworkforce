@@ -14,7 +14,10 @@ vi.mock('@/lib/web-search/search-budget', async (importOriginal) => ({
   settleSearchCall,
 }));
 
-import { INCLUDED_SEARCH_ADMISSION } from '@/lib/web-search/search-budget';
+import {
+  INCLUDED_SEARCH_ADMISSION,
+  SEARCH_RATE_CARD_FEATURES,
+} from '@/lib/web-search/search-budget';
 
 import {
   PERPLEXITY_SEARCH_FEATURE,
@@ -23,11 +26,14 @@ import {
   perplexitySearchMicrousdPerCall,
   settlePerplexitySearchCall,
 } from './perplexity-search-cost';
+import { WEB_SEARCH_MODES, webSearchMode } from './web-search-modes';
 
 const OVERRIDE_ENV = RATE_CARD_PROVIDER_COGS_ENV.web_search_perplexity;
 const PUBLISHED_MICROUSD_PER_CALL = FEATURE_RATE_CARD.web_search_perplexity
   .providerCogsMicrousd as number;
 const db = {} as never;
+const STANDARD = webSearchMode('perplexity-standard');
+const FAST = webSearchMode('perplexity-fast');
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -77,6 +83,7 @@ describe('settlePerplexitySearchCall', () => {
       userId: 'user_1',
       organizationId: 'org_1',
       admission: INCLUDED_SEARCH_ADMISSION,
+      mode: STANDARD,
       billableCalls: 1,
       answered: true,
       turnRef: 'turn-1',
@@ -108,6 +115,7 @@ describe('settlePerplexitySearchCall', () => {
     await settlePerplexitySearchCall({
       userId: 'user_1',
       admission: INCLUDED_SEARCH_ADMISSION,
+      mode: STANDARD,
       billableCalls: 1,
       answered: false,
       turnRef: 'turn-2',
@@ -133,6 +141,7 @@ describe('settlePerplexitySearchCall', () => {
       await settlePerplexitySearchCall({
         userId: 'user_1',
         admission: INCLUDED_SEARCH_ADMISSION,
+        mode: STANDARD,
         billableCalls,
         answered: true,
         turnRef: 'turn-3',
@@ -141,6 +150,35 @@ describe('settlePerplexitySearchCall', () => {
       });
       expect(settleSearchCall).toHaveBeenCalledWith(
         expect.objectContaining({ calls: 0, providerCostMicrousd: 0 }),
+      );
+    }
+  });
+
+  it('records a fast search at the fast price and still counts it as one search for the person', async () => {
+    expect(perplexitySearchChargeMicrousd()).toBe(5_000);
+    await settlePerplexitySearchCall({
+      userId: 'user_1',
+      admission: INCLUDED_SEARCH_ADMISSION,
+      mode: FAST,
+      billableCalls: 1,
+      answered: true,
+      turnRef: 'turn-4',
+      callRef: 'call_1',
+      db,
+    });
+
+    expect(settleSearchCall).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'web_search_perplexity_fast',
+        providerCostMicrousd: 1_000,
+      }),
+    );
+  });
+
+  it('counts every mode toward the plan’s search limit', () => {
+    for (const mode of WEB_SEARCH_MODES) {
+      expect(SEARCH_RATE_CARD_FEATURES as readonly string[], mode.id).toContain(
+        mode.rateCardFeature,
       );
     }
   });

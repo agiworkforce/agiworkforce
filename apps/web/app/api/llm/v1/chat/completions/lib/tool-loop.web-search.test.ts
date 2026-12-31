@@ -1,9 +1,15 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { DEFAULT_WEB_SEARCH_MODE } from '@/lib/web-search/web-search-modes';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 type ScanModule0 = typeof import('undici');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
+type PlatformServicesModule = typeof import('@/lib/server/platform-services');
+vi.mock('@/lib/server/platform-services', async (importOriginal) => ({
+  ...(await importOriginal<PlatformServicesModule>()),
+  webSearchModeFor: async () => DEFAULT_WEB_SEARCH_MODE,
+}));
 vi.mock('undici', async (importOriginal) => {
   // pinnedPublicFetch calls undici's own fetch so its Agent and its fetch come
   // from one undici instance; the production runtime rejects a foreign Agent on
@@ -331,6 +337,7 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: WEB_SEARCH_MAX_RESULTS,
+        search_type: DEFAULT_WEB_SEARCH_MODE.searchType,
         // The user asked in English, so the search runs in English.
         search_language_filter: ['en'],
       });
@@ -386,6 +393,7 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'latest python release',
         max_results: 2,
+        search_type: DEFAULT_WEB_SEARCH_MODE.searchType,
         // The user asked in English, so the search runs in English.
         search_language_filter: ['en'],
       });
@@ -528,6 +536,7 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: 5,
+        search_type: DEFAULT_WEB_SEARCH_MODE.searchType,
         // The user asked in English, so the search runs in English.
         search_language_filter: ['en'],
       });

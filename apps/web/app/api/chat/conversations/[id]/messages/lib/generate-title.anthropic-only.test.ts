@@ -37,6 +37,7 @@ vi.mock('@/lib/server/managed-cloud-routing/policy-source', async (importOrigina
       availableProviderIds: () => adapters.listAvailableManagedProviderIds(),
       unfundedProviderIds: async () => new Set<string>(),
       zeroDataRetentionProviders: () => new Set<string>(),
+      chosenSlotsForAuto: async () => undefined,
     },
   };
 });

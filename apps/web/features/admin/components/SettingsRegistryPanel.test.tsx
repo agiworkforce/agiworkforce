@@ -27,7 +27,7 @@ vi.mock('@/features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({ withStepUp: vi.fn(), dialog: null }),
 }));
 
-import SettingsRegistryPanel from './SettingsRegistryPanel';
+import SettingsRegistryPanel, { ServicesPanel } from './SettingsRegistryPanel';
 
 const BASE = {
   store: 'platform_settings',
@@ -123,11 +123,37 @@ const LIMIT = {
   manageCapability: 'staff.grant_roles',
 };
 
+const SEARCH = {
+  ...BASE,
+  key: 'service_web_search',
+  label: 'Web search in chat',
+  description: 'How a search is bought when a chat needs the web.',
+  area: 'services',
+  type: 'enum',
+  unit: null,
+  min: null,
+  max: null,
+  options: ['perplexity-fast', 'perplexity-standard'],
+  choices: [
+    { value: 'perplexity-fast', name: 'Fast Search', cost: '0.1¢ a search', unavailable: null },
+    {
+      value: 'perplexity-standard',
+      name: 'Standard search',
+      cost: '0.5¢ a search',
+      unavailable: null,
+    },
+  ],
+  default: 'perplexity-fast',
+  value: 'perplexity-fast',
+  source: 'default',
+  editable: true,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   http.requestJson.mockImplementation(async () => ({
     storeAvailable: true,
-    settings: [LIMIT, GATE, RETENTION, ADS],
+    settings: [LIMIT, SEARCH, GATE, RETENTION, ADS],
   }));
 });
 
@@ -277,5 +303,87 @@ describe('SettingsRegistryPanel', () => {
         /Couldn['’]t load settings\. Defaults are shown, and only staff limits can change\./,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('ServicesPanel', () => {
+  it('shows the services alone, each choice with its price, and the general panel leaves them out', async () => {
+    const { unmount } = render(<ServicesPanel />);
+    const search = await waitFor(() => card('Web search in chat'));
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(
+      within(within(search).getByLabelText('Web search in chat'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Fast Search, 0.1¢ a search', 'Standard search, 0.5¢ a search']);
+    unmount();
+
+    render(<SettingsRegistryPanel />);
+    await waitFor(() => card('Route health gate: first token time'));
+    expect(screen.queryByRole('group', { name: 'Web search in chat' })).toBeNull();
+  });
+
+  it('changes a service by picking it, and asks first with its plain name', async () => {
+    render(<ServicesPanel />);
+    const search = await waitFor(() => card('Web search in chat'));
+    const change = within(search).getByRole('button', { name: 'Change' }) as HTMLButtonElement;
+    expect(change.disabled).toBe(true);
+
+    fireEvent.change(within(search).getByLabelText('Web search in chat'), {
+      target: { value: 'perplexity-standard' },
+    });
+    fireEvent.click(change);
+
+    expect(confirmStub.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Web search in chat: use Standard search?' }),
+    );
+    await waitFor(() =>
+      expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
+        expect.anything(),
+        '/api/admin/settings',
+        'POST',
+        { action: 'set', key: 'service_web_search', value: 'perplexity-standard' },
+        'setting|service_web_search|set|"perplexity-standard"',
+        expect.any(String),
+      ),
+    );
+  });
+
+  it('goes back to what the last change replaced', async () => {
+    http.requestJson.mockImplementation(async () => ({
+      storeAvailable: true,
+      settings: [
+        { ...SEARCH, value: 'perplexity-standard', rollback: { value: null, confirmPhrase: null } },
+      ],
+    }));
+    render(<ServicesPanel />);
+    const search = await waitFor(() => card('Web search in chat'));
+    fireEvent.click(within(search).getByRole('button', { name: 'Undo' }));
+    expect(confirmStub.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Web search in chat: use Fast Search?' }),
+    );
+    await waitFor(() =>
+      expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
+        expect.anything(),
+        '/api/admin/settings',
+        'POST',
+        { action: 'rollback', key: 'service_web_search', expected: null },
+        'setting|service_web_search|rollback|default',
+        expect.any(String),
+      ),
+    );
+  });
+
+  it('shows a role that may only read the choice, without a way to change it', async () => {
+    http.requestJson.mockImplementation(async () => ({
+      storeAvailable: true,
+      settings: [{ ...SEARCH, editable: false }],
+    }));
+    render(<ServicesPanel />);
+    const search = await waitFor(() => card('Web search in chat'));
+    expect(within(search).queryByRole('button')).toBeNull();
+    expect(
+      (within(search).getByLabelText('Web search in chat') as HTMLSelectElement).disabled,
+    ).toBe(true);
   });
 });

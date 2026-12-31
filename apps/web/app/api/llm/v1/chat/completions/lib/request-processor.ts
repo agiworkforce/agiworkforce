@@ -532,6 +532,7 @@ import {
 } from './credit-turn';
 import { withCreditsOffer, openPrepaidCreditPeriod } from '@/lib/services/prepaid-credit-service';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
+import { chosenSlotsForAuto, researchUsesPlatformSearch } from '@/lib/server/platform-services';
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
 import {
@@ -3698,19 +3699,23 @@ export function resolveWebFetchTools({
  * than the provider-hosted search. Hosted search runs one query at a time inside
  * the model's reasoning (two searches took about 8.5 s before the first word,
  * measured 2026-11-26), while the function tool lets one step issue several
- * queries at once and each returns in about a second. Deep research keeps the
- * hosted search and its larger budget. AGI_WEB_SEARCH_PREFER_NATIVE=1 restores
- * hosted search for every turn.
+ * queries at once and each returns in about a second. Deep research follows the
+ * founder's console (`researchUsesPlatformSearch`): the function tool, or the
+ * hosted search at the model company's own price. AGI_WEB_SEARCH_PREFER_NATIVE=1
+ * restores hosted search for every turn.
  */
 export function preferFunctionWebSearch(input: {
   researchMode: boolean;
   stream: boolean | undefined;
   backendConfigured: boolean;
   searchPath?: TurnWebAllowance['searchPath'];
+  /** Research runs on the function tool too; absent keeps its hosted search. */
+  researchUsesFunction?: boolean;
 }): boolean {
   if (process.env['AGI_WEB_SEARCH_PREFER_NATIVE'] === '1') return false;
   if (input.searchPath === 'hosted') return false;
-  return !input.researchMode && input.stream === true && input.backendConfigured;
+  if (input.researchMode && input.researchUsesFunction !== true) return false;
+  return input.stream === true && input.backendConfigured;
 }
 
 export function shouldOfferGenericWebSearchTool({
@@ -6629,7 +6634,9 @@ async function processAdmittedRequest(
           modelPlan,
           resolvedTaskType,
           routeUsage,
-          chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
+          chatRequest.routing_profile === 'speed'
+            ? speedFirstSlots()
+            : await chosenSlotsForAuto(routeSelection, resolvedTaskType, modelPlan),
           {
             ...baseRouteHealthState,
             ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
@@ -8540,6 +8547,7 @@ async function processAdmittedRequest(
         stream: chatRequest.stream,
         backendConfigured: webSearchBackendConfigured(),
         searchPath: webAllowance.searchPath,
+        researchUsesFunction: researchMode && (await researchUsesPlatformSearch()),
       })
     ) {
       resolvedTools = replaceNativeWebSearchTool(resolvedTools, true);

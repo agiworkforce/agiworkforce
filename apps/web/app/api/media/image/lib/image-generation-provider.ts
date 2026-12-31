@@ -35,6 +35,7 @@ import {
   type ClassifiedError,
   type ErrorCategory,
 } from '@agiworkforce/provider-runtime';
+import { lastKnownMediaModel } from '@/lib/server/platform-services';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
 import { holdNamedChatFile } from '@/lib/server/staged-chat-copies';
@@ -458,19 +459,19 @@ export function estimateImageCostMicrousd(
 
 /** The catalog name of the image model a chat turn will call when the user did not pick one. */
 export function chatImageModelLabel(): string | null {
-  return automaticImageModel()?.name ?? null;
+  return automaticImageModel({ chosenModelId: lastKnownMediaModel('image') })?.name ?? null;
 }
 
 const IMAGE_PROVIDERS: readonly ImageProvider[] = ['google', 'openai'];
 
 /**
- * The "Automatic" image model: the registry's `image_generation` routing slot
- * when its provider is configured here, otherwise the declared default of the
- * first configured image provider. Routing owns the slot, so this names no
- * vendor preference of its own.
+ * The "Automatic" image model: the one chosen in the founder's console when it can take
+ * this request, then the registry's `image_generation` routing slot when its provider is
+ * configured here, otherwise the declared default of the first configured image provider.
+ * Routing owns the slot, so this names no vendor preference of its own.
  */
 export function automaticImageModel(
-  options: { needsEdit?: boolean } = {},
+  options: { needsEdit?: boolean; chosenModelId?: string | null } = {},
 ): ExecutableImageModel | null {
   const fits = (model: ExecutableImageModel | null): model is ExecutableImageModel =>
     model !== null && (!options.needsEdit || supportsManagedMediaImageEdit(model.imageApi));
@@ -480,10 +481,11 @@ export function automaticImageModel(
   } catch {
     slotModelId = undefined;
   }
-  const slotProvider = slotModelId ? resolveImageProviderFromCatalogModel(slotModelId) : null;
-  if (slotModelId && slotProvider && isProviderAvailable(slotProvider)) {
-    const slotModel = resolveImageCatalogModel(slotProvider, slotModelId);
-    if (fits(slotModel)) return slotModel;
+  for (const modelId of [options.chosenModelId, slotModelId]) {
+    const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
+    if (!modelId || !provider || !isProviderAvailable(provider)) continue;
+    const model = resolveImageCatalogModel(provider, modelId);
+    if (fits(model)) return model;
   }
   for (const provider of IMAGE_PROVIDERS) {
     if (!isProviderAvailable(provider)) continue;
@@ -491,13 +493,6 @@ export function automaticImageModel(
     if (fits(model)) return model;
   }
   return null;
-}
-
-export function getDefaultProvider(): ImageProvider {
-  const model = automaticImageModel();
-  const provider = model ? resolveImageProviderFromCatalogModel(model.id) : null;
-  if (!provider) throw new Error('No image generation API keys configured');
-  return provider;
 }
 
 function getApiKey(provider: ImageProvider): string {

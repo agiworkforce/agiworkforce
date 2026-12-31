@@ -175,6 +175,7 @@ import {
   perplexitySearchChargeMicrousd,
   settlePerplexitySearchCall,
 } from '@/lib/web-search/perplexity-search-cost';
+import { webSearchModeFor } from '@/lib/server/platform-services';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { classifyAttachedSearchTool, nativeSearchToolName } from '@/lib/web-search/required-search';
@@ -1633,7 +1634,7 @@ function gatheringDirective(
         ? `Research phase, round ${round} of up to ${maxRounds}: these planned searches have still not been run.${planned}`
         : `Research phase, round ${round} of up to ${maxRounds}: review your notes so far, identify the biggest remaining gaps or unverified claims, and run more targeted web searches to close them.`;
   const searchNote = runtimeSearch
-    ? ` This model has no built-in search, so every search runs through the ${WEB_SEARCH_TOOL} tool: call it (one query per call, at most ${WEB_SEARCH_MAX_CALLS_PER_TURN} calls this round, all of them in the same reply so they run at the same time) and wait for the results before writing any notes.`
+    ? ` Every search runs through the ${WEB_SEARCH_TOOL} tool: call it (one query per call, at most ${WEB_SEARCH_MAX_CALLS_PER_TURN} calls this round, all of them in the same reply so they run at the same time) and wait for the results before writing any notes.`
     : '';
   const fetchNote = canFetch
     ? ' When a specific page matters (the user provided a URL, or a search result looks central to the question), call the url_fetch tool to read that page in full before writing your notes; request every page you need in the same reply so they are read at the same time.'
@@ -3233,7 +3234,9 @@ export async function* runResearchLoop(
                 ...(searchCharge.usageLimit ? { usageLimit: searchCharge.usageLimit } : {}),
               };
             }
+            const searchMode = await webSearchModeFor('research');
             const outcome = await executeWebSearch(call.args, {
+              mode: searchMode,
               domainPolicy,
               userMessage: researchQuestion,
               ...toolCallSignalOption(),
@@ -3242,6 +3245,7 @@ export async function* runResearchLoop(
               userId: _billing.userId,
               organizationId: processed.organizationId ?? null,
               admission: searchCharge.admission,
+              mode: searchMode,
               billableCalls: outcome.billableCalls,
               answered: outcome.ok,
               turnRef: turnId,

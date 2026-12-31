@@ -29,6 +29,7 @@ import {
   type LastAuditedChange,
 } from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { serviceChoices, type ServiceChoice } from '@/lib/server/platform-service-choices';
 import type { StaffContext } from '@/lib/server/staff-access';
 import {
   readStaffLimitDefaults,
@@ -199,6 +200,19 @@ export async function readSetting<K extends StoredSettingKey>(key: K): Promise<S
 }
 
 /**
+ * The value of one setting as last read by this instance, else its default, for a label that
+ * is built without waiting. Whatever acts on a setting reads it with `readSetting`.
+ */
+export function peekSetting<K extends StoredSettingKey>(key: K): SettingValueOf<K> {
+  const definition = settingDefinition(key);
+  if (!definition || definition.store !== 'platform_settings') {
+    throw new Error(`${String(key)} is not a stored setting.`);
+  }
+  return resolveSetting(definition, rowsCache?.rows.get(key), ENV_READERS[key]?.())
+    .value as SettingValueOf<K>;
+}
+
+/**
  * The value of one setting for a consumer that deletes or cannot be undone. It answers
  * only when the store was read for this answer or a read that succeeded a moment ago,
  * and the value came from a row, a valid deployment variable or the declared default
@@ -262,6 +276,8 @@ export interface SettingView {
   min: number | null;
   max: number | null;
   options: readonly string[] | null;
+  /** The options of a service with their names and prices; null for every other setting. */
+  choices: ServiceChoice[] | null;
   default: SettingValue | null;
   value: SettingValue | null;
   source: SettingSource;
@@ -429,6 +445,7 @@ function present(
     min: numeric ? definition.min : null,
     max: numeric ? definition.max : null,
     options: definition.type === 'enum' ? definition.options : null,
+    choices: definition.type === 'enum' ? serviceChoices(definition.key, definition.options) : null,
     default: defaultValue,
     value: resolved.value,
     source: resolved.source,
@@ -551,9 +568,22 @@ export function requireChangeableSetting(key: string, staff: StaffContext): Sett
   return definition;
 }
 
+/** A service that cannot run here is refused, so a choice never switches a job off by accident. */
+function requireRunnableService(definition: SettingDefinition, value: SettingValue): void {
+  if (definition.type !== 'enum') return;
+  const choice = serviceChoices(definition.key, definition.options)?.find(
+    (candidate) => candidate.value === value,
+  );
+  if (!choice?.unavailable) return;
+  throw createError
+    .validation(`${choice.name} ${choice.unavailable}. Nothing changed.`)
+    .asUserSafe();
+}
+
 function checkedValue(definition: SettingDefinition, input: unknown): SettingValue {
   const checked = validateSettingValue(definition, input);
   if (!checked.ok) throw createError.validation(checked.message).asUserSafe();
+  requireRunnableService(definition, checked.value);
   return checked.value;
 }
 
@@ -609,6 +639,7 @@ async function applyStored(
         .asUserSafe();
     }
     next = restore.value;
+    if (next !== null) requireRunnableService(definition, next);
   }
 
   const effectiveBefore = resolveSetting(definition, before ?? undefined, ENV_READERS[key]?.());

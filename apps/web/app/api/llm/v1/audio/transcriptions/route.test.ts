@@ -17,6 +17,7 @@ type EnvModule = typeof import('@shared/utils/env');
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type AttemptsModule = typeof import('@/lib/services/managed-usage-attempts');
+type PlatformServicesModule = typeof import('@/lib/server/platform-services');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
@@ -39,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   settleFree: vi.fn(),
   settleDictation: vi.fn(),
   providerCost: vi.fn(),
+  chosenModel: vi.fn<() => string | null>(() => null),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -83,6 +85,10 @@ beforeEach(() => {
   ageDecision.unreadable = false;
   ageDecision.asked = [];
 });
+vi.mock('@/lib/server/platform-services', async (importOriginal) => ({
+  ...(await importOriginal<PlatformServicesModule>()),
+  chosenMediaModel: async () => mocks.chosenModel(),
+}));
 vi.mock('@/lib/csrf', async () => ({
   ...(await vi.importActual<CsrfModule>('@/lib/csrf')),
   requireCsrfToken: vi.fn(async () => null),
@@ -286,6 +292,16 @@ describe('POST /api/llm/v1/audio/transcriptions, managed usage accounting', () =
     expect(
       (mocks.reserve.mock.calls[0]![0] as { estimatedCostMicrousd: number }).estimatedCostMicrousd,
     ).toBeGreaterThan(0);
+  });
+
+  it('runs the model of the founder’s console, and the usual one when that cannot run', async () => {
+    providerReturns({ text: 'hello' });
+    mocks.chosenModel.mockReturnValueOnce('no-such-model');
+
+    await POST(transcriptionRequest());
+
+    expect(mocks.chosenModel).toHaveBeenCalledTimes(1);
+    expect(mocks.reserve.mock.calls[0]![0]).toMatchObject({ model: TRANSCRIPTION_MODEL.id });
   });
 
   it('records the estimated audio seconds on the outstanding reservation for the monthly allowance', async () => {

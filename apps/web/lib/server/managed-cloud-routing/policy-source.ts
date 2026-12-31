@@ -9,10 +9,15 @@ import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { chosenSlotsForAuto } from '@/lib/server/platform-services';
 import { readProviderTrainingOptOut } from '@/lib/server/provider-training-opt-out';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
-import { isCredentialUnfunded, type RouteAccessPolicy } from '@agiworkforce/routing';
+import {
+  isCredentialUnfunded,
+  type RouteAccessPolicy,
+  type RoutingTaskType,
+} from '@agiworkforce/routing';
 import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
 import { getCredentialCooldownSnapshot } from '@/lib/services/free-lane/runtime-state-service';
@@ -62,6 +67,12 @@ export interface ManagedCloudPolicySource {
    */
   unfundedProviderIds(providerIds: readonly string[]): Promise<ReadonlySet<string>>;
   zeroDataRetentionProviders(): ReadonlySet<string>;
+  /** The slots the founder's console puts first for Auto on this kind of work; undefined for none. */
+  chosenSlotsForAuto(
+    selection: string,
+    taskType: RoutingTaskType,
+    planTier: string | null | undefined,
+  ): Promise<readonly string[] | undefined>;
 }
 
 function scopedDb(account: ManagedCloudAccount): DatabaseAdapter {
@@ -160,4 +171,5 @@ export const productionPolicySource: ManagedCloudPolicySource = {
     }
   },
   zeroDataRetentionProviders: () => resolveZeroDataRetentionProviderOverrides(),
+  chosenSlotsForAuto,
 };
