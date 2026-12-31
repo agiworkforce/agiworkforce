@@ -8,6 +8,7 @@ import {
   NativeModules,
   Platform,
   StyleSheet,
+  Text,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -123,6 +124,7 @@ const mockRouterBack = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 const mockFocusEffects = new Set<{ focus: () => void }>();
 let mockVoiceRouteFocused = true;
+let mockTopInset = 47;
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   __esModule: true,
@@ -192,7 +194,7 @@ jest.mock('lucide-react-native', () => {
 jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
   return {
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaInsets: () => ({ top: mockTopInset, bottom: 0, left: 0, right: 0 }),
     SafeAreaView: ({
       children,
       style,
@@ -240,6 +242,7 @@ import { useRemoteCapabilityStore } from '@/src/lib/Capabilities';
 import { colors, lightColors, type ColorScheme } from '@/src/ui/theme/tokens';
 import { useTheme } from '@/src/ui/theme';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { Screen } from 'react-native-screens';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import {
   __resetCloudAccountSessionForTests,
@@ -1231,6 +1234,7 @@ describe.each<['light' | 'dark', ColorScheme]>([
 
   afterEach(() => {
     mockVoiceRouteFocused = true;
+    mockTopInset = 47;
     useRemoteCapabilityStore.setState({ switchedOff: {}, loadedAt: null });
     useLocalSettingsStore.setState({ themeMode: initialThemeMode });
   });
@@ -1252,6 +1256,35 @@ describe.each<['light' | 'dark', ColorScheme]>([
 
     expect(screen.getByLabelText('Close voice companion')).toBeTruthy();
     expect(safeAreaBackground(screen)).toBe(colors.voiceCompanionBgEnd);
+  });
+
+  it('draws every word of the companion in its own dark colours', () => {
+    const screen = render(<VoiceScreen />);
+    const darkColours = new Set<unknown>(Object.values(colors));
+
+    expect(screen.getByTestId('voice-processing-badge')).toBeTruthy();
+    for (const text of screen.UNSAFE_getAllByType(Text)) {
+      expect(darkColours).toContain(StyleSheet.flatten(text.props.style)?.color);
+    }
+  });
+
+  // On iOS the nearest native screen owns the status bar, whatever StatusBar asked.
+  it('asks the native screen for light status bar text only while in front', () => {
+    mockVoiceRouteFocused = true;
+    const screen = render(<VoiceScreen />);
+    const requested = () => screen.UNSAFE_getByType(Screen).props.statusBarStyle;
+    expect(requested()).toBe('light');
+
+    mockVoiceRouteFocused = false;
+    screen.rerender(<VoiceScreen />);
+    expect(requested()).toBe('auto');
+  });
+
+  it('leaves the status bar to the theme when a notice sits above the companion', () => {
+    mockTopInset = 0;
+    const screen = render(<VoiceScreen />);
+
+    expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('auto');
   });
 
   it('draws light status bar text only while the companion is in front, then hands the bar back to the theme', async () => {

@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
   SafeAreaView: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -66,6 +67,7 @@ jest.mock('expo-haptics', () => ({
 }));
 
 import ScanScreen from '@/app/(app)/scan';
+import { Screen } from 'react-native-screens';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -80,6 +82,15 @@ beforeEach(() => {
   mockSendMessage.mockReset();
   mockCreateConversation.mockReset();
   mockRecognizeText.mockReset().mockResolvedValue({ text: 'Read this', regions: [] });
+});
+
+describe('scan over a dark page', () => {
+  it('asks for light status bar text with a captured picture in front', async () => {
+    const screen = render(<ScanScreen />);
+    await screen.findByLabelText('Send to AI');
+
+    expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('light');
+  });
 });
 
 describe('scan Retake while a Send is pending', () => {

@@ -13,13 +13,13 @@ import {
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { ArrowUp, X, MicOff, Mic, Hand, Flag } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/Text';
+import { DarkPageStatusBar } from '@/src/ui/DarkPageStatusBar';
 import { VoiceOrb } from '@/src/features/voice/components/VoiceOrb';
 import { VoiceStateGlow } from '@/src/features/voice/components/VoiceStateGlow';
 import { useChatExecutionStore, useChatStore } from '@/stores/chatStore';
@@ -492,7 +492,7 @@ function VoiceCompanion() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      {isFocused ? <StatusBar style="light" /> : null}
+      <DarkPageStatusBar />
       <DarkGradientBg />
       <VoiceStateGlow phase={muted ? 'idle' : phase} height={VOICE_GLOW_HEIGHT} />
 
