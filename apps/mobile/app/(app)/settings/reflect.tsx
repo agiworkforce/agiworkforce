@@ -96,7 +96,7 @@ export default function ReflectScreen() {
         }
         setState({
           kind: 'error',
-          message: 'Reflect could not load. Check your connection and try again.',
+          message: "Couldn't load Reflect. Check your connection and try again.",
         });
       }
       return true;
@@ -188,7 +188,7 @@ export default function ReflectScreen() {
             marginBottom: 14,
           }}
         >
-          Patterns in how you use AGI, without scores or judgment.
+          How you use AGI.
         </Text>
 
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
@@ -607,8 +607,8 @@ export default function ReflectScreen() {
                   marginTop: 14,
                 }}
               >
-                Patterns use your {recap.sampledConversationCount} most recent chats in this range.
-                The chat total is exact.
+                Based on your {recap.sampledConversationCount} most recent chats. The total is
+                exact.
               </Text>
             )}
           </>
@@ -617,8 +617,8 @@ export default function ReflectScreen() {
         <Text
           style={{ fontSize: typeScale.caption, lineHeight: 16, color: c.textMuted, marginTop: 18 }}
         >
-          Excludes temporary chats and tasks. Topics are worked out on our servers from chat titles
-          and your first few messages, and are not shared with an AI model.
+          Topics come from chat titles and your first few messages, worked out on our servers, never
+          by an AI model. Leaves out temporary chats and tasks.
         </Text>
       </ScrollView>
     </SafeAreaView>

@@ -91,7 +91,7 @@ describe('saving a local runtime key', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     const [message] = vi.mocked(toast.error).mock.calls[0]!;
-    expect(message).toContain('The vLLM key was saved, but vLLM was not connected with it');
+    expect(message).toContain("vLLM key saved, but vLLM couldn't connect:");
     expect(message).toContain(DECLINED);
     expect(message).not.toContain('Could not save');
     expect(api.saveApiKey).toHaveBeenCalledWith('vllm', 'fixture-server-key');
@@ -153,7 +153,7 @@ describe('a runtime left unconnected until its saved key destination is confirme
 
     expect(
       await screen.findByText(
-        /vLLM is not connected\. Reconnect to confirm sending your saved key to\s+192\.168\.1\.20:8000\./,
+        /vLLM isn['’]t connected\. Reconnect to send your saved key to\s+192\.168\.1\.20:8000\./,
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Reconnect' })).toHaveLength(1);

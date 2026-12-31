@@ -133,7 +133,7 @@ describe('AttachmentPreview · upload lifecycle', () => {
   });
 
   it('names a refusal and offers no retry that cannot succeed', () => {
-    const refusal = 'This file could not be attached because its contents failed a safety check.';
+    const refusal = "This file failed a safety check, so it wasn't attached.";
     render(
       <AttachmentPreview
         previews={[preview]}

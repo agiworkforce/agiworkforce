@@ -51,7 +51,9 @@ describe('MemoryEditor search', () => {
 
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
     expect(screen.getByText(/No memory matches/i)).toBeDefined();
-    expect(screen.queryByText(/No cloud memory facts yet/i)).toBeNull();
+    expect(
+      screen.queryByText(/No memories yet\. Add one to use it in your cloud chats\./i),
+    ).toBeNull();
   });
 
   it('restores the full list when the query is cleared', () => {

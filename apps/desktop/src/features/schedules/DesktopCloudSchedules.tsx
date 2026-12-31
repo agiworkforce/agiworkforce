@@ -640,7 +640,7 @@ function AuthenticatedDesktopCloudSchedules({
     setDraft(draftFromSchedule(schedule, modelOptions));
     setFormError(
       schedule.model && !modelOptions.some((model) => model.id === schedule.model)
-        ? 'This schedule’s saved model is not currently available. Select another model before saving.'
+        ? "This schedule's model isn't available now. Choose another one."
         : null,
     );
     setEditorOpen(true);
@@ -740,8 +740,7 @@ function AuthenticatedDesktopCloudSchedules({
   const stopSharing = (schedule: ManagedCloudScheduleTask) => {
     confirmAction({
       title: 'Stop sharing this schedule?',
-      description:
-        'The link stops working for everyone who has it. Copies people already made stay theirs. Sharing again creates a new link.',
+      description: 'The link stops working for everyone. Copies people made stay theirs.',
       confirmLabel: 'Stop sharing',
       onConfirm: async () => {
         try {
@@ -921,8 +920,7 @@ function AuthenticatedDesktopCloudSchedules({
             </div>
             <h1 className="font-serif text-xl font-medium">Schedules</h1>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--chat-text-muted)]">
-              Run self-contained text tasks once or on a recurring cadence. Times use IANA time
-              zones and automatically follow daylight-saving changes.
+              Run text tasks once or on a schedule. Times follow daylight saving.
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--chat-text-secondary)]">
               {['Text output', 'Managed models', 'No chat memory', 'No tools'].map((label) => (
@@ -1050,7 +1048,7 @@ function AuthenticatedDesktopCloudSchedules({
               Start from a template
             </h2>
             <p className="mt-1 text-xs text-[var(--chat-text-muted)]">
-              Each template opens the create form filled in, for you to review before saving.
+              Templates open filled in, so you can review them before saving.
             </p>
             <div className="mt-4">
               <ScheduleTemplateGrid disabled={!canCreateSchedule} onPick={openCreateFromTemplate} />
@@ -1068,8 +1066,8 @@ function AuthenticatedDesktopCloudSchedules({
             </p>
             <p className="mt-1">
               {plan === null
-                ? 'Your Cloud plan is still loading or could not be confirmed. Scheduling stays disabled until account entitlements are available.'
-                : `${getBillingPlanPricing(plan).label} does not include unattended scheduled runs. Upgrade to ${SCHEDULES_UPGRADE_TARGET} to create, resume, edit, or run schedules.`}
+                ? "Couldn't confirm your plan yet, so scheduling is off."
+                : `${getBillingPlanPricing(plan).label} doesn't include scheduled runs. Upgrade to ${SCHEDULES_UPGRADE_TARGET} to use them.`}
             </p>
           </div>
         ) : scheduleLimit !== null ? (
@@ -1349,7 +1347,7 @@ function AuthenticatedDesktopCloudSchedules({
                       >
                         {schedule.scheduleType === 'event'
                           ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
-                          : `Paused: a run needed your approval. Approve or deny it in its run history; if the request expired, resume the schedule to run it again. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
+                          : `Paused: a run needed your approval. Answer it in the run history, or resume the schedule if it expired. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
                       </p>
                     ) : null}
                     {schedule.lastError ? (
@@ -1363,8 +1361,7 @@ function AuthenticatedDesktopCloudSchedules({
                     <div className="space-y-2 border-t border-[var(--chat-border)] px-4 py-3 text-xs">
                       <p className="text-[var(--chat-text-secondary)]">
                         Anyone with this link can see this schedule&apos;s name, instructions and
-                        timing as they are now, and add a copy to their own schedules. Run history
-                        and results stay private.
+                        timing and copy it. Runs and results stay private.
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -1895,8 +1892,8 @@ function SignedOutDesktopCloudSchedules() {
         Sign in to manage Cloud schedules
       </p>
       <p className="mt-2 max-w-md text-sm text-[var(--chat-text-muted)]">
-        Managed schedules are account-owned runs that continue while Desktop is closed. Local
-        schedules stay on this device and remain available in Local mode.
+        Cloud schedules run while Desktop is closed. Local schedules stay on this device and appear
+        in Local mode.
       </p>
     </div>
   );

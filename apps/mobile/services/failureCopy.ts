@@ -31,7 +31,7 @@ export function statedWait(retryAfterSeconds: unknown): string | undefined {
 }
 
 export const LOCAL_MODE_KEEPS_WORKING = 'Local mode keeps working.';
-const FREE_USAGE_LIMIT_REACHED = 'You have reached the free usage limit on your account.';
+const FREE_USAGE_LIMIT_REACHED = "You've reached your free usage limit.";
 
 interface UsageLimitRefusal {
   code?: string | null;

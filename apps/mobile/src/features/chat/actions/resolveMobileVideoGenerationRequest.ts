@@ -64,7 +64,7 @@ const BLOCKED_ALERTS: Readonly<Record<MobileVideoGenerationBlockCode, MobileVide
     },
     requires_cloud: {
       title: 'Video generation uses AGI Cloud',
-      message: 'Start an AGI Cloud chat to generate video. Local Mode runs entirely on-device.',
+      message: 'Creating video needs an AGI Cloud chat.',
     },
     auth_required: {
       title: 'Sign in to generate video',
@@ -76,11 +76,11 @@ const BLOCKED_ALERTS: Readonly<Record<MobileVideoGenerationBlockCode, MobileVide
     },
     offline: {
       title: 'Network connection required',
-      message: 'Video generation needs AGI Cloud. Connect to the internet and try again.',
+      message: "You're offline. Connect to create video.",
     },
     route_unavailable: {
       title: 'Video generation is unavailable',
-      message: 'No eligible video model is available right now. Try again later.',
+      message: 'No video model is available right now. Try again later.',
     },
   };
 

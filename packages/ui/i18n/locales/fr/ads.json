@@ -70,7 +70,7 @@
     "delete": {
       "action": "Supprimer les données publicitaires",
       "confirmTitle": "Supprimer vos données publicitaires ?",
-      "confirmBody": "Votre historique d'annonces, les annonces masquées et les sujets masqués seront supprimés définitivement. Cette action est irréversible.",
+      "confirmBody": "Votre historique d'annonces ainsi que les annonces et sujets masqués sont supprimés définitivement. Cette action est irréversible.",
       "confirmAction": "Supprimer les données publicitaires",
       "done": "Vos données publicitaires ont été supprimées."
     },

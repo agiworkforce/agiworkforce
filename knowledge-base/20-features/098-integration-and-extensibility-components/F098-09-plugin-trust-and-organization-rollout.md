@@ -74,14 +74,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Workspace Plugins page: publish upload, list 'Workspace plugins', choice labels 'Required', 'Installed by default', 'Available to install', group settings per plugin, and a 'Retire <name>?' confirmation reading 'Every member loses this plugin and its skills at once. Publishing it again brings it back with the same settings.' (WorkspacePlugins.tsx:40-50,236-241,391-393).
+- Workspace Plugins page: publish upload, list 'Workspace plugins', choice labels 'Required', 'Installed by default', 'Available to install', group settings per plugin, and a 'Retire <name>?' confirmation reading 'Every member loses this plugin and its skills now. You can publish it again.' (WorkspacePlugins.tsx:40-50,236-241,391-393).
 - Notice 'Published with a scan finding an administrator accepted.' (WorkspacePlugins.tsx:472).
-- Community notice 'Its developer published this plugin to the directory. It was reviewed before it was listed, and it runs with the access you give it.' and status labels 'Submitted for review', 'Listed in the directory', 'Not approved', 'Withdrawn', 'Taken out of the directory' (apps/web/features/directory/constants.ts:121-129).
+- Community notice 'Published by its developer and reviewed before listing. It runs with the access you give it.' and status labels 'Submitted for review', 'Listed in the directory', 'Not approved', 'Withdrawn', 'Taken out of the directory' (apps/web/features/directory/constants.ts:121-129).
 
 **Journey**
 
 1. Admin opens Workspace, Plugins and uploads an archive.
-2. The server rejects plugins that declare dependencies: 'A workspace plugin cannot declare dependencies. Publish the plugins it depends on to the workspace as well, and choose how members get each one.' (organization/plugins/route.ts:45-46,78-80).
+2. The server rejects plugins that declare dependencies: 'A workspace plugin can't depend on others. Publish those to the workspace too.' (organization/plugins/route.ts:45-46,78-80).
 3. The scanner runs; a 'block' verdict refuses the upload; a 'review' verdict needs the admin to acknowledge the content hash (plugin-owned-source-service.ts:85-125).
 4. The plugin is stored, a policy audit event is written for each plugin, and the admin sets the install choice and group settings.
 5. Members see it in their plugin list; they can turn it off only when it is not 'Required' (organization-plugin-service.ts:408-440).
@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - 409 refusal codes from PluginPackageRefusedError: hash_missing, hash_mismatch, signature_missing, signature_algorithm_unsupported, signature_invalid, scan_missing, scan_blocked, and the review refusal; the message names the plugin and, for scans, the first findings with file and line (plugin-marketplace-service.ts:277-323; packages/client/client-runtime/src/plugins/signature.ts:62-131).
-- Message when a member cannot turn off a required plugin: 'Your workspace requires this plugin, so it stays on with all its skills.' (organization-plugin-service.ts:419-421).
+- Message when a member cannot turn off a required plugin: 'Your workspace requires this plugin, so it stays on.' (organization-plugin-service.ts:419-421).
 - Upload scan messages: 'This package was refused by the content scanner: ...' or 'This package needs review before it can be installed: ...' (packageScan.ts:97-117).
 
 **Settings**
@@ -275,7 +275,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Required workspace plugin**
   1. As admin publish a plugin and set 'Required'.
   2. As a member try to turn it off.
-  - Expected: 403 'Your workspace requires this plugin, so it stays on with all its skills.'
+  - Expected: 403 'Your workspace requires this plugin, so it stays on.'
 - **Admin without policy.manage**
   1. As a member without policy.manage POST to /api/settings/organization/plugins.
   - Expected: Refused with 'Your workspace role does not allow publishing plugins to this workspace.'

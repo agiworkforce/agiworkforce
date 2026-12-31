@@ -187,7 +187,7 @@ export function approvalWording(input: {
           ? `Download ${isolatedQuote(name)} from ${from || site}?`
           : `Download a file from ${from || site}?`,
         description: code
-          ? 'This file is a program or a script, so it can run code once it is opened. Allow it only if you expect it.'
+          ? 'This file is a program or script and can run code when opened. Allow it only if you expect it.'
           : because,
         allowLabel: 'Download',
       };

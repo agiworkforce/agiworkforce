@@ -146,7 +146,7 @@ export default function ReminderReviewScreen() {
             <Text
               style={{ color: colors.textMuted, fontSize: typeScale.footnote, textAlign: 'center' }}
             >
-              Nothing is created until you review these details and tap Create Reminder.
+              Nothing is created until you tap Create Reminder.
             </Text>
           </View>
 
@@ -217,7 +217,7 @@ export default function ReminderReviewScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <ShieldCheck size={16} color={colors.teal} />
               <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.footnote }}>
-                This action writes only this reminder and does not send it to a model.
+                This reminder isn’t sent to a model.
               </Text>
             </View>
           </View>

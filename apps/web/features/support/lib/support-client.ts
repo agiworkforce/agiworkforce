@@ -95,8 +95,7 @@ export async function confirmAction(
   if (await readStepUpChallenge(response)) {
     return {
       kind: 'denied',
-      message:
-        'This change needs you to confirm it is you, which only the signed-in app can ask for. Ask me again from inside the app.',
+      message: "Confirm it's you in the signed-in app, then ask me again.",
     };
   }
 
@@ -105,8 +104,7 @@ export async function confirmAction(
   if (response.status === 410) {
     return {
       kind: 'denied',
-      message:
-        'That confirmation expired or was already used. Ask me again and I will set up a new one.',
+      message: 'That confirmation expired. Ask me again for a new one.',
     };
   }
   if (response.status === 429) {

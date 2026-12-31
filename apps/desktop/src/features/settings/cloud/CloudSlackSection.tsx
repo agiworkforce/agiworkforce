@@ -27,15 +27,14 @@ export function CloudSlackSection() {
     <div className="flex flex-col gap-5" data-testid="cloud-slack">
       <SectionHeading
         title="Slack app"
-        description={`Message ${PRODUCT_BRAND} in Slack, or mention it in a channel, and it answers there as the app.`}
+        description={`Message ${PRODUCT_BRAND} in Slack or mention it in a channel, and it answers there.`}
       />
 
       <div className="rounded-lg border border-border bg-card/40 p-5">
         <p className="text-sm text-foreground">Slack app settings open in your browser</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          Adding the app to a Slack workspace signs you in to Slack in the browser. Your linked
-          Slack accounts, the workspaces you added it to and any Slack answer waiting for your
-          approval are in your AGI Workforce account on the web.
+          Adding the app signs you in to Slack in the browser. Manage linked accounts, workspaces
+          and answers waiting for approval on the web.
         </p>
         {error ? (
           <p role="alert" className="mt-3 text-xs text-destructive">

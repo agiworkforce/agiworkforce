@@ -56,7 +56,7 @@ function EnforcementBadge({ enforcement }: { enforcement: PostureEnforcement }) 
     },
     stated: {
       text: 'Stated position',
-      title: 'Recorded but not enforced. Do not present it to an auditor as a control.',
+      title: "Recorded but not enforced. Don't show it to an auditor as a control.",
     },
     unconfigured: {
       text: 'Not configured',
@@ -258,9 +258,7 @@ export function WorkspacePostureOverview() {
       ))}
 
       <p className="px-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-        &ldquo;Stated position&rdquo; means the value is recorded for this workspace but no runtime
-        check reads it yet. It is shown so that what you can evidence to an auditor stays separable
-        from what you have merely configured.
+        “Stated position” means the value is recorded but not enforced yet.
       </p>
     </div>
   );

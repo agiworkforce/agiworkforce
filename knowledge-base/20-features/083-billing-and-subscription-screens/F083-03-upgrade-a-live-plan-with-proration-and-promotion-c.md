@@ -234,7 +234,7 @@ From reading the code. Not a test result.
 | Customer balance exists | Shows Total, Applied balance and Total due today separately. | UpgradeConfirmDialog.tsx:346-367 |
 | Double click on confirm | Button disabled while confirming; Stripe idempotency key prevents a repeat charge. | UpgradeConfirmDialog.tsx:414; upgrade/route.ts:349 |
 | Accessibility | Order card is aria-live polite and busy while loading; promotion input has a hidden label; errors use role alert. | UpgradeOrderPanel.tsx:315-318; UpgradePromotionCode.tsx:77,109 |
-| Session expired | Order screen shows 'Your session expired before we could read your plan. Nothing has been charged.' and a sign-in link. | UpgradeOrderPanel.tsx:327-340 |
+| Session expired | Order screen shows 'Your session expired. Nothing was charged.' and a sign-in link. | UpgradeOrderPanel.tsx:327-340 |
 | Offline | not handled in the code beyond the error line. | UpgradeConfirmDialog.tsx:148 |
 
 ## 9. Verification

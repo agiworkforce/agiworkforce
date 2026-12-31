@@ -127,8 +127,8 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       hour: 'numeric',
       minute: '2-digit',
     });
-    expect(screen.getByText(/Cancellation deadline:/)).toHaveTextContent(
-      `Cancellation deadline: ${displayedDeadline}`,
+    expect(screen.getByText(/To keep your account, sign in and cancel/)).toHaveTextContent(
+      displayedDeadline,
     );
     expect(screen.getByText(/Choose Continue to sign out/)).toBeInTheDocument();
     expect(screen.queryByText(/permanently erased on/)).not.toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       'en',
     );
     expect(screen.getByTestId('delete-account-workspace-note')).toHaveTextContent(
-      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace. Projects and agents you shared with a workspace stay with it, and its owner takes them over.',
+      "If you're the only owner of a workspace, first make someone else an owner or delete it in Settings > Workspace.",
     );
   });
 
@@ -270,7 +270,9 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       }
       if (url === '/api/user/delete-account' && init?.method === 'DELETE') {
         return jsonResponse(
-          { error: 'Account deletion could not be scheduled. Nothing was deleted.' },
+          {
+            error: "Couldn't schedule the deletion, so nothing was deleted. Try again, or contact",
+          },
           500,
         );
       }
@@ -282,7 +284,9 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     await openAndSubmitDelete();
 
     expect(
-      await screen.findByText('Account deletion could not be scheduled. Nothing was deleted.'),
+      await screen.findByText(
+        "Couldn't schedule the deletion, so nothing was deleted. Try again, or contact",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('delete-account-success-title')).not.toBeInTheDocument();
     expect(mockLogout).not.toHaveBeenCalled();
@@ -390,9 +394,12 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
 
     expect(
       await screen.findByText(
-        /Anything the law or an active legal hold requires us to keep is kept\./,
+        /files, shared links and published pages are deleted for good\. You have 24 hours to cancel/,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Some records are kept, including what the law or a legal hold requires.',
+    );
   });
 });
 

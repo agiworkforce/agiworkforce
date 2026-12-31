@@ -25,7 +25,7 @@ function planTurn(options: { awaitingApproval: boolean; statuses: PlanStatus[] }
   return {
     id: 'plan-msg',
     role: 'assistant' as const,
-    content: 'Here is the plan.',
+    content: "Here's the plan. Edit any step, then start or cancel it.",
     timestamp: new Date('2026-11-26T10:00:00.000Z'),
     sessionId: 'conv-1',
     metadata: {

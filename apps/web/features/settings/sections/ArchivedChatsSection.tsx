@@ -45,8 +45,8 @@ export function ArchivedChatsSection() {
           }
           description={
             confirmation.action === 'delete_archived'
-              ? 'Every archived chat in this workspace will leave your history. Other chats are not affected. You can restore deleted chats from Recently deleted for 30 days. Their share links stop working and stay off if you restore them, and pages published from them are deleted for good.'
-              : `“${confirmation.row!.title}” will leave your history. You can restore it from Recently deleted for 30 days. Its share links stop working and stay off if you restore it, and pages published from it are deleted for good.`
+              ? 'Every archived chat moves to Recently deleted for 30 days. Share links and published pages are deleted for good.'
+              : `“${confirmation.row!.title}” moves to Recently deleted for 30 days. Its share links and published pages are deleted for good.`
           }
           confirmText={
             confirmation.action === 'delete_archived' ? 'Delete all archived' : 'Delete chat'
@@ -76,7 +76,7 @@ export function ArchivedChatsSection() {
         </SettingsSectionLink>
         <PaneTitle className="mt-3 mb-1">{settingsRowName('archivedChats')}</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-          Restore chats to the sidebar or move them to Recently deleted.
+          Restore chats or delete them.
         </p>
       </div>
 
@@ -113,7 +113,7 @@ export function ArchivedChatsSection() {
               Archived chats could not be loaded
             </div>
             <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              This is not the same as having no archived chats. Retry above to load them.
+              Archived chats couldn’t be loaded. Try again above.
             </p>
           </div>
         ) : conversations.length === 0 ? (

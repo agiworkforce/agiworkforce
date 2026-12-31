@@ -80,10 +80,7 @@ export function confirmSignOut(
       style: 'destructive',
       onPress: () => {
         if (useAuthStore.getState().clerkUserId !== askedFor) {
-          Alert.alert(
-            'Account changed',
-            'A different account is active now, so nothing was logged out.',
-          );
+          Alert.alert('Account changed', 'The account changed, so nobody was logged out.');
           return;
         }
         onBusyChange?.(true);

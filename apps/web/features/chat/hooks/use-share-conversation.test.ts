@@ -711,7 +711,7 @@ describe('useShareConversation captured workspace and view lifetime (source-only
       );
       if (refresh === 'failed' || refresh === 'malformed') {
         expect(hook.result.current.error).toMatch(
-          /revocation request succeeded.*remaining links could not be checked/i,
+          /Revoked, but the remaining links couldn['’]t be checked\. Reopen this to check again\./i,
         );
       } else expect(hook.result.current.error).toBeNull();
       const headers = shareCalls().map(([, init]) => new Headers(init?.headers));
@@ -812,7 +812,9 @@ describe('useShareConversation captured workspace and view lifetime (source-only
     expect(shareCalls('GET')).toHaveLength(2);
     expect(hook.result.current.activeShare).toBeNull();
     expect(hook.result.current.inventoryIncomplete).toBe(true);
-    expect(hook.result.current.error).toMatch(/revocation request succeeded/i);
+    expect(hook.result.current.error).toMatch(
+      /Revoked, but the remaining links couldn['’]t be checked\. Reopen this to check again\./i,
+    );
   });
 
   it('does not let a retired revocation refresh replace a reopened inventory', async () => {

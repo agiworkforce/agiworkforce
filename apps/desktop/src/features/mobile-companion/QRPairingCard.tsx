@@ -121,7 +121,7 @@ export function QRPairingCard() {
         <ol className="list-inside list-decimal space-y-1 text-xs text-slate-600">
           <li>Open {MOBILE_CODE_SCREEN_LABEL} on your phone</li>
           <li>Select {MOBILE_ADD_DEVICE_LABEL}</li>
-          <li>Scan the QR, or copy the pairing link and paste it into Enter code manually</li>
+          <li>Scan the QR code, or copy the pairing link and paste it into Enter code manually</li>
         </ol>
 
         <div className="relative flex h-52 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50">
@@ -188,8 +188,8 @@ export function QRPairingCard() {
               </button>
             </div>
             <p className="mt-2 text-center text-xs leading-4 text-slate-500">
-              Check this code matches your phone. Pairing needs the full link, scan the QR, or copy
-              the pairing link and paste it into Enter code manually.
+              Check that this code matches your phone. To pair, scan the QR code or paste the
+              pairing link into Enter code manually.
             </p>
             {expiresMessage && (
               <p className="mt-1 text-center text-xs text-slate-500">Expires {expiresMessage}</p>

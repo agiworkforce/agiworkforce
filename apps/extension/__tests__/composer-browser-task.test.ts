@@ -1195,7 +1195,7 @@ describe('browser tasks from the real composer functions', () => {
         downloadName: 'report.csv',
         title: 'Download report.csv from reports.example.com?',
         allowLabel: 'Download',
-        description: 'A page started this download and nothing asked for it.',
+        description: "A page started this download by itself. It isn't saved unless you allow it.",
         canAllowForTask: false,
       });
       await settle();

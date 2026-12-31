@@ -105,11 +105,11 @@ describe('MediaModelPreferenceRow', () => {
     const loading = screen.getByRole('status');
     expect(loading).toHaveTextContent('Loading image models');
     expect(loading).toHaveClass('h-8');
-    const hint = screen.getByText(/Used when you ask any model for an image/);
+    const hint = screen.getByText(/Used when you ask for an image\./);
     answer();
 
     expect(await screen.findByRole('combobox', { name: 'Image model' })).toHaveClass('h-8');
-    expect(screen.getByText(/Used when you ask any model for an image/)).toBe(hint);
+    expect(screen.getByText(/Used when you ask for an image\./)).toBe(hint);
   });
 
   it('keeps that room when the list could not be read', async () => {
@@ -117,7 +117,7 @@ describe('MediaModelPreferenceRow', () => {
     render(<MediaModelPreferenceRow media="video" />);
 
     expect(await screen.findByRole('button', { name: 'Retry loading' })).toHaveClass('h-8');
-    expect(screen.getByText(/Used when you ask any model for a video/)).toBeInTheDocument();
+    expect(screen.getByText(/Used when you ask for a video\./)).toBeInTheDocument();
   });
 
   it('gives the hint the same width while loading, after a failure and with the list', async () => {

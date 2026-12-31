@@ -1840,7 +1840,9 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'sessionNotice',
       payload: {
-        message: expect.stringContaining('bounded newest-message window'),
+        message: expect.stringContaining(
+          "Only the newest messages are shown. Earlier ones aren't displayed here.",
+        ),
       },
     });
   });
@@ -1876,7 +1878,9 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'error',
       payload: expect.objectContaining({
-        headline: expect.stringContaining('no verified Local, Your key, or Managed boundary'),
+        headline: expect.stringContaining(
+          "This older session doesn't say where it ran, so AGI won't resume it. Start a new one and choose the provider again.",
+        ),
       }),
     });
   });
@@ -2088,7 +2092,11 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.runtime.startTurn).not.toHaveBeenCalled();
     expect(harness.posted).toContainEqual({
       type: 'error',
-      payload: expect.objectContaining({ headline: expect.stringContaining('not available') }),
+      payload: expect.objectContaining({
+        headline: expect.stringContaining(
+          'This session uses "removed-provider-model", which isn\'t available.',
+        ),
+      }),
     });
   });
 
@@ -3039,7 +3047,12 @@ describe('ChatStateManager local turn lifecycle', () => {
       await startNew(harness.manager);
       expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
         'Stop this reply and start a new chat?',
-        expect.objectContaining({ modal: true, detail: expect.stringContaining('still working') }),
+        expect.objectContaining({
+          modal: true,
+          detail: expect.stringContaining(
+            "The agent stops now, and the rest of the task isn't done. Files it already changed stay changed.",
+          ),
+        }),
         'Stop and start new chat',
         'Keep it, open new chat in a tab',
       );
@@ -3298,7 +3311,9 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'followUpStatus',
       payload: expect.objectContaining({
         kind: 'error',
-        message: expect.stringContaining('without a reviewed handoff'),
+        message: expect.stringContaining(
+          "A Local session can't move to your key, Cloud or Auto without a review. Start a new chat, or create a reviewed continuation in the CLI.",
+        ),
         clientMessageId: 'msg-local-to-catalog',
       }),
     });
@@ -3306,7 +3321,9 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'followUpStatus',
       payload: expect.objectContaining({
         kind: 'error',
-        message: expect.stringContaining('without a reviewed handoff'),
+        message: expect.stringContaining(
+          "A Local session can't move to your key, Cloud or Auto without a review. Start a new chat, or create a reviewed continuation in the CLI.",
+        ),
         clientMessageId: 'msg-local-to-auto',
       }),
     });
@@ -4841,8 +4858,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'conversationBoundaryChanged',
       payload: {
-        message:
-          'Provider boundary changed. AGI started a new developer session; earlier transcript context was not forwarded.',
+        message: 'The provider changed. AGI started a new session without the earlier messages.',
         clientMessageId: expect.any(String),
         text: 'Continue with another provider',
       },
@@ -5959,7 +5975,11 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
     expect(harness.posted).toContainEqual({
       type: 'error',
-      payload: expect.objectContaining({ headline: expect.stringContaining('too many events') }),
+      payload: expect.objectContaining({
+        headline: expect.stringContaining(
+          'The local runtime sent too much at once, so AGI stopped this reply.',
+        ),
+      }),
     });
     await send;
   });
@@ -7046,7 +7066,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       });
       await harness.manager.handleMessage(undo);
       expect(detail()).toContain(
-        'You also saved these files while AGI was working. Your lines in them go away too:\nsrc/a.ts',
+        'You also saved these files while AGI worked. Your lines are removed too:\nsrc/a.ts',
       );
     });
 
@@ -9229,7 +9249,9 @@ describe('ChatStateManager session compaction', () => {
 
     await compact();
     expect(vscode.window.showWarningMessage).toHaveBeenLastCalledWith(
-      expect.stringContaining('cannot be told what a summary should keep'),
+      expect.stringContaining(
+        ': update the AGI CLI to choose what a summary keeps, or run /compact alone.',
+      ),
     );
     expect(compactThread).not.toHaveBeenCalled();
 
@@ -9267,7 +9289,9 @@ describe('ChatStateManager session compaction', () => {
       'Summarize this session to free context?',
       expect.objectContaining({
         modal: true,
-        detail: expect.stringContaining('can no longer rewind or branch'),
+        detail: expect.stringContaining(
+          "A summary replaces the older part for the model. Your chat stays visible, but you can't rewind or branch to the summarized prompts. Files don't change.",
+        ),
       }),
       'Summarize',
     );
@@ -9515,7 +9539,7 @@ describe('ChatStateManager session compaction', () => {
       threadId: 'thread-1',
       turnId: 'turn-1',
       status: 'completed',
-      response: 'Here is the plan.',
+      response: "Here's the plan. Edit any step, then start or cancel it.",
       inputTokens: 1,
       outputTokens: 1,
     });
@@ -9582,7 +9606,7 @@ describe('ChatStateManager session compaction', () => {
 
     expect(compactThread).not.toHaveBeenCalled();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('cannot summarize a session'),
+      expect.stringContaining(': update the AGI CLI to compact this session.'),
     );
   });
 
@@ -9675,8 +9699,7 @@ describe('ChatStateManager side questions', () => {
       type: 'sideQuestionAnswer',
       payload: {
         requestId: 'side-2',
-        error:
-          'A side question is answered from this session, so send a first message before asking one.',
+        error: 'Send a first message before asking a side question.',
       },
     });
   });
@@ -9857,7 +9880,9 @@ describe('ChatStateManager error classification', () => {
       payload: expect.objectContaining({ category: 'permission', retryable: false }),
     });
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('no verified Local, Your key, or Managed boundary'),
+      expect.stringContaining(
+        "This older session doesn't say where it ran, so AGI won't resume it. Start a new one and choose the provider again.",
+      ),
     );
   });
 
@@ -10630,7 +10655,7 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
       const asked = vi.mocked(vscode.window.showWarningMessage).mock.calls;
       expect(asked).toHaveLength(1);
       const { detail } = asked[0]![1] as vscode.MessageOptions;
-      expect(detail).toContain('removed from');
+      expect(detail).toMatch(/(?:is|are) removed/);
       expect(detail?.includes('from your account')).toBe(trustMode === 'managed');
     },
   );
@@ -10831,7 +10856,9 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
       expect(harness.runtime.resumeThread).not.toHaveBeenCalled();
       expect(harness.posted).not.toContainEqual(expect.objectContaining({ type: 'composerDraft' }));
       expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-        expect.stringContaining('remove staged files'),
+        expect.stringContaining(
+          ': finish the current reply and remove attached files, then try again.',
+        ),
       );
     },
   );
@@ -11183,7 +11210,7 @@ describe('ChatStateManager first-run journey', () => {
 
     const groups = pickerGroups(harness);
     expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
-      'Sign in to AGI or add a provider key to use Auto',
+      'Sign in or add a provider key to use Auto',
     );
     expect(groups.some((group) => group.label.startsWith('Your providers, '))).toBe(false);
   });
@@ -11307,7 +11334,9 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     expect(turn.text).toContain('remember that I prefer tabs');
     expect(runCommand).not.toHaveBeenCalled();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('memory is paused, so nothing was saved or deleted'),
+      expect.stringContaining(
+        'memory is paused: the editor is signed in as a@example.com, but chats run as b@example.com. Nothing was saved or deleted.',
+      ),
     );
     expect(projectStrip(harness)).toEqual({
       type: 'activeProject',
@@ -11316,7 +11345,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
         paused: {
           label: 'Paused',
           reason:
-            '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.',
+            '"Roadmap" isn\'t used here: it belongs to a@example.com, but chats run as b@example.com.',
         },
       },
     });
@@ -11379,7 +11408,9 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     expect(turn.text).not.toContain('Prefers tabs over spaces');
     expect(runCommand).not.toHaveBeenCalled();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('the account that runs chats is not confirmed yet'),
+      expect.stringContaining(
+        'memory is paused until your account is confirmed. Nothing was saved or deleted. Try again in a moment.',
+      ),
     );
     expect(projectStrip(harness)).toEqual({
       type: 'activeProject',
@@ -11387,8 +11418,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
         name: 'Roadmap',
         paused: {
           label: 'Paused',
-          reason:
-            '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
+          reason: '"Roadmap" isn\'t used until your account is confirmed.',
         },
       },
     });
@@ -11502,13 +11532,13 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   it.each([
     [
       NOT_SHOWN,
-      'New messages here are still answered, but may be missing from your chats on the website and your other devices. If you continue in a copy, the copy is saved to your account.',
+      'New messages may not appear on your other devices. If you continue in a copy, the copy is saved to your account.',
       [COPY],
     ],
-    [NOT_IN_PROJECT, 'Your account does not keep this chat in "Roadmap"', [COPY]],
+    [NOT_IN_PROJECT, 'This chat isn\'t in "Roadmap" in your account', [COPY]],
     [
       { kind: 'not_saved', projectId: 'project-a' } as const,
-      'This chat could not be saved to your account',
+      "Couldn't save this chat to your account",
       [],
     ],
     [

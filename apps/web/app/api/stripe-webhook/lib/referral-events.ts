@@ -199,7 +199,7 @@ export async function handleReferralInvoicePaid(
     category: 'billing',
     severity: 'success',
     title: `You received ${credits}`,
-    message: `Thanks for joining through a friend's invite. ${credits} were added to your balance and expire on ${formatDate(bonusCreditExpiry(grantedAt))}.`,
+    message: `Thanks for joining through a friend. You got ${credits}, which expire on ${formatDate(bonusCreditExpiry(grantedAt))}.`,
     target: { kind: 'settings', id: 'usage' },
     dedupeKey: `referral-friend-bonus:${referral.id}`,
   });

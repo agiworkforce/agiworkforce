@@ -2,7 +2,7 @@
 id: "F063-04"
 type: "feature"
 title: "When it runs: one-time, repeating, time zone, advanced rules"
-aliases: ["Frequency", "Repeat", "One time", "Daily", "Weekly", "Monthly", "Interval", "Custom Cron", "Recurrence Rule", "Time Zone", "Only Run During (dayparts)", "Retries After A Failed Run", "If A Run Is Missed", "S63.11 S63.12 S63.13 S63.14"]
+aliases: ["Frequency", "Repeat", "One time", "Daily", "Weekly", "Monthly", "Interval", "Custom Cron", "Recurrence Rule", "Time Zone", "Only Run During (dayparts)", "Retries after a failed run", "If a run is missed", "S63.11 S63.12 S63.13 S63.14"]
 area: "63 Routines, schedules, and triggers"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "n/a", chrome: "partial"}
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and public Electron Desktop: form field 'Frequency' with One Time, Daily, Weekly, Monthly, Interval, Custom Cron, Recurrence Rule, When An Event Happens; fields 'Run At', 'Local Time', 'Days of Week', 'Day of Month', 'Cron Expression', 'Recurrence Rule', 'Time Zone', 'End date (optional)', 'Only Run During', 'Retries After A Failed Run', 'If A Run Is Missed' (ScheduleForm.tsx:293-312, 321-560, 562-660).
+- Web and public Electron Desktop: form field 'Frequency' with One Time, Daily, Weekly, Monthly, Interval, Custom Cron, Recurrence Rule, When An Event Happens; fields 'Run At', 'Local Time', 'Days of Week', 'Day of Month', 'Cron Expression', 'Recurrence Rule', 'Time Zone', 'End date (optional)', 'Only Run During', 'Retries after a failed run', 'If a run is missed' (ScheduleForm.tsx:293-312, 321-560, 562-660).
 - Tauri desktop: select options One time, Daily, Weekly, Monthly, Interval, Custom cron (DesktopCloudSchedules.tsx:1646-1651); no recurrence rule or event option in the form.
 - Mobile: form with recurrence picker (Once, Daily, Weekly, Monthly), date-time field and time zone picker (RecurrencePicker.tsx; ScheduleDateTimeField.tsx; TimezonePickerField.tsx), and a cadence note.
 - Chrome: 'Repeat' select with Once, Every day, On chosen days of the week, Once a month; 'Time', 'Run at', 'Time zone' (schedulesSection.ts:486-524).

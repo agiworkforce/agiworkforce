@@ -194,7 +194,7 @@ describe('CompareScreen Cloud account isolation', () => {
     useTierStore.setState({ tier: 'local-only' });
     render(<CompareScreen />);
 
-    expect(screen.getByText(/fewer than two models available/)).toBeTruthy();
+    expect(screen.getByText(/Your plan doesn['’]t have two models to compare\./)).toBeTruthy();
     expect(screen.queryByLabelText('Send comparison prompt')).toBeNull();
     expect(mockStreamChat).not.toHaveBeenCalled();
   });

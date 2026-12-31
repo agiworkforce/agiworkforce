@@ -198,7 +198,7 @@ describe('CompareScreen speed verdict', () => {
 
   it('promises simultaneous answers only on a plan that runs them together', () => {
     const { unmount } = render(<CompareScreen />);
-    expect(screen.getByText(/to both models simultaneously/)).toBeTruthy();
+    expect(screen.getByText(/Enter a prompt to compare two models\./)).toBeTruthy();
     unmount();
 
     act(() => {
@@ -207,7 +207,9 @@ describe('CompareScreen speed verdict', () => {
     render(<CompareScreen />);
 
     expect(screen.queryByText(/simultaneously/)).toBeNull();
-    expect(screen.getByText(/Your plan runs one answer at a time/)).toBeTruthy();
+    expect(
+      screen.getByText(/Enter a prompt to compare two models, one after the other\./),
+    ).toBeTruthy();
   });
 
   it('reports a tie only for two completed answers with equal durations', () => {

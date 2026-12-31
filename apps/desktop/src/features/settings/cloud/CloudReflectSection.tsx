@@ -84,7 +84,7 @@ export function CloudReflectSection() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeading
           title="Reflect"
-          description="Patterns in how you use AGI Cloud, without scores or judgment. The recap is built only when you open this section."
+          description="Patterns in how you use AGI Cloud. The recap is made only when you open this section."
         />
         <div className="flex shrink-0 items-center gap-2">
           <select
@@ -118,8 +118,8 @@ export function CloudReflectSection() {
         <div className="rounded-lg border border-border bg-card/40 p-5" role="status">
           <p className="text-sm font-medium text-foreground">Memory is off</p>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Reflect uses the same account chat-history controls as Memory. Turn on Memory and
-            &ldquo;Save memories from chats&rdquo; in Capabilities to create a recap.
+            Turn on Memory and &ldquo;Save memories from chats&rdquo; in Capabilities to get a
+            recap.
           </p>
         </div>
       ) : null}
@@ -229,17 +229,15 @@ export function CloudReflectSection() {
 
           {recap.sampled ? (
             <p className="text-xs leading-5 text-muted-foreground">
-              Activity, topic, and behavior patterns use the{' '}
-              {recap.sampledConversationCount.toLocaleString()} most recent eligible conversations
-              in this range. The conversation total is exact.
+              Based on your {recap.sampledConversationCount.toLocaleString()} most recent chats. The
+              total is exact.
             </p>
           ) : null}
         </>
       ) : null}
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Temporary Chats and tasks are excluded. Reflect reads Managed Cloud activity only. Local
-        Mode chats on this device are never part of a recap.
+        Uses AGI Cloud activity only. Temporary chats, tasks and Local chats aren’t included.
       </p>
     </div>
   );

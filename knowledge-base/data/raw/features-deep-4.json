@@ -57944,7 +57944,7 @@
               "Building your recap...",
               "Daily briefing",
               "Daily brief",
-              "What Each Run Can Use",
+              "What each run can use",
               "ScheduleAccessFields",
               "schedule sources",
               "recent chats source"
@@ -57971,7 +57971,7 @@
                 "Web: Settings > Wellbeing > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
                 "Desktop: Cloud account settings > Reflect (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx:86).",
                 "Mobile: Settings > Reflect, Cloud mode and signed in (apps/mobile/src/features/settings/index.tsx:838-844; apps/mobile/app/(app)/settings/reflect.tsx:136).",
-                "Schedules (web): the schedule form has a block 'What Each Run Can Use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).",
+                "Schedules (web): the schedule form has a block 'What each run can use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).",
                 "Schedules (desktop): a similar block with project, saved memories and the web only (apps/desktop/src/features/schedules/DesktopScheduleAccessFields.tsx:29-38).",
                 "Mobile: Settings > Notifications daily brief creates a 'Daily brief' schedule from the 'daily-briefing' template with recent chats on (apps/mobile/src/features/settings/notifications/dailyBrief.ts:27-28,78-84; packages/contracts/cloud-contracts/src/schedules.ts:843-855).",
                 "CLI, VS Code and Chrome: no Reflect screen found."

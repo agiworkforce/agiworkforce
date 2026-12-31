@@ -30,7 +30,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/developers` | "Keys, limits and a place to try requests against the OpenAI-compatible gateway." | 20 s |
-| 2 | Click "New project" | A dialog "New project" with "Name" (grey "Production") and "Monthly limit in credits" (grey "No limit") with the help "Once the project has used this many bought or given credits in a calendar month, its keys are refused until the month ends. Usage your plan covers does not count. Leave it empty for no limit.", "Cancel", "Create project" | 3 s |
+| 2 | Click "New project" | A dialog "New project" with "Name" (grey "Production") and "Monthly limit in credits" (grey "No limit") with the help "Keys are refused after this many bought or given credits in a month. Usage your plan covers doesn't count. Empty means no limit.", "Cancel", "Create project" | 3 s |
 | 3 | Type `QA project` in "Name" | The name is in the field | 2 s |
 | 4 | Click "Create project" | The dialog closes and "QA project" is listed with its key count and usage | 10 s |
 | 5 | Click "Edit" on "QA project" | A dialog "Edit QA project" with "Save" | 3 s |
@@ -43,7 +43,7 @@ First run: to confirm
 | 12 | Click "Show code" | Example code appears, the button says "Hide code" | 3 s |
 | 13 | Click "Copy" in the code | "Copied"; "Copy failed" is a FAIL | 3 s |
 | 14 | Click "Hide code" | The code goes | 2 s |
-| 15 | Scroll to "Request logs" | "No API requests yet. Requests made with your API keys show up here." or rows of earlier key requests. A request from "Try a request" may not be listed. Write which | 5 s |
+| 15 | Scroll to "Request logs" | "No API requests yet." or rows of earlier key requests. A request from "Try a request" may not be listed. Write which | 5 s |
 | 16 | Click a request row if there is one | Its "Timeline" with steps and facts, a time in "ms" and, for long lists, "Show older" | 3 s |
 | 17 | Click "Archive" on "QA project" | A question that says an archived project cannot be restored, with "Archive project" | 3 s |
 | 18 | Click "Archive project" | "QA project" leaves the list or shows as archived | 10 s |
@@ -68,7 +68,7 @@ First run: to confirm
 | 32 | Input limits | Click "New project" | The dialog | 3 s |
 | 33 | Input limits | Click "Create project" | With an empty name nothing is made | 3 s |
 | 34 | Input limits | Type `<b>😀 سلام` in "Name" | The characters stand as typed | 2 s |
-| 35 | Input limits | Type `-3` in "Monthly limit in credits" | "Enter a whole number of credits, or leave it empty for no limit." | 3 s |
+| 35 | Input limits | Type `-3` in "Monthly limit in credits" | "Enter a whole number of credits, or leave it empty." | 3 s |
 | 36 | Input limits | Click "Cancel" | Nothing is added | 3 s |
 | 37 | Input limits | Type `[1` in "Tools" | After "Send request": "Tools are not valid JSON." | 3 s |
 | 38 | Input limits | Click "Send request" | The refusal shows and nothing is sent | 5 s |
@@ -139,7 +139,7 @@ First run: to confirm
 | 26 | Click "I have stored it" | The endpoint is listed as "On" | 5 s |
 | 27 | Click "Turn off" | It reads "Off, events are not sent" | 8 s |
 | 28 | Click "Turn on" | "On" again | 8 s |
-| 29 | Click "Deliveries" | "Nothing has been sent to this endpoint yet. Send a test event to try it." and "Hide deliveries" | 8 s |
+| 29 | Click "Deliveries" | "Nothing sent yet. Try a test event." and "Hide deliveries" | 8 s |
 | 30 | Look | BLOCKED: "Send test event" would call an address on the internet. With a test receiver of your own: "A test event is on its way.", rows "Delivered", "Failed", "Queued" or "Retrying after " a number "attempts", and "Resend" | 30 s |
 | 31 | Click "Hide deliveries" | The list closes | 3 s |
 | 32 | Click "Edit" on the endpoint | A dialog "Edit example.com" | 5 s |

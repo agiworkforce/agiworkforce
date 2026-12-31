@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Estimate wording above.
 - 'Credits settling' while the server has not settled the turn (use-settled-turn-credits.ts:49-53).
-- 'This is what has settled so far. The total grows while the task keeps working.' for live tasks (TaskDetailPanel.tsx:370).
+- 'Total so far. It grows while the task runs.' for live tasks (TaskDetailPanel.tsx:370).
 - 'No settled cost was recorded for this task.' when none (TaskDetailPanel.tsx:379).
 
 **Settings**

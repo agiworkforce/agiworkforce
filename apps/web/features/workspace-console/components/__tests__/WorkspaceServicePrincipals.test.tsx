@@ -66,7 +66,9 @@ describe('WorkspaceServicePrincipals', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable' }));
     expect(
-      await screen.findByText(/Every key issued to this principal stops working/u),
+      await screen.findByText(
+        /Every key of this principal stops working now\. Enable it again to restore them\./u,
+      ),
     ).toBeVisible();
 
     fetchMock.mockResolvedValueOnce(

@@ -337,7 +337,7 @@ describe('resolveSessionShareTarget', () => {
 
     await expect(
       resolveSessionShareTarget(db, { userId: 'user_owner', token: TOKEN, organizationId: null }),
-    ).rejects.toThrow(/not a member of a workspace/i);
+    ).rejects.toThrow(/You aren['’]t in a workspace yet, so there['’]s nobody to share with\./i);
     expect(issued).toHaveLength(0);
     expect(mockResolveOrgMembership).not.toHaveBeenCalled();
   });
@@ -380,7 +380,7 @@ describe('resolveSessionShareTarget', () => {
         token: TOKEN,
         organizationId: CAPTURED_ORG,
       }),
-    ).rejects.toThrow(/not a member of a workspace/i);
+    ).rejects.toThrow(/You aren['’]t in a workspace yet, so there['’]s nobody to share with\./i);
     expect(issued).toHaveLength(1);
     expect(issued[0]?.sql).toMatch(/from public\.organization_members/);
     expect(issued[0]?.params).toEqual([CAPTURED_ORG, 'user_owner']);

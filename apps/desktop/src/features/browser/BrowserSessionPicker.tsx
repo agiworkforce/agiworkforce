@@ -16,14 +16,12 @@ interface SessionPresentation {
 const PRESENTATION: Record<BrowserSessionKind, SessionPresentation> = {
   'user-chrome': {
     label: 'Your Chrome',
-    description:
-      'Runs in the browser you are signed in to, through the AGI extension. Start it from Chrome, not from here.',
+    description: 'Uses your own browser through the AGI extension. Start it from Chrome.',
     icon: Globe,
   },
   'built-in': {
     label: 'Built-in browser',
-    description:
-      'A separate profile on this machine. Watch every step here, and it closes with the app.',
+    description: 'A separate browser on this computer. It closes with the app.',
     icon: MonitorPlay,
   },
   cloud: {

@@ -36,8 +36,8 @@ export function CloudDataSection() {
       <div>
         <h3 className="text-h3 mb-1">Cloud account data</h3>
         <p className="text-sm text-muted-foreground">
-          These controls use your authenticated AGI Cloud account. They never export or delete Local
-          chats, device files, or provider keys.
+          For your AGI Cloud account only. Local chats, files on this device and provider keys
+          aren’t affected.
         </p>
       </div>
 
@@ -49,8 +49,8 @@ export function CloudDataSection() {
           <div className="min-w-0 flex-1">
             <h4 className="font-semibold">Export Cloud account data</h4>
             <p className="mt-1 text-sm text-muted-foreground">
-              Opens your Cloud privacy page, where you request and download a copy of your account
-              data and files. That page keeps its own web sign-in.
+              Opens your privacy page on the web, where you can get a copy of your account data and
+              files. You may need to sign in there.
             </p>
             <Button
               size="sm"
@@ -82,8 +82,7 @@ export function CloudDataSection() {
           <div className="min-w-0 flex-1">
             <h4 className="font-semibold text-danger-text">Account and deletion</h4>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review the canonical Cloud account controls before changing or deleting hosted data.
-              Desktop will not report success from a device-only deletion marker.
+              Change or delete your AGI Cloud data on the web.
             </p>
             <Button
               variant="outline"

@@ -1147,7 +1147,9 @@ describe('a latest message longer than the selected model can read (PC-F08)', ()
       error: { code: string; message: string };
     };
     expect(error.code).toBe('message_too_long');
-    expect(error.message).toContain('This message is too long for the selected model');
+    expect(error.message).toContain(
+      'This message is too long for this model. Shorten it, split it or pick a model with more context.',
+    );
     expect(error.message).not.toMatch(/new chat|conversation is too long/i);
     expect(mocks.finalizeManagedUsage).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),

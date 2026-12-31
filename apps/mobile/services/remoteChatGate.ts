@@ -18,7 +18,7 @@ export const MOBILE_REMOTE_CHAT_DISABLED_MESSAGE =
   'AGI Cloud chat is unavailable in this mobile build. Local Mode stays on this device.';
 
 export const MOBILE_REMOTE_CHAT_SIGNIN_REQUIRED_MESSAGE =
-  'Sign in to use AGI Cloud chat. Local Mode stays available on this device.';
+  'Sign in to use AGI Cloud. Local Mode works without an account.';
 
 export class RemoteChatDisabledError extends Error {
   readonly code = 'MOBILE_REMOTE_CHAT_DISABLED';

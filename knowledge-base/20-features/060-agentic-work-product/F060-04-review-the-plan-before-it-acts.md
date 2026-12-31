@@ -78,7 +78,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Journey**
 
 1. A client sends a goal and asks for plan approval.
-2. The assistant message shows 'Here is the plan. Review it, edit any step, then start the work, or cancel it.' (tool-loop.ts:2204-2205) and the plan card.
+2. The assistant message shows 'Here's the plan. Edit any step, then start or cancel it.' (tool-loop.ts:2204-2205) and the plan card.
 3. Edit the steps.
 4. Tap 'Start work': the client resends the user message with agi_work_goal and agi_work_plan (edited steps), replacing the review turn (WebChatPage.tsx:6385-6410).
 5. The run executes the plan and shows progress (F060-05).
@@ -87,7 +87,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Task state 'ready_for_review' with summary 'The plan is ready for your review.' (tool-loop.ts flushTerminal, around line 5245-5247).
-- If no plan could be made when review was requested: error 'A plan could not be prepared for review. No work steps were started. Try the goal again.' code agi_work_plan_unavailable, retryable (tool-loop.ts:6226-6245).
+- If no plan could be made when review was requested: error 'Couldn't prepare a plan. Nothing was started. Try again.' code agi_work_plan_unavailable, retryable (tool-loop.ts:6226-6245).
 - Chrome shows the declined message after Cancel.
 
 **Settings**

@@ -202,7 +202,7 @@ function PromptWorkspace({
     confirm({
       title: `Delete ${prompt.name}?`,
       description:
-        'Its versions, test cases and every evaluation run and grade are deleted and cannot be recovered. API requests you already made are not affected.',
+        "Its versions, test cases, runs and grades are deleted for good. Past API requests aren't affected.",
       confirmLabel: 'Delete prompt',
       destructive: true,
       onConfirm: async () => {
@@ -451,8 +451,8 @@ export function PromptsPanel({ api = promptsApi }: { api?: PromptsApi }) {
       <CardHeader>
         <CardTitle className="text-foreground">Prompts and evaluations</CardTitle>
         <CardDescription>
-          Keep prompts as templates with versions, test them against your own cases, and compare how
-          each version does. Runs go through the gateway like any API call and use your plan.
+          Save prompts as templates, test them on your own cases and compare versions. Runs use your
+          plan.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

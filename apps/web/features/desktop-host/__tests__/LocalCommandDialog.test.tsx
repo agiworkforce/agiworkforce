@@ -155,7 +155,7 @@ describe('LocalCommandDialog', () => {
   it('tells the user to approve a folder before anything can run', async () => {
     listWorkspaceRoots.mockResolvedValue([]);
     render(<LocalCommandDialog open onClose={vi.fn()} onAttach={vi.fn()} />);
-    expect(await screen.findByText(/No folders are approved yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No folders approved\. Choose one first\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Run' })).not.toBeInTheDocument();
   });
 

@@ -23,7 +23,7 @@ export function validateShortcutReplayTarget(
   if (!recordedOrigin) {
     return {
       ok: false,
-      error: 'This older shortcut is not bound to a site. Re-record it before replaying.',
+      error: 'This older shortcut has no site. Record it again.',
     };
   }
 

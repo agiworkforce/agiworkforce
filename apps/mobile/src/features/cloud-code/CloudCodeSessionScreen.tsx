@@ -76,9 +76,8 @@ import { useCloudCodeChanges } from './useCloudCodeChanges';
 import { useCloudCodeSession, type CloudCodeTurnOptions } from './useCloudCodeSession';
 
 const STICK_TO_BOTTOM_DISTANCE = 80;
-const CLOSED_NOTE =
-  'This session is closed, so it cannot run tasks. Its transcript stays readable.';
-const MISSING_NOTE = 'That session is not available. It may have been deleted.';
+const CLOSED_NOTE = 'This session is closed. You can still read it.';
+const MISSING_NOTE = "This session isn't available. It may be deleted.";
 
 function Header({
   session,

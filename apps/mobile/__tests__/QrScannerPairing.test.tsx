@@ -117,7 +117,9 @@ describe('QRScanner pairing', () => {
     const screen = render(<QRScanner onScan={jest.fn()} onClose={onClose} />);
 
     expect(
-      screen.getByText(/Pairing needs the QR code in the pairing window on Desktop/),
+      screen.getByText(
+        /Turn on camera access in Settings, then scan the QR code in the pairing window on Desktop\./,
+      ),
     ).toBeTruthy();
     expect(screen.queryByLabelText('Enter Code Manually')).toBeNull();
     expect(screen.queryByText(/paste/i)).toBeNull();

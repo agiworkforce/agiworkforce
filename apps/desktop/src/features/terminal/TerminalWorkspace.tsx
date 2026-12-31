@@ -394,8 +394,8 @@ export function TerminalWorkspace({ className }: TerminalWorkspaceProps) {
               <div>
                 <p className="mb-2 text-lg font-medium">No Terminal Sessions</p>
                 <p className="mb-4 max-w-md text-sm">
-                  Opening a terminal asks in a system dialog. Commands typed there run as you,
-                  outside the sandbox.
+                  A system dialog asks before a terminal opens. Commands run as you, outside the
+                  sandbox.
                 </p>
                 {openRefusal && (
                   <p role="alert" className="mb-4 max-w-md text-sm text-foreground">

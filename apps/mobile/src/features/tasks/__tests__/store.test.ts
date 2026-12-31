@@ -530,7 +530,7 @@ describe('resolving the approval blocking a run', () => {
     await useCloudTaskStore.getState().resolveApproval('rejected');
 
     expect(useCloudTaskStore.getState().detail?.error).toBe(
-      'This approval expired, so the task cannot continue from it',
+      "This approval expired, so the task can't continue",
     );
     expect(useCloudTaskStore.getState().detail?.pendingAction).toBeNull();
   });

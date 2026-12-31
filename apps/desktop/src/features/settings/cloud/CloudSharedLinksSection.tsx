@@ -67,7 +67,7 @@ export function CloudSharedLinksSection() {
     confirm({
       title: `Revoke the link for “${share.title}”?`,
       description:
-        'Anyone who opens this link sees nothing from now on. A revoked link cannot be restored; sharing the conversation again creates a different link.',
+        "The link stops working now and can't be restored. Sharing the chat again makes a new link.",
       confirmLabel: 'Revoke link',
       destructive: true,
       onConfirm: () => handleRevoke(share),
@@ -77,14 +77,14 @@ export function CloudSharedLinksSection() {
     setError(null);
     setNotice(null);
     if (!navigator.clipboard?.writeText) {
-      setError('Clipboard access is unavailable. Open the link and copy it from the address bar.');
+      setError("Couldn't copy. Open the link and copy it from the address bar.");
       return;
     }
     try {
       await navigator.clipboard.writeText(share.shareUrl);
       setNotice(`Copied the link for “${share.title}”.`);
     } catch {
-      setError('Could not copy the link. Open it and copy it from the address bar.');
+      setError("Couldn't copy the link. Open it and copy it from the address bar.");
     }
   };
 
@@ -93,7 +93,7 @@ export function CloudSharedLinksSection() {
       {confirmDialog}
       <SectionHeading
         title="Shared links"
-        description="Conversations you have published as read-only links. Revoking a link takes it offline immediately; the conversation itself is untouched."
+        description="Chats you shared as read-only links. Revoking a link doesn't change the chat."
       />
 
       {loading ? <SectionLoading label="Loading shared links…" /> : null}
@@ -106,8 +106,7 @@ export function CloudSharedLinksSection() {
 
       {!loading && shares !== null && shares.length === 0 ? (
         <SectionEmpty>
-          You have not shared any Cloud conversations yet. Use Share on a conversation to publish a
-          read-only link.
+          No shared chats yet. Use Share in a chat to create a read-only link.
         </SectionEmpty>
       ) : null}
 

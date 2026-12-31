@@ -28,10 +28,8 @@ function BackendNotice({ report }: { report: ServiceDashboardsReport }) {
       <div role="status" className={`${CARD_CLASS} border-border`}>
         <p className="text-sm font-medium text-warning-text">No metrics backend is configured.</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Nothing is exporting metrics from this deployment, so none of these panels has a series to
-          draw. The definitions below are what would be queried once an OpenTelemetry exporter
-          endpoint is set; a chart drawn now would be empty for that reason and not because the
-          service is idle.
+          This deployment exports no metrics yet, so there is nothing to draw. Set an OpenTelemetry
+          endpoint first.
         </p>
       </div>
     );
@@ -41,7 +39,7 @@ function BackendNotice({ report }: { report: ServiceDashboardsReport }) {
     <div role="status" className={CARD_CLASS}>
       <p className="text-sm font-medium text-success-text">A metrics backend is configured.</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Run these against your metrics store. Series are emitted under the service name{' '}
+        Run these on your metrics store. The service name is{' '}
         <code className="font-mono">{report.serviceName ?? 'unset'}</code>.
       </p>
     </div>
@@ -77,8 +75,7 @@ export default function ServiceDashboardsPanel() {
           Service dashboards
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          The panel definitions this deployment ships, each with the query that draws it, so a
-          dashboard can be rebuilt in whatever metrics store you run.
+          Dashboard panels with their queries, to rebuild in your metrics store.
         </p>
       </div>
 

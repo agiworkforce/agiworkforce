@@ -158,7 +158,9 @@ describe('AgentEditorPage', () => {
     });
     await userEvent.click(cancel);
     let dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Your changes to this agent have not been saved.');
+    expect(dialog).toHaveTextContent(
+      "Your changes to this agent aren't saved. Leaving discards them.",
+    );
     expect(push).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
     expect(screen.getByLabelText('Name')).toHaveValue('Draft researcher');
@@ -395,9 +397,15 @@ describe('AgentEditorPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Its memories and routines are deleted');
-    expect(dialog).toHaveTextContent('Its thread moves to Recently deleted');
-    expect(dialog).toHaveTextContent('Finished files and chats are kept');
-    expect(dialog).toHaveTextContent('Actions it already took in other apps cannot be undone');
+    expect(dialog).toHaveTextContent(
+      'Its memories and routines are deleted, and its thread moves to Recently deleted.',
+    );
+    expect(dialog).toHaveTextContent(
+      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+    );
+    expect(dialog).toHaveTextContent(
+      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+    );
     expect(api.remove).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete agent' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalled());

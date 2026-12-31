@@ -206,8 +206,7 @@ export class SettingsPanel {
             await this.refresh();
             await this.post({
               type: 'settings.error',
-              message:
-                'That value is not valid for this setting. Your previous value is unchanged.',
+              message: "That value isn't valid. Your setting didn't change.",
             });
           }
           return;
@@ -386,8 +385,7 @@ export class SettingsPanel {
         await this.refresh();
         await this.post({
           type: 'settings.error',
-          message:
-            'The elevated control combination was not enabled. Your previous settings are unchanged.',
+          message: "Not turned on. Your settings didn't change.",
         });
         return;
       }

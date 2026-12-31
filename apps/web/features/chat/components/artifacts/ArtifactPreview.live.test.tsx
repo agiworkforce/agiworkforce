@@ -112,7 +112,7 @@ describe('sharing an artifact that uses connected apps', () => {
     await screen.findByTestId('sandboxed-frame');
     expect(publicOption().disabled).toBe(true);
     expect(screen.getByTestId('artifact-audience-connector-note').textContent).toContain(
-      'uses connected apps',
+      "Public links aren't available for artifacts that use connected apps. Share with your workspace or invite people.",
     );
   });
 

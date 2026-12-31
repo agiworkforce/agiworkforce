@@ -491,7 +491,7 @@ describe('loopback pairing bridge', () => {
     });
     const body = (await response.json()) as Record<string, unknown>;
     expect(body['success']).toBe(false);
-    expect(String(body['error'])).toMatch(/not paired/i);
+    expect(String(body['error'])).toMatch(/\. Pair it in Settings, Capabilities\./i);
   });
 
   async function nativeMessage(

@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 | Owner no longer an active workspace member | GET share returns an empty member list and null workspace name, so an owner who has left the workspace cannot pick people. | apps/web/app/api/custom-agents/[id]/share/route.ts:40-44 |
 | Paused agent | Recipients still see it but Chat is disabled with state 'Paused'. | agent-display.ts:10-12, 20; 0370 policy excludes only retired |
 | Retired agent | Disappears for recipients. | 0370_user_agents.sql:189-191; Retire confirm text in AgentManagePanel.tsx:206-215 |
-| Recipient opens an agent that was unshared | Chat turn refused: 'The agent this chat runs as is no longer shared with you or was deleted. Start a new chat to continue.' | agent-turn-config.ts:65-72 |
+| Recipient opens an agent that was unshared | Chat turn refused: 'This agent was deleted or is no longer shared with you. Start a new chat to continue.' | agent-turn-config.ts:65-72 |
 | Owner changes workspace context | List shows agents of the current workspace only. | service:291-292 |
 | Offline | not handled in the code beyond error text. | agents-client.ts |
 | Mobile sharer abuse | Recipient can report or hide a sharer's agent. | AgentEditorScreen.tsx:150-158; AgentsScreens.test.tsx 'hides every agent from a sharer after confirmation' |

@@ -154,8 +154,7 @@ function ActiveSessionsSection() {
   const confirmRevoke = (session: CloudAccountSession) =>
     confirm({
       title: `End the ${session.device} session?`,
-      description:
-        'That device is signed out of your AGI Cloud account at once and has to sign in again to use it.',
+      description: 'That device is signed out of AGI Cloud now.',
       confirmLabel: 'Sign that device out',
       destructive: true,
       onConfirm: () => handleRevoke(session),
@@ -165,7 +164,7 @@ function ActiveSessionsSection() {
     confirm({
       title: 'Log out of all devices?',
       description:
-        'Every browser and mobile session on this account ends at once, and this Desktop signs out too. You have to sign in again on each device. Local Mode chats, files, and model keys stay on this device.',
+        "You're signed out on every browser, phone and this Desktop. Local chats, files and model keys stay on this device.",
       confirmLabel: 'Log out everywhere',
       destructive: true,
       onConfirm: handleRevokeAll,
@@ -266,8 +265,8 @@ function ActiveSessionsSection() {
         </button>
       </div>
       <p className="text-xs leading-5 text-muted-foreground">
-        Logging out of all devices ends every browser and mobile session on the account and then
-        signs this Desktop out too. Local Mode chats, files, and model keys stay on this device.
+        Signs you out on every browser, phone and this Desktop. Local chats, files and model keys
+        stay on this device.
       </p>
     </div>
   );
@@ -353,7 +352,7 @@ function ApiKeysSection() {
     confirm({
       title: `Revoke the "${key.name}" API key?`,
       description:
-        'Anything that uses this key is refused at once. A revoked key cannot be restored, so you would have to create a new one and update every place that used it.',
+        "Anything using this key stops working now. This can't be undone; create a new key instead.",
       confirmLabel: 'Revoke key',
       destructive: true,
       onConfirm: () => handleRevoke(key),
@@ -367,8 +366,8 @@ function ApiKeysSection() {
       <div>
         <h3 className="text-h5 text-foreground">API keys</h3>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Keys for the OpenAI-compatible API. They authorize your Cloud account only, never this
-          device&apos;s Local workspace, files, or model keys.
+          For the OpenAI-compatible API. They give access to your Cloud account only, never to this
+          device.
         </p>
       </div>
 
@@ -379,7 +378,7 @@ function ApiKeysSection() {
       {issuedKey ? (
         <div role="status" className="rounded-lg border border-border bg-card/40 p-4">
           <p className="text-xs font-medium text-foreground">
-            Copy this key now, it is shown once and never stored on this device.
+            Copy this key now. It isn’t shown again.
           </p>
           <p className="mt-2 break-all font-mono text-[11px] text-muted-foreground">{issuedKey}</p>
         </div>
@@ -495,10 +494,9 @@ function DangerZone() {
     >
       <h3 className="text-h5 text-foreground">Delete Cloud account</h3>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        Schedules your AGI Cloud account and its conversations, artifacts, memories, and settings
-        for permanent deletion after a grace period. Cancel in your web account settings before the
-        grace period ends to keep your account. Local Mode chats, files, and model keys stay on this
-        device and are not part of this request. Once erasure begins, it cannot be undone.
+        Deletes your AGI Cloud account with its chats, artifacts, memories and settings after a
+        grace period. Until then, you can cancel in your web account settings; after that it can’t
+        be undone. Local chats, files and model keys stay on this device.
       </p>
       {error ? (
         <p role="alert" className="mt-3 text-xs text-destructive">

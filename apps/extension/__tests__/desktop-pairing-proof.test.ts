@@ -899,7 +899,7 @@ describe('work that needs Desktop while the connection is slow to make or fails'
     await settled(() => harness.notify.mock.calls.length > 0);
 
     expect(Date.now() - from).toBeLessThan(1_500);
-    expect(said()).toContain('did not answer');
+    expect(said()).toContain("didn't answer");
     expect(said()).not.toContain('Install');
   });
 
@@ -910,7 +910,9 @@ describe('work that needs Desktop while the connection is slow to make or fails'
     pressScreenshot();
     await settled(() => harness.notify.mock.calls.length > 0);
 
-    expect(said()).toContain('Install and pair it');
+    expect(said()).toContain(
+      'Page capture needs AGI Desktop. Pair it in the extension options, then try again.',
+    );
   });
 });
 
@@ -1263,9 +1265,7 @@ describe('an unpair Desktop could not hear is finished later', () => {
     const receipt = await dispatch({ type: 'UNPAIR_NATIVE' });
     set.mockImplementation(store);
 
-    expect(receipt['error']).toBe(
-      'Desktop has not removed the pairing, so it was kept. Try again.',
-    );
+    expect(receipt['error']).toBe("Desktop hasn't removed the pairing. Try again.");
     expect(harness.localStore['agi_paired_desktop']).toBeDefined();
   });
 

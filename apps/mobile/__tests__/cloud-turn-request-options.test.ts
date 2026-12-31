@@ -450,7 +450,7 @@ describe('cancelling a Work plan', () => {
           {
             id: 'plan-answer',
             role: 'assistant',
-            content: 'Here is the plan.',
+            content: "Here's the plan. Edit any step, then start or cancel it.",
             createdAt: '2026-11-14T10:00:01.000Z',
             model: MODEL,
             metadata: {

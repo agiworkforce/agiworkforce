@@ -529,7 +529,7 @@ export async function postProviderRefundUpdateIn(
     state,
     ...(failed
       ? {
-          body: `The payment provider could not complete the refund of your ${paid} payment, so no money has moved. Our billing team will finish it, and the result will be posted here.`,
+          body: `Couldn't refund your ${paid} payment, so no money has moved. Our billing team will finish it and post the result here.`,
         }
       : {}),
     openReview: failed,

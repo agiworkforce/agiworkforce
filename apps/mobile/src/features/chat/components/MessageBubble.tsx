@@ -297,17 +297,15 @@ const SAVE_DOCUMENT_SIGNED_OUT = 'Sign in to save this answer as a document.';
 const DISCARD_DRAFT_TITLE = 'Discard your unsaved changes?';
 const DISCARD_DRAFT_PROMPTS = {
   regenerate: {
-    message: 'Regenerating replaces this answer, and the unsaved changes in it are lost.',
+    message: 'Regenerating replaces this answer and your unsaved changes.',
     confirm: 'Discard and regenerate',
   },
   edit: {
-    message:
-      'Editing your message replaces the answer below, and the unsaved changes in it are lost.',
+    message: 'Editing your message replaces the answer below and your unsaved changes.',
     confirm: 'Discard and edit',
   },
   resend: {
-    message:
-      'Sending your message again replaces the answer below, and the unsaved changes in it are lost.',
+    message: 'Sending again replaces the answer below and your unsaved changes.',
     confirm: 'Discard and resend',
   },
 } as const;
@@ -1646,18 +1644,14 @@ export const MessageBubble = memo(function MessageBubble({
 
   const confirmDeleteMessage = useCallback(() => {
     if (!onDeleteMessage) return;
-    Alert.alert(
-      'Delete message?',
-      'This message is removed from this conversation. It cannot be recovered.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => onDeleteMessage(message.id),
-        },
-      ],
-    );
+    Alert.alert('Delete message?', "This message is deleted. This can't be undone.", [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => onDeleteMessage(message.id),
+      },
+    ]);
   }, [onDeleteMessage, message.id]);
 
   const canRate = isAssistant && !message.isStreaming && Boolean(onReaction);
@@ -2706,7 +2700,7 @@ export const MessageBubble = memo(function MessageBubble({
                 <Text
                   style={{ flex: 1, fontSize: typeScale.caption, color: themeColors.textSecondary }}
                 >
-                  Image shown for this session only. It was not saved to your library.
+                  Shown for this session only. Not saved to your library.
                 </Text>
                 {onRetryMessage ? (
                   <>
@@ -2845,8 +2839,8 @@ export const MessageBubble = memo(function MessageBubble({
                 icon={AlertCircle}
                 message={
                   approvalTurnExpired
-                    ? 'This response is partial. The approval request can no longer be resumed; send a new message to try again.'
-                    : 'Waiting for approval. This response is partial; review the tool request to continue.'
+                    ? "This reply is partial and can't be resumed. Send a new message."
+                    : 'Waiting for your approval. Review the request to continue.'
                 }
               />
             ) : null}

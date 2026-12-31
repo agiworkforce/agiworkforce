@@ -65,7 +65,7 @@ export async function developerProjectSpendRefusal(
     return NextResponse.json(
       {
         error: {
-          message: `Requests still running could use the rest of the ${project.name} project's monthly limit of ${formatCredits(limit)}. Try again in a moment, or raise the limit in the developer console.`,
+          message: `Running requests could use the rest of the ${project.name} project's monthly limit of ${formatCredits(limit)}. Try again in a moment, or raise the limit in the developer console.`,
           type: 'rate_limit_error',
           code: PROJECT_SPEND_HELD_CODE,
           project_id: project.id,
@@ -102,7 +102,7 @@ export async function developerProjectSpendRefusal(
   return NextResponse.json(
     {
       error: {
-        message: `The ${project.name} project has reached its monthly limit of ${formatCredits(limit)}. Raise the limit in the developer console, or wait until it resets on ${RESET_DATE.format(new Date(window.to))}.`,
+        message: `The ${project.name} project reached its monthly limit of ${formatCredits(limit)}. Raise it in the developer console, or wait until ${RESET_DATE.format(new Date(window.to))}.`,
         type: 'insufficient_quota',
         code: PROJECT_SPEND_LIMIT_CODE,
         project_id: project.id,

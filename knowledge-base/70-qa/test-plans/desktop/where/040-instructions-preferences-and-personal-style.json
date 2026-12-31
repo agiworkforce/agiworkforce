@@ -271,7 +271,7 @@
    }
   ],
   "needs": "a signed-in account",
-  "note": "The switch has no visible text; its accessible name is Apply instructions for AGI in the same file. When off, the hint reads Off. Your instructions are kept and not sent to the model.",
+  "note": "The switch has no visible text; its accessible name is Apply instructions for AGI in the same file. When off, the hint reads Off. Your instructions are kept but not used.",
   "reachable": "yes",
   "where": "Settings > Personalization > Instructions for AGI"
  },

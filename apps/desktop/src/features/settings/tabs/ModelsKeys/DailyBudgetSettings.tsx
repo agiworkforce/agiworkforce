@@ -71,8 +71,8 @@ export function DailyBudgetSettings() {
         <div>
           <h3 className="text-h3">Daily Spend Cap</h3>
           <p className="text-sm text-muted-foreground">
-            Refuses new model calls once the day&apos;s spend against your own keys reaches this
-            amount. Resets at 00:00 UTC.
+            Refuses new calls once the day&apos;s spending on your own keys reaches this amount.
+            Resets at 00:00 UTC.
           </p>
         </div>
         <BudgetStatusWidget />

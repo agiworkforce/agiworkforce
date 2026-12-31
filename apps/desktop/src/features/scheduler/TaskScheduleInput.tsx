@@ -235,7 +235,7 @@ export function TaskScheduleInput({ value, onChange, disabled = false }: TaskSch
               />
               <p id={`${fieldId}-cron-help`} className="mt-1 text-xs text-slate-400">
                 Five fields: minute, hour, day of month, month, day of week. {CRON_EXAMPLE} runs
-                every Monday at 09:00. A task can run at most every 5 minutes.
+                every Monday at 09:00. Tasks can run every 5 minutes at most.
               </p>
             </div>
           )}

@@ -32,8 +32,7 @@ export interface BrowserSessionCapability {
 }
 
 export const CLOUD_BROWSER_UNAVAILABLE_REASON =
-  'The cloud browser is not available yet. Run this in the built-in browser, or in your own ' +
-  'Chrome through the AGI extension.';
+  'The cloud browser isn’t available yet. Use the built-in browser, or Chrome with the AGI extension.';
 
 export const BROWSER_SESSION_CAPABILITIES: Readonly<
   Record<BrowserSessionKind, BrowserSessionCapability>

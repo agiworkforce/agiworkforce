@@ -60,7 +60,8 @@ export function SignUpPasswordStep({
         />
       </View>
       <EntryNote style={styles.rule}>
-        {`Use at least ${MINIMUM_PASSWORD_LENGTH} characters. Passwords that are easy to guess or found in a data breach are not accepted.`}
+        Use at least {MINIMUM_PASSWORD_LENGTH} characters. Common or leaked passwords aren’t
+        accepted.
       </EntryNote>
       {error ? <EntryError>{error}</EntryError> : null}
       <EntryButton

@@ -304,7 +304,7 @@ describe('MessageBubble tool input request', () => {
       'GitHub needs your input',
     ]);
     expect(
-      view.getByText('Sent. The reply continues once every request in it is answered.'),
+      view.getByText('Sent. The reply continues once every question is answered.'),
     ).toBeTruthy();
     expect(view.queryByTestId('chat.tool-input-outcome')).toBeNull();
     expect(view.queryByTestId('chat.tool-input-request')).toBeNull();

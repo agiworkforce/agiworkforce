@@ -51,7 +51,7 @@ First run: to confirm
 | 4 | Press Escape | The list closes and "Model preference" still names "agi-test-model" | 5 s |
 | 5 | Choose "Ask first" in "Approval mode" | The line at the bottom says "Approval mode saved." | 5 s |
 | 6 | Choose "Bypass permissions" in "Approval mode" | A question "Turn on Bypass Permissions?" with "Cancel" and "Turn On Bypass Permissions" | 5 s |
-| 7 | Click "Cancel" | The line says "The elevated control combination was not enabled. Your previous settings are unchanged.", and the list shows "Ask first" | 10 s |
+| 7 | Click "Cancel" | The line says "Not turned on. Your settings didn't change.", and the list shows "Ask first" | 10 s |
 | 8 | Choose "Edit and run" in "Approval mode" | "Approval mode saved." | 5 s |
 | 9 | Choose "high" in "Reasoning effort" | "Reasoning effort saved."; the list runs from "none" to "max" | 5 s |
 | 10 | Click the switch "Extended thinking" | "Extended thinking saved." and the switch is on | 5 s |
@@ -358,7 +358,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Set up SETTING `optOut.memory` | One box, not ticked, with words that start "Keep memory off here." and end "It can only turn memory off, never on." | 10 s |
 | 2 | Click the box | The box is ticked | 5 s |
-| 3 | Set up PALETTE `AGI Code: Turn Memory On or Off` | Memory was on, so it is turned off as asked: "Memory turned off in your user settings, saved facts stay stored but are not sent." | 10 s |
+| 3 | Set up PALETTE `AGI Code: Turn Memory On or Off` | Memory was on, so it is turned off as asked: "Memory is off. Saved facts are kept but not used." | 10 s |
 | 4 | Set up PALETTE `AGI Code: Turn Memory On or Off` | A note "Memory stays off here because agiWorkforce.optOut.memory is on for this workspace. Your user setting was not changed." | 10 s |
 | 5 | Set up SETTING `optOut.autoApplyFixes` | One box, not ticked, with words that start "Always show a diff before an AI fix is applied here." | 10 s |
 | 6 | Click the box | The box is ticked | 5 s |

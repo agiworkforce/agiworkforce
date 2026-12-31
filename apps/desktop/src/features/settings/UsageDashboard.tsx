@@ -512,8 +512,8 @@ export function UsageDashboard() {
                     )}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {formatProviderCostCredits(budgetUsage.remaining)} left this month, counting
-                    chats and agent runs that use your own keys
+                    {formatProviderCostCredits(budgetUsage.remaining)} left this month for chats and
+                    agent runs on your own keys
                   </p>
                 </div>
               )}
@@ -553,9 +553,9 @@ export function UsageDashboard() {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Once this month&apos;s spend against your own keys reaches the limit, chats,
-                    agent runs and scheduled tasks that use them stop until you raise it. Local
-                    models are not affected. Enter 0 to remove the limit.
+                    When this month&apos;s spending on your own keys reaches the limit, chats,
+                    agents and scheduled tasks that use them stop. Local models aren’t affected.
+                    Enter 0 for no limit.
                   </p>
                 </div>
               )}

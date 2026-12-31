@@ -31,17 +31,14 @@ import { settingsRowName } from '@/features/settings/lib/settings-rows';
 const MEMORY_EDITOR_ANCHOR_ID = 'memory-editor';
 const SAVE_FAILED_MESSAGE = 'Your memory settings were not saved, so nothing changed.';
 const SAVE_RETRY_LABEL = 'Try again';
-const CLEAR_FAILED_MESSAGE =
-  'The deletion could not be confirmed. Check your saved memories before trying again.';
+const CLEAR_FAILED_MESSAGE = "We couldn't confirm the deletion. Check your memories first.";
 const CONTROL_HEIGHT = 32;
 const EXPORT_FAILED_MESSAGE = 'Your memories could not be exported. Try again.';
-const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory in this workspace is off until you turn it on.';
+const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory is off in this workspace.';
 const WORKSPACE_MEMORY_OFF_NOTICE =
-  'Your workspace has memory off. An owner or admin can turn it on in Workspace, Policy.';
-const MEMORY_POLICY_UNREAD_NOTICE =
-  'Whether memory is allowed here could not be checked, so nothing here can be changed until it can.';
-const MEMORY_POLICY_RELOAD_NOTICE =
-  'Reload this page to confirm your workspace before you change memory.';
+  'Your workspace has memory off. An owner or admin can turn it on.';
+const MEMORY_POLICY_UNREAD_NOTICE = "We couldn't check if memory is allowed here. Try again.";
+const MEMORY_POLICY_RELOAD_NOTICE = 'Reload this page to change memory.';
 
 const MEMORY_SCOPE_EXPLANATION: ReadonlyArray<{ scope: string; meaning: string }> = [
   {
@@ -200,9 +197,8 @@ function SavedMemories({ controller }: { controller: CloudMemoryController | nul
     confirm({
       title: 'Delete all memory facts?',
       description: translateUiPlural('settings', 'counts.deleteAllMemoryFacts', memoryCount, {
-        one: 'This cannot be undone. All {{count}} fact would have to be added again. Your chats are not deleted.',
-        other:
-          'This cannot be undone. All {{count}} facts would have to be added again. Your chats are not deleted.',
+        one: '{{count}} memory is deleted for good. Your chats stay.',
+        other: 'All {{count}} memories are deleted for good. Your chats stay.',
       }),
       confirmLabel: 'Forget everything',
       destructive: true,
@@ -349,8 +345,7 @@ export function MemorySection() {
           Memory
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-          Facts saved in your selected Cloud workspace. Device-local and offline memories are
-          separate and are not shown or uploaded here.
+          Saved to this workspace. Memories on your devices are separate and aren’t uploaded.
         </p>
         <div style={{ marginTop: 'var(--space-2)' }}>
           <HelpArticleLink docId="memory" label="How memory works" />

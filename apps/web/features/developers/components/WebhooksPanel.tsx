@@ -162,8 +162,7 @@ function EndpointEditor({
           <DialogHeader>
             <DialogTitle>{initial ? `Edit ${hostOf(initial.url)}` : 'Add an endpoint'}</DialogTitle>
             <DialogDescription>
-              Events are sent as a POST with a JSON body to this URL, which must be public and use
-              https.
+              A public https URL. Events arrive as POST with a JSON body.
             </DialogDescription>
           </DialogHeader>
           <div className="mt-4 flex flex-col gap-4">
@@ -282,8 +281,7 @@ function SigningSecretDialog({
         <DialogHeader>
           <DialogTitle>Copy the signing secret now</DialogTitle>
           <DialogDescription>
-            It is shown once and cannot be recovered. Use it to check the webhook-signature header
-            on every request, as the API docs describe.
+            Shown only once. Use it to check the webhook-signature header, as the API docs describe.
           </DialogDescription>
         </DialogHeader>
         <code className="mt-4 block overflow-x-auto rounded-md border border-border px-3 py-2 font-mono text-xs text-foreground">
@@ -360,9 +358,7 @@ function DeliveryLog({
   const rows = deliveries.data ?? [];
   if (rows.length === 0) {
     return (
-      <p className="py-3 text-xs text-muted-foreground">
-        Nothing has been sent to this endpoint yet. Send a test event to try it.
-      </p>
+      <p className="py-3 text-xs text-muted-foreground">Nothing sent yet. Try a test event.</p>
     );
   }
 
@@ -749,7 +745,7 @@ function OwnedWebhooksPanel({
     confirm({
       title: `Remove ${host}?`,
       description:
-        'Events stop being sent to it at once, and its signing secret and delivery log are deleted. A removed endpoint cannot be restored; you would add it again with a new secret.',
+        "Events stop now, and the signing secret and delivery log are deleted. This can't be undone.",
       confirmLabel: 'Remove endpoint',
       onCancel: () => {
         if (intent.phase === 'confirming') finish(intent);
@@ -811,9 +807,8 @@ function OwnedWebhooksPanel({
           <div>
             <CardTitle className="text-foreground">Webhooks</CardTitle>
             <CardDescription>
-              Events are sent to your HTTPS endpoint as they happen, signed with the endpoint&apos;s
-              secret. A delivery your endpoint does not accept with a 2xx is retried for about{' '}
-              {developerWebhookRetryDays()} days, and you can resend any delivery.
+              Signed events are sent to your HTTPS endpoint. Failed deliveries are retried for about{' '}
+              {developerWebhookRetryDays()} days, and you can resend any of them.
             </CardDescription>
           </div>
           <Button

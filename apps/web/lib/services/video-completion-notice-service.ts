@@ -39,7 +39,7 @@ function describe(job: VideoGenerationJob): { title: string; body: string } {
   if (job.status === 'outcome_unknown') {
     return {
       title: 'Your video could not be confirmed',
-      body: 'The provider did not report an outcome. Open the chat to see where it stands.',
+      body: "We don't know yet if it worked. Open the chat to check.",
     };
   }
   const reason = job.publicError?.trim().slice(0, MAX_ERROR_CHARS);

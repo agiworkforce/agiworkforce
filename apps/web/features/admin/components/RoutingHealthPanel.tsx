@@ -86,11 +86,8 @@ export default function RoutingHealthPanel() {
           Routing health
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          The breakers the router already acts on, read only. A provider breaker opens on server
-          errors and timeouts; a credential cooldown opens on rate limits and auth refusals, and
-          reads unfunded when the account behind the key is out of money, which serves nothing until
-          someone pays even while the cooldown is closed; route lockouts are per route and read on
-          demand below.
+          Read only. A provider opens on errors and timeouts, a key cools down on rate limits and
+          refusals, and unfunded means the account is out of money.
         </p>
       </div>
 
@@ -107,9 +104,7 @@ export default function RoutingHealthPanel() {
         <>
           {observedProviders.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No provider has recorded an outcome inside its observation window, so every row below
-              is the healthy default rather than a measurement. Rows carry real samples once traffic
-              runs through the router.
+              No provider was used in this period, so these rows are defaults.
             </p>
           ) : null}
 

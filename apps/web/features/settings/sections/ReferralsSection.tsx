@@ -170,7 +170,7 @@ export function ReferralsSection() {
         <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
           {program
             ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`
-            : `Invite friends to ${SITE_DISPLAY_NAME} and earn bonus credits when they subscribe.`}
+            : `Invite friends to ${SITE_DISPLAY_NAME} and earn credits when they subscribe.`}
         </p>
       </header>
 
@@ -280,9 +280,7 @@ export function ReferralsSection() {
               Friends
             </h2>
             {overview.friends.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No one has joined with your link yet. Friends who sign up with it appear here.
-              </p>
+              <p className="text-sm text-muted-foreground">No one has joined with your link yet.</p>
             ) : (
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {overview.friends.map((friend) => {
@@ -312,28 +310,28 @@ export function ReferralsSection() {
             </h2>
             <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>
-                A friend who signs up with your link and starts {BILLING_PLAN_PRICING.premium.label}{' '}
-                gets {program.friendTrialDays} days free. {BILLING_PLAN_PRICING.premium.label} then
-                renews at its normal price unless they cancel before the trial ends.
+                A friend who joins with your link gets {program.friendTrialDays} days of{' '}
+                {BILLING_PLAN_PRICING.premium.label} free. It then renews at the normal price unless
+                they cancel.
               </li>
               <li>
-                When their first payment goes through they get {wholeCredits(program.rewardCredits)}
-                . You get {wholeCredits(program.rewardCredits)} {program.holdDays} days later if
-                that payment is not refunded or disputed.
+                After their first payment they get {wholeCredits(program.rewardCredits)}. You get{' '}
+                {wholeCredits(program.rewardCredits)} {program.holdDays} days later, unless it’s
+                refunded or disputed.
               </li>
               <li>
-                You can earn rewards for up to {program.monthlyRewardCap} friends a month and{' '}
-                {program.yearlyRewardCap} a year.
+                Up to {program.monthlyRewardCap} friends a month and {program.yearlyRewardCap} a
+                year.
               </li>
               <li>
-                Bonus credits are used after your plan&apos;s included usage and before credits you
-                bought. They need a paid plan to use, expire {program.bonusExpiryDays} days after
-                they are granted, have no cash value and cannot be transferred.
+                Bonus credits need a paid plan, are used before credits you bought and expire after{' '}
+                {program.bonusExpiryDays} days. They have no cash value and can&apos;t be
+                transferred.
               </li>
               <li>
-                Referring yourself, duplicate accounts, and sign-ups that share your card, device or
-                network do not qualify. Rewards from a refunded or disputed payment are removed. We
-                may change or end the program at any time.
+                You can&apos;t refer yourself or accounts that share your card, device or network.
+                Refunded or disputed payments don&apos;t count. The program can change or end at any
+                time.
               </li>
               <li>
                 The{' '}

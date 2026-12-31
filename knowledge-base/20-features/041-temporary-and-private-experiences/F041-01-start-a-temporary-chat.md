@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: + menu in the composer. The row reads 'Use incognito' (off) or 'Exit incognito' (on); while a change is saving it reads 'Temporary chat · saving…' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:192-193, 489-503).
-- Web: Settings, Privacy, switch 'Start new chats as temporary' with the line 'Not saved to history or search, and deleted after 30 days. Project chats are saved.' (apps/web/features/settings/sections/PrivacySection.tsx:717-726).
+- Web: Settings, Privacy, switch 'Start new chats as temporary' with the line 'Not in your history or search. Deleted after 30 days.' (apps/web/features/settings/sections/PrivacySection.tsx:717-726).
 - Electron desktop (public window): application menu File, 'New Temporary Chat' (apps/desktop/electron/appMenu.ts:166-169), which opens /chat with the flag armed (apps/web/shared/components/layout/WebAppShell.tsx:303-313).
 - Desktop (Tauri build, internal): in Managed Cloud mode a composer chip 'Temporary' / 'Temporary: On' (apps/desktop/src/features/v3/ComposerContextControls.tsx:125-147); in Local mode a header button 'Start a temporary chat' (apps/desktop/src/features/chat/useTemporaryChat.ts; packages/ui/unified-chat/src/components/ConversationHeader.tsx:113-127).
 - Mobile: Chat tab header, an eye-off icon button, accessibility label 'Enable temporary chat'; when on it shows the word 'Temporary' (apps/mobile/src/features/chat/components/TemporaryChatToggle.tsx:49-69; apps/mobile/app/(app)/(tabs)/chat.tsx:1255).
@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: the menu row is checked; the header shows the 'Temporary chat' label (see F041-02).
 - Web: if the write to the server fails the composer shows 'Could not change temporary chat. This conversation is still being saved normally.' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1830-1834).
-- Web inside a project with the default on: notice 'Temporary chat isn't available in projects. This chat will be saved to the project.' (apps/web/lib/temporary-chat-policy.ts:53-54; used in ChatComposerNew.tsx:159).
+- Web inside a project with the default on: notice 'Temporary chat isn't available in projects. This chat is saved to the project.' (apps/web/lib/temporary-chat-policy.ts:53-54; used in ChatComposerNew.tsx:159).
 - Server refusal text for project plus temporary: 'A temporary chat cannot be part of a project. Turn off temporary chat, or start the chat outside the project.' (apps/web/app/api/chat/conversations/route.ts:230-231).
 - Web with a model on the device: the chat is always temporary and a project start is refused with "Chats with a model on this device are temporary and can't be saved in a project." (apps/web/features/chat/pages/WebChatPage.tsx:2459-2470; apps/web/lib/temporary-chat-policy.ts:50-51).
 - Mobile offline send in a temporary chat: alert 'Connect to send in a temporary chat' (apps/mobile/app/(app)/chat/[id].tsx:867-871).
@@ -281,7 +281,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web default in a project**
   1. Turn on Start new chats as temporary.
   2. Open a project and start a chat.
-  - Expected: The chat is saved to the project and the notice 'Temporary chat isn't available in projects. This chat will be saved to the project.' shows.
+  - Expected: The chat is saved to the project and the notice 'Temporary chat isn't available in projects. This chat is saved to the project.' shows.
 - **Server refusal**
   1. PATCH a conversation with both projectId and isTemporary true.
   - Expected: Validation error with the project refusal text.

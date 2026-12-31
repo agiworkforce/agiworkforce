@@ -301,7 +301,7 @@ describe('upgrading from Android build 6 with a still-valid AGI Cloud session', 
 
     expect(cloudOpen()).toBe(false);
     expect(useAdultEligibilityStore.getState()).toEqual(
-      expect.objectContaining({ status: 'error', error: expect.stringContaining('Retry') }),
+      expect.objectContaining({ status: 'error', error: expect.stringContaining('Try again') }),
     );
   });
 

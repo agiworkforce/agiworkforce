@@ -102,8 +102,8 @@ export function UsOnlyRoutingPanel() {
           checked: acknowledged?.us_only === true,
           busy: false,
           message: acknowledged
-            ? `Your US-only provider setting was saved as ${acknowledged.us_only ? 'on' : 'off'}, but the latest setting could not be loaded. Retry loading it.`
-            : `${message ? `${message} ` : ''}Your provider location setting could not be loaded. Retry loading it.`,
+            ? `Saved as ${acknowledged.us_only ? 'on' : 'off'}, but the setting couldn't be reloaded. Try again.`
+            : `${message ? `${message} ` : ''}This setting couldn't be loaded. Try again.`,
           failed: true,
         });
       } finally {
@@ -215,7 +215,7 @@ export function UsOnlyRoutingPanel() {
         </span>
         <span style={{ fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5 }}>
           {eligible
-            ? 'Only US-based providers serve your chats. Models without one are unavailable.'
+            ? 'Models without a US provider become unavailable.'
             : `Available on ${US_ONLY_PLAN_LABELS}.`}
         </span>
         {displayed?.busy ? (

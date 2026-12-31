@@ -57,8 +57,7 @@ export function WorkspaceIdentityPanels() {
           No workspace selected
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Single sign-on and directory provisioning belong to a shared workspace. Switch to one to
-          configure them.
+          Switch to a shared workspace to set up single sign-on and provisioning.
         </p>
       </div>
     );
@@ -76,8 +75,8 @@ export function WorkspaceIdentityPanels() {
           What deprovisioning does
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Removing a user at your identity provider ends their membership, tokens, keys and sessions
-          here. Their other accounts are untouched.
+          Removing someone at your identity provider ends their access here. Their other accounts
+          don’t change.
         </p>
       </div>
       <div style={noticeStyle}>

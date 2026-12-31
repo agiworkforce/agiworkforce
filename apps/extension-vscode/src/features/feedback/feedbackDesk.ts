@@ -124,8 +124,8 @@ export class FeedbackDesk {
     if (count === 0) return true;
     const choice = await vscode.window.showWarningMessage(
       count === 1
-        ? `${PRODUCT_NAMES.code}: feedback you wrote has not been sent. Signing out deletes it from this computer, and it cannot be recovered.`
-        : `${PRODUCT_NAMES.code}: ${count} reports you wrote have not been sent. Signing out deletes them from this computer, and they cannot be recovered.`,
+        ? `${PRODUCT_NAMES.code}: your feedback isn't sent yet. Signing out deletes it for good.`
+        : `${PRODUCT_NAMES.code}: ${count} reports aren't sent yet. Signing out deletes them for good.`,
       { modal: true },
       'Sign out',
     );
@@ -152,7 +152,7 @@ export class FeedbackDesk {
         placeHolder:
           draft === undefined
             ? 'What kind of feedback?'
-            : 'What kind of feedback? The words you wrote last time are kept.',
+            : 'What kind of feedback? Your last words are kept.',
       },
     );
     if (picked === undefined) return;
@@ -172,14 +172,12 @@ export class FeedbackDesk {
       [
         {
           label: 'Yes, include diagnostics',
-          detail:
-            'Editor language and time zone, with the extension version, editor version and operating system.',
+          detail: 'Editor language, time zone, versions and operating system.',
           include: true,
         },
         {
           label: 'No, leave the diagnostics out',
-          detail:
-            'What is sent with every report still goes: account, versions, processor type and operating system.',
+          detail: 'Your account, versions, processor type and operating system are always sent.',
           include: false,
         },
       ],
@@ -251,7 +249,7 @@ export class FeedbackDesk {
     }
     if (outcome.status === 'full') {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: ${FEEDBACK_REPORT_QUEUE_MAX} unsent reports are already kept on this computer. Get online so they can go out, then send this one again. Your words are kept.`,
+        `${PRODUCT_NAMES.code}: ${FEEDBACK_REPORT_QUEUE_MAX} unsent reports are waiting. Go online so they can be sent, then try again. Your words are kept.`,
       );
       return;
     }
@@ -269,7 +267,7 @@ export class FeedbackDesk {
     }
     if (!settled) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: your feedback was not sent. Your words are kept, so run Send feedback again in a moment.`,
+        `${PRODUCT_NAMES.code}: feedback not sent. Your words are kept, so try again in a moment.`,
       );
       return;
     }
@@ -287,7 +285,7 @@ export class FeedbackDesk {
     }
     if (outcome.status === 'rate-limited') {
       void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: you have sent a lot of feedback in the last hour. This report is kept on this computer and is sent later.`,
+        `${PRODUCT_NAMES.code}: you've sent a lot of feedback in the last hour. This report is saved and goes out later.`,
       );
       return;
     }
@@ -319,13 +317,13 @@ export class FeedbackDesk {
       return;
     }
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: your feedback is still waiting. It is kept on this computer and is sent later.`,
+      `${PRODUCT_NAMES.code}: your feedback is saved and goes out later.`,
     );
   }
 
   private async _offerSignIn(): Promise<void> {
     const choice = await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to send your feedback. It is kept on this computer until then.`,
+      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to send your feedback. It's saved until then.`,
       'Sign in',
     );
     if (choice !== 'Sign in') return;
@@ -393,7 +391,7 @@ export class FeedbackDesk {
     }
     if (choice !== 'Delete') return;
     const sure = await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: delete this feedback? It has not reached the team, and what you wrote cannot be recovered.`,
+      `${PRODUCT_NAMES.code}: delete this feedback? It isn't sent yet and can't be recovered.`,
       { modal: true },
       'Delete',
     );

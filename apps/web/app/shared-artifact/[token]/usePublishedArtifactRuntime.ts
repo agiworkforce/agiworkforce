@@ -15,8 +15,7 @@ import { ARTIFACT_AI_OFF_MESSAGE } from '@/lib/artifact-ai';
 const CONSENT_DECLINED = 'You chose not to let this app use AI.';
 const CONNECTORS_DECLINED = 'You chose not to let this app use your connected apps.';
 const CONNECTORS_UNREAD = 'Your connected apps could not be listed for this app.';
-const CONTEXT_CHANGED =
-  'This app changed while the request was pending. Review the current app and try again.';
+const CONTEXT_CHANGED = 'This app changed. Review it and try again.';
 interface RuntimeContext {
   owner: object;
   controller: AbortController;

@@ -455,7 +455,7 @@ export function LibraryScreen({
           if (!allowed) return;
           if (previewImageScopeRef.current !== scope || !isAccountScopedUiStateOwned(scope)) return;
           handleCloseImage();
-          showToast('Editing the image. The new version appears in your Library.');
+          showToast('Editing the image. It will appear in your Library.');
           return generateImage({
             prompt: edit.prompt,
             ...(asset.model ? { model: asset.model } : {}),
@@ -684,7 +684,7 @@ export function LibraryScreen({
     (asset: LibraryAsset) => {
       Alert.alert(
         'Delete permanently?',
-        `“${asset.fileName}” is erased now instead of after 30 days. This cannot be undone.`,
+        `“${asset.fileName}” is erased now. This can't be undone.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -1018,7 +1018,7 @@ export function LibraryScreen({
             paddingBottom: 12,
           }}
         >
-          Recently deleted. Erased after 30 days. Long press to restore.
+          Erased after 30 days. Long press to restore.
         </Text>
       ) : null}
 

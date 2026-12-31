@@ -1266,21 +1266,27 @@ describe('Connectors pane (table)', () => {
 
     fireEvent.click(within(row).getByRole('button', { name: 'My MCP' }));
     expect(screen.getAllByText('Unverified').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Added by URL and not reviewed/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Added by URL, not reviewed\. It can read what you send and send instructions back\./,
+      ),
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add custom connector' }));
-    expect(screen.getByText(/Added by URL and not reviewed/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Added by URL, not reviewed\. It can read what you send and send instructions back\./,
+      ),
+    ).toBeTruthy();
   });
 });
 
 describe('Skills pane (table)', () => {
   it('renders a Skill/Author table with honest author labels', () => {
     renderModal({ activeSection: 'skills' });
-    expect(
-      screen.getByText('Instruction sets for focused work. Use one in chat with / or @.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Instructions for specific tasks. Use one with / or @.')).toBeTruthy();
     expect(screen.queryByText(/Desktop app|\.agiworkforce\/skills/)).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Skill' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Author' })).toBeTruthy();

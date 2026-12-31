@@ -297,7 +297,7 @@ export function MessengerHome({
     <div className={styles['home']}>
       <div className={styles['welcome']}>
         <h2>How can we help?</h2>
-        <p>{`The ${ASSISTANT_NAME} answers right away, and you can ask for a person from the support team at any point.`}</p>
+        <p>The {ASSISTANT_NAME} answers right away. You can ask for a person at any time.</p>
       </div>
 
       <div>

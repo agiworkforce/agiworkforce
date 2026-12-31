@@ -85,7 +85,9 @@ describe('useDesktopArtifactActions', () => {
     ]);
     const remove = result.current.find((action) => action.id === 'delete')!;
     expect(remove.destructive).toBe(true);
-    expect(remove.confirm?.description).toMatch(/permanently removed/);
+    expect(remove.confirm?.description).toMatch(
+      /” and all its versions are deleted from this device\. The chat message stays\. This can['’]t be undone\./,
+    );
   });
 
   it('restores a version on the stored row and closes the panel after a delete', async () => {

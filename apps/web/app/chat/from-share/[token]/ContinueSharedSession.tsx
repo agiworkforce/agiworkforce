@@ -242,7 +242,7 @@ export function ContinueSharedSession() {
       setError(
         createdId !== null
           ? discarded
-            ? 'The shared messages could not be copied, so no new conversation was kept.'
+            ? "Couldn't copy the messages. No new chat was made."
             : 'The shared messages could not all be copied. A partial copy may be in your chat list.'
           : toUserMessage(err, 'This shared conversation could not be opened.'),
       );

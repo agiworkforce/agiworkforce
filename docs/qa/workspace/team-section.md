@@ -39,7 +39,7 @@ First run: to confirm
 | 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team), Owner" | 10 s |
 | 3 | Look at "Workspace details" | "Plan: Team", "Workspace name", "Workspace slug" and "Save workspace" | 5 s |
 | 4 | Look at "Seats & billing" | "Licensed" 2, "In use" 2, "Available" 0, "Change seats", "Manage billing" and "Active members and pending invitations each reserve one seat." | 5 s |
-| 5 | Scroll to "Invite teammate" | "Invitations expire after 7 days.", "Email address", "Role" showing "Member role", a greyed out "Create invitation" and "No seats are available. Revoke an invitation, remove a member, or buy more seats." | 5 s |
+| 5 | Scroll to "Invite teammate" | "Invitations expire after 7 days.", "Email address", "Role" showing "Member role", a greyed out "Create invitation" and "No seats left. Revoke an invitation, remove a member or buy more." | 5 s |
 | 6 | Look at "Members" | Two people, yours marked "(you)" with "Owner role"; the other with a list "Member role" and a bin button | 5 s |
 | 7 | Click the other person's role list | "Viewer role", "Member role" and "Admin role" (the list is read aloud as "Role for" and the name) | 2 s |
 | 8 | Choose "Viewer role" | A question "Change member role?" ending "The workspace must always retain at least one owner.", with "Cancel" and "Change role" | 3 s |
@@ -175,7 +175,7 @@ First run: to confirm
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 38 | Empty | Open `http://localhost:3000/invite` | "This invitation link is missing or incomplete. Ask the workspace administrator for a new private link." with "Return to AGI" | 20 s |
+| 38 | Empty | Open `http://localhost:3000/invite` | "This invitation link is incomplete. Ask the workspace administrator for a new one." with "Return to AGI" | 20 s |
 | 39 | Input limits | Open `http://localhost:3000/settings/team` | The workspace page | 30 s |
 | 40 | Input limits | Click "Create invitation" | The browser asks you to fill in the address; nothing is created | 3 s |
 | 41 | Input limits | Type `QA <b>` in "Email address" | The words stand in the field | 2 s |
@@ -228,10 +228,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/settings/team` | "Plan: Enterprise", "Review contract" under "Seats & billing", and at the bottom "Send your domain's sign-in to a SAML or OIDC provider, after proving it by DNS." with "No SSO connections yet." | 30 s |
+| 1 | Open `http://localhost:3000/settings/team` | "Plan: Enterprise", "Review contract" under "Seats & billing", and at the bottom "Members sign in with your SAML or OIDC provider. Verify your domain by DNS first." with "No SSO connections yet." | 30 s |
 | 2 | Look at the form | "Email domain" (grey "example.com"), "Protocol" showing "SAML 2.0", "Display name" (grey "Okta"), "IdP metadata URL" (grey "https://example.okta.com/app/.../sso/saml/metadata") and "Add connection" | 3 s |
 | 3 | Click "Protocol" | "SAML 2.0" and "OIDC" | 2 s |
-| 4 | Choose "OIDC" | "OIDC discovery URL" (grey "https://idp.example.com/.well-known/openid-configuration"), "OIDC client ID" and "Asked for on activation, passed to the provider and never stored here." | 3 s |
+| 4 | Choose "OIDC" | "OIDC discovery URL" (grey "https://idp.example.com/.well-known/openid-configuration"), "OIDC client ID" and "Sent to the provider on activation. Never stored here." | 3 s |
 | 5 | Click "Protocol" | The list | 2 s |
 | 6 | Choose "SAML 2.0" | "IdP metadata URL" again | 2 s |
 | 7 | Type `qa-agi.example.org` in "Email domain" | The words stand in the field | 2 s |
@@ -309,7 +309,7 @@ First run: to confirm
 | 1 | Look for Premium seats | BLOCKED: needs a paid seat subscription: "Premium seats", a "Seat type for" list, "Reduce to (seats)", "Reduce seats", "Pay the invoice". After a handover, while the previous owner still pays, the new owner sees the same seat lists and can give out paid Premium seats that are free; one more Premium seat is refused with "The plan that pays for this workspace belongs to someone who no longer owns it, so no Premium seat can be added to it." Once the plan has ended: "This workspace is on the Free plan. Workspace administration needs a Team or Enterprise workspace plan. You can still remove people and revoke invitations.", with the bin beside each member and "Revoke" beside each invitation, and no "Invite teammate", role list or "New link". An invitation opened then says "This workspace has no active plan, so nobody can join it right now." | 3 s |
 | 2 | Look for creating a workspace | BLOCKED: needs a Team plan with no workspace: "Create your workspace", "acme-team" in "Workspace slug", "Create workspace", "Creating…"; other plans see "Choose Team seats". Buying Team is refused with "Your workspace is scheduled for deletion." while yours is, and with "Someone else’s plan already pays for your workspace." after it was handed to you | 3 s |
 | 3 | Look for what follows a transfer or leaving | BLOCKED here, since it changes the seeded workspace: "Confirming workspace action", "Ownership transferred", "You left the workspace", "Continue", "Reload to check workspace", "Reload to resolve workspace status", "Refreshing…", "Transferring…", "Leaving…" | 3 s |
-| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?". A message sent from a new-chat page after a switch in another tab says "Your workspace changed after this page was opened, so this chat was not started. Reload this page, then send it again." and stays in the message box. The side chat, "Study" and a task sent to the desktop from the phone say the same words | 3 s |
+| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?". A message sent from a new-chat page after a switch in another tab says "Your workspace changed, so this chat wasn't started. Reload the page and send it again." and stays in the message box. The side chat, "Study" and a task sent to the desktop from the phone say the same words | 3 s |
 | 5 | Look for domain proof | BLOCKED: needs real DNS: "Verify domain", "OIDC client secret", "Activate", "Deactivate", "Retry" when SSO cannot load | 3 s |
 | 6 | Look for shared things | BLOCKED until something is shared: "Stop sharing", "Open", "Retry", "Project to share", "Who can open it", "Connector to share", "Sharing…" | 3 s |
 | 7 | Look for invitation mail | BLOCKED: needs a mail key, which stays empty here | 3 s |

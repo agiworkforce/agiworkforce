@@ -209,7 +209,7 @@ function normalizeAccessString(value: unknown, maxLength: number): string | unde
 const ACCOUNT_UNAVAILABLE_CODE = 'ACCOUNT_UNAVAILABLE';
 const TERMS_ACCEPTANCE_REQUIRED_CODE = 'TERMS_ACCEPTANCE_REQUIRED';
 const TERMS_ACCEPTANCE_REQUIRED_MESSAGE =
-  'Accept the updated AGI Workforce Terms of Service on agiworkforce.com to keep using AGI Cloud chat.';
+  'Accept the updated Terms of Service on agiworkforce.com to keep using AGI Cloud.';
 
 /**
  * The account routes send upper-case codes and the chat gateway sends lower
@@ -220,7 +220,7 @@ function isGatewayCode(code: string | undefined, expected: string): boolean {
   return code?.toUpperCase() === expected;
 }
 const ACCOUNT_UNAVAILABLE_MESSAGE =
-  'This AGI account cannot be used right now. Open your account on the web to see why.';
+  "This account can't be used right now. Open it on the web to see why.";
 
 /** The server did not accept the credential. Only the auth layer can say the session is gone. */
 export class ManagedAccessAuthRequiredError extends Error {
@@ -1318,7 +1318,7 @@ function parseSseData(
 // These codes are the reader's own usage limit, so the sentence names their
 // account; the shared free model allowance is a different failure with its own.
 const QUOTA_EXHAUSTED_MESSAGE =
-  'You have reached the usage limit on your account. Open Usage in AGI Cloud settings to see when it resets, or see what each plan includes at agiworkforce.com/pricing.';
+  "You've reached your usage limit. See Usage in AGI Cloud settings for the reset time, or agiworkforce.com/pricing for plans.";
 
 function bodyIndicatesFreeQuota(body: string): boolean {
   const normalized = body.toLowerCase();
@@ -1337,8 +1337,7 @@ const MODEL_REFUSAL_CODES: ReadonlySet<string> = new Set([
   'model_not_available',
 ]);
 
-const MODEL_REFUSED_MESSAGE =
-  'This model is not available with your current settings. Choose another model.';
+const MODEL_REFUSED_MESSAGE = "This model isn't available with your settings. Choose another.";
 
 const POLICY_BLOCKED_MESSAGE = 'Your workspace policy does not allow this AGI Cloud request.';
 
@@ -1346,13 +1345,13 @@ const POLICY_BLOCKED_MESSAGE = 'Your workspace policy does not allow this AGI Cl
 const TURN_STILL_RUNNING_CODE = 'agent_turn_unreachable';
 
 const TURN_STILL_RUNNING_MESSAGE =
-  'This reply is still being worked on but could not be shown here. Open the chat again in a moment to see it.';
+  'This reply is still in progress. Open the chat again in a moment.';
 
 /** The account's own other answer is the cause, and the server's sentence says what to do about it. */
 const CONCURRENT_TURN_LIMIT_CODE = 'concurrent_turn_limit_reached';
 
 const ACCOUNT_GATE_MESSAGE =
-  'This AGI account needs an extra sign-in check before AGI Cloud can answer. Finish it in AGI Cloud settings, then try again.';
+  'Your account needs an extra sign-in check. Finish it in AGI Cloud settings, then try again.';
 
 function parsedErrorBody(body: string): unknown {
   try {
@@ -1614,7 +1613,7 @@ export async function* streamFreeChat(
     if (!parsed.success) {
       yield {
         type: 'error',
-        message: 'The managed tool approval request is invalid.',
+        message: "Couldn't read that approval. Send your message again.",
         code: 'protocol_error',
       };
       return;
@@ -1634,7 +1633,7 @@ export async function* streamFreeChat(
     } catch {
       yield {
         type: 'error',
-        message: 'This message is too large for AGI Cloud. Shorten it and send again.',
+        message: 'This message is too large. Shorten it and send again.',
         code: 'protocol_error',
       };
       return;
@@ -1819,8 +1818,8 @@ export async function* streamFreeChat(
       yield {
         type: 'error',
         message: looksLikeSignInPage
-          ? 'Your AGI Cloud session has expired. Sign in again from the side panel to continue.'
-          : 'AGI Cloud did not return a response stream for this turn. Try again.',
+          ? 'Your session expired. Sign in again to continue.'
+          : "AGI Cloud didn't answer. Try again.",
         code: looksLikeSignInPage ? 'auth_required' : 'protocol_error',
       };
       return;
@@ -1839,7 +1838,7 @@ export async function* streamFreeChat(
     } catch {
       yield {
         type: 'error',
-        message: 'AGI Cloud started this turn in a way this extension cannot follow. Try again.',
+        message: "This extension couldn't follow the answer. Try again.",
         code: 'protocol_error',
       };
       return;

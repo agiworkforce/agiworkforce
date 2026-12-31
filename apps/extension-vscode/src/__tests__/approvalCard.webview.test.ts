@@ -308,7 +308,7 @@ describe('approval card', () => {
     expect(card().querySelector('.approval-card__command')?.textContent).toBe('git push --force');
     expect(
       Array.from(card().querySelectorAll('.approval-card__note')).map((note) => note.textContent),
-    ).toEqual(['Changes a remote repository', 'This cannot be undone.']);
+    ).toEqual(['Changes a remote repository', "This can't be undone."]);
     // No wider yes, and no answer under the Enter key.
     expect(visibleChoices()).toEqual(['Allow', 'Deny']);
     expect(document.querySelector('.approval-menu')).toBeNull();

@@ -124,7 +124,7 @@ async function allowedByUser(window: BrowserWindow | null, reason: string): Prom
     cancelId: 0,
     title: 'Check this step',
     message: `${PRODUCT_NAMES.desktop} wants to: ${reason}`,
-    detail: `${PRODUCT_NAMES.desktop} is using your paired browser and stopped to check with you first. This step runs only if you allow it.`,
+    detail: `${PRODUCT_NAMES.desktop} is using your paired browser and needs your approval for this step.`,
     noLink: true,
   };
   const result = await showDevicePrompt(window, options);

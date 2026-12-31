@@ -390,7 +390,7 @@ describe('the mode a chat shows is the mode its next turn runs in', () => {
     ]);
     await chat.choose('plan');
     expect(chat.notices().at(-1)).toBe(
-      'Plan counts at once for everything that comes next. Only the running reply stays in Ask first until it ends or you stop it.',
+      'Plan applies now. The running reply stays in Ask first until it ends.',
     );
     expect(chat.notices()).toHaveLength(2);
 
@@ -417,7 +417,7 @@ describe('the mode a chat shows is the mode its next turn runs in', () => {
     await reconcileAgentModeConsent(window.context);
 
     expect(chat.notices()).toEqual([
-      expect.stringMatching(/^Edit and run counts at once .* stays in Bypass permissions/u),
+      expect.stringMatching(/^Edit and run applies now\. .* stays in Bypass permissions/u),
     ]);
     held.end[0]!();
     await first;

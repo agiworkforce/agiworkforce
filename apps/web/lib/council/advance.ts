@@ -335,7 +335,7 @@ export async function reconcileCouncil(
     rest(after, Date.now());
     if (after.outcome === 'failed') {
       after.limitations.push({
-        text: 'The council was interrupted before it finished. Continue it to go on from here.',
+        text: 'The council was interrupted. Continue to go on.',
         material: true,
       });
     }

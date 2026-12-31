@@ -989,7 +989,7 @@ describe('streamFreeChat, plan-limit refusals', () => {
         JSON.stringify({
           error: {
             message:
-              'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going.',
+              "You've reached your free usage limit. Try again after it resets, or use your own provider key.",
             type: 'insufficient_quota',
             code: 'free_trial_token_budget_reached',
             reason: 'account_cap',
@@ -1003,7 +1003,7 @@ describe('streamFreeChat, plan-limit refusals', () => {
     expect(failure).toMatchObject({ type: 'error', code: 'quota_exceeded' });
     expect(message).not.toMatch(/provider key/i);
     expect(message).toBe(
-      'You have reached the current free usage limit. Upgrade for more models and features.',
+      "You've reached your free usage limit. Upgrade for more models and features.",
     );
   });
 
@@ -1070,7 +1070,7 @@ describe('streamFreeChat, plan-limit refusals', () => {
     });
     expect(failure).not.toHaveProperty('quota.recovery');
     expect(failure?.type === 'error' ? failure.message : '').toContain(
-      'the usage limit on your account',
+      "You've reached your usage limit. See Usage in AGI Cloud settings for the reset time, or agiworkforce.com/pricing for plans.",
     );
   });
 
@@ -1717,7 +1717,9 @@ describe('the sentence the reader’s own usage limit ends on', () => {
     const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
     const failure = chunks.find((chunk) => chunk.type === 'error');
     expect(failure?.code).toBe('quota_exceeded');
-    expect(failure?.message).toContain('the usage limit on your account');
+    expect(failure?.message).toContain(
+      "You've reached your usage limit. See Usage in AGI Cloud settings for the reset time, or agiworkforce.com/pricing for plans.",
+    );
     expect(failure?.message).not.toMatch(/shares|not a limit on your account/);
     expect(failure?.message).toContain('agiworkforce.com/pricing');
     expect(failure?.message).not.toMatch(/waitlist|access code/i);

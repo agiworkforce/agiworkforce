@@ -119,7 +119,7 @@ export function deviceClearanceCopy(
     case 'waiting':
       return {
         summary: `Waiting for ${deviceName} to come online`,
-        detail: `${reason ? `${reason} ` : ''}${wakeInstruction(device.platform)} to let the task carry on. If it is still offline after ${waitMinutes} minutes, the task continues without it.`,
+        detail: `${reason ? `${reason} ` : ''}${wakeInstruction(device.platform)} to continue the task. After ${waitMinutes} minutes offline, it continues without it.`,
         status: 'running',
       };
     case 'back':

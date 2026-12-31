@@ -52,7 +52,7 @@ const SOURCES: ReadonlyArray<{
     accountLabel: 'Workspace (team) id',
     accountPlaceholder: 'T0123ABCD',
     eventTypes: null,
-    note: 'Post the verification code shown after saving in that workspace to prove it is yours.',
+    note: 'Post the code shown after saving in that workspace.',
   },
   {
     value: 'gmail',
@@ -60,7 +60,7 @@ const SOURCES: ReadonlyArray<{
     accountLabel: 'Mailbox address',
     accountPlaceholder: 'you@example.com',
     eventTypes: MANAGED_CLOUD_GMAIL_TRIGGER_EVENT_TYPES,
-    note: 'Runs once for each new email in this inbox. Use the address of the Gmail account connected in Connectors.',
+    note: 'Runs once for each new email in this inbox. Use the Gmail address connected in Connectors.',
   },
   {
     value: 'google_calendar',
@@ -68,7 +68,7 @@ const SOURCES: ReadonlyArray<{
     accountLabel: null,
     accountPlaceholder: '',
     eventTypes: MANAGED_CLOUD_GOOGLE_CALENDAR_TRIGGER_EVENT_TYPES,
-    note: 'Addressed by its own channel. Waits until the calendar watch is registered for it.',
+    note: 'Waits until the calendar is connected.',
   },
   {
     value: 'connector',
@@ -233,10 +233,7 @@ export function DesktopScheduleTriggersPanel({
   const remove = (trigger: ManagedCloudEventTrigger) =>
     confirm({
       title: `Delete the ${SOURCE_LABELS[trigger.source]} trigger “${trigger.name}”?`,
-      description:
-        `${scheduleName} stops running when these events arrive, and the delivery history for ` +
-        `this trigger is deleted with it. A webhook trigger's URL and signing secret stop ` +
-        `working and a new trigger gets new ones. This cannot be undone.`,
+      description: `${scheduleName} stops running for these events, and the trigger's history, webhook URL and signing secret are deleted. This can't be undone.`,
       confirmLabel: 'Delete trigger',
       destructive: true,
       onConfirm: async () => {
@@ -255,7 +252,7 @@ export function DesktopScheduleTriggersPanel({
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--chat-text-muted)]">
-          An event from one of these sources starts this task, with the event attached to the run.
+          An event from one of these starts the task and is attached to the run.
         </p>
         <button
           type="button"

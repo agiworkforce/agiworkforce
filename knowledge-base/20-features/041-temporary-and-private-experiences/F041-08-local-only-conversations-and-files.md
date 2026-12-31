@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Mobile mode switch dialog: title like 'Switch to AGI Cloud?', body 'Sign in to use AGI Cloud; your local chat stays on this device.', button 'Continue' (apps/mobile/src/features/chat/components/ModeSwitchModal.tsx:102).
+- Mobile mode switch dialog: title like 'Switch to AGI Cloud?', body 'Sign in to use AGI Cloud. Your local chat stays on this device.', button 'Continue' (apps/mobile/src/features/chat/components/ModeSwitchModal.tsx:102).
 - Mobile Data Controls alert 'Sync Local Chats to AGI Cloud?' with buttons 'Cancel' and 'Sync to Cloud' (apps/mobile/src/features/settings/data-controls/index.tsx:181).
 - CLI /privacy-settings lines: 'Local file access: explicit workspace roots only', 'Attached files: never included in handoff drafts automatically' (apps/cli/src/claude_parity.rs:443).
 - Chrome toggle row with status text 'Managed Cloud chats stay in this browser only.' (apps/extension/src/features/privacy/dataHandling.ts:57).
@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile local chat error when Cloud model chosen: 'This is a Local Mode chat. Start a separate AGI Cloud chat to use Cloud models.' (apps/mobile/stores/chat/chatExecutionStore.ts:2265).
 - CLI /files prints 'attached: <path>', 'already attached', 'truncated to budget' or 'failed' lines (apps/cli/src/claude_parity.rs:389).
 - CLI handoff draft line 'Attached files excluded from this handoff: N' (apps/cli/src/claude_parity.rs:572).
-- Chrome side panel label 'Saved on this device' with detail 'Account mirroring is off in AGI settings, so chats stay in this browser.' (apps/extension/src/side_panel.ts:598).
+- Chrome side panel label 'Saved on this device' with detail 'Account sync is off, so chats stay in this browser.' (apps/extension/src/side_panel.ts:598).
 
 **Settings**
 

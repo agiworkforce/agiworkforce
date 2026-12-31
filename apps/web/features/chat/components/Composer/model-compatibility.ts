@@ -88,12 +88,6 @@ export interface ModelCompatibilityResult {
   fullOnPlan?: true;
 }
 
-function formatTokens(tokens: number): string {
-  if (tokens >= 1_000_000) return `${Math.round(tokens / 100_000) / 10}M`;
-  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}K`;
-  return String(tokens);
-}
-
 /**
  * Everything the composer has to know before it moves a conversation onto
  * another model: whether the history still fits, and whether the model can do
@@ -118,8 +112,8 @@ export function evaluateModelCompatibility(
                 code: 'no_attachments' as const,
                 message: handsOver
                   ? offering.quotaChatImageInput
-                    ? 'This free model reads images only. Free Auto answers a message that carries other files.'
-                    : 'This free model reads text only. Free Auto answers a message that carries attached files.'
+                    ? 'This model reads images only. Use Free Auto for other files.'
+                    : 'This model reads text only. Use Free Auto for files.'
                   : offering.quotaChatImageInput
                     ? 'This free model accepts images only. Remove other files or use Free Auto.'
                     : 'This free model accepts text only. Remove attached files or use Free Auto.',
@@ -131,7 +125,7 @@ export function evaluateModelCompatibility(
               {
                 code: 'no_vision' as const,
                 message:
-                  'Earlier attachments will not be sent to this promotional free model. Use Free Auto if your next answer depends on them.',
+                  "This model won't see earlier attachments. Use Free Auto if you need them.",
               },
             ]
           : []),
@@ -213,8 +207,8 @@ export function evaluateModelCompatibility(
     findings.push({
       code: 'context_overflow',
       message: fullOnPlan
-        ? `This chat is too long for ${metadata.name} on your plan. It would be full there.`
-        : `This conversation is about ${formatTokens(estimatedTokens)} tokens and ${metadata.name} holds ${formatTokens(budgetTokens)}. Older messages will be left out of the next reply.`,
+        ? `This chat is too long for ${metadata.name} on your plan.`
+        : `This chat is longer than ${metadata.name} can read. Older messages will be left out.`,
     });
   }
   if (request.hasImages && !metadata.capabilities.vision) {

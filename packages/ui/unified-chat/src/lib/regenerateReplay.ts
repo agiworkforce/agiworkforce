@@ -10,10 +10,10 @@ import {
 // Only a turn recorded before the skill's name was carried in the replay. A
 // turn that names its skill regenerates with that skill.
 const UNIDENTIFIED_SKILL_REGENERATE_MESSAGE =
-  'Regenerate is unavailable for this older skill-guided turn. Re-send the prompt to keep the same skill instructions.';
+  "This older reply used a skill, so it can't be regenerated. Send the prompt again.";
 
 const LEGACY_TOOL_REGENERATE_MESSAGE =
-  'Regenerate is unavailable for this older tool-assisted turn. Re-send the prompt to preserve search, tools, files, or style options.';
+  "This older reply can't be regenerated. Send the prompt again.";
 
 export interface SendReplayMetadataLike {
   webSearchEnabled?: boolean;

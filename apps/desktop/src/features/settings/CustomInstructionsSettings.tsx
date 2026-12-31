@@ -70,8 +70,7 @@ export function CustomInstructionsSettings() {
           Custom Instructions
         </h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Define how the AI should behave across all your conversations. These instructions are
-          included in every message you send.
+          How the AI should behave in all your chats.
         </p>
       </div>
 
@@ -188,8 +187,8 @@ export function CustomInstructionsSettings() {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear custom instructions?</AlertDialogTitle>
               <AlertDialogDescription>
-                Your instructions for all conversations are deleted and stop applying to new
-                messages. This cannot be undone.
+                Your instructions are deleted and no longer apply to new messages. This can’t be
+                undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

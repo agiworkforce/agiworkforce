@@ -110,7 +110,7 @@ function quoted(label: string | null | undefined, fallback: string): string {
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. A scheduled task that answers in it is paused. Images and videos made here stay in your library.`,
+    description: `${quoted(title, 'This chat')} moves to Recently deleted for 30 days. Its share links and published pages are deleted for good. Its scheduled tasks pause.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }
@@ -125,7 +125,7 @@ export function conversationDeleteConfirm(title: string | null | undefined) {
 export function projectDeleteConfirm(name: string | null | undefined) {
   return {
     title: 'Delete project?',
-    description: `${quoted(name, 'This project')}, its instructions and its memories will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”, and its scheduled tasks will be paused. This can’t be undone.`,
+    description: `${quoted(name, 'This project')}, its instructions, memories and files are deleted. Its chats move to “All Chats” and its scheduled tasks pause. This can’t be undone.`,
     confirmLabel: 'Delete project',
   } satisfies DestructiveConfirmCopy;
 }

@@ -457,7 +457,9 @@ describe('usage resets for one account', () => {
     };
     expect(body.error.code).toBe('STEP_UP_REQUIRED');
     expect(body.error.details.action).toBe('admin.usage_reset');
-    expect(body.error.details.consequence).toMatch(/Usage windows/);
+    expect(body.error.details.consequence).toMatch(
+      /Usage limits reset for one account or everyone\. This can['’]t be undone\./,
+    );
     expect(metrics.resetUserUsage).not.toHaveBeenCalled();
     expect(usedToday('staff_support', 'support_usage_resets_per_day')).toBe(0);
     expect(securityEvents).toHaveLength(0);

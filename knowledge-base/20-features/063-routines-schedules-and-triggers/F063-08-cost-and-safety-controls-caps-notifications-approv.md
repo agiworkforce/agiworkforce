@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: schedule create/edit dialog. 'Execution Limits' section holds 'Maximum Runs' and 'Credit Cap'; the 'Routine notifications' group has five switches; 'Notification settings' in the card's More menu opens the same edit dialog (apps/web/features/schedules/components/ScheduleForm.tsx:696-723, :740-777; SchedulesPage.tsx:847-849).
+- Web: schedule create/edit dialog. 'Run limits' section holds 'Maximum Runs' and 'Credit Cap'; the 'Routine notifications' group has five switches; 'Notification settings' in the card's More menu opens the same edit dialog (apps/web/features/schedules/components/ScheduleForm.tsx:696-723, :740-777; SchedulesPage.tsx:847-849).
 - Web run history (card History button): approval card titled 'Waiting for your approval' with 'Approve' and 'Deny' (apps/web/features/schedules/components/ScheduleRunHistory.tsx:129-153; packages/contracts/types/src/tool-approval-policy.ts:30-33).
 - Desktop (Electron): Local routines dialog has 'Notify on success', 'Notify on failure', 'Notify when approval is needed' and push and email choices (apps/web/features/schedules/components/LocalRoutinesSection.tsx:575-580); Cloud routines use the Web form. Tool approvals for a Local run happen in its coding session ('Open run' link) (LocalRoutinesSection.tsx:247-249).
 - Desktop (internal Tauri): approval card in run history with Approve and Deny; the form has a 'Maximum executions (optional)' field only (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:1459-1473, :1802-1810).
@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Set limits: open Create or Edit, expand 'Execution Limits', enter Maximum Runs and/or Credit Cap, set notification switches, save.
+1. Set limits: open Create or Edit, expand 'Run limits', enter Maximum Runs and/or Credit Cap, set notification switches, save.
 2. Wait. When the cap is reached the next due run is cancelled, the routine pauses with reason credit_cap_reached and the card says 'Paused: it used its N cap. Raise the cap in Edit to run it again.'
 3. Raise the cap in Edit, then resume the routine.
 4. Approval: a run reaches a step that needs approval; it stops with status needs approval, the routine pauses with reason approval_required, and a notice is queued.
@@ -205,7 +205,7 @@ From reading the code. Not a test result.
 | table | scheduled_tasks (credit_cap_microusd, paused_reason, metadata.notificationSettings) | `apps/web/db/neon/0301_routine_credit_cap.sql` | Cap and pause reason storage |
 | table | scheduled_task_runs (approval_* columns) | `apps/web/db/neon/0308_schedule_run_approval.sql` | Checkpoint, request, expiry |
 | table | managed_usage_requests | `apps/web/lib/services/managed-usage-request-service.ts` | Ledger rows tagged with scheduled_task_id (line 619) |
-| component | ScheduleForm (Execution Limits, Routine notifications) | `apps/web/features/schedules/components/ScheduleForm.tsx` | Web inputs |
+| component | ScheduleForm (Run limits, Routine notifications) | `apps/web/features/schedules/components/ScheduleForm.tsx` | Web inputs |
 | component | ScheduleRunHistory / RunRow with ApprovalCard | `apps/web/features/schedules/components/ScheduleRunHistory.tsx` | Approve and Deny in the Web run list |
 | component | LocalRoutinesSection | `apps/web/features/schedules/components/LocalRoutinesSection.tsx` | Local routine notification switches |
 | service | LocalRoutineEngine lifecycle notices | `apps/desktop/electron/runtime/localRoutineEngine.ts` | awaiting_input state and notify flags (lines 675-703) |

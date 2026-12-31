@@ -23,7 +23,7 @@ describe('photosAccess', () => {
     expect(alertSpy).toHaveBeenCalledTimes(1);
     const [title, message, buttons] = alertSpy.mock.calls[0];
     expect(title).toBe('Allow Photos access');
-    expect(message).toBe(`Allow ${COMPANY_SITE_NAME} to add photos in Settings to save images.`);
+    expect(message).toBe(`Allow ${COMPANY_SITE_NAME} to add photos in Settings.`);
     expect(buttons.map((button: { text: string }) => button.text)).toEqual([
       'Cancel',
       'Open Settings',

@@ -78,7 +78,7 @@ async function handlePutAutoReload(request: NextRequest): Promise<NextResponse> 
         error: {
           code: CONSENT_OUTDATED_CODE,
           message:
-            'The auto-reload terms have changed. Reload the page, review them and turn auto-reload on again.',
+            'The auto-reload terms changed. Reload the page, review them and turn auto-reload on again.',
         },
       },
       { status: 409 },

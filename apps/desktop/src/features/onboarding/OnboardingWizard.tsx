@@ -174,8 +174,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             </div>
             <h2 className="text-h1 text-foreground">How do you want to use AGI?</h2>
             <p className="mx-auto max-w-2xl text-sm text-muted-foreground">
-              Pick the trust boundary first. You can change this later, but AGI will never move a
-              Local chat onto your key or into Cloud without an explicit handoff.
+              Choose how AGI runs. You can change this later. Local chats never move to your key or
+              AGI Cloud unless you choose to.
             </p>
           </div>
 
@@ -192,8 +192,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   Stored on this device
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                  Use local models such as Ollama or LM Studio. Chats, files, and settings stay on
-                  your Mac unless you explicitly export or hand off.
+                  Use local models such as Ollama or LM Studio. Chats, files and settings stay on
+                  your Mac.
                 </p>
               </div>
               {ollama.checked && (
@@ -233,8 +233,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   Your own provider account
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                  Keep AGI storage local while sending selected requests directly to your OpenAI,
-                  Anthropic, Google, or compatible provider account.
+                  Use your own OpenAI, Anthropic, Google or compatible account. Chats are stored on
+                  this device, and messages go to that provider.
                 </p>
               </div>
               <button
@@ -264,9 +264,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <p className="text-sm font-semibold text-foreground">Cloud Mode</p>
                 <p className="text-xs text-blue-400 font-medium">Public alpha, available now</p>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                  AGI Cloud (subscriptions, hosted storage, synced chats) is in public alpha. Sign
-                  in to sync your chats across desktop, web, and mobile, or continue with Local or
-                  your own key, which stay on your device.
+                  Sign in to sync chats across desktop, web and mobile and to use subscription
+                  models. AGI Cloud is in public alpha.
                 </p>
               </div>
               {/*
@@ -357,7 +356,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* Cross-mode transfer note */}
           <p className="text-[11px] text-muted-foreground/70 text-center mb-3">
-            Local chats stay local. Continuing on your key creates a consented fork with a preview.
+            Local chats stay local. Continuing on your key makes a copy that you review first.
           </p>
 
           {/* Skip link */}

@@ -96,7 +96,7 @@ async function reviewScreenStep(
     cancelId: 0,
     title: 'Check this step',
     message: `${PRODUCT_NAMES.desktop} wants to: ${reason}`,
-    detail: `${PRODUCT_NAMES.desktop} is using your computer and stopped to check with you first. This step runs only if you allow it.`,
+    detail: `${PRODUCT_NAMES.desktop} is using your computer and needs your approval for this step.`,
     noLink: true,
   };
   const result = await askUserDuringRun(window, () => showDevicePrompt(window, options));
@@ -146,7 +146,7 @@ export async function confirmHandBack(window: BrowserWindow | null): Promise<Com
     cancelId: 0,
     title: 'Hand the screen back?',
     message: `Let ${PRODUCT_NAMES.desktop} carry on using your computer?`,
-    detail: `It takes a fresh look at the screen first, then carries on from where it paused. Press ${describeAccelerator(COMPUTER_USE_STOP_SHORTCUT, process.platform)} at any time to stop it.`,
+    detail: `It checks the screen again, then continues. Press ${describeAccelerator(COMPUTER_USE_STOP_SHORTCUT, process.platform)} at any time to stop it.`,
     noLink: true,
   };
   const result = await showNativeMessage(window, options);

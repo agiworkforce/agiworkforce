@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Reference id and an operatorNotified flag in the response. (apps/web/app/api/privacy/requests/route.ts:144-150)
-- If saving the cookie choice fails: "Your cookie choice applies to this page but could not be saved on this device." with "Retry saving". (apps/web/shared/components/CookieConsent.tsx:157-163)
+- If saving the cookie choice fails: "Your choice applies here but couldn't be saved on this device." with "Retry saving". (apps/web/shared/components/CookieConsent.tsx:157-163)
 - Region block: a 451 page or JSON with code REGION_UNAVAILABLE. (apps/web/proxy.ts:269-314; apps/web/lib/region-access.ts:11-14)
 
 **Settings**

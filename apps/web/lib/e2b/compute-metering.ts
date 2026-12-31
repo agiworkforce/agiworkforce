@@ -166,7 +166,7 @@ export interface FreeTurnSandboxHold {
 }
 
 const FREE_WINDOWS_REFUSAL_MESSAGE =
-  'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window, or upgrade for more models and features.';
+  "You've used your Free sandbox time for now. Try again later, or upgrade.";
 
 export type SandboxComputeReservationOutcome =
   | { outcome: 'reserved'; reservation: SandboxComputeReservationRecord; ttlMs: number }

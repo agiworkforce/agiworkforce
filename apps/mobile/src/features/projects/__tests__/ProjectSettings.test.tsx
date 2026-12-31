@@ -265,7 +265,7 @@ describe('ProjectSettingsScreen', () => {
     expect(api.delete).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
     expect(title).toBe('Delete this project memory?');
-    expect(message).toContain('cannot be restored');
+    expect(message).toContain("This can't be undone");
     const confirm = (buttons as Array<{ text: string; onPress?: () => void }>).find(
       (button) => button.text === 'Delete memory',
     );
@@ -341,7 +341,7 @@ describe('ProjectSettingsScreen sharing', () => {
     (api.get as jest.Mock).mockRejectedValue(new ApiHttpError('Forbidden', 403));
     render(<ProjectSettingsScreen projectId={PROJECT_ID} />);
     expect(await screen.findByTestId('project-members-personal')).toHaveTextContent(
-      'Only you can open this project. Workspace projects can be shared.',
+      'Only you can open this project.',
     );
   });
 
@@ -389,7 +389,7 @@ describe('ProjectSettingsScreen sharing', () => {
     expect(api.delete).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls.at(-1) ?? [];
     expect(title).toBe('Stop sharing this project?');
-    expect(message).toContain('can no longer open Launch plan');
+    expect(message).toContain('lose access to Launch plan');
     (buttons as Array<{ text: string; onPress?: () => void }>)
       .find((button) => button.text === 'Stop sharing')
       ?.onPress?.();

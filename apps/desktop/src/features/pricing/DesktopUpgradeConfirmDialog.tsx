@@ -136,9 +136,9 @@ export function DesktopUpgradeConfirmDialog({
             {previewing
               ? 'Calculating your exact charge…'
               : preview?.kind === 'prorated'
-                ? `You’ll be charged ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today. Stripe applies credit for unused time on your current plan. Your new billing cycle then renews at ${formatBillingMoney(preview.recurringAmountCents, preview.currency)}/month.`
+                ? `You’ll be charged ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today, after credit for unused time on your current plan. Then ${formatBillingMoney(preview.recurringAmountCents, preview.currency)}/month.`
                 : preview?.kind === 'checkout-required'
-                  ? `No paid Stripe subscription is available to credit. Starting ${pricing.label} costs ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today.`
+                  ? `There's no paid subscription to credit. ${pricing.label} costs ${formatBillingMoney(preview.amountDueNowCents, preview.currency)} today.`
                   : 'Review the exact amount before any charge is made.'}
           </DialogDescription>
         </DialogHeader>
@@ -150,9 +150,8 @@ export function DesktopUpgradeConfirmDialog({
               {formatBillingMoney(preview.amountDueNowCents, preview.currency)}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Includes the unused-time credit from your current plan. After payment succeeds, your
-              existing usage and top-ups carry into the replacement period and the additional plan
-              allowance is applied by the canonical billing webhook.
+              Includes credit for unused time on your current plan. Your usage and top-ups carry
+              over.
             </p>
           </div>
         ) : null}
@@ -164,9 +163,8 @@ export function DesktopUpgradeConfirmDialog({
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
         {syncPending ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-600 dark:text-amber-300">
-            Stripe accepted the upgrade, but AGI Cloud is still waiting for the billing webhook.
-            Your current plan remains visible until server activation is confirmed. You can close
-            this dialog and check Billing again shortly.
+            Payment accepted. Your new plan appears in a moment. You can close this and check
+            Billing again shortly.
           </p>
         ) : null}
 

@@ -64,24 +64,24 @@
   "artifactPublish": {
     "untitled": "已发布的工件",
     "publishing": "正在发布…",
-    "checkFoundNoLink": "上次检查没有找到已发布的链接。请重新发布，或稍后再检查一次。",
-    "checkFoundEarlierVersion": "上次检查找到的是之前发布的内容，而不是新版本。请重新发布，或稍后再检查一次。",
+    "checkFoundNoLink": "没有找到已发布的链接。请重新发布，或稍后再检查一次。",
+    "checkFoundEarlierVersion": "仅发布了之前的版本。请重新发布，或稍后再检查一次。",
     "checkFailed": "无法检查发布状态。请检查网络连接后重试。",
     "publishedOn": "发布于 {{date}}",
     "sharedFrom": "来自 AGI 的分享",
     "sharedWithWorkspace": "已与您的工作区共享",
     "renderFailed": "无法渲染此工件：{{error}}",
     "svgUnavailable": "此 SVG 中没有可以安全显示的内容。",
-    "runtimeSignIn": "创建账户或登录后即可使用此应用的 AI 和已保存的数据。",
+    "runtimeSignIn": "登录或创建账户即可使用此应用的 AI 和已保存的数据。",
     "runtimeSignInAction": "登录",
     "runtimeSignUpAction": "创建账户",
     "runtimeConsentLabel": "AI 权限",
-    "runtimeConsent": "此应用想使用您的账户调用 AI。每次请求都会计入您的套餐用量。",
-    "runtimeConsentConnectors": "此应用想使用您的账户调用 AI，并读取或更改 {{apps}} 中的数据。它能看到这些应用返回的内容，每次请求都会计入您的套餐用量。",
+    "runtimeConsent": "此应用想使用您的账户调用 AI。请求会计入您的用量。",
+    "runtimeConsentConnectors": "此应用想使用您的账户调用 AI，并读取或更改 {{apps}} 中的数据。请求会计入您的用量。",
     "runtimeAllow": "允许",
     "runtimeDecline": "不允许",
     "runtimeConnectorsLoading": "正在检查你已连接的应用",
-    "runtimeConnectorNotConnected": "未连接。请在“设置”的“插件”“连接器”中连接它，才能使用此应用的这一部分。",
+    "runtimeConnectorNotConnected": "请在“设置”的“插件”“连接器”中连接它，才能使用此应用的这一部分。",
     "runtimeToolNeedsApproval": "每次使用前都会询问，因此此应用无法使用它。",
     "runtimeToolBlocked": "已在你的设置中屏蔽。",
     "runtimeManageConnectors": "已连接的应用",
@@ -278,7 +278,7 @@
       "transparentLabel": "透明背景",
       "transparentHint": "返回透明背景的图像",
       "memoryOff": "记忆已关闭",
-      "memoryOffHint": "此聊天已关闭记忆。不会读取或保存账户记忆。",
+      "memoryOffHint": "此聊天已关闭记忆。不会读取或保存任何内容。",
       "videoExit": "退出视频生成模式",
       "videoExitHint": "点击退出视频生成模式",
       "video": "视频",
@@ -316,8 +316,8 @@
       "removeScreenshot": "移除截图",
       "planAndAbove": "{{plan}} 及以上"
     },
-    "leftChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回该对话的输入框。",
-    "leftNewChatUnsent": "您在文件上传期间离开了对话，因此消息未发送。文字和文件已放回新对话的输入框。",
+    "leftChatUnsent": "您在上传期间离开了对话，因此消息未发送。它已放回输入框。",
+    "leftNewChatUnsent": "您在上传期间离开了对话，因此消息未发送。它已放回输入框。",
     "openLeftChat": "打开"
   },
   "bubble": {
@@ -490,8 +490,8 @@
     "forgetMemoriesTitle_other": "忘记 {{count}} 条记忆？",
     "hiddenLines_one": "还有 {{lines}} 行未显示",
     "hiddenLines_other": "还有 {{lines}} 行未显示",
-    "mediaAttachmentsUnused_one": "附加的文件在此不会被使用：{{mode}}生成仅使用您的提示词。",
-    "mediaAttachmentsUnused_other": "附加的文件在此不会被使用：{{mode}}生成仅使用您的提示词。",
+    "mediaAttachmentsUnused_one": "附加的文件不会被使用。{{mode}}生成仅使用您的提示词。",
+    "mediaAttachmentsUnused_other": "附加的文件不会被使用。{{mode}}生成仅使用您的提示词。",
     "messagesInChat_one": "此聊天中的消息",
     "messagesInChat_other": "此聊天中的全部 {{count}} 条消息",
     "modelCalls_one": "{{count}} 次模型调用",
@@ -538,14 +538,14 @@
     "toolSummaryReadFiles_other": "读取了 {{count}} 个文件",
     "trimmedReplyFields_one": "此回复已保存，但 {{fields}} 太大，无法与其一起保存。",
     "trimmedReplyFields_other": "此回复已保存，但 {{fields}} 太大，无法与其一起保存。",
-    "uncapturedSources_one": "此报告引用了 {{count}} 个编号来源，但运行时未记录其链接。上文中的引用是报告自身的引用，无法从此处打开。",
-    "uncapturedSources_other": "此报告引用了 {{count}} 个编号来源，但运行时未记录其链接。上文中的引用是报告自身的引用，无法从此处打开。",
+    "uncapturedSources_one": "此报告引用了 {{count}} 个没有链接的来源，因此无法在此处打开。",
+    "uncapturedSources_other": "此报告引用了 {{count}} 个没有链接的来源，因此无法在此处打开。",
     "unresolvedStops_one": "没有路线，因为地图上缺少一个地点。",
     "unresolvedStops_other": "没有路线，因为地图上缺少 {{count}} 个地点。",
     "unscannedFiles_one": "选中的 {{count}} 个文件未进行内容扫描",
     "unscannedFiles_other": "选中的 {{count}} 个文件未进行内容扫描",
-    "videoModeAttachments_one": "视频生成仅使用您的提示词。附加的文件不会发送给视频模型。如果您想将此文件发送给聊天模型，请先退出视频模式。",
-    "videoModeAttachments_other": "视频生成仅使用您的提示词。附加的文件不会发送给视频模型。如果您想将此文件发送给聊天模型，请先退出视频模式。",
+    "videoModeAttachments_one": "视频仅使用您的提示词。要发送此文件，请退出视频模式。",
+    "videoModeAttachments_other": "视频仅使用您的提示词。要发送这些文件，请退出视频模式。",
     "viewSources_one": "查看 {{count}} 个来源",
     "viewSources_other": "查看 {{count}} 个来源",
     "viewSourcesSoFar_one": "查看目前的 {{count}} 个来源",
@@ -643,8 +643,8 @@
     "openInMail": "在邮件应用中打开",
     "connect": "连接",
     "connectMailComingSoon": "即将支持连接 {{connector}}。",
-    "bodyCopiedForMail": "正文太长，无法放入邮件链接，已为你复制。请粘贴到新邮件中。",
-    "mailCopyFailed": "此邮件内容过长，无法放入邮件链接，且复制失败，因此未打开邮件应用。请重试。",
+    "bodyCopiedForMail": "太长，无法放入邮件链接，已为你复制。请粘贴到邮件中。",
+    "mailCopyFailed": "此邮件内容对您的邮件应用来说过长，且无法复制。请重试。",
     "expandWriting": "放大阅读和编辑",
     "closeWriting": "关闭放大的文字",
     "editWriting": "编辑文字"
@@ -736,9 +736,9 @@
     "label": "谁可以打开",
     "public": "任何拥有链接的人",
     "workspace": "此工作区中的所有人 ({{count}})",
-    "workspaceNotice": "只有你工作区的成员在登录后才能打开此链接。其他人无论是否有链接都无法打开。",
+    "workspaceNotice": "只有你工作区中已登录的成员才能打开此链接。",
     "createWorkspace": "与工作区共享，{{expiry}}",
-    "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以将此聊天与工作区共享。",
+    "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以与工作区共享。",
     "createWorkspaceFailed": "无法将此聊天与你的工作区共享。"
   },
   "followUps": {
@@ -747,7 +747,7 @@
     "putBack": "放回输入框",
     "editing": "正在编辑",
     "attachAgain": "请重新附加：{{files}}",
-    "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。",
+    "leftWaiting": "你离开的聊天中有一条排队的消息。打开该聊天即可发送。",
     "edit": "编辑",
     "remove": "移除",
     "queued": "排队中",
@@ -766,12 +766,12 @@
     "answer": "回答",
     "waiting": "等待你的回答"
   },
-  "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
+  "editMessageTooLong": "超出 {{over}} 个字符。上限为 {{limit}} 个字符。",
   "reportResponse": {
     "menuItem": "举报此回复",
     "reported": "已举报",
     "title": "举报此回复",
-    "description": "选择这条回答的问题。我们的信任与安全团队会审核每一份举报。",
+    "description": "这条回答有什么问题？我们的团队会审核每一份举报。",
     "reasonLegend": "原因",
     "categories": {
       "harmful": "有害或危险",
@@ -783,7 +783,7 @@
     },
     "noteLabel": "详细信息（可选）",
     "notePlaceholder": "告诉我们更多出错的情况",
-    "sharingNote": "举报包含原因、你的备注、此回答的前 {{limit}} 个字符、此聊天和回复的 ID，以及你登录时的账号。",
+    "sharingNote": "会发送原因、你的备注、回答的前 {{limit}} 个字符、相关 ID，以及你登录时的账号。",
     "cancel": "取消",
     "submit": "提交举报",
     "sent": "已举报。谢谢：我们的信任与安全团队会进行审核。",
@@ -802,11 +802,11 @@
     "tryAgain": "请重试。"
   },
   "composerPaste": {
-    "tooLong": "粘贴的内容有 {{count}} 个字符，超过一条消息可容纳的 {{limit}} 个字符，因此未放入消息。",
+    "tooLong": "粘贴的内容有 {{count}} 个字符。上限为 {{limit}} 个字符。",
     "attachInstead": "请将其作为文件附加，以便完整发送。",
-    "leaveImageMode": "图片模式无法将其作为文件附加。请退出图片模式后再附加。",
-    "leaveVideoMode": "视频模式无法将其作为文件附加。请退出视频模式后再附加。",
-    "textOnlyModel": "此模型仅支持文本。请选择 Free Auto 以将其作为文件附加。",
+    "leaveImageMode": "请退出图片模式，以将其作为文件附加。",
+    "leaveVideoMode": "请退出视频模式，以将其作为文件附加。",
+    "textOnlyModel": "此模型仅支持文本。请选择 Free Auto 来附加。",
     "attach": "作为文件附加",
     "discard": "丢弃此粘贴内容",
     "noRoom": "此消息已无法再添加文件。请先移除一个，然后再附加。",
@@ -831,7 +831,7 @@
     "failed": "无法下载这些文件。",
     "newDocument": "新建文档",
     "none": "AGI 在此聊天中创建的文件会显示在这里。",
-    "notSaved": "此浏览器已没有空间，文件未保存。关闭此标签页后它们会消失。",
+    "notSaved": "浏览器存储空间已满。关闭此标签页后文件会丢失。",
     "preparing": "正在准备下载",
     "project": "{{name}} 的文件",
     "ready": "下载已就绪",
@@ -869,13 +869,13 @@
     "about": "与此聊天并列的独立聊天。两个聊天互不可见。",
     "message": "消息",
     "messages": "侧边聊天消息",
-    "needsChat": "侧边聊天位于您已开始的聊天旁边。请先发送第一条消息，然后再打开它。",
+    "needsChat": "请先发送第一条消息，然后打开侧边聊天。",
     "new": "新建侧边聊天",
     "notSent": "该消息未发送。您输入的内容仍在这里。",
     "notStarted": "无法开始侧边聊天。您输入的内容仍在这里。",
     "openFull": "作为完整聊天打开",
     "placeholder": "顺便问一下",
-    "planLimit": "您的套餐停止了此回答。请作为完整聊天打开以查看原因。",
+    "planLimit": "您的套餐停止了此回答。请打开完整聊天查看原因。",
     "send": "发送",
     "stop": "停止",
     "temporary": "这是临时聊天，不会保留。",
@@ -888,7 +888,7 @@
     "browser": "浏览器",
     "browserAddress": "网址",
     "browserBack": "后退",
-    "browserEmpty": "在上方输入网址。打开您尚未允许的网站前，AGI 会先询问您。",
+    "browserEmpty": "在上方输入网址。打开新网站前，AGI 会先询问。",
     "browserFailed": "无法打开该页面。",
     "browserForward": "前进",
     "browserInvalid": "请输入网址，例如 example.com。",
@@ -955,12 +955,12 @@
     "noDetails": "没有参数。",
     "asks": "{{name}} 提出请求。",
     "cannotUndo": "此工具可能会更改或删除数据，并且可能无法撤销。",
-    "leavesAgi": "此聊天中的私人数据可能会发送到 AGI 之外。允许之前请确认发送到哪里。",
+    "leavesAgi": "此聊天中的私人数据可能会发送到 AGI 之外。请先确认发送到哪里。",
     "expired": "此请求已过期。请重新提出以执行。",
     "expires": "{{time}} 过期",
     "reason": {
       "tool_set_to_ask": "你已将此工具设为执行前先询问。",
-      "untrusted_content_can_send": "此聊天中有来自外部来源的内容，而此操作可以把数据发送出去。",
+      "untrusted_content_can_send": "此聊天包含外部内容，此操作可能会把你的数据发送到聊天之外。",
       "always_asks": "花钱和无法恢复的删除总是先询问。",
       "cloud_computer_action": "在云端电脑上，提交、发送、付款和更改账户总是先询问。"
     },
@@ -981,11 +981,11 @@
     },
     "confirm": {
       "chatTitle": "在此聊天的后续内容中允许 {{label}}？",
-      "chatText": "此对话中之后对 {{label}} 的每次调用都会直接执行，不再询问。它可能会更改或删除无法恢复的数据，而且无法在这里撤销。此权限会持续到你删除此聊天，或在“设置”的“连接器”中为此工作区重置该工具为止。",
+      "chatText": "{{label}} 在此聊天中将直接执行，不再询问。它可能会永久更改或删除数据。此权限会持续到聊天被删除，或你在“设置”的“连接器”中重置为止。",
       "alwaysTitle": "始终允许 {{label}}？",
-      "alwaysText": "{{label}} 将直接执行，不再询问，包括无法撤销的更改。这适用于所有聊天，直到你在“设置”的“连接器”中更改为止。",
+      "alwaysText": "{{label}} 在所有聊天中都将直接执行，不再询问，包括无法撤销的更改。可在“设置”的“连接器”中更改。",
       "taskTitle": "在此任务的后续内容中允许 {{label}}？",
-      "taskText": "此任务中之后对 {{label}} 的每次调用都会直接执行，不再询问。它可能会更改或删除无法恢复的数据，而且无法在这里撤销。任务结束时此权限也会结束。"
+      "taskText": "{{label}} 在此任务中将直接执行，不再询问。它可能会永久更改或删除数据。任务结束时此权限随之结束。"
     },
     "question": {
       "send": "从 {{service}} 发送{{thing}}？",
@@ -1067,7 +1067,7 @@
       "seeAgents": "查看智能体",
       "starting": "正在开始…",
       "stop": "停止",
-      "stopFailed": "停止请求没有送达 Council，因此它正在运行。请再次停止。",
+      "stopFailed": "无法停止 Council。请重试。",
       "stopping": "正在停止…"
     },
     "activity": {
@@ -1093,7 +1093,7 @@
       "replaced": "{{model}} 无法作答，由它代替。",
       "share": "占本次 Council 的 {{share}}",
       "stopConfirm": "停止智能体",
-      "stopDetail": "它正在写的内容会丢失，Council 会在没有它的情况下继续。它无法重新启动。",
+      "stopDetail": "它尚未写完的回答会丢失，Council 会在没有它的情况下继续。此操作无法撤销。",
       "stopTitle": "停止{{agent}}？",
       "tokens": "输入 {{input}} 个 token，输出 {{output}} 个",
       "version": "版本 {{version}}"
@@ -1134,12 +1134,12 @@
       "files": "Council 读取此对话的文字，不读取附件。",
       "refused": "无法启动 Council。请重试。",
       "setUp": "设置 Council",
-      "unanswered": "不知道 Council 是否已开始。请再次发送消息，以请求同一个 Council。"
+      "unanswered": "Council 可能尚未开始。请再次发送消息以继续。"
     },
     "continue": {
       "cancel": "保留此答案",
       "confirm": "继续 Council",
-      "description": "Council 会使用更多用量。如果得出新答案，它会替换此聊天中的答案，而现在的答案无法恢复。",
+      "description": "这会消耗更多套餐用量。新答案会永久替换此聊天中的答案。",
       "title": "继续这个 Council？"
     },
     "count": {
@@ -1195,7 +1195,7 @@
       "waiting": "计划、分歧和核对结果会显示在这里。"
     },
     "finish": {
-      "description": "不再开始新任务，并根据现有内容撰写最终答案。尚未完成的评审和核对会跳过。",
+      "description": "不再开始新任务。最终答案使用现有内容。",
       "title": "立即收尾？"
     },
     "group": {
@@ -1214,11 +1214,11 @@
     },
     "hold": {
       "agentPaused": "Council 正在等待你暂停的智能体。",
-      "agentShare": "一个智能体用完了它在上限中的份额。请提高上限以继续，或用现有内容收尾。",
+      "agentShare": "一个智能体用完了它的份额。请提高上限，或用现有内容收尾。",
       "notStarted": "Council 暂时无法继续。请让它继续以重试。",
       "person": "你已暂停 Council。",
       "planApproval": "计划已准备好。批准后即可开始工作。",
-      "spendLimit": "Council 已达到上限。请提高上限以继续，或用现有内容收尾。"
+      "spendLimit": "Council 已达到上限。请提高上限，或用现有内容收尾。"
     },
     "limit": {
       "newCredits": "新上限（积分）",
@@ -1259,7 +1259,7 @@
     },
     "menu": {
       "cost": "费用很高",
-      "local": "Council 在云端运行。请在新对话中选择云端模型来使用。",
+      "local": "Council 在云端运行。请使用云端模型开始新对话。",
       "temporary": "Council 需要保存的对话。请关闭临时对话。"
     },
     "message": {
@@ -1291,7 +1291,7 @@
     },
     "outgrown": {
       "confirm": "启动 Council",
-      "description": "你发送的内容比上次估算时计入的多，因此 Council 会使用更多用量。",
+      "description": "你发送的内容比上次多，因此 Council 会使用更多用量。",
       "title": "以更高的上限启动？"
     },
     "panel": {
@@ -1318,7 +1318,7 @@
     "preset": {
       "copyName": "{{name}} 副本",
       "delete": "删除",
-      "deleteDetail": "这个已保存的 Council 会被删除且无法恢复。已经运行过的 Council 会保留答案。",
+      "deleteDetail": "这个已保存的 Council 会被永久删除。过去的答案会保留。",
       "deleteTitle": "删除“{{name}}”？",
       "duplicate": "另存为新的 Council",
       "edited": "选择后已有改动。",
@@ -1384,7 +1384,7 @@
       "close": "关闭",
       "customize": "自定义 Council",
       "default": "默认 Council",
-      "description": "多个模型以团队方式规划、作答、评审并作出决定。用量远高于一次回复。",
+      "description": "多个模型以团队方式工作。用量远高于一次回复。",
       "done": "使用这个 Council",
       "editOnWeb": "请在网页版更改角色、模型和限额。",
       "failed": "无法加载 Council 设置。",
@@ -1423,14 +1423,14 @@
       "softwareEngineering": "软件工程"
     },
     "starting": {
-      "stopUnknown": "没有收到回复。如果 Council 确实已开始，它仍在运行。请重新加载此聊天以查看并停止它。",
+      "stopUnknown": "没有收到回复。Council 可能正在运行。请重新加载此聊天查看。",
       "stopping": "如果 Council 已开始，它一回应就会被停止。",
-      "unknown": "没有收到回复，因此还不知道 Council 是否已开始。正在再次询问…"
+      "unknown": "尚未收到回复。正在再次询问…"
     },
     "stop": {
       "cancel": "继续运行",
       "confirm": "停止 Council",
-      "description": "尚未写完的答案会丢失，也不会有最终答案。已用的用量不会退回。",
+      "description": "尚未写完的答案会丢失，也不会有最终答案。已产生的用量仍会计入。",
       "title": "停止这个 Council？"
     },
     "switch": {

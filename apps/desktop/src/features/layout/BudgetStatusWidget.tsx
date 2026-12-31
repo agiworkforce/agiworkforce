@@ -97,8 +97,8 @@ export function BudgetStatusWidget() {
       <TooltipContent side="top">
         <p>Daily LLM spend cap</p>
         <p className="text-xs text-muted-foreground">
-          ${status.spent_usd.toFixed(4)} spent of ${status.cap_usd.toFixed(2)} cap (
-          {usagePercent.toFixed(0)}%). New calls are refused at the cap.
+          $ {status.spent_usd.toFixed(4)} of $ {status.cap_usd.toFixed(2)} used ({' '}
+          {usagePercent.toFixed(0)} %). New calls stop at the limit.
         </p>
       </TooltipContent>
     </Tooltip>

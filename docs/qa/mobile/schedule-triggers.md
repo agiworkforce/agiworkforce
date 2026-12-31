@@ -38,10 +38,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Tap "Triggers" | "Triggers for QA daily" with "Add" at the right, "An event from these sources starts this task and is attached to the run." and "No triggers yet. This schedule runs only on its timer." | 10 s |
+| 1 | Tap "Triggers" | "Triggers for QA daily" with "Add" at the right, "Events from these sources start this task." and "No triggers yet. This schedule runs on its timer only." | 10 s |
 | 2 | Tap "Add" (read as "Add trigger") | A card "New trigger" with "GitHub", "Slack", "Anything else (signed webhook)", and the button now says "Cancel" ("Cancel adding a trigger") | 5 s |
-| 3 | Look | "GitHub" is chosen: "Fires for repositories your GitHub App installation covers.", "Name" ("GitHub trigger"), "Repository" ("owner/name"), "Event types" ("Every event") with "Comma separated:" and examples, "Wait before running (seconds)" with 0 and "Events that arrive inside this window start one run, not several.", "Run only when every condition matches. Leave empty to run on every event." | 5 s |
-| 4 | Tap "Slack" | "Workspace (team) id" with "T0123ABCD" and "Post the verification code shown after saving in that workspace to prove it is yours." | 3 s |
+| 3 | Look | "GitHub" is chosen: "Fires for repositories your GitHub App installation covers.", "Name" ("GitHub trigger"), "Repository" ("owner/name"), "Event types" ("Every event") with "Comma separated:" and examples, "Wait before running (seconds)" with 0 and "Events within this time start one run.", "Runs only when every condition matches. Leave empty for every event." | 5 s |
+| 4 | Tap "Slack" | "Workspace (team) id" with "T0123ABCD" and "Post the code shown after saving in that workspace." | 3 s |
 | 5 | Tap "Anything else (signed webhook)" | "You get a URL and a signing secret to post events to." and no account field | 3 s |
 | 6 | Tap "Add condition" | "Condition 1" with an x ("Remove condition 1"), a choice of fields with "Other field", comparisons "is", "is not", "contains", "does not contain", "starts with", "is one of", "is present", and "Value" ("Value to compare") | 5 s |
 | 7 | Tap "Other field" | A field "Field path" with "data.field" | 3 s |
@@ -49,7 +49,7 @@ First run: to confirm
 | 9 | Tap "is one of" | "Value" now shows "one, two, three" | 3 s |
 | 10 | Type `a, b` in "Value" | The words are in the field | 3 s |
 | 11 | Type `QA hook` in "Name" | The words are in the field | 3 s |
-| 12 | Tap "Save trigger" | The button says "Loading...", then a card "Trigger added" with "Copy these now. The signing secret is shown only once." and "Webhook URL:" with a `localhost` address, and a card "QA hook" with "Webhook", "not fired yet", "Only when", "Turned on", "Edit conditions" and "Delete trigger" | 20 s |
+| 12 | Tap "Save trigger" | The button says "Loading...", then a card "Trigger added" with "Copy these now. The secret is shown only once." and "Webhook URL:" with a `localhost` address, and a card "QA hook" with "Webhook", "not fired yet", "Only when", "Turned on", "Edit conditions" and "Delete trigger" | 20 s |
 | 13 | Tap "Copy webhook URL" | The button says "Copied" for two seconds | 3 s |
 | 14 | Tap "Share" beside it (read as "Share webhook URL") | The phone's share sheet | 8 s |
 | 15 | Swipe the share sheet down to close it | The screen as before | 5 s |
@@ -63,7 +63,7 @@ First run: to confirm
 | 23 | Tap "Delete trigger" | "Delete the Webhook trigger “QA hook”?" with "QA daily stops running on these events, and the trigger’s URL, secret and history are deleted for good.", "Cancel" and "Delete trigger" | 5 s |
 | 24 | Tap "Cancel" | The card stays | 3 s |
 | 25 | Tap "Delete trigger" | The same question | 3 s |
-| 26 | Tap "Delete trigger" in the question | "No triggers yet. This schedule runs only on its timer." | 15 s |
+| 26 | Tap "Delete trigger" in the question | "No triggers yet. This schedule runs on its timer only." | 15 s |
 | 27 | Tap "Go back" | The form | 5 s |
 | 28 | Look for "Gmail" and "Google Calendar" in "New trigger"; BLOCKED until connectors are released | Neither is offered. With connectors Gmail shows "Mailbox address" and later "Register mailbox watch" | 5 s |
 
@@ -72,7 +72,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 29 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 10 s |
-| 30 | Loading | Tap "Triggers" | Two grey rows, never "No triggers yet" before the answer; then "No triggers yet. This schedule runs only on its timer." | 40 s |
+| 30 | Loading | Tap "Triggers" | Two grey rows, never "No triggers yet" before the answer; then "No triggers yet. This schedule runs on its timer only." | 40 s |
 | 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 32 | Repeated press | Tap "Add" | "New trigger" | 5 s |
 | 33 | Repeated press | Tap "Anything else (signed webhook)" | Its note shows | 3 s |
@@ -91,10 +91,10 @@ First run: to confirm
 | 46 | Input limits | Tap "Save trigger" | A red box "Give every condition a value to compare against."; the gate counts no request | 5 s |
 | 47 | Input limits | Tap "Add condition" until the button goes | "Condition 10" is the last | 30 s |
 | 48 | Input limits | Tap "Cancel" (read "Cancel adding a trigger") | The card "New trigger" is gone | 3 s |
-| 49 | Empty | Set up PHONE-LINK schedules/triggers/00000000-0000-4000-8000-000000000000 | "Triggers for this schedule" with "No triggers yet. This schedule runs only on its timer." | 15 s |
+| 49 | Empty | Set up PHONE-LINK schedules/triggers/00000000-0000-4000-8000-000000000000 | "Triggers for this schedule" with "No triggers yet. This schedule runs on its timer only." | 15 s |
 | 50 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
 | 51 | Error | Tap "Go back" | The screen before | 5 s |
-| 52 | Error | Set up PHONE-SCHEDULES | The cards, with a red bar "Could not load scheduled tasks. Check your connection and retry." | 15 s |
+| 52 | Error | Set up PHONE-SCHEDULES | The cards, with a red bar "Couldn't load scheduled tasks. Check your connection and try again." | 15 s |
 | 53 | Error | Tap the card "QA daily" | "Edit Schedule" | 10 s |
 | 54 | Error | Tap "Triggers" | A red box "Could not read the triggers for this schedule." with "Retry" (read "Try again"), and no grey rows under it | 30 s |
 | 55 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
@@ -105,7 +105,7 @@ First run: to confirm
 | 60 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 | 61 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 62 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 63 | Refresh | Set up PHONE-LINK schedules/triggers/x | "Triggers are available in AGI Cloud" with "Event triggers run in AGI Cloud; switching won’t upload your local chats." and "Switch to AGI Cloud" | 10 s |
+| 63 | Refresh | Set up PHONE-LINK schedules/triggers/x | "Triggers are available in AGI Cloud" with "Event triggers run in AGI Cloud. Your local chats aren’t uploaded." and "Switch to AGI Cloud" | 10 s |
 | 64 | Refresh | Tap "Switch to AGI Cloud" | "Triggers for this schedule" with the list or its empty words | 10 s |
 | 65 | Refresh | Set up PHONE-LINK settings | The settings screen; "Cloud" is marked | 10 s |
 

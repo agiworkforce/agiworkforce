@@ -123,7 +123,7 @@ export default function AboutScreen() {
   const openWebPage = useCallback(async (url: string) => {
     const opened = await openWebContentPage(url);
     if (!opened) {
-      Alert.alert('Error', 'Could not open the link. Please try again.', undefined, {
+      Alert.alert('Error', "Couldn't open the link. Try again.", undefined, {
         cancelable: true,
       });
     }

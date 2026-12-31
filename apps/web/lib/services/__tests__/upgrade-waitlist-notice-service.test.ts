@@ -164,7 +164,7 @@ describe('notifyUpgradeWaitlist', () => {
     expect(notice).toMatchObject({
       userId: 'user-1',
       title: `You can now upgrade to ${joinedPlans}`,
-      message: `Paid upgrades are open on ${PRODUCT_BRAND}. You joined the waitlist for ${joinedPlans}, and you can upgrade now.`,
+      message: `Paid upgrades are open on ${PRODUCT_BRAND}. You joined the waitlist for ${joinedPlans} and can upgrade now.`,
       dedupeKey: `${UPGRADE_WAITLIST_OPEN_NOTICE}user-1`,
       action: { label: 'See plans', url: expect.stringMatching(/\/pricing$/) },
       promotion: {

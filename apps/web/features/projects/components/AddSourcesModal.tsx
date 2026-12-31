@@ -235,7 +235,7 @@ export function AddSourcesModal({
                     lineHeight: 1.5,
                   }}
                 >
-                  Or use the options below to upload files, add text, or connect services.
+                  Or upload files, add text or connect a service.
                 </p>
               </div>
 
@@ -298,8 +298,7 @@ export function AddSourcesModal({
                     lineHeight: 1.5,
                   }}
                 >
-                  Google Drive files can’t be added to a shared project, so each person reads Drive
-                  with their own access.
+                  Google Drive files can’t be added to a shared project.
                 </p>
               ) : driveReleased ? (
                 <p

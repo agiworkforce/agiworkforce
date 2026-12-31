@@ -165,7 +165,7 @@ describe('account actions in the founder console', () => {
     const card = await openAccount();
     fireEvent.click(within(card).getByRole('button', { name: 'Reset usage' }));
 
-    expect(await screen.findByText(/cannot be undone/)).toBeTruthy();
+    expect(await screen.findByText(/can['’]t be undone/)).toBeTruthy();
     expect(writes()).toHaveLength(0);
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reset usage' }),
@@ -568,9 +568,9 @@ describe('what the second operator sees before approving', () => {
   it('offers no approval after eight hours, and says why', async () => {
     const row = await openGrant(askedAgo(8 * 60 + 1));
     expect(row.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
-    expect(row.getByText(/Asked for more than 8 hours ago/)).toHaveTextContent(
-      'can no longer be approved',
-    );
+    expect(
+      row.getByText(/Asked more than 8 hours ago, so it can['’]t be approved\./),
+    ).toHaveTextContent('hours ago, so it can’t be approved. Deny it and ask again.');
   });
 
   it('says statuses, purposes and data as words', async () => {
@@ -815,7 +815,7 @@ describe('what the second operator sees before approving', () => {
     await openGrant(GRANT);
     fireEvent.change(screen.getByLabelText('Purpose'), { target: { value: 'customer_consent' } });
     expect(screen.getByLabelText('Ticket reference')).toHaveAccessibleDescription(
-      /reference \(AGI-…\) or the id of the support case in which a member/,
+      /Ticket: the reference \(AGI-…\) or id of the support case where a signed-in member agreed to it\./,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Request access' }));
     const form = screen.getByRole('button', { name: 'Request access' }).parentElement;
@@ -829,7 +829,7 @@ describe('what the second operator sees before approving', () => {
   it('says beside the reason who reads it and whom it must not name', async () => {
     await openGrant(GRANT);
     expect(screen.getByLabelText(/^Reason, at least/)).toHaveAccessibleDescription(
-      /owners and admins read this.* Name no other customer, no colleague and no member/,
+      /The workspace['’]s owners and admins read this\. Name no other customer, colleague or member\./,
     );
   });
 
@@ -992,7 +992,9 @@ describe('the answer to a press', () => {
       account = ACCOUNT;
     });
     await press('Request access');
-    expect(await screen.findByText(/This account belongs to no workspace/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/This account is in no workspace, so there['’]s nothing to grant\./),
+    ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(REFUSED);
   });
 

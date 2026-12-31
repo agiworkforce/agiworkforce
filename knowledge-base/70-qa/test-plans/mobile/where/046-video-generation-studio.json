@@ -91,7 +91,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/VideoGenProgress.tsx",
-    "text": "This usually takes a minute or two. You can keep using the app."
+    "text": "Usually takes a minute or two. You can keep using the app."
    }
   ],
   "needs": "a Cloud-mode account whose plan includes video generation",

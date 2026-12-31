@@ -50,8 +50,7 @@ export function ConnectorScopeList({
         className="rounded-lg border border-border p-3 text-xs text-muted-foreground"
         aria-label="Permissions requested"
       >
-        This provider does not use OAuth scopes. Capabilities are set on its own side, not requested
-        here.
+        This provider sets permissions on its own side.
       </div>
     );
   }

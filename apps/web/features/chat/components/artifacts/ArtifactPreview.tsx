@@ -277,7 +277,7 @@ function SimplifiedPreviewNote() {
 const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
 
 const PUBLIC_AUDIENCE_CONNECTOR_NOTE =
-  'Anyone with the link is not available: this artifact uses connected apps, which publicly shared artifacts cannot use. Share it with your workspace or with people you invite.';
+  "Public links aren't available for artifacts that use connected apps. Share with your workspace or invite people.";
 
 function publishedAudienceSentence(audience: PublishedArtifactAudience): string {
   if (audience === 'organization')
@@ -1250,7 +1250,7 @@ export function ArtifactPreview({
     confirmAction({
       title: 'Save over a newer version?',
       description:
-        'This artifact was changed after you started editing. Saving makes your text the newest version. The other text stays in the version history.',
+        'This artifact changed while you were editing. Saving makes yours the newest; the other stays in version history.',
       confirmLabel: 'Save my text',
       destructive: false,
       onConfirm: save,
@@ -1415,7 +1415,7 @@ export function ArtifactPreview({
         : {
             title: 'Create a public link?',
             description:
-              'Anyone with the link can open this artifact without signing in, including anyone they forward it to. You can limit it or withdraw the link later, but a copy someone already saved stays with them.',
+              'Anyone with the link can open this without signing in. You can remove the link later, but not copies people saved.',
             confirmLabel: 'Publish',
             onConfirm: handlePublish,
           },
@@ -1481,7 +1481,7 @@ export function ArtifactPreview({
             artifactAudience.current === 'organization'
               ? `Your ${memberLabel} lose access unless you add them.`
               : 'Anyone who already has the link loses access unless you add them.'
-          } Only the people you add by email can open it after signing in. You can switch back, and the link stays the same.`,
+          } Only people you invite can open it after signing in. The link stays the same.`,
           confirmLabel: 'Limit to invited people',
           onConfirm: apply,
         });
@@ -1495,7 +1495,7 @@ export function ArtifactPreview({
                 artifactAudience.current === 'invited'
                   ? 'The people you invited from outside your workspace lose access.'
                   : 'The public link stops opening, so anyone outside your workspace who already has it loses access.'
-              } Your ${memberLabel} can open it instead. You can switch back, and the link stays the same.`,
+              } Your ${memberLabel} can open it instead. The link stays the same.`,
               confirmLabel: 'Share with workspace',
               onConfirm: apply,
             }
@@ -1503,8 +1503,8 @@ export function ArtifactPreview({
               title: 'Make this public again?',
               description:
                 artifactAudience.memberCount === null
-                  ? 'Anyone holding the link can open it without signing in, including anyone they forward it to. Publishing cannot un-share a copy somebody has already taken.'
-                  : 'Anyone holding the link can open it, including people outside your workspace and anyone they forward it to. Publishing cannot un-share a copy somebody has already taken.',
+                  ? "Anyone with the link can open it without signing in. You can't take back copies people saved."
+                  : "Anyone with the link can open it, including people outside your workspace. You can't take back copies people saved.",
               confirmLabel: 'Make public',
               onConfirm: apply,
             },

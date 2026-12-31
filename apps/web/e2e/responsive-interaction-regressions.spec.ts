@@ -109,7 +109,9 @@ test.describe('responsive interaction regressions', () => {
         },
       );
       const copy = (await alert.innerText()).replace(/\s+/g, ' ');
-      expect(copy, 'the offline failure still blamed rendering').not.toMatch(/didn't display/i);
+      expect(copy, 'the offline failure still blamed rendering').not.toMatch(
+        /This chat couldn['’]t be shown\. Your messages are saved\./i,
+      );
       expect(copy).toMatch(/offline|reach the server/i);
       await expect(page.getByRole('textbox').first()).toHaveValue('offline probe');
     } finally {

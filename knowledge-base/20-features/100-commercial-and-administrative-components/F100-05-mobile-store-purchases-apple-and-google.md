@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'Plans and credits cannot be bought in the app at the moment. Nothing was charged.' when unavailable (cloud-billing/index.tsx:795).
+- 'Plans and credits can't be bought in the app right now. Nothing was charged.' when unavailable (cloud-billing/index.tsx:795).
 - Server reasons: 'Native purchases are not enabled for this deployment.', 'In-app purchases are temporarily switched off. Nothing was charged.' (mobile-iap-catalog.ts:132; catalog/route.ts:38-39).
 - Verify errors: 'This store product is not registered for AGI.' and 'Open Billing again before verifying this purchase.' (verify/route.ts:66, 77).
 - Restore outcomes nothing-to-restore, already-restored, store-unavailable (useMobileIap.ts:44-45).
@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 | Store acknowledgement fails | Logged as store_purchase_not_acknowledged; response still returns with storeAcknowledged false; the app acknowledges again. | verify/route.ts:37-50 |
 | Charged but cannot be granted | A refund request is filed and the error is rethrown. | mobile-iap-ledger-service.ts:329-366 |
 | Restore with nothing to restore | Outcome nothing-to-restore. | useMobileIap.ts:455-458 |
-| Offline | not handled in the code read; the hook sets 'Native purchases are unavailable right now. Please try again shortly.' for store errors (useMobileIap.ts:377). | apps/mobile/src/features/billing/useMobileIap.ts:377 |
+| Offline | not handled in the code read; the hook sets 'Purchases are unavailable right now. Try again soon.' for store errors (useMobileIap.ts:377). | apps/mobile/src/features/billing/useMobileIap.ts:377 |
 
 ## 9. Verification
 

@@ -129,7 +129,7 @@ function MotionRow() {
   return (
     <SettingsPreferenceRow
       label={settingsRowName('motion')}
-      hint="Less animation in replies and the interface. System follows your device."
+      hint="Less animation. System follows your device."
     >
       <div className="flex gap-1" role="group" aria-label={settingsRowName('motion')}>
         {options.map((option) => (
@@ -256,7 +256,7 @@ function CodeThemeRow() {
   return (
     <SettingsPreferenceRow
       label={settingsRowName('codeTheme')}
-      hint="Colors code blocks in dark mode. Light mode keeps high contrast."
+      hint="Colors code in dark mode. Light mode keeps high contrast."
     >
       <select
         value={codeTheme}

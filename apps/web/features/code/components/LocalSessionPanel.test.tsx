@@ -566,7 +566,7 @@ describe('summarizing a local session', () => {
     await chooseSessionAction(user, 'Summarize conversation');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('You still see every message here');
-    expect(dialog).toHaveTextContent('cannot be undone');
+    expect(dialog).toHaveTextContent("can't be undone");
     expect(dialog).toHaveTextContent('can no longer be rewound to');
     expect(compactDeveloperThread).not.toHaveBeenCalled();
 
@@ -1404,7 +1404,7 @@ describe('deleting a local session', () => {
     await chooseSessionAction(user, 'Delete chat');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Fix the build is deleted from this computer');
-    expect(dialog).toHaveTextContent('cannot be recovered');
+    expect(dialog).toHaveTextContent("can't be recovered");
     expect(dialog).toHaveTextContent('archives of worktrees it used');
     expect(deleteDeveloperThread).not.toHaveBeenCalled();
 

@@ -7,7 +7,11 @@ import type {
   DevicePresence,
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
-import { DEVICE_INSTALL_ID_HEADER, DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import {
+  DEVICE_INSTALL_ID_HEADER,
+  DEVICE_NAME_MAX_LENGTH,
+  DEVICE_OPERATING_SYSTEM_NAMES,
+} from '@agiworkforce/cloud-contracts';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
@@ -77,14 +81,7 @@ function retryAfterMs(response: Response): number {
     : DEFAULT_RATE_LIMIT_WAIT_MS;
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  macos: 'macOS',
-  windows: 'Windows',
-  linux: 'Linux',
-  ios: 'iOS',
-  android: 'Android',
-  chromeos: 'ChromeOS',
-};
+const PLATFORM_LABELS: Readonly<Record<string, string>> = DEVICE_OPERATING_SYSTEM_NAMES;
 
 const SURFACE_LABELS: Record<DeviceSurface, string> = {
   desktop: `${PRODUCT_NAMES.desktop} app`,
@@ -525,7 +522,7 @@ export function LinkedDevicesPanel() {
           <SettingName id="linkedDevices" />
         </p>
         <p style={{ margin: '0 0 var(--space-2)', fontSize: 12, color: 'var(--text-3)' }}>
-          Unlinking revokes the device&apos;s credential. It signs out when it next connects.
+          The device signs out when it next connects.
         </p>
         {unlinkingAll || (knowsCurrentDevice && devices.length > 1 && otherDevices.length > 0) ? (
           <button
@@ -533,7 +530,7 @@ export function LinkedDevicesPanel() {
             onClick={() =>
               confirm({
                 title: `Unlink ${otherDevices.length} other ${otherDevices.length === 1 ? 'device' : 'devices'}?`,
-                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.${keptEntryNote}`,
+                description: `Those devices are signed out and must be linked again. ${keptDeviceName} stays signed in.${keptEntryNote}`,
                 confirmLabel: 'Unlink other devices',
                 onConfirm: () => {
                   void handleUnlinkAll();

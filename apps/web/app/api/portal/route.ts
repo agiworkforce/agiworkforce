@@ -415,7 +415,7 @@ async function handlePortal(request: NextRequest) {
         {
           error: 'cancellation_unavailable',
           message:
-            'Cancellation is not enabled in the billing portal, so we could not take you straight there. Open Manage billing, or contact support and we will cancel it for you.',
+            "You can't cancel from here right now. Open Manage billing, or contact support and we'll cancel it.",
         },
         { status: 409 },
       );

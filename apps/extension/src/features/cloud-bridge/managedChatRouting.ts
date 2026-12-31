@@ -55,7 +55,7 @@ export const ROUTE_FALLBACK_TASKS: readonly RoutingTaskType[] = [
 
 /** The line the user sees when no model on the account can run the request; it names no model. */
 export const NO_ROUTE_MESSAGE =
-  'No model on your plan can run this right now. Choose Auto or another model and try again.';
+  'No model on your plan can run this right now. Choose Auto or another model.';
 
 export function resolveChromeManagedChatRoute(
   request: ChromeManagedChatRoutingRequest,

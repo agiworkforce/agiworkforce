@@ -19,7 +19,7 @@ export interface MediaModelAvailabilityResult {
 }
 
 const MEDIA_AVAILABILITY_UNAVAILABLE_COPY =
-  "We couldn't check which image and video models are available right now. Try again in a moment.";
+  "Couldn't check image and video models. Try again in a moment.";
 const MEDIA_AVAILABILITY_TIMEOUT_COPY =
   'Checking image and video models took too long. Check your connection and try again.';
 const MEDIA_AVAILABILITY_TIMEOUT_MS = 10_000;

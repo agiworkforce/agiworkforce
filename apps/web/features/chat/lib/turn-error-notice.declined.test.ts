@@ -58,7 +58,9 @@ describe('a turn a provider refused for an image', () => {
     };
 
     const notice = incompleteTurnNoticeMessage(row);
-    expect(notice).toMatch(/^The model could not read an image in this chat\. Send a new message/u);
+    expect(notice).toMatch(
+      /^This model couldn['’]t read an image in this chat\. Send a new message to continue without it\./u,
+    );
     expect(notice).not.toMatch(/remove/iu);
   });
 });

@@ -108,14 +108,14 @@ const PICK_A_MODEL = 'pick a specific model from the model picker';
 // provider's problem or a self serve upsell. Usage shows a free account no
 // meters or reset times, so the reset is stated beside this message only when
 // the response carries one.
-export const FREE_USAGE_LIMIT_REACHED_MESSAGE = `You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. ${PAID_UPGRADE_ACCESS_NOTE}`;
+export const FREE_USAGE_LIMIT_REACHED_MESSAGE = `You've reached your free usage limit. Try again after it resets, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`;
 
 export { FREE_ALLOWANCE_EXHAUSTED_CODE };
 
 // A promoted turn is held under a prompt size and a cost of its own. Reaching
 // either is about this conversation's length, never the reader's Free usage.
 export const FREE_MODEL_PROMOTION_LIMIT_MESSAGE =
-  'This conversation has grown past what one free promotional message can carry. Start a new chat, or send a shorter message, to keep going.';
+  'This chat is too long for a free promotional model. Start a new chat or send a shorter message.';
 
 // Auto on the free plan resolves to this model, so offering Auto after it fails
 // offers the same model again. A free turn on the plan's other model keeps the
@@ -166,8 +166,7 @@ function correlationId(): string | undefined {
 
 export const TURN_TIME_BUDGET_CODE = 'agent_time_budget_reached';
 
-export const TURN_TIME_BUDGET_MESSAGE =
-  'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.';
+export const TURN_TIME_BUDGET_MESSAGE = 'This answer took too long and stopped. Try again.';
 
 export function turnTimeBudgetStopError(): UpstreamErrorShape {
   const requestId = correlationId();
@@ -345,7 +344,7 @@ export function mapClassifiedUpstreamError(
  */
 export const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
-  'The model could not read an image in this conversation. Send a new message without that image.';
+  "This model couldn't read an image in this conversation. Send a new message without it.";
 
 const IMAGE_REJECTION_WORDING =
   /\bimage\b[^.]*\b(?:could not be (?:processed|decoded|read)|cannot be (?:processed|decoded|read)|is not (?:a )?valid|invalid|corrupt\w*|unsupported)\b|\b(?:could not|cannot|unable to|failed to) (?:process|decode|read|parse)\b[^.]*\bimage\b|\b(?:invalid|unsupported|corrupt\w*) image\b|\bnot (?:appear to be )?a valid (?:png|jpe?g|gif|webp|image)\b/i;
@@ -399,8 +398,7 @@ function upstreamCopy(
         status: 504,
         type: 'timeout_error',
         code: 'provider_timeout',
-        message:
-          'The model took too long to respond. Try again, or pick a faster model from the model picker.',
+        message: 'This model took too long to answer. Try again or pick a faster one.',
       };
 
     case 'rate_limit': {
@@ -413,7 +411,7 @@ function upstreamCopy(
           ? `The model is busy right now. ${retryClause(retryAfterSeconds, 'Try again in a moment')}.`
           : onAuto
             ? `${providerLabel} is temporarily at capacity. ${clause}, or ${PICK_A_MODEL}.`
-            : `${providerLabel} is temporarily at capacity. ${clause}, or choose Auto to use another available model.`,
+            : `${providerLabel} is busy right now. ${clause}, or choose Auto.`,
       };
     }
 
@@ -429,7 +427,7 @@ function upstreamCopy(
           ? `This model is overloaded right now. ${clause}.`
           : onAuto
             ? `This model is overloaded right now. ${clause}, or ${PICK_A_MODEL}.`
-            : `This model is overloaded right now. ${clause}, or choose Auto to use another available model.`,
+            : `This model is overloaded right now. ${clause}, or choose Auto.`,
       };
     }
 
@@ -439,7 +437,7 @@ function upstreamCopy(
         type: 'invalid_request_error',
         code: 'context_length_exceeded',
         message:
-          'This conversation is too long for the selected model. Start a new chat, remove some attachments, or choose a model with a larger context window.',
+          'This chat is too long for this model. Start a new chat, remove attachments or pick a model with more context.',
       };
 
     case 'max_output':
@@ -456,7 +454,7 @@ function upstreamCopy(
         type: 'invalid_request_error',
         code: 'max_output_tokens_exceeded',
         message:
-          'The response hit the maximum output length for this model. Ask for a shorter answer, or split the request.',
+          "The answer reached this model's length limit. Ask for a shorter answer or split the request.",
       };
 
     // A structured safety stop (a typed policy refusal) is a declined request:
@@ -494,7 +492,7 @@ function upstreamCopy(
           ? 'The model finished without returning a response. Try again in a moment.'
           : onAuto
             ? `The model finished without returning a response. Try again, or ${PICK_A_MODEL}.`
-            : 'The model finished without returning a response. Try again, or choose Auto to use another available model.',
+            : 'No answer came back. Try again or choose Auto.',
       };
 
     case 'media_too_large':
@@ -503,7 +501,7 @@ function upstreamCopy(
         type: 'invalid_request_error',
         code: 'attachment_too_large',
         message:
-          'An attachment is too large for the selected model. Remove or shrink it, or choose a model with larger media limits.',
+          'An attachment is too large for this model. Remove it, make it smaller or pick another model.',
       };
 
     case 'tool_validation':
@@ -511,8 +509,7 @@ function upstreamCopy(
         status: 400,
         type: 'invalid_request_error',
         code: 'tool_call_invalid',
-        message:
-          'The model produced a tool call this request could not accept. Try again, or turn off the tools you do not need for this turn.',
+        message: "A tool call failed. Try again, or turn off tools you don't need.",
       };
 
     case 'invalid_model':
@@ -524,8 +521,8 @@ function upstreamCopy(
           type: 'not_found',
           code: 'model_not_found',
           message: onAuto
-            ? `The model Auto selected can\u2019t be reached on its provider route right now. Try again, or ${PICK_A_MODEL}.`
-            : 'The selected model can\u2019t be reached on its provider route right now. Try again, choose another model, or switch to Auto.',
+            ? `Auto's model can’t be reached right now. Try again, or ${PICK_A_MODEL}.`
+            : 'This model can’t be reached right now. Try again, choose another, or switch to Auto.',
         };
       return {
         status: 404,
@@ -535,7 +532,7 @@ function upstreamCopy(
           ? 'The model is not available right now. Try again in a moment.'
           : onAuto
             ? `The model Auto selected is not available. Try again, or ${PICK_A_MODEL}.`
-            : 'The selected model is not available. It may have been retired. Choose another model, or switch to Auto.',
+            : "This model isn't available and may be retired. Choose another or switch to Auto.",
       };
 
     case 'invalid_input':
@@ -543,8 +540,7 @@ function upstreamCopy(
         status: 400,
         type: 'invalid_request_error',
         code: 'provider_rejected_request',
-        message:
-          'The provider rejected this request as malformed. Try again, and remove any unusual attachments or parameters.',
+        message: "The provider didn't accept this request. Try again without unusual attachments.",
       };
 
     // Auto rotates this class, so reaching the user means every route in the
@@ -558,7 +554,7 @@ function upstreamCopy(
         code: 'unsupported_attachment',
         message: detail
           ? detail
-          : 'This model cannot read one of the attachments. Choose a model that accepts it, or attach the content as text.',
+          : "This model can't read one of the attachments. Pick another model or paste the content as text.",
       };
     }
 
@@ -568,7 +564,7 @@ function upstreamCopy(
         type: 'authentication_error',
         code: 'provider_credentials_rejected',
         message:
-          'This model is temporarily unavailable because of a service configuration problem on our side, not with your request. Choose another model, or try again shortly.',
+          'This model is unavailable because of a problem on our side. Pick another or try again shortly.',
       };
 
     // Distinct from `auth` on purpose: the credential is valid, the account is
@@ -586,7 +582,7 @@ function upstreamCopy(
         type: 'service_unavailable',
         code: 'provider_billing_exhausted',
         message:
-          'This model is unavailable right now because of a problem on our side, not with your request. Choose another model, or try again shortly.',
+          'This model is unavailable because of a problem on our side. Pick another or try again shortly.',
       };
 
     // The quota WINDOW is spent, as opposed to a momentary rate limit. Same
@@ -642,7 +638,7 @@ function upstreamCopy(
           ? 'The model could not be reached. Try again in a moment.'
           : onAuto
             ? `The model could not be reached. Try again, or ${PICK_A_MODEL}.`
-            : 'The model could not be reached. Try again, or choose Auto to use another available model.',
+            : "This model can't be reached. Try again or choose Auto.",
       };
 
     case 'pause_turn':
@@ -671,7 +667,7 @@ function upstreamCopy(
           ? 'The model failed to produce a response. Try again in a moment.'
           : onAuto
             ? `The model failed to produce a response. Try again, or ${PICK_A_MODEL}.`
-            : 'The model failed to produce a response. Try again, or choose Auto to use another available model.',
+            : "This model couldn't answer. Try again or choose Auto.",
       };
   }
 }
@@ -684,11 +680,11 @@ export interface UnfinishedRunStep {
 }
 
 export const UNFINISHED_MODEL_STEP_MESSAGE =
-  'Part of the answer could not be generated, so it may be incomplete.';
+  "Part of the answer is missing because it couldn't be generated.";
 export const UNFINISHED_TOOL_STEP_MESSAGE =
-  'A tool used for this answer did not finish, so the answer may be missing what it would have added.';
+  "A tool didn't finish, so the answer may be incomplete.";
 export const UNCONFIRMED_STEP_MESSAGE =
-  'An action reached an outside service, but whether it took effect was never confirmed. Check there before you try it again.';
+  "An action reached another service, but we couldn't confirm it worked. Check there before you try again.";
 
 /**
  * The sentence a reader gets for one unfinished step. A step's recorded reason

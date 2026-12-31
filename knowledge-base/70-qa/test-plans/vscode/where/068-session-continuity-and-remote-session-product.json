@@ -239,7 +239,7 @@
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "AGI Code: no pairing is waiting. Start Remote Control to get a new code."
+    "text": "AGI Code: start Remote Control to get a new code."
    }
   ],
   "needs": "none",

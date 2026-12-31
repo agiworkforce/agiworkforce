@@ -404,7 +404,7 @@
  "S10.29": {
   "labels": [],
   "needs": "a Free account, and the owner must have opened paid upgrades (the billing waitlist is on by owner decision)",
-  "note": "No credit-purchase dialog was found. Searched apps/web for credit purchase and top-up dialogs; the only code found is the billing waitlist gate in apps/web/lib/server/billing-waitlist-access.ts, whose message is 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (the file says the top-up panel exists in apps/web/features/billing/components/TopUpPanel.tsx but its opening control was not traced).",
+  "note": "No credit-purchase dialog was found. Searched apps/web for credit purchase and top-up dialogs; the only code found is the billing waitlist gate in apps/web/lib/server/billing-waitlist-access.ts, whose message is 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (the file says the top-up panel exists in apps/web/features/billing/components/TopUpPanel.tsx but its opening control was not traced).",
   "reachable": "unsure",
   "where": ""
  },
@@ -506,7 +506,7 @@
   "labels": [
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Private data from this chat could be sent outside AGI. Check where it goes before you allow it."
+    "text": "This could send private data from this chat outside AGI. Check where it goes first."
    },
    {
     "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
@@ -526,7 +526,7 @@
    },
    {
     "file": "apps/web/features/projects/components/ProjectSettingsDialog.tsx",
-    "text": "Your changes to this project have not been saved. If you leave now, they will be lost."
+    "text": "Your changes to this project aren't saved. Leaving discards them."
    }
   ],
   "needs": "a project you can edit",

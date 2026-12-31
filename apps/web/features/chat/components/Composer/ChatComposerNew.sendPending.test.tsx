@@ -335,8 +335,7 @@ describe('a notice about a failed upload after Send follows that upload', () => 
     await user.type(screen.getByRole('textbox', { name: /message input/i }), ' and more');
     await user.click(screen.getByRole('button', { name: 'Retry upload for notes.txt' }));
     expect(props.onRetryAttachmentUpload).not.toHaveBeenCalled();
-    const changed =
-      'This draft changed. Remove the file that did not upload to send the new text and files.';
+    const changed = "A file didn't upload. Remove it to send.";
     expect(alertTexts()).toContain(changed);
 
     await user.click(screen.getByRole('button', { name: 'Remove notes.txt' }));

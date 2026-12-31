@@ -21,7 +21,7 @@ export default function ConnectionsSettingsPage() {
       signInLabel="Sign in to see your connections"
       secondary={{ href: '/connectors/mcp-directory', label: 'Browse the MCP directory' }}
     >
-      Your connections and their permissions are part of your account. The MCP directory is public.
+      Your connections and their permissions. The MCP directory is public.
     </SignedOutSurface>
   );
 }

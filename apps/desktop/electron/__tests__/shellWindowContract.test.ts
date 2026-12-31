@@ -259,7 +259,7 @@ describe('what the reader is told about an update', () => {
       downloadUrl: 'https://agiworkforce.com/api/download',
     });
     expect(prompt.message).toContain('1.3.0');
-    expect(prompt.detail).toContain('does not install automatically');
+    expect(prompt.detail).toContain('. Download the installer in your browser, then replace');
     expect(prompt.buttons[prompt.downloadButton ?? -1]).toBe('Download Installer');
   });
 

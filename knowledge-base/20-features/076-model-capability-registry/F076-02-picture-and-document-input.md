@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web warning: "The selected model can't read the attached image. Switch to Auto, choose an image-capable model, or remove the image." (ChatComposerNew.tsx:5441-5449)
+- Web warning: "This model can't read images. Switch to Auto or remove the image." (ChatComposerNew.tsx:5441-5449)
 - Server refusal: 'The selected model cannot read images. Choose a vision-capable model.' code model_no_vision (request-processor.ts:5100-5113).
 - Server refusal for count: 'The selected model takes up to N images in one request...' code too_many_images (request-processor.ts:5128-5144).
 - Mobile: '<model> can read up to N images in one message. Remove K image(s) to send it.' (attachmentValidation.ts:188-200).

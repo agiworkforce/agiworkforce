@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web: errors such as 'Use either an access token or OAuth client credentials for a custom connector, not both.' (apps/web/lib/connectors/custom-connector-creation.ts:36-37).
+- Web: errors such as 'Use an access token or OAuth client credentials, not both.' (apps/web/lib/connectors/custom-connector-creation.ts:36-37).
 - CLI login: "Authorized MCP server '<name>'. The token is stored in the OS credential store."; logout explains revocation at the provider.
 - CLI notice 'MCP: n server(s) not started; this workspace is not trusted. Run /trust grant to start them.' (apps/cli/src/mcp/mod.rs:2142-2152).
 

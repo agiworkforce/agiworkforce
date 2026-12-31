@@ -142,7 +142,7 @@ First run: to confirm
 | 25 | Look for "Discard changes" | It shows only after another window saved the same roles meanwhile, with "These changed elsewhere while you were editing."; here it is absent | 3 s |
 | 26 | Click "Save roles" | The tick stays and the button goes away; a sign-in question may come first | 40 s |
 | 27 | Look at "QA role" in "Roles" | "Held by 1 member and 1 directory group." with "Take it off them before deleting it", and "Delete" greyed out | 5 s |
-| 28 | Click "Delete" on "QA group two" | "Delete QA group two?" with "Its members lose the roles and policy exceptions they held through this group on their next request. The members stay in the workspace." | 5 s |
+| 28 | Click "Delete" on "QA group two" | "Delete QA group two?" with "Its members lose the roles and exceptions of this group now. They stay in the workspace." | 5 s |
 | 29 | Click "Delete group" | The group is gone | 30 s |
 | 30 | Click the tick "QA role" under `team-member` | "Save roles" appears | 3 s |
 | 31 | Click "Save roles" | The button goes away | 40 s |
@@ -208,7 +208,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/workspace/policy`, signed in as `team`, window 1280 by 800, gate on Normal.
 - State: write down every value before changing it; Reset puts each back. Never save with "Enforce the retention window" on.
-- Anchors: "Workspace policy" with "These rules bind every member of this workspace. Personal accounts are unaffected.".
+- Anchors: "Workspace policy" with "Applies to every member of this workspace.".
 
 ### Steps
 
@@ -248,7 +248,7 @@ First run: to confirm
 | 27 | Session ends while idle | Click "Save policy" | A toast with "Your session has expired. Sign in again to continue." and nothing saved | 30 s |
 | 28 | Session ends mid-action | Set up SIGN-IN team | Signed in, on the Policy page | 60 s |
 | 29 | Session ends mid-action | Click "Allow public sharing" | "Save policy" is ready | 3 s |
-| 30 | Session ends mid-action | Click "Audit" in the column | "Your changes to the workspace policy have not been saved. If you leave now, they will be lost." | 10 s |
+| 30 | Session ends mid-action | Click "Audit" in the column | "Your policy changes aren't saved. Leaving discards them." | 10 s |
 | 31 | Session ends mid-action | Click the button that stays | The Policy page with your change | 5 s |
 | 32 | Session ends mid-action | Click "Allow public sharing" back | "Save policy" is greyed out | 3 s |
 | 33 | Input limits | Click the tick of the default mode under "Allowed privacy modes" | A red line "The default privacy mode must be one of the allowed modes." and "Save policy" greyed out | 5 s |
@@ -259,7 +259,7 @@ First run: to confirm
 | 38 | Input limits | Clear "Retention window in days" | The old number stays in the field | 3 s |
 | 39 | Input limits | Type `0` in "Monthly spend cap in credits" | The field stays empty, which means "No cap" | 3 s |
 | 40 | Input limits | Type `<b>` in the IP box and a comma | "Enter an IP address or CIDR block, such as 203.0.113.0/24." and no chip | 5 s |
-| 41 | Empty | Look at the IP list with no entry | "Empty. Members may sign in to this workspace from any address." | 5 s |
+| 41 | Empty | Look at the IP list with no entry | "Empty. Members can sign in from any address." | 5 s |
 | 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
 | 43 | Error | Reload | "Workspace policy could not be loaded." with "Try again" | 40 s |
 | 44 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |

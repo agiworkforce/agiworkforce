@@ -473,8 +473,8 @@ export function StepUpDialog({
       body = (
         <div className="space-y-3">
           <p className="text-sm text-foreground">
-            Your authenticator app was set up before our sign-in changed, so we check its code here.
-            If you have neither the app nor a backup code, contact support.
+            Enter a code from your authenticator app. If you have neither the app nor a backup code,
+            contact support.
           </p>
           {inputField('step-up-earlier-code', 'Authenticator code or backup code', {
             autoComplete: 'one-time-code',
@@ -486,9 +486,7 @@ export function StepUpDialog({
       break;
     case 'unavailable':
       body = (
-        <p className="text-sm text-foreground">
-          This account has no way to confirm it is you from here. Sign in again, then retry.
-        </p>
+        <p className="text-sm text-foreground">Sign in again to confirm it’s you, then retry.</p>
       );
       primary = { label: 'Sign in again', onClick: () => void signInAgain(), disabled: busy };
       break;

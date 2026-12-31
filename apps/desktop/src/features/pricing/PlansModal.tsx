@@ -181,9 +181,8 @@ export function PlansModal({ open, onOpenChange }: PlansModalProps) {
 
             {/* Footer note */}
             <p className="mt-6 text-center text-[11px] text-muted-foreground">
-              AGI Cloud is in public alpha, no invite needed, available on desktop, web, and mobile.
-              Local models and your own key also work on desktop and stay on your device. Paid
-              upgrades show the exact charge before confirmation.{' '}
+              AGI Cloud is in public alpha on desktop, web and mobile. Local models and your own key
+              work without a plan.{' '}
               <button
                 type="button"
                 onClick={() => void openExternalUrl(`${WEB_APP_URL}/contact-sales`)}

@@ -82,7 +82,7 @@ export function useClaimableConversations(
       confirm({
         title: 'Add this conversation to your account?',
         description:
-          'It will be attached to the account you are signed in to. The support team will see it with your account, and it will no longer belong to this browser. This cannot be undone from here.',
+          "It moves from this browser to your account, where support can see it. This can't be undone.",
         confirmLabel: 'Add to my account',
         getRestoreTarget: () =>
           opener instanceof HTMLElement && opener.isConnected ? opener : fallbackFocusRef.current,

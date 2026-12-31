@@ -163,7 +163,7 @@ describe('ResearchReportView', () => {
 
     expect(screen.getByText('Sources')).toBeInTheDocument();
     expect(screen.getByTestId('research-report-uncaptured-sources')).toHaveTextContent(
-      'refers to 2 numbered sources',
+      "This report refers to 2 sources without links, so they can't be opened here.",
     );
   });
 

@@ -215,9 +215,7 @@ describe('CloudVoiceActionDialog', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use as text' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nothing runs until you approve/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/does not reveal the previous account's instruction/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Stop desktop control again to continue\./)).toBeInTheDocument();
   });
 
   it('renders the error banner from the shared destructive token, not a fixed colour', () => {

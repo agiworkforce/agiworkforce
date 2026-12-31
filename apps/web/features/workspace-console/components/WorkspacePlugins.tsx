@@ -230,7 +230,7 @@ function GroupSettings({
   if (groups.length === 0) {
     return (
       <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-        Create a group under Roles to give this plugin a different setting for some members.
+        Create a group under Roles for a different setting.
       </p>
     );
   }
@@ -390,8 +390,7 @@ export function WorkspacePlugins() {
   const askToHide = (name: string, who: string, apply: () => void) => {
     confirm({
       title: `Hide ${name} from ${who}?`,
-      description:
-        'They lose this plugin and its skills at once. Choose another setting to give it back.',
+      description: 'They lose this plugin and its skills now.',
       confirmLabel: 'Hide it',
       cancelLabel: 'Keep it',
       destructive: true,
@@ -402,8 +401,7 @@ export function WorkspacePlugins() {
   const askToRetire = (plugin: OrganizationPluginSummary) => {
     confirm({
       title: `Retire ${plugin.name}?`,
-      description:
-        'Every member loses this plugin and its skills at once. Publishing it again brings it back with the same settings.',
+      description: 'Every member loses this plugin and its skills now. You can publish it again.',
       confirmLabel: 'Retire for everyone',
       cancelLabel: 'Keep it published',
       destructive: true,
@@ -585,8 +583,8 @@ export function WorkspacePlugins() {
             Publish a plugin or a skill
           </p>
           <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            Upload a plugin .zip, or a .zip with one skill and its SKILL.md. Files are scanned
-            first. Publishing again replaces it.
+            Upload a plugin .zip, or a .zip with one SKILL.md. We scan it first. Publishing again
+            replaces it.
           </p>
           <input
             ref={fileInput}

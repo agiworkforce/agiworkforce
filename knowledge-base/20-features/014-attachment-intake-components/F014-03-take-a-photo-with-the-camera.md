@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Permission refused: alert 'Camera Access' - 'Camera permission is required to take photos. Allow it in Settings to attach a photo.' with 'Not now' and 'Open Settings' (chat.tsx:956-969).
+- Permission refused: alert 'Camera Access' - 'Allow the camera in Settings to take photos.' with 'Not now' and 'Open Settings' (chat.tsx:956-969).
 - Camera cannot open: alert 'Camera' - 'Could not open the camera. Please try again.' (chat.tsx:980).
 - Photo cannot be cleaned: alert 'Camera' with the recovery text 'This photo's location data couldn't be removed, so save a copy from Photos and attach that.' (image-metadata.ts:5-6).
 - Camera screen capture failure: 'Capture failed' (camera.tsx:79); send failure: 'Send failed'.

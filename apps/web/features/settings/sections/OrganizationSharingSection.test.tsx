@@ -173,7 +173,7 @@ describe('OrganizationSharingSection', () => {
     mockOverview.mockReturnValue({ isLoading: false, isError: false, error: null, data: null });
     renderSection();
     expect(
-      screen.getByText(/Create an organization in Settings, Workspace to share/i),
+      screen.getByText(/Create an organization in Settings, Workspace to start sharing\./i),
     ).toBeInTheDocument();
   });
 
@@ -273,7 +273,7 @@ describe('OrganizationSharingSection', () => {
 
     const addAccess = screen.getByLabelText('Access for the people you add') as HTMLSelectElement;
     expect(addAccess.value).toBe('write');
-    const note = /Viewers can only get Can view/;
+    const note = /Viewers can['’]t edit\. Change their role to Member first\./;
     expect(screen.getByText(note)).toBeInTheDocument();
 
     await userEvent.selectOptions(addAccess, 'none');
@@ -565,7 +565,9 @@ describe('shared artifacts', () => {
     renderSection();
 
     expect(
-      await screen.findByText(/Only the publisher or a sharing manager can withdraw it/),
+      await screen.findByText(
+        /Every member can open it\. Only the publisher or a sharing manager can remove it\./,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -579,8 +581,16 @@ describe('shared artifacts', () => {
     await user.click(within(card).getByRole('button', { name: 'Stop sharing' }));
 
     expect(await screen.findByText(/Stop sharing Quarterly plan\?/)).toBeInTheDocument();
-    expect(screen.getByText(/loses access to this artifact/)).toBeInTheDocument();
-    expect(screen.getByText(/not made public in its place/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /loses access and any workspace link stops opening\. The artifact stays yours\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /loses access and any workspace link stops opening\. The artifact stays yours\./,
+      ),
+    ).toBeInTheDocument();
     expect(mockUnshareArtifact).not.toHaveBeenCalled();
   });
 
@@ -619,7 +629,9 @@ describe('shared artifacts', () => {
 
     renderSection();
 
-    expect(await screen.findByText(/No artifacts are shared yet/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No shared artifacts yet\. Publish one from a chat\./),
+    ).toBeInTheDocument();
   });
 });
 
@@ -642,7 +654,9 @@ describe('shared conversations', () => {
     renderSection();
 
     expect(
-      await screen.findByText(/only the sharer or a sharing manager can withdraw it/),
+      await screen.findByText(
+        /A read-only copy for every member until it expires\. The sharer or a sharing manager can remove it\./,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -657,8 +671,12 @@ describe('shared conversations', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Stop sharing Pricing review?');
-    expect(dialog).toHaveTextContent('loses access to this transcript');
-    expect(dialog).toHaveTextContent('not reopened to the public in its place');
+    expect(dialog).toHaveTextContent(
+      'loses access and any workspace link stops opening. The chat stays yours.',
+    );
+    expect(dialog).toHaveTextContent(
+      'loses access and any workspace link stops opening. The chat stays yours.',
+    );
     expect(mockUnshareConversation).not.toHaveBeenCalled();
   });
 
@@ -708,6 +726,8 @@ describe('shared conversations', () => {
 
     renderSection();
 
-    expect(await screen.findByText(/No conversations are shared yet/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No shared chats yet\. Share one from a chat\./),
+    ).toBeInTheDocument();
   });
 });

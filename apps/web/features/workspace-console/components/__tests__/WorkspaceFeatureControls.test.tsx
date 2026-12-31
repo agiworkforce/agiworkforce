@@ -170,10 +170,16 @@ describe('WorkspaceFeatureControls', () => {
       .map((option) => (option as HTMLOptionElement).value);
     expect(offered).toHaveLength(live.length - named.length + 2);
     expect(offered.filter((id) => named.some((model) => model.id === id))).toEqual([stored.id]);
-    expect(select).toHaveAccessibleDescription(/is not used as the default/);
+    expect(select).toHaveAccessibleDescription(
+      /can['’]t be the default\. Members pick it by name\. Choose Auto or another model\./,
+    );
 
     fireEvent.change(select, { target: { value: '' } });
-    expect(screen.queryByText(/is not used as the default/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /can['’]t be the default\. Members pick it by name\. Choose Auto or another model\./,
+      ),
+    ).toBeNull();
   });
 
   it('says so when the default model is listed but not available', () => {

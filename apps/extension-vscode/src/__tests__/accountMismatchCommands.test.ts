@@ -145,7 +145,7 @@ async function openWindow(secrets: vscode.SecretStorage, cliAccount: CliAccount)
 }
 
 const PAUSED_FOR_ACCOUNTS =
-  '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.';
+  '"Roadmap" isn\'t used here: it belongs to a@example.com, but chats run as b@example.com.';
 const USE_AGENT_ACCOUNT = 'Use b@example.com everywhere';
 const SIGN_CHATS_IN = 'Sign chats in as a@example.com';
 
@@ -239,9 +239,7 @@ describe('applying a project in a window whose chats run as another account', ()
     await window.applyRoadmap();
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining(
-        '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
-      ),
+      expect.stringContaining('"Roadmap" isn\'t used until your account is confirmed.'),
     );
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
     expect(getActiveCloudProject(window.context.workspaceState)?.id).toBe('project-a');

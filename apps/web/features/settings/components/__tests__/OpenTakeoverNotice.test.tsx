@@ -71,7 +71,9 @@ describe('OpenTakeoverNotice', () => {
 
     await confirmIt();
 
-    expect((await screen.findByRole('status')).textContent).toContain('is closed');
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'Notice closed. Every other device is signed out.',
+    );
     expect(request).toHaveBeenLastCalledWith('PATCH', { responseId: 'response-1' });
     expect(screen.queryByRole('button', { name: 'This is me' })).toBeNull();
   });
@@ -92,6 +94,6 @@ describe('OpenTakeoverNotice', () => {
   it('says so when it cannot be read', async () => {
     answer(json({}, 500));
     render(<OpenTakeoverNotice />);
-    expect((await screen.findByRole('status')).textContent).toContain('could not check');
+    expect((await screen.findByRole('status')).textContent).toContain('couldn’t check');
   });
 });

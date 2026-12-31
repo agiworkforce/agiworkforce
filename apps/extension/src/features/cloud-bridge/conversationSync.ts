@@ -82,8 +82,7 @@ const MAX_USER_SAVE_ROUNDS = 20;
 const MAX_SERVER_WAIT_MS = 24 * 60 * 60_000;
 
 const SIGN_IN_TO_SAVE_MESSAGE = 'Sign in to save chats to your account.';
-const SAVE_FAILED_MESSAGE =
-  'This chat could not be saved to your account. Try again in a few minutes.';
+const SAVE_FAILED_MESSAGE = "Couldn't save this chat to your account. Try again in a few minutes.";
 
 interface CloudSyncTombstone {
   accountId: string;

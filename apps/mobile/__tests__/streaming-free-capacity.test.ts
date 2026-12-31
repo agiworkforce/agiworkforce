@@ -93,7 +93,8 @@ describe('free-capacity 429 handling on the stream', () => {
     const error = await streamAndCatch(
       {
         error: {
-          message: 'No free capacity right now.',
+          message:
+            'Free models are full right now. Try again shortly, or use your own provider key.',
           type: 'insufficient_quota',
           code: 'free_capacity_unavailable',
           retry_at: RETRY_AT,

@@ -48,7 +48,7 @@ export async function validateWorkspaceContextFile(
     if ((stat.type & vscode.FileType.File) === 0) {
       return {
         ok: false,
-        message: 'Choose a file. Folder context is not supported by the local runtime.',
+        message: "Choose a file. Folders aren't supported here.",
       };
     }
   } catch {

@@ -27,7 +27,7 @@
    }
   ],
   "needs": "a Free or paid account",
-  "note": "The page shows an on/off state (Off. Your instructions are kept and not sent to the model.); the exact on/off control was not traced, and the code does not say per surface (the Expected says per surface).",
+  "note": "The page shows an on/off state (Off. Your instructions are kept but not used.); the exact on/off control was not traced, and the code does not say per surface (the Expected says per surface).",
   "reachable": "yes",
   "where": "Settings > Personalization > Instructions for AGI"
  },

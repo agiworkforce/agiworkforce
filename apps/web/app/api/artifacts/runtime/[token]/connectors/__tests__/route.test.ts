@@ -146,7 +146,9 @@ describe('POST /api/artifacts/runtime/[token]/connectors', () => {
       expect(await response.json()).toEqual({
         error: {
           code: 'connectors_not_on_public_share',
-          message: expect.stringContaining('not available on publicly shared artifacts'),
+          message: expect.stringContaining(
+            "This artifact uses connected apps, so it can't be shared publicly. Share it with your workspace or invited people.",
+          ),
         },
       });
       expect(mocks.allowsConnectors).toHaveBeenCalledWith(expect.anything(), 'published-1');

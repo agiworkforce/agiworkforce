@@ -103,7 +103,7 @@ export function MemoryUsedChip({ citations }: { citations: ManagedMemoryCitation
           <Text
             style={{ color: colors.textSecondary, fontSize: typeScale.footnote, lineHeight: 18 }}
           >
-            These saved memories were part of what this answer was based on.
+            Memories used in this answer.
           </Text>
           <ScrollView style={{ flexGrow: 0 }}>
             {citations.memories.map((memory) => (

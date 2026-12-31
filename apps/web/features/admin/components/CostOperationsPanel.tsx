@@ -107,8 +107,7 @@ export default function CostOperationsPanel() {
           Cost operations
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Provider cost from the ledger, with what the response cache avoided, and the operations
-          that repeat often enough to look like a loop.
+          Provider cost, what the cache saved, and operations that repeat like a loop.
         </p>
       </div>
 
@@ -217,9 +216,7 @@ export default function CostOperationsPanel() {
           <div className={CARD_CLASS}>
             <h3 className="text-h5">Possible loops</h3>
             {report.loopSuspects.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                No operation repeated often enough in the recent window to look like a loop.
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">No operation looks like a loop.</p>
             ) : (
               <ul className="mt-2 flex flex-col divide-y divide-border">
                 {report.loopSuspects.map((suspect) => (
@@ -228,11 +225,10 @@ export default function CostOperationsPanel() {
                       {suspect.scope} {suspect.operationId}
                     </p>
                     <p className="text-muted-foreground">
-                      {formatCount(suspect.events)} events over{' '}
-                      {formatCount(suspect.distinctMinutes)} minute(s),{' '}
-                      {cents(suspect.spentMicrousd)} spent, {formatCount(suspect.deliveredEvents)}{' '}
-                      delivered. First seen {formatDateTime(suspect.firstSeen)}, last seen{' '}
-                      {formatDateTime(suspect.lastSeen)}.
+                      {formatCount(suspect.events)} events in {formatCount(suspect.distinctMinutes)}{' '}
+                      minute(s), {cents(suspect.spentMicrousd)} spent,{' '}
+                      {formatCount(suspect.deliveredEvents)} delivered. First{' '}
+                      {formatDateTime(suspect.firstSeen)}, last {formatDateTime(suspect.lastSeen)}.
                     </p>
                   </li>
                 ))}

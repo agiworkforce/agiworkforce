@@ -220,7 +220,11 @@ describe('Send Feedback', () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
     await desk.write();
     expect(said('showWarningMessage')).toEqual([]);
-    expect(said('showErrorMessage')).toEqual([expect.stringContaining('was not sent')]);
+    expect(said('showErrorMessage')).toEqual([
+      expect.stringContaining(
+        ': feedback not sent. Your words are kept, so try again in a moment.',
+      ),
+    ]);
     await desk.write();
     expect(vi.mocked(vscode.window.showInputBox).mock.calls[2]?.[0]?.value).toBe('No disk');
   });
@@ -269,7 +273,11 @@ describe('Send Feedback', () => {
 
     expect(waiting()).toHaveLength(FEEDBACK_REPORT_QUEUE_MAX);
     expect(said('showWarningMessage')).toEqual([]);
-    expect(said('showErrorMessage')).toEqual([expect.stringContaining('already kept')]);
+    expect(said('showErrorMessage')).toEqual([
+      expect.stringContaining(
+        'unsent reports are waiting. Go online so they can be sent, then try again. Your words are kept.',
+      ),
+    ]);
     expect(values.get(DRAFT_KEY)).toMatchObject({ message: 'Another' });
   });
 });
@@ -356,7 +364,7 @@ describe('whose report it is', () => {
 
     vi.mocked(vscode.window.showWarningMessage).mockClear();
     await expect(desk.confirmSignOut()).resolves.toBe(false);
-    expect(said('showWarningMessage')).toEqual([expect.stringContaining('cannot be recovered')]);
+    expect(said('showWarningMessage')).toEqual([expect.stringContaining('deletes it for good')]);
     expect(waiting()).toHaveLength(2);
 
     await desk.forgetSignedIn();

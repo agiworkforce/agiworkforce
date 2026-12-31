@@ -158,7 +158,7 @@ export function PersonalizationSettings() {
           <h3 className="text-h3">About You</h3>
         </div>
         <p className="text-sm text-muted-foreground">
-          Share some context so the AI can tailor its responses to you personally.
+          Tell the AI about yourself so it can fit its answers to you.
         </p>
 
         <div className="space-y-4">
@@ -197,9 +197,7 @@ export function PersonalizationSettings() {
               id="personalization-bio"
               value={draft.bio}
               onChange={(e) => commit({ bio: e.target.value })}
-              placeholder={
-                'Share relevant context, expertise level, interests, goals, or anything else that helps the AI give better answers.'
-              }
+              placeholder={'Your work, interests, goals or anything else that helps'}
               rows={4}
               maxLength={1000}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-y placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"

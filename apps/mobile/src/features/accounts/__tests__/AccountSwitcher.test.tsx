@@ -548,9 +548,7 @@ describe('accounts signed in on this phone', () => {
 
     const [title, message, buttons] = alertSpy.mock.calls[0]!;
     expect(title).toBe('Switch to second@example.com?');
-    expect(message).toBe(
-      'Messages from this account that are still waiting to send will be discarded.',
-    );
+    expect(message).toBe('Messages still waiting to send will be deleted.');
     expect(mockClerk.setActive).not.toHaveBeenCalled();
     expect(mockSecureFetch).not.toHaveBeenCalled();
 
@@ -942,9 +940,7 @@ describe('accounts signed in on this phone', () => {
 
     const [title, message, buttons] = alertSpy.mock.calls[0]!;
     expect(title).toBe('Add another account?');
-    expect(message).toBe(
-      'Messages from this account that are still waiting to send will be discarded.',
-    );
+    expect(message).toBe('Messages still waiting to send will be deleted.');
     expect(mockSecureFetch).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(isCloudAccountAdditionOpenFor('user_a')).toBe(false);

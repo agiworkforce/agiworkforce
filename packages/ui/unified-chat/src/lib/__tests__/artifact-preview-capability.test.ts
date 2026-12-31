@@ -151,6 +151,8 @@ describe('getSameDocumentScriptSupport', () => {
 
 describe('SCRIPTS_BLOCKED_NOTICE', () => {
   it('names the cause so the user does not read it as a broken app', () => {
-    expect(SCRIPTS_BLOCKED_NOTICE).toContain('security policy');
+    expect(SCRIPTS_BLOCKED_NOTICE).toContain(
+      "Scripts are blocked in this preview, so interactive parts won't work.",
+    );
   });
 });

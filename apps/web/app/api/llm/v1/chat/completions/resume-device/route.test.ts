@@ -508,7 +508,7 @@ describe('POST /api/llm/v1/chat/completions/resume-device', () => {
 
     expect(response.status).toBe(400);
     expect(JSON.stringify(await response.json())).toContain(
-      'appears to contain a secret, such as an API key or access token',
+      'This result looks like it has an API key or token in it, so it was blocked.',
     );
     expect(mocks.claim).not.toHaveBeenCalled();
     expect(mocks.processRequest).not.toHaveBeenCalled();

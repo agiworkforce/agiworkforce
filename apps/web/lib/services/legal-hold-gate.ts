@@ -573,7 +573,7 @@ export const HELD_DELETION_REFUSAL =
 
 // A refused message is not remembered as a deletion, so its refusal promises nothing later.
 export const HELD_MESSAGE_DELETION_REFUSAL =
-  'This message is preserved by an active legal hold and cannot be deleted while the hold is active.';
+  "A legal hold protects this message, so it can't be deleted.";
 
 export const HELD_UNDEFERRED_DELETION_REFUSAL =
   'This is preserved by an active legal hold and cannot be deleted while the hold is active.';

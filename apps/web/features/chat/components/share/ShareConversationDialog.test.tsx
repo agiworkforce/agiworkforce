@@ -392,7 +392,7 @@ describe('ShareConversationDialog audience', () => {
     const select = await screen.findByLabelText('Who can open this');
     fireEvent.change(select, { target: { value: 'organization' } });
     expect(
-      screen.getByText(/Only members of your workspace can open the link/),
+      screen.getByText(/Only signed-in members of your workspace can open the link\./),
     ).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Share with workspace, 7 days' }));
@@ -639,7 +639,9 @@ describe('ShareConversationDialog audience', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Make this readable by anyone with the link?');
-    expect(dialog).toHaveTextContent('cannot un-share a copy somebody has already taken');
+    expect(dialog).toHaveTextContent(
+      "Anyone with the link can read this chat without signing in. You can't take back copies people saved.",
+    );
   });
 });
 
@@ -711,7 +713,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
       renderSavedChat();
       const revoke = await screen.findByRole('button', { name: 'Revoke every link' });
       expect(screen.getByRole('status')).toHaveTextContent(
-        'The full list of links could not be confirmed.',
+        'Your links couldn’t all be checked. You can still revoke every link to this chat.',
       );
       expect(screen.queryByTestId('share-link-count')).toBeNull();
       expect(screen.queryByText(/Nobody else can/)).toBeNull();
@@ -719,9 +721,11 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
       fireEvent.click(revoke);
       const confirmation = await screen.findByRole('alertdialog');
       expect(confirmation).toHaveTextContent('Revoke every link to this chat?');
-      expect(confirmation).toHaveTextContent('Revoked links cannot be restored.');
       expect(confirmation).toHaveTextContent(
-        'It does not prevent someone from creating another link.',
+        "This closes every live link to this chat, including ones that couldn't be checked. They can't be restored.",
+      );
+      expect(confirmation).toHaveTextContent(
+        "This closes every live link to this chat, including ones that couldn't be checked. They can't be restored.",
       );
       expect(fetchMock).toHaveBeenCalledTimes(1);
       fireEvent.click(within(confirmation).getByRole('button', { name: 'Revoke all links' }));
@@ -730,7 +734,11 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: 'Revoke every link' })).toBeNull(),
       );
-      expect(screen.queryByText(/full list of links could not be confirmed/i)).toBeNull();
+      expect(
+        screen.queryByText(
+          /Your links couldn['’]t all be checked\. You can still revoke every link to this chat\./i,
+        ),
+      ).toBeNull();
     },
   );
 
@@ -774,10 +782,10 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     const confirmation = await screen.findByRole('alertdialog');
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Revoke all links' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The revocation request succeeded, but the remaining links could not be checked.',
+      "Revoked, but the remaining links couldn't be checked. Reopen this to check again.",
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The full list of links could not be confirmed.',
+      'Your links couldn’t all be checked. You can still revoke every link to this chat.',
     );
     expect(screen.getByRole('button', { name: 'Revoke every link' })).toBeEnabled();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
@@ -937,9 +945,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revoke share' }));
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent('Revoke all 2 links?');
-    expect(confirmation).toHaveTextContent(
-      'This chat has 2 live links, and all of them stop working',
-    );
+    expect(confirmation).toHaveTextContent('This chat has 2 live links.');
     fireEvent.click(screen.getByRole('button', { name: 'Revoke all links' }));
 
     await waitFor(() =>
@@ -1030,7 +1036,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     expect(confirmation).toHaveTextContent(
       'Anyone with the link will see this chat as it is now, including 2 messages added since it was shared.',
     );
-    expect(confirmation).toHaveTextContent('replaced and cannot be restored');
+    expect(confirmation).toHaveTextContent("replaced and can't be restored");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Update link' }));
@@ -1141,7 +1147,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent('Limit all 2 links to your workspace?');
     expect(confirmation).toHaveTextContent(
-      'All 2 links stop opening, so anyone outside your workspace who already has one loses access.',
+      'All 2 links stop opening for people outside your workspace.',
     );
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }));
 
@@ -1172,7 +1178,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent('Make all 2 links readable by anyone who has one?');
     expect(confirmation).toHaveTextContent(
-      'Anyone holding one of the 2 links can read the transcript without signing in',
+      'Anyone with one of the 2 links can read this chat without signing in.',
     );
     expect(within(confirmation).getByRole('button', { name: 'Open all links' })).toBeEnabled();
   });
@@ -1273,7 +1279,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent('Revoke every link to this chat?');
     expect(confirmation).toHaveTextContent(
-      'This request revokes the existing live links to this chat, including older ones that could not be checked, and withdraws their workspace grants.',
+      "This closes every live link to this chat, including ones that couldn't be checked. They can't be restored.",
     );
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Revoke all links' }));
 

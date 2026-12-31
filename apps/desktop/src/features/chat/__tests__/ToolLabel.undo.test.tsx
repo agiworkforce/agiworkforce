@@ -56,7 +56,9 @@ describe('undoing an edit from its tool label', () => {
     const { dialog } = await openUndoQuestion();
 
     expect(dialog).toHaveTextContent('Undo this change?');
-    expect(dialog).toHaveTextContent('by the assistant or by you, is lost');
+    expect(dialog).toHaveTextContent(
+      "The files go back to how they were before this edit. Later changes to them, yours or the assistant's, are lost.",
+    );
     expect(rewindMock).not.toHaveBeenCalled();
   });
 

@@ -106,10 +106,7 @@ describe('code card header buttons', () => {
     mockExportSourceFile.mockRejectedValueOnce(new Error('disk'));
     fireEvent.press(screen.getByLabelText('Download code.py'));
     await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Download failed',
-        'Could not save this code as a file. Try again.',
-      ),
+      expect(alert).toHaveBeenCalledWith('Download failed', "Couldn't save this code. Try again."),
     );
     alert.mockRestore();
   });

@@ -276,8 +276,7 @@ export function PromptEvaluations({
   const removeCase = (testCase: DeveloperEvalCase) =>
     confirm({
       title: 'Delete this test case?',
-      description:
-        'The case is removed from future runs and cannot be recovered. Results already recorded keep their output but no longer link to it.',
+      description: 'Removed from future runs for good. Past results keep their output.',
       confirmLabel: 'Delete case',
       destructive: true,
       onConfirm: async () => {
@@ -408,8 +407,7 @@ export function PromptEvaluations({
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        A CSV has one column per variable and an optional expected column, with the names in its
-        first row.
+        One column per variable, an optional expected column, and names in the first row.
       </p>
       {cases === null && !error ? (
         <div className="flex items-center gap-2">

@@ -130,7 +130,7 @@ describe('computerUseStore', () => {
         }),
       );
       expect(toast.info).toHaveBeenCalledWith(
-        'Cloud vision model requires a chat on your key, using local models in Local mode',
+        'In Local mode, use a local model or a chat on your key',
       );
     });
 
@@ -146,7 +146,7 @@ describe('computerUseStore', () => {
         expect.objectContaining({ provider: null, model: null, executionMode: 'local_only' }),
       );
       expect(toast.info).toHaveBeenCalledWith(
-        'Cloud vision model requires a chat on your key, using local models in Local mode',
+        'In Local mode, use a local model or a chat on your key',
       );
     });
 

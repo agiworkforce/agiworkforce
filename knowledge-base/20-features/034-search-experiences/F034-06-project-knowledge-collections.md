@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Indexing progress, retry on failure, toast errors 'Couldn't restart indexing for <file>. Try again.' (SourcesPanel.tsx:201).
 - CLI receipt 'Added <file> to '<project>'. ...' and 'Indexing failed: ...' (apps/cli/src/cloud/knowledge.rs:58-78).
-- Blocked chat: 'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.' (request-processor.ts:3865-3875).
+- Blocked chat: 'This project is archived, deleted or unavailable. Restore it or move this chat out of it.' (request-processor.ts:3865-3875).
 
 **Settings**
 

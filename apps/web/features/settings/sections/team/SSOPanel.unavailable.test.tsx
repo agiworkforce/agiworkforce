@@ -42,8 +42,10 @@ describe('SSOPanel when the connection list cannot be read', () => {
     render(<SSOPanel organizationId={ORG_ID} isOwner />);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/could not be loaded/i);
-    expect(alert).toHaveTextContent(/not a change to your plan/i);
+    expect(alert).toHaveTextContent(/couldn['’]t be loaded/i);
+    expect(alert).toHaveTextContent(
+      /Single sign-on settings couldn['’]t be loaded\. Your connections still work\./i,
+    );
     expect(screen.getByText('Single sign-on (SAML / OIDC)')).toBeVisible();
   });
 
@@ -52,7 +54,7 @@ describe('SSOPanel when the connection list cannot be read', () => {
 
     render(<SSOPanel organizationId={ORG_ID} isOwner />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn['’]t be loaded/i);
   });
 
   it('recovers to the real list when a retry succeeds', async () => {

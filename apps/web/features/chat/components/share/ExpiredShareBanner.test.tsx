@@ -8,7 +8,11 @@ describe('ExpiredShareBanner', () => {
     render(<ExpiredShareBanner />);
 
     expect(screen.getByRole('heading')).toHaveTextContent('Shared conversation unavailable');
-    expect(screen.getByText(/expired, been revoked, or been entered incorrectly/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /This link may be expired, removed or mistyped\. Ask the sender for a new one\./i,
+      ),
+    ).toBeVisible();
     expect(screen.queryByText(/7 days/i)).toBeNull();
   });
 

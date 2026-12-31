@@ -20,7 +20,7 @@ export interface AppearanceSection {
 }
 
 const SAVING_STATUS_TEXT = 'Saving…';
-const LOAD_FAILURE_TEXT = 'Your theme could not be loaded, so the panel follows your device.';
+const LOAD_FAILURE_TEXT = "Couldn't load your theme, so the panel follows your device.";
 const SAVE_FAILURE_TEXT = 'Could not save your theme. Please try again.';
 
 export function createAppearanceSection(storage: AppearanceStorage): AppearanceSection {

@@ -74,9 +74,7 @@ export function MCPServerSettings() {
       ? exposedTools.filter((t) => t !== tool)
       : [...exposedTools, tool];
     if (next.length === 0) {
-      setToolNotice(
-        'At least one tool stays exposed while the server runs. Stop the server to expose none.',
-      );
+      setToolNotice('A running server needs at least one tool. Stop it to share none.');
       return;
     }
     setToolNotice(null);
@@ -108,8 +106,8 @@ export function MCPServerSettings() {
         <div>
           <h3 className="text-lg font-semibold">MCP Server</h3>
           <p className="text-sm text-muted-foreground">
-            Expose {PRODUCT_NAMES.desktop} as an MCP server for desktop clients, IDEs, and local
-            tools.
+            Let other apps on this computer, such as IDEs, use {PRODUCT_NAMES.desktop} as an MCP
+            server.
           </p>
         </div>
       </div>

@@ -207,7 +207,7 @@ describe('mobile skill detail', () => {
     mockParams.name = 'weekly-report';
     mockDelete.mockResolvedValue(undefined);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, body, buttons) => {
-      expect(body).toMatch(/cannot be undone/);
+      expect(body).toMatch(/can['’]t be undone/);
       buttons?.find((button) => button.style === 'destructive')?.onPress?.();
     });
     const { findByText } = render(<SkillDetailScreen />);

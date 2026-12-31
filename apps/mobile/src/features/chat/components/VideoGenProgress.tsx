@@ -123,7 +123,7 @@ export function VideoGenProgress({
 
       {!isError ? (
         <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-          This usually takes a minute or two. You can keep using the app.
+          Usually takes a minute or two. You can keep using the app.
         </Text>
       ) : null}
 

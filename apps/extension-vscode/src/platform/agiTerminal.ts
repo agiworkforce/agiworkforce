@@ -46,9 +46,7 @@ export async function createAgiTerminal(cwd?: vscode.Uri): Promise<vscode.Termin
         }
       }
     } catch {
-      void vscode.window.showWarningMessage(
-        'The selected Python environment could not be activated for the AGI terminal.',
-      );
+      void vscode.window.showWarningMessage("Couldn't activate the selected Python environment.");
     }
   }
   return vscode.window.createTerminal(options);

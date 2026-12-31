@@ -55,7 +55,7 @@ export default function ImprovementSummaryPanel() {
           <p className="mt-2 text-sm text-muted-foreground">
             {overview.engine.enabled
               ? 'Agents are on. These are the last 24 hours.'
-              : 'Agents are off: reports are stored and nothing reads them. These are the last 24 hours.'}
+              : 'Agents are off, so nothing reads new reports. Last 24 hours:'}
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {figures.map(([label, value]) => (

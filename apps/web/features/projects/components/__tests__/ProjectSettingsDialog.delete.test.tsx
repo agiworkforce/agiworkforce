@@ -106,8 +106,12 @@ describe('ProjectSettingsDialog, delete fires a real server request', () => {
 
     const confirm = await screen.findByRole('button', { name: /^delete$/i });
     const warning = confirm.closest('[role="alertdialog"]')?.textContent ?? '';
-    expect(warning).toMatch(/knowledge files/i);
-    expect(warning).toMatch(/uploaded file contents/i);
+    expect(warning).toMatch(
+      /”, its files and memories are deleted for good\. Its chats move to “All Chats” and its scheduled tasks pause\. This can['’]t be undone\./i,
+    );
+    expect(warning).toMatch(
+      /”, its files and memories are deleted for good\. Its chats move to “All Chats” and its scheduled tasks pause\. This can['’]t be undone\./i,
+    );
     expect(warning).toMatch(/can’t be undone/i);
   });
 

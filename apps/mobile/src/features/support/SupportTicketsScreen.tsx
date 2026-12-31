@@ -156,7 +156,7 @@ function SupportTicketList() {
         setMessage('');
         setComposing(false);
         await load();
-        Alert.alert('Ticket raised', 'The support team can see it now. Replies appear here.');
+        Alert.alert('Ticket raised', 'Support can see it now. Replies appear here.');
       } catch (error) {
         Alert.alert('That ticket was not raised', toUserMessage(error, 'Please try again.'));
       } finally {
@@ -201,8 +201,8 @@ function SupportTicketList() {
           />
           <View style={styles.toggleRow}>
             <Text style={[styles.toggleText, { color: colors.textPrimary }]}>
-              Attach diagnostics: app version, platform, language, time zone and screen size.
-              Nothing you were working on is sent.
+              Attach diagnostics: app version, platform, language, time zone and screen size. Never
+              your chats or files.
             </Text>
             <Switch
               value={includeDiagnostics}

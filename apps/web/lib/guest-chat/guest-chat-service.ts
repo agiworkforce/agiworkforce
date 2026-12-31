@@ -45,10 +45,9 @@ const OPENROUTER_PROVIDERS: ReadonlySet<string> = new Set(['openrouter', 'open_r
 const SPEND_KEY_PREFIX = 'guest-chat:spend:';
 const SPEND_KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 const GLOBAL_SPEND_SCOPE = 'global';
-const UPSTREAM_FAILURE_MESSAGE =
-  'The model could not answer just now. Try again, or sign in to use more models.';
+const UPSTREAM_FAILURE_MESSAGE = "Couldn't answer just now. Try again, or sign in for more models.";
 const TIMEOUT_FAILURE_MESSAGE =
-  'The model took too long to answer. Try again, or sign in to use more models.';
+  'This model took too long to answer. Try again, or sign in for more models.';
 
 export interface GuestChatModel {
   modelKey: string;

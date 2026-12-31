@@ -98,7 +98,7 @@ describe('CapabilitiesSection', () => {
   it('states provider-key availability from the surface release status', () => {
     render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
 
-    const note = screen.getByText(/Running models on your own provider keys/);
+    const note = screen.getByText(/Use your own provider keys in the/);
     expect(note).toHaveTextContent(BYOK_SURFACES.availability);
     if (CLI_AVAILABILITY_NOTE) expect(note.textContent).not.toMatch(/available in the CLI/);
   });
@@ -305,7 +305,7 @@ describe('CapabilitiesSection artifacts and inline visualizations', () => {
     expect(artifacts.closest('li')).toHaveTextContent(
       'Create apps, documents and diagrams in a side preview.',
     );
-    expect(visuals.closest('li')).toHaveTextContent('Show charts and diagrams right in the chat.');
+    expect(visuals.closest('li')).toHaveTextContent('Show charts and diagrams in the chat.');
 
     fireEvent.click(visuals);
 
@@ -377,11 +377,11 @@ describe('CapabilitiesSection tool access', () => {
     expect(screen.getByRole('radio', { name: /Auto/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /Always available/ })).not.toBeChecked();
     expect(onDemand.closest('label')).toHaveTextContent(
-      'Load tools when needed. More steps, lower accuracy',
+      'Loads tools when needed. Slower, less accurate',
     );
     expect(
       screen.getByRole('radio', { name: /Always available/ }).closest('label'),
-    ).toHaveTextContent('Ready from the start. Fewer messages, better accuracy');
+    ).toHaveTextContent('Always ready. Fewer messages, more accurate');
   });
 
   it('starts on Auto when nothing or an unknown value is stored', async () => {

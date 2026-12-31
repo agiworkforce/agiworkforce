@@ -402,7 +402,7 @@ describe('InteractiveCardBlock places card', () => {
     const rows = getAllByTestId('places-stored-row');
     expect(rows).toHaveLength(2);
     expect(getByTestId('places-card-stored')).toHaveTextContent(
-      'Place details are not saved with the chat. Ask again to see them.',
+      "Place details aren't saved. Ask again to see them.",
     );
     fireEvent.press(rows[0]!);
     const url = new URL(String(mockOpenUntrustedUrl.mock.calls.at(-1)?.[0]));

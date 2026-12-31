@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 | No earlier versions | No pager is shown (versionCount > 1 check) | ImageGenerationCard.tsx:1310 |
 | Generating a new version | Panel shows generating state; message marked streaming; concurrent save is refused with 'Wait for this image card to finish saving...' | WebChatPage.tsx:3434-3440 |
 | Revision fails | Error in panel; card keeps the current image | ImageGenerationCard.tsx:437-441 |
-| Temporary chat | Offers 'Keep' to save to Library: 'Saved to your Library. It stays after this chat is gone.' | ImageGenerationCard.tsx:1330-1345 |
+| Temporary chat | Offers 'Keep' to save to Library: 'Saved to your Library.' | ImageGenerationCard.tsx:1330-1345 |
 | Bad stored version entry (mobile) | Skipped silently | imageVersions.ts:28-34 |
 | Image fails to load | Bounded retry and the download action stays | ImageGenerationCard.test.tsx:618 name |
 | Accessibility | Groups labelled 'Image versions', buttons labelled, disabled at ends; announcement for new version | ImageGenerationCard.tsx:1133-1152; GeneratedImage.tsx:156-190 |

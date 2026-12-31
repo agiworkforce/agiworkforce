@@ -82,9 +82,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web 422 with 'The selected model is not available for this task in Managed Web chat.' or 'This model is not available in your region. Choose Auto or another model.' (request-processor.ts:2804-2807, 4944).
+- Web 422 with 'This model can't do this task here.' or 'This model isn't available in your region. Choose Auto or another model.' (request-processor.ts:2804-2807, 4944).
 - Mobile messages per code, for example 'This model is not available for this request or plan. Choose another AGI Cloud model to continue.' (cloudDispatchRouting.ts:28-47).
-- Pinned route unavailable: 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.' (request-processor.ts:4965-4972).
+- Pinned route unavailable: 'Your API provider isn't available for this model. Choose another provider or remove the provider choice.' (request-processor.ts:4965-4972).
 
 **Settings**
 

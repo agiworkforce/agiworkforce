@@ -180,7 +180,7 @@ describe('deleting a local session', () => {
   it('names what is lost, what stays, and that archives are kept', () => {
     const consequence = localDeleteSessionConsequence('Fix the build');
     expect(consequence).toContain('Fix the build is deleted from this computer');
-    expect(consequence).toContain('cannot be recovered');
+    expect(consequence).toContain("can't be recovered");
     expect(consequence).toContain('Files in the folder stay as they are');
     expect(consequence).toContain('archives of worktrees it used');
   });
@@ -204,7 +204,7 @@ describe('deleting a local session', () => {
 
   it('says discarding kept archives loses their uncommitted work for good', () => {
     expect(localDiscardArchivesConsequence(1)).toBe(
-      'The kept worktree archive is deleted, and any uncommitted work in it cannot be recovered.',
+      "The kept worktree archive is deleted, and any uncommitted work in it can't be recovered.",
     );
     expect(localDiscardArchivesConsequence(2)).toContain('The 2 kept worktree archives are');
   });

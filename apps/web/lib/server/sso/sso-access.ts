@@ -61,8 +61,7 @@ export function ssoEntitlementDenial(plan: BillingPlanTier): SSOEntitlementDenia
   return {
     status: 403,
     body: {
-      error:
-        'Enterprise SSO configuration requires an active Enterprise plan. Contact sales to scope an enterprise contract.',
+      error: 'Single sign-on needs an Enterprise plan. Contact sales.',
       code: 'SUBSCRIPTION_REQUIRED',
       currentPlan: plan,
       requiredPlans: ['enterprise'] as const,

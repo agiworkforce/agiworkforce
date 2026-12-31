@@ -79,7 +79,9 @@ describe('ContentTakedownPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('A reason is required');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a reason. It goes to the audit log.',
+    );
     expect(
       mocks.fetch.mock.calls.some((call: unknown[]) => (call[1] as RequestInit)?.method === 'POST'),
     ).toBe(false);
@@ -96,7 +98,9 @@ describe('ContentTakedownPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
 
     expect(
-      await screen.findByText(/The public link stops resolving for everyone who holds it/),
+      await screen.findByText(
+        /The public link stops working and the published copy is deleted for good\./,
+      ),
     ).toBeInTheDocument();
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
@@ -117,7 +121,10 @@ describe('ContentTakedownPanel', () => {
     await lookUp();
 
     fireEvent.change(screen.getByLabelText('Reason, recorded on the audit entry'), {
-      target: { value: 'policy removal' },
+      target: {
+        value:
+          'Unpublish content for a rights-holder notice or policy reason. Every use is audited.',
+      },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
 

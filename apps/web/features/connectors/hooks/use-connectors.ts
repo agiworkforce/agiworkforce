@@ -237,7 +237,7 @@ type BrokerOutcome = {
 const BROKER_OUTCOMES: Readonly<Partial<Record<string, BrokerOutcome>>> = {
   registration_rejected: {
     tone: 'error',
-    message: (name) => `${name} refused to register this app, so it cannot be connected here.`,
+    message: (name) => `${name} refused to register AGI, so it can’t be connected here.`,
     offersDocumentation: true,
   },
   reauthorize: {
@@ -426,7 +426,7 @@ export function connectorRefusalNotice(
     };
   }
   return {
-    message: `${name} was not connected. Your workspace's connector rules or an unconfirmed email address can block it.`,
+    message: `${name} wasn't connected. Your workspace rules or an unconfirmed email may block it.`,
     action: {
       label: SEE_WHY_ACTION_LABEL,
       onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors', connectorId)),

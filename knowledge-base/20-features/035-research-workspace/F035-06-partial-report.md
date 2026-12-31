@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web banner: 'This report is interrupted: <reason>' or 'This research is paused. Resume it from its card in the chat to continue from where it stopped.' [ResearchReportView.tsx:503-509].
+- Web banner: 'This report is interrupted: <reason>' or 'This research is paused. Resume it from its card in the chat.' [ResearchReportView.tsx:503-509].
 - Mobile list shows the status text (for example interrupted) and the reader shows the error text in a box; no paused-specific wording [ReportsScreen.tsx:214,391-405].
 
 **Journey**

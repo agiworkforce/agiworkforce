@@ -107,8 +107,8 @@ function timingLabel(answer: CompareAnswer): string | null {
 
 function concurrencyNote(limit: number): string {
   return translateUiPlural('models', 'counts.concurrentAnswers', limit, {
-    one: 'Your plan runs {{count}} answer at a time, so the rest start as each one finishes.',
-    other: 'Your plan runs {{count}} answers at a time, so the rest start as each one finishes.',
+    one: 'Your plan runs {{count}} answer at a time. The rest wait.',
+    other: 'Your plan runs {{count}} answers at a time. The rest wait.',
   });
 }
 
@@ -223,7 +223,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
       </Link>
       <PageHeader
         title="Compare answers"
-        description="Send one prompt to two or three models and read their answers side by side."
+        description="Send one prompt to two or three models and compare."
       />
 
       {catalogue.status === 'error' && catalogue.entries.length === 0 ? (
@@ -245,7 +245,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
       ) : answerable.length < COMPARE_ANSWER_MINIMUM ? (
         <div className="mt-6 flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">
-            Comparing needs two models your plan includes, and yours includes fewer right now.
+            Your plan includes fewer than two models right now.
           </p>
           <Link
             href={PLANS_PATH}
@@ -325,7 +325,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
               />
             </div>
             <p id={hintId} className="text-xs text-muted-foreground">
-              Each answer counts as a message on your plan. Not saved to chats; memory stays off.
+              Each answer counts as a message. Not saved to chats or memory.{' '}
               {concurrency < slots.length ? ` ${concurrencyNote(concurrency)}` : ''}
             </p>
           </form>

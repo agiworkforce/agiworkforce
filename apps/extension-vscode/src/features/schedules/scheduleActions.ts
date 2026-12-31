@@ -110,7 +110,7 @@ export async function setScheduleEnabledInteractively(
 ): Promise<void> {
   if (!getScheduleActionAvailability(task).canToggle) {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: this schedule cannot be paused or resumed in its current state.`,
+      `${PRODUCT_NAMES.code}: this schedule can't be paused or resumed right now.`,
     );
     host.onChanged();
     return;
@@ -236,8 +236,7 @@ export async function showScheduleRuns(
 
   const picked = await vscode.window.showQuickPick(scheduleRunQuickPickItems(runs), {
     title: `Runs of "${scheduleTitle(task)}"`,
-    placeHolder:
-      'Newest first. Pick a run to read its answer, or one waiting for approval to approve or deny it. Editing a schedule happens on the web.',
+    placeHolder: 'Pick a run to read it, or one waiting for approval. Edit schedules on the web.',
     matchOnDetail: true,
   });
   if (picked === undefined) return;

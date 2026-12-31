@@ -84,7 +84,9 @@ describe('support actions, nothing runs without a confirmation', () => {
     );
     expect(told('gmail')).toContain('That does not bring back anything removed from your chats.');
     expect(told('slack')).toContain('Chats keep what it already fetched.');
-    expect(told('custom-ab12cd34')).toContain('What a Google connector sent to your chats');
+    expect(told('custom-ab12cd34')).toContain(
+      "What a Google connector added to your chats is deleted too. This can't be undone.",
+    );
   });
 
   it('confirming with a token that was never issued executes nothing', async () => {

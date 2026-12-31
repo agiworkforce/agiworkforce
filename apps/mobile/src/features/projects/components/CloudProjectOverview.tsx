@@ -78,7 +78,7 @@ export function CloudProjectOverview({
       void updateCloudProjectDetails(projectId, patch).catch(() => {
         Alert.alert(
           'Could not update the project appearance',
-          'The change has been undone. Check your connection and try again.',
+          'Change undone. Check your connection and try again.',
         );
       });
     },

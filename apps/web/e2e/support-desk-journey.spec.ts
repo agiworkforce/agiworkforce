@@ -118,7 +118,7 @@ test.describe('with signed-in personas', () => {
       await customer.page.getByRole('button', { name: 'Talk to a person', exact: true }).click();
       await customer.page.getByRole('button', { name: 'Request a person' }).click();
       await expect(
-        messenger.getByText(/A human support specialist will review your case/),
+        messenger.getByText(/Request sent\. A support specialist will reply within/),
       ).toBeVisible({
         timeout: 30_000,
       });

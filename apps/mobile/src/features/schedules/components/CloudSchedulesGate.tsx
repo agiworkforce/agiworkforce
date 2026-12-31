@@ -65,7 +65,7 @@ export function CloudSchedulesGate({ signedIn, onBack, onContinue }: CloudSchedu
             textAlign: 'center',
           }}
         >
-          Schedules run in AGI Cloud; only the ones you create here are sent.
+          Schedules run in AGI Cloud. Only the ones you create here are sent.
         </Text>
         <Button
           title={signedIn ? 'Switch to AGI Cloud' : 'Sign in to AGI Cloud'}

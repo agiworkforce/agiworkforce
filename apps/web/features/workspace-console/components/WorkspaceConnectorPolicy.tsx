@@ -261,8 +261,8 @@ function McpHostPolicySection({
           MCP server hosts
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Hosts custom MCP connectors may reach. *.example.com covers subdomains. None listed allows
-          any public host.
+          Hosts custom MCP connectors can reach. *.example.com covers subdomains. Empty allows any
+          public host.
         </p>
       </div>
       <div className="flex flex-col gap-2 px-5 py-4">
@@ -333,8 +333,8 @@ function WebDomainPolicySection({
           Websites
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Sites web search may read, subdomains included. Allowing any limits reads to that list.
-          Voice won't search while a rule is set.
+          Sites web search can read, with subdomains. Allowing any limits it to that list. Voice
+          won’t search while a rule is set.
         </p>
       </div>
       <div className="flex flex-col gap-4 px-5 py-4">
@@ -559,8 +559,7 @@ export function WorkspaceConnectorPolicy() {
 
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !update.isPending,
-    description:
-      'Your changes to the connector policy have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to the connector policy aren't saved. Leaving discards them.",
   });
 
   if (isPending) {
@@ -602,7 +601,7 @@ export function WorkspaceConnectorPolicy() {
           Connector governance is not available for this workspace
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          It needs a Team or Enterprise workspace, and a role that includes the workspace policy.
+          Needs a Team or Enterprise workspace and a role with workspace policy.
         </p>
       </div>
     );
@@ -635,9 +634,8 @@ export function WorkspaceConnectorPolicy() {
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4">
           <p className="max-w-2xl text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            A custom connector is an arbitrary MCP endpoint a member supplies, not a catalog
-            integration this product ships. Switching this off blocks all of them, naming one on the
-            approved list below will not override it.
+            Custom connectors are MCP servers members add themselves. Off blocks all of them, even
+            approved ones.
           </p>
           <input
             type="checkbox"
@@ -669,8 +667,8 @@ export function WorkspaceConnectorPolicy() {
             Catalog connectors
           </h2>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Set whether each connector's tools run, need approval or are blocked. Members can only
-            make them stricter.
+            Whether each connector’s tools run, need approval or are blocked. Members can only be
+            stricter.
           </p>
         </div>
 
@@ -681,8 +679,8 @@ export function WorkspaceConnectorPolicy() {
               No catalog connectors are configured
             </p>
             <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-              This deployment has no operator-mapped connectors, so there is nothing to approve or
-              block here yet. The custom-connector switch above still applies.
+              No connectors to approve or block yet. The custom connector switch above still
+              applies.
             </p>
           </div>
         ) : (
@@ -781,7 +779,7 @@ export function WorkspaceConnectorPolicy() {
         >
           <p className="max-w-xl text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
             {restricted
-              ? 'A blocked connector is never offered to the model in chat, schedules or agent runs.'
+              ? 'Blocked connectors are never used.'
               : 'No restriction. Members may use any integration or plugin, custom ones included.'}
           </p>
           <div className="flex items-center gap-3">

@@ -205,8 +205,7 @@ function WorkspaceDefaults({
   const dirty = invalidCountries || JSON.stringify(next) !== JSON.stringify(controls);
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !update.isPending,
-    description:
-      'Your changes to the workspace features and defaults have not been saved. If you leave now, they will be lost.',
+    description: "Your changes to features and defaults aren't saved. Leaving discards them.",
   });
   const defaultModels = (models.data?.catalog.models ?? []).filter(
     (model) => model.live && !answersOnlyByName(model.id),
@@ -238,8 +237,7 @@ function WorkspaceDefaults({
           Features and defaults
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          A feature switched off is refused by the server on every surface, for every member without
-          an exception below. Members already using it are stopped on their next request.
+          A feature that’s off is refused on every app, unless a member has an exception.
         </p>
       </div>
       <ul className="flex flex-col">
@@ -324,8 +322,8 @@ function WorkspaceDefaults({
           className="flex flex-col gap-1 text-xs sm:col-span-2"
           style={{ color: 'var(--text-3)' }}
         >
-          Allowed countries, as two-letter codes. Saving an empty list allows every country; a
-          request whose country cannot be determined is refused once any are listed.
+          Allowed countries, as two-letter codes. Empty allows every country. Once you list any,
+          requests from unknown countries are refused.
           <input
             value={countries}
             aria-invalid={invalidCountries}
@@ -341,7 +339,8 @@ function WorkspaceDefaults({
         </label>
         {ignoredDefaultModelId ? (
           <p id="workspace-default-model-ignored" className="text-xs sm:col-span-2">
-            {`${modelDisplayNameById(ignoredDefaultModelId)} is not used as the default. Each member must choose it by name, so a message left on Auto is answered by Auto. Choose Auto or another model here.`}
+            {modelDisplayNameById(ignoredDefaultModelId)} can’t be the default. Members pick it by
+            name. Choose Auto or another model.
           </p>
         ) : null}
         {invalidCountries ? (
@@ -367,7 +366,7 @@ function WorkspaceDefaults({
       </div>
       {canManage && !configured ? (
         <p className="px-5 pb-4 text-xs" style={{ color: 'var(--text-3)' }}>
-          Save the workspace policy above first. Until it exists nothing here is enforced.
+          Save the workspace policy above first.
         </p>
       ) : null}
       {canEdit ? (
@@ -464,8 +463,8 @@ function PolicyExceptions({ organizationId }: { organizationId: string }) {
           Exceptions
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Personal exceptions beat groups, groups beat roles, roles beat defaults. Ties go to the
-          stricter setting.
+          Personal exceptions beat groups, groups beat roles, roles beat defaults. The stricter
+          setting wins ties.
         </p>
       </div>
       {overrides.isError || roles.isError || groups.isError || members.isError ? (
@@ -512,7 +511,7 @@ function PolicyExceptions({ organizationId }: { organizationId: string }) {
               onClick={() =>
                 confirm({
                   title: 'Remove this exception?',
-                  description: `${subjectLabel(override)} goes back to the workspace defaults on their next request. Anything this exception switched on for them stops working.`,
+                  description: `${subjectLabel(override)} goes back to the workspace defaults now.`,
                   confirmLabel: 'Remove exception',
                   onConfirm: () => remove.mutate(override.id),
                 })

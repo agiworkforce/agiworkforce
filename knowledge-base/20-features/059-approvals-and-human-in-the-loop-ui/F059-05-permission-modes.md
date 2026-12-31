@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Mobile shows 'Loading account approval default…' and disables rows. | auto-approve.tsx:106-110 |
-| Load error | Web: 'Your saved default could not be loaded'; Mobile: 'Your approval default could not be loaded. Check your connection and retry.' with Retry. | ToolApprovalDefaultsPanel.tsx:114, toolApprovalPolicyOwner.ts:200 |
+| Load error | Web: 'Your saved default could not be loaded'; Mobile: 'Couldn't load this setting. Check your connection and try again.' with Retry. | ToolApprovalDefaultsPanel.tsx:114, toolApprovalPolicyOwner.ts:200 |
 | Save error | Previous value restored. | ToolApprovalDefaultsPanel.tsx:80-84 |
 | Workspace forbids Skip | Option disabled and effective value is Ask every time. | ToolApprovalDefaultsPanel.tsx:96-100 |
 | Policy unreadable at runtime | Ask every time. | tool-approval-policy.ts:66 (server lib) |

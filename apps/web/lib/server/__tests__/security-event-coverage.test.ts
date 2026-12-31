@@ -116,7 +116,7 @@ describe('the identity security notices the product promises', () => {
     for (const key of IDENTITY_SECURITY_EVENT_KEYS) {
       const spec = IDENTITY_SECURITY_EVENTS[key];
       expect(spec.title.length, `${key} has no title`).toBeGreaterThan(10);
-      expect(spec.message, `${key} never says what to do`).toMatch(/not you/i);
+      expect(spec.message, `${key} never says what to do`).toMatch(/(?:was not|wasn['’]t) you/i);
       expect(spec.settingsSection.length, `${key} ends nowhere`).toBeGreaterThan(0);
     }
   });

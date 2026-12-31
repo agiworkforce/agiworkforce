@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Chip with the page title.
-- Messages: 'This page is still loading. Wait for it to finish and try again.'; 'This page had no readable text to attach.'; 'Chrome does not let extensions read this page at all...' (side_panel.ts:6398-6408).
+- Messages: 'This page is still loading. Try again when it's done.'; 'This page had no readable text to attach.'; 'Chrome does not let extensions read this page at all...' (side_panel.ts:6398-6408).
 - Video messages: 'This video has no captions, so there is no transcript to read. Ask about the page instead.' and 'The video captions could not be read.' (panel.ts:515-519).
 - Summary or answer text.
 
@@ -213,7 +213,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Page loading | Attach fails with 'This page is still loading. Wait for it to finish and try again.' | apps/extension/src/side_panel.ts:6405-6407, 6508-6511 |
+| Page loading | Attach fails with 'This page is still loading. Try again when it's done.' | apps/extension/src/side_panel.ts:6405-6407, 6508-6511 |
 | Empty page | 'This page had no readable text to attach.' | side_panel.ts:6405 |
 | Restricted page | Chrome-block message; attach button disabled. | side_panel.ts:6402-6404, 14782-14785 |
 | No site access | Asks Chrome for access once; if refused, attach fails with the site-access message. | side_panel.ts:14735-14770 |

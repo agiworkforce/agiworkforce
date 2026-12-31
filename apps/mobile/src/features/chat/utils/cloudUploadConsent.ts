@@ -16,7 +16,7 @@ export function confirmCloudUpload(attachments: readonly Attachment[]): Promise<
     };
     Alert.alert(
       'Send files to AGI Cloud?',
-      `"${fileNames}" will be uploaded to AGI Cloud to process your message. Files leave this device.`,
+      `"${fileNames}" is uploaded to AGI Cloud to answer you.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => answer(false) },
         { text: 'Upload & Send', style: 'default', onPress: () => answer(true) },

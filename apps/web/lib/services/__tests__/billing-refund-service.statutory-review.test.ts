@@ -181,7 +181,10 @@ describe('the operator queue shows what a reviewed withdrawal is owed and by whe
       },
     },
     { case: 'a billing-error claim', overrides: { reason: 'duplicate_charge' } },
-    { case: 'a store purchase', overrides: { charge_id: 'mobile_iap:ios:2000000123' } },
+    {
+      case: "Only accounts with an access code can buy. Others see the waitlist. Current subscribers aren't affected.",
+      overrides: { charge_id: 'mobile_iap:ios:2000000123' },
+    },
   ])('carries no statutory clock for a request $case', async ({ overrides }) => {
     const { db } = requestDb(reviewedWithdrawal(overrides));
 

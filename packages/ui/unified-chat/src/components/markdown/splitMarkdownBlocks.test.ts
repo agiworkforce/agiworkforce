@@ -177,9 +177,16 @@ describe('splitMarkdownBlocks, prefix-stability guard', () => {
   }> = [
     {
       name: 'artifact fence excised and replaced by prose',
-      before: lines('Here is the plan.', '', 'It has two parts.', '', '```artifact', '<html>'),
+      before: lines(
+        "Here's the plan. Edit any step, then start or cancel it.",
+        '',
+        'It has two parts.',
+        '',
+        '```artifact',
+        '<html>',
+      ),
       after: lines(
-        'Here is the plan.',
+        "Here's the plan. Edit any step, then start or cancel it.",
         '',
         'It has two parts.',
         '',

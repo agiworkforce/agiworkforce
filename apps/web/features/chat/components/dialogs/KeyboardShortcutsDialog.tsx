@@ -297,7 +297,7 @@ export function KeyboardShortcutsPane({
     confirm({
       title: 'Restore default shortcuts?',
       description:
-        'Every key combination you recorded goes back to its default and every shortcut turns back on. To use your own keys again you would record them again.',
+        'All shortcuts return to their defaults and turn back on. Your recorded keys are lost.',
       confirmLabel: 'Restore defaults',
       destructive: false,
       onConfirm: restoreShortcutDefaults,

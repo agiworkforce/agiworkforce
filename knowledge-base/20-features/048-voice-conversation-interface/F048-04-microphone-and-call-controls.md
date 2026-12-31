@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Microphone button shows pressed state with the device name in its tooltip (VoiceComposer.tsx:41-48; test VoiceComposer.test.tsx:41).
-- Web toast if closing is not recorded: 'This voice session did not close cleanly, so it may keep counting toward your voice usage for a few more minutes.' (use-voice-session.ts:333-338).
+- Web toast if closing is not recorded: 'This voice session may keep counting toward your usage for a few minutes.' (use-voice-session.ts:333-338).
 - Mobile notices on end: 'The live voice session ended.' (liveVoiceAvailability.ts:14).
 
 **Settings**

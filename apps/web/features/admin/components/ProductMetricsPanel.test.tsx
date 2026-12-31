@@ -80,7 +80,11 @@ describe('ProductMetricsPanel', () => {
     mocks.fetch.mockResolvedValue(jsonResponse({ ...SUMMARY, metrics: [] }));
     render(<ProductMetricsPanel />);
 
-    expect(await screen.findByText(/Nothing was measured over this window/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Nothing measured in this period\. Choose a longer one, or check that analytics is running\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('surfaces a refusal as an alert with a way back', async () => {

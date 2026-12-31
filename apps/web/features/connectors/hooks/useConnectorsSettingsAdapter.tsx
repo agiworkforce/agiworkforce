@@ -104,7 +104,7 @@ const GITHUB_REPOSITORY_ACCESS_LINK = 'Check repository access in Code';
 const GITHUB_MANAGE_ACCESS_LINK = 'Manage repository access on GitHub';
 const GITHUB_PR_REVIEW_LABEL = 'Review pull requests';
 const GITHUB_PR_REVIEW_HINT =
-  'When a pull request opens on an account below, AGI reviews it and posts the review as a comment.';
+  'AGI reviews new pull requests on these accounts and comments on them.';
 const GITHUB_PR_REVIEW_FAILED = 'Could not save the pull request review setting.';
 
 export const CONNECTOR_ACCOUNT_SWITCH_TESTID = 'connector-account-switch';
@@ -128,7 +128,7 @@ export function disconnectConfirmDescription(
   connector: { id: string; url?: string | null },
 ): string {
   const subject = name ?? DISCONNECT_UNNAMED_CONNECTOR;
-  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. ${connectorDisconnectDataNote(subject, connector)} Connecting again asks for your consent again.`;
+  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions can't be restored. ${connectorDisconnectDataNote(subject, connector)} Connecting again asks for your consent again.`;
 }
 
 class LoadFailure extends Error {
@@ -200,10 +200,9 @@ class ConnectorLoadError extends Error {
 // that the whole directory is unreachable, so it degrades to this scoped
 // notice instead of the global connectorsError.
 const GITHUB_INSTALLATIONS_NOTICE =
-  'GitHub app installations could not be loaded. GitHub may show as not connected here until this is retried.';
+  "Couldn't load GitHub. It may show as not connected until you retry.";
 
-const CONNECTOR_DATA_DEGRADED_NOTICE =
-  'Some connector data could not be read. Valid connectors remain available; retry to refresh.';
+const CONNECTOR_DATA_DEGRADED_NOTICE = "Some connectors couldn't be loaded. Retry to refresh.";
 
 const ConnectorRowSchema = ConnectorConnectionSchema.pick({
   connectorId: true,
@@ -333,7 +332,7 @@ const CUSTOM_CONNECTOR_CATEGORY = 'Custom';
 const CUSTOM_CONNECTOR_AUTH_TYPE = 'custom_mcp';
 const CUSTOM_CONNECTOR_SIGN_IN_COPY = 'Sign-in required';
 const CUSTOM_CONNECTOR_OAUTH_CLIENT_HINT =
-  'If the server gave you an OAuth client, add it again with its Client ID and Secret under Advanced settings.';
+  'If you have an OAuth client, add its ID and secret under Advanced settings.';
 const CUSTOM_CONNECTOR_ICON_BG = 'from-muted to-muted';
 const CUSTOM_CONNECTOR_ICON_TEXT = 'MCP';
 
@@ -382,7 +381,7 @@ function accountUrlPreset(connectorId: unknown): CustomConnectorPreset | null {
   return {
     name: connector.name,
     urlFormat: connector.urlFormat,
-    hint: `Paste your ${connector.name} MCP server URL. Sign in with an admin OAuth client or a personal access token.`,
+    hint: `Paste your ${connector.name} MCP server URL. Sign in with an admin OAuth client or an access token.`,
     documentationUrl: connector.documentationUrl,
   };
 }

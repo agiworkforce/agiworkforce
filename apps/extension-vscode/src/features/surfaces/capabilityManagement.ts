@@ -250,7 +250,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
         const items: ManagedItem[] = [
           {
             label: '$(add) Create a skill',
-            detail: 'Write a new personal or project skill and open it to edit',
+            detail: 'Write a new skill and open it to edit',
             followUp: {
               run: async () => {
                 await createSkill();
@@ -263,7 +263,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
         if (installs) {
           items.push({
             label: '$(cloud-download) Install a skill',
-            detail: 'Copy a skill folder, the one that holds SKILL.md, into your skills',
+            detail: 'Copy a folder with a SKILL.md into your skills',
             followUp: { run: () => installSkillFromFolder(adapter), reopen: true },
           });
         }
@@ -310,7 +310,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
               removeAction(async () =>
                 (await confirmRemoval(
                   `Remove the skill “${skill.name}”?`,
-                  'Its folder is deleted from your skills, and it stops loading in every workspace. This cannot be undone.',
+                  "Its folder is deleted from your skills, and it stops loading in every workspace. This can't be undone.",
                 ))
                   ? adapter.call('skillsRemove', skill.name)
                   : undefined,
@@ -378,7 +378,7 @@ export async function manageAgents(adapter: CliCapabilityAdapter): Promise<void>
         const items: ManagedItem[] = [
           {
             label: '$(add) Create an agent',
-            detail: 'A helper with its own instructions that chats can hand work to',
+            detail: 'A helper with its own instructions',
             followUp: {
               run: async () => {
                 await createAgent();
@@ -579,7 +579,7 @@ export async function managePlugins(
         if (installs) {
           items.push({
             label: '$(cloud-download) Install a plugin',
-            detail: 'From a Git URL or a folder, signed by its publisher or pinned by sha256',
+            detail: 'From a Git URL or folder, signed or pinned by sha256',
             followUp: { run: () => installPlugin(adapter), reopen: true },
           });
         }
@@ -692,8 +692,7 @@ async function addMcpServer(
       `Replace the MCP server “${name.trim()}”?`,
       {
         modal: true,
-        detail:
-          'Its command or address, environment variables and headers are replaced with the ones you enter next.',
+        detail: 'Its command or address, variables and headers are replaced.',
       },
       'Replace',
     );
@@ -1024,7 +1023,7 @@ export async function manageMcpServers(
           ? [
               {
                 label: '$(add) Add an MCP server',
-                detail: 'A local command or a remote URL, saved in your AGI CLI settings',
+                detail: 'A local command or remote URL, saved in your AGI CLI settings',
                 followUp: { run: () => addMcpServer(adapter, names), reopen: true },
               },
             ]
@@ -1265,7 +1264,7 @@ export async function manageHooks(adapter: CliCapabilityAdapter): Promise<void> 
           ? [
               {
                 label: '$(add) Add a hook',
-                detail: 'Run a command on an agent event, saved in your hooks file',
+                detail: 'Run a command on an agent event',
                 followUp: { run: () => addHook(adapter), reopen: true },
               },
             ]
@@ -1410,7 +1409,7 @@ export async function chooseSessionTools(
   }));
   const picked = await vscode.window.showQuickPick(items, {
     title: `${PRODUCT_NAMES.code}, Tools for this session`,
-    placeHolder: 'Tick the tools the agent may use. Your choice applies from your next message.',
+    placeHolder: 'Tick the tools the agent can use. Applies from your next message.',
     canPickMany: true,
     ignoreFocusOut: true,
   });
@@ -1441,19 +1440,19 @@ async function addPermissionRule(adapter: CliCapabilityAdapter): ReturnType<Mana
     [
       {
         label: 'Website',
-        detail: 'A host such as example.com or *.example.com that web tools may reach',
+        detail: 'A site web tools can reach, such as example.com or *.example.com',
         value: 'domain' as const,
         prompt: 'The website, such as example.com or *.example.com',
       },
       {
         label: 'MCP server or tool',
-        detail: 'Every tool from a server, or one tool, written server or server/tool',
+        detail: 'A whole server or one tool, as server or server/tool',
         value: 'mcp' as const,
         prompt: 'The server, or server/tool, such as github or github/create_issue',
       },
       {
         label: 'Shell command',
-        detail: 'A command such as npm test, or a command family such as git:*',
+        detail: 'A command such as npm test, or a family such as git:*',
         value: 'command' as const,
         prompt: 'The command, such as npm test or git:*',
       },
@@ -1533,7 +1532,7 @@ async function loadPermissionsView(
     { label: 'Rules for every session', kind: vscode.QuickPickItemKind.Separator },
     {
       label: '$(add) Add a rule',
-      detail: 'Allow, ask first or block a website, an MCP server or tool, or a shell command',
+      detail: 'Allow, ask or block a website, MCP tool or shell command',
       followUp: { run: () => addPermissionRule(adapter), reopen: true },
     },
   ];
@@ -1577,8 +1576,7 @@ async function loadPermissionsView(
                   `Stop trusting ${folder.path}?`,
                   {
                     modal: true,
-                    detail:
-                      'The AGI CLI asks again before it reads, edits or runs anything in this folder.',
+                    detail: 'The AGI CLI asks again before it reads, edits or runs anything here.',
                   },
                   'Stop Trusting',
                 );
@@ -1609,7 +1607,7 @@ export async function manageSavedApprovals(
     return showManagedSurface(
       {
         title: `${PRODUCT_NAMES.code}, Permissions`,
-        placeholder: 'What the agent may do, in this session and in every session',
+        placeholder: 'What the agent can do in this session and in all sessions',
         empty: t('savedApprovals.empty'),
         load: () => loadPermissionsView(adapter, session, tools, trust),
       },

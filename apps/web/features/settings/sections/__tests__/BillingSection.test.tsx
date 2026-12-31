@@ -241,11 +241,7 @@ describe('BillingSection', () => {
     expect(screen.getByText('Google Play')).toBeTruthy();
     const manage = screen.getByText('Manage on Google Play') as HTMLAnchorElement;
     expect(manage.getAttribute('href')).toBe('https://play.google.com/store/account/subscriptions');
-    expect(
-      screen.getByText(
-        'Receipts for this plan are issued by Google Play and are not available here.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Google Play issues the receipts for this plan.')).toBeTruthy();
   });
 
   // BIZ-020: the Price row reads `subscription.tier` at runtime, so a negotiated
@@ -364,7 +360,7 @@ describe('BillingSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to monthly billing' }));
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent(
-      new RegExp(`yearly billing is no longer available for ${PLAN_LABEL.premium}`),
+      new RegExp(`yearly billing isn['’]t available for ${PLAN_LABEL.premium}`),
     );
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Switch to monthly' }));
 
@@ -637,7 +633,9 @@ describe('BillingSection', () => {
       render(<BillingSection />);
 
       expect(
-        await screen.findByText(/Free cannot spend credits right now\..* available\./),
+        await screen.findByText(
+          /Free can['’]t use credits right now\. They stay until they expire, or use them on a paid plan\./,
+        ),
       ).toBeTruthy();
       expect(screen.getByRole('switch', { name: 'Use credits on Free' })).toBeChecked();
       expect(screen.getByText('Credit packs are available on paid plans.')).toBeTruthy();
@@ -667,7 +665,7 @@ describe('BillingSection', () => {
       });
       render(<BillingSection />);
 
-      expect(await screen.findByText(/when a usage limit stops you\. .* available\./)).toBeTruthy();
+      expect(await screen.findByText(/Use credits when you reach a limit\./)).toBeTruthy();
       expect(await screen.findByRole('link', { name: 'View receipt' })).toBeTruthy();
     });
 
@@ -712,11 +710,7 @@ describe('BillingSection', () => {
       (await screen.findAllByText('Your session has expired. Sign in again to continue.')).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText('No card on file')).toBeNull();
-    expect(
-      screen.queryByText(
-        'No invoices yet. Invoices appear here once your first billing cycle closes.',
-      ),
-    ).toBeNull();
+    expect(screen.queryByText('No invoices yet.')).toBeNull();
   });
 
   it('keeps recovery billing controls available when a Stripe plan is past due', async () => {
@@ -1005,7 +999,9 @@ describe('past-due payment notice', () => {
     });
     render(<BillingSection />);
 
-    const alert = (await screen.findByText(/payment didn.t go through/)).closest('[role="alert"]');
+    const alert = (await screen.findByText(/payment failed, so the plan is/)).closest(
+      '[role="alert"]',
+    );
     expect(alert).not.toBeNull();
     const notice = within(alert as HTMLElement);
     expect(alert?.textContent).toContain('so the plan is past due');

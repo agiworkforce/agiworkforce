@@ -186,19 +186,18 @@ export function AccountComputersCard({ connectedName }: { connectedName: string 
         ) : computers.length === 0 ? (
           failed ? (
             <Text className="text-sm" style={{ color: colors.agentError }}>
-              Could not refresh your computers. The last load found none.
+              Couldn’t refresh your computers.
             </Text>
           ) : (
             <Text className="text-sm text-white/50">
-              No computer is signed in to this account yet. Install AGI Desktop on a computer and
-              sign in there.
+              Install AGI Desktop on a computer and sign in to see it here.
             </Text>
           )
         ) : (
           <View className="gap-1">
             {failed ? (
               <Text className="text-sm" style={{ color: colors.agentError }}>
-                Could not refresh. This is the list from your last successful load.
+                Couldn’t refresh. This list may be out of date.
               </Text>
             ) : null}
             {pairedAmbiguous && connectedName !== null ? (
@@ -218,8 +217,7 @@ export function AccountComputersCard({ connectedName }: { connectedName: string 
                   <Badge label="Connected" color="blue" />
                 </Pressable>
                 <Text className="text-sm text-white/45">
-                  More than one computer on this account has this name, so none of the rows below is
-                  marked as connected.
+                  Several computers have this name, so none is marked as connected.
                 </Text>
               </View>
             ) : null}
@@ -275,7 +273,7 @@ export function AccountComputersCard({ connectedName }: { connectedName: string 
         )}
         {connectedName === null ? (
           <Text className="mt-2 text-sm text-white/45">
-            To control one, open Remote on that computer and scan its code.
+            To control one, open Remote on it and scan its code.
           </Text>
         ) : null}
       </Card>

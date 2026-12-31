@@ -69,8 +69,7 @@ interface DecisionOutcome {
   customerNotified: boolean;
 }
 
-const NOT_NOTIFIED_NOTICE =
-  'The decision is saved, but the customer notification could not be recorded, so they have not been told. Write to them yourself.';
+const NOT_NOTIFIED_NOTICE = "Decision saved, but the customer wasn't told. Write to them yourself.";
 
 function toMinorUnits(value: string, currency: string): number | null {
   const amount = Number(value);
@@ -164,7 +163,7 @@ function RequestRow({
               14-day withdrawal: owed{' '}
               {statutory.minimumCents !== null
                 ? formatPaymentAmount(statutory.minimumCents, request.chargeCurrency)
-                : 'an amount the records could not work out, so the whole payment unless you record why not'}
+                : "an amount we couldn't work out, so the whole payment unless you record why not"}
               , refund by {formatDateTime(statutory.repayment.dueAt)},{' '}
             </span>
             <span
@@ -263,7 +262,7 @@ export default function RefundOperationsPage() {
   async function lookUp(search = query) {
     const candidate = search.trim();
     if (!candidate) {
-      setError('Enter an email, account id, customer id, payment intent id or charge id.');
+      setError('Enter an email, or an account, customer, payment intent or charge id.');
       return;
     }
     setLookingUp(true);
@@ -324,7 +323,7 @@ export default function RefundOperationsPage() {
     const recordedNote = note.trim();
     const amountCents = toMinorUnits(amount, target.charge.currency);
     if (!recordedNote) {
-      setError('A reason is required; it is written to the audit log with your account.');
+      setError('Enter a reason. It goes to the audit log.');
       return;
     }
     if (amountCents === null || amountCents > target.charge.refundableCents) {
@@ -344,7 +343,7 @@ export default function RefundOperationsPage() {
     const statutoryOverride = amountCents < owed ? overrideReason.trim() : '';
     if (amountCents < owed && !statutoryOverride) {
       setError(
-        `This 14-day withdrawal is owed ${formatPaymentAmount(owed, target.charge.currency)}. Refund that much, or record why you are paying less.`,
+        `This 14-day withdrawal is owed ${formatPaymentAmount(owed, target.charge.currency)}. Refund that, or record why you pay less.`,
       );
       return;
     }
@@ -352,10 +351,10 @@ export default function RefundOperationsPage() {
     confirm({
       title: `Refund ${formatPaymentAmount(amountCents, target.charge.currency)}?`,
       description:
-        `Stripe sends ${formatPaymentAmount(amountCents, target.charge.currency)} back to the card that paid, and it cannot be taken back. ` +
+        `Stripe sends ${formatPaymentAmount(amountCents, target.charge.currency)} back to the card. This can't be undone. ` +
         (target.charge.kind === 'top_up'
-          ? 'The credits bought with this payment are removed in proportion when Stripe confirms. '
-          : 'The plan credits for the current period are removed in proportion when Stripe confirms. ') +
+          ? 'The credits bought with it are removed in proportion. '
+          : 'Plan credits for this period are removed in proportion. ') +
         (ending
           ? 'The subscription is canceled now, so the customer loses the plan today and is not billed again. '
           : '') +
@@ -398,7 +397,7 @@ export default function RefundOperationsPage() {
     const refunded = formatPaymentAmount(request.chargeAmountCents, request.chargeCurrency);
     confirm({
       title: `Record this as refunded by ${store}?`,
-      description: `This closes the request as refunded for ${refunded} and tells the customer ${store} returned their money. It moves no money and cannot be reopened, so do it only after ${store} shows the refund.`,
+      description: `Closes the request as refunded for ${refunded} and tells the customer ${store} returned their money. It moves no money and can't be reopened, so do it only after ${store} shows the refund.`,
       confirmLabel: 'Record refund',
       onConfirm: async () => {
         setError(null);
@@ -430,12 +429,12 @@ export default function RefundOperationsPage() {
   function releaseCreditHold(userId: string, chargeId: string) {
     const recordedReason = holdReason.trim();
     if (!recordedReason) {
-      setError('Write how you checked this purchase. The reason goes to the audit log.');
+      setError('Write how you checked this purchase. It goes to the audit log.');
       return;
     }
     confirm({
       title: 'Clear this hold?',
-      description: `Bought credits can be spent again once nothing else holds them (${chargeId}). If the cardholder disputes the payment later, credits already spent cannot be taken back.`,
+      description: `Bought credits can be spent again once nothing else holds them (${chargeId}). If the payment is disputed later, spent credits can't be taken back.`,
       confirmLabel: 'Clear hold',
       onConfirm: async () => {
         setError(null);
@@ -476,16 +475,14 @@ export default function RefundOperationsPage() {
     const owed = owedOnWithdrawal(declining);
     const statutoryOverride = owed !== null && owed > 0 ? declineOverride.trim() : '';
     if (owed !== null && owed > 0 && !statutoryOverride) {
-      setError(
-        'This 14-day withdrawal is owed a refund. Record why it is declined; the reason goes to the audit log.',
-      );
+      setError('This 14-day withdrawal is owed a refund. Record why you decline it.');
       return;
     }
     const request = declining;
     confirm({
       title: 'Decline this refund request?',
       description:
-        'The customer is told the request was declined, with your reason. No money moves. They can still write to support, and a statutory right the law gives them is not affected by this decision.',
+        "The customer sees your reason. No money moves. Their legal rights aren't affected.",
       confirmLabel: 'Decline',
       onConfirm: async () => {
         setError(null);
@@ -523,10 +520,8 @@ export default function RefundOperationsPage() {
         <header>
           <PageTitle>Refunds and disputes</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Refund a payment in full or in part through Stripe, and decide the refund requests
-            customers filed. A charge taken by the App Store or Google Play is refunded there and
-            recorded here. Every refund and decline is written to the security audit log. The plan
-            and credits follow from the Stripe refund event, not from this page.
+            Refund a payment through Stripe, or decide refund requests. App Store and Google Play
+            charges are refunded there and recorded here. Everything goes to the audit log.
           </p>
         </header>
 
@@ -723,8 +718,8 @@ export default function RefundOperationsPage() {
                   <div>
                     <h3 className="text-sm font-medium text-muted-foreground">Credits on hold</h3>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      Bought credits pay for nothing while one of these is open: a purchase the card
-                      network warned about, a dispute, or a purchase past a new buyer&apos;s limit.
+                      Bought credits can’t be spent while one of these is open: a card network
+                      warning, a dispute, or a purchase over a new buyer’s limit.
                     </p>
                     <label className="mt-3 flex flex-col gap-1 text-sm">
                       How you checked it, for the audit log
@@ -807,9 +802,9 @@ export default function RefundOperationsPage() {
               Up to {formatPaymentAmount(target.charge.refundableCents, target.charge.currency)} can
               still be refunded.
               {target.statutoryCents !== null
-                ? ` An EU, EEA or UK customer withdrawing within 14 days is owed ${formatPaymentAmount(target.statutoryCents, target.charge.currency)}: prorated by the credits used when they asked for immediate access at purchase, the whole payment otherwise.`
+                ? ` EU, EEA or UK customer within 14 days. Owed ${formatPaymentAmount(target.statutoryCents, target.charge.currency)}: less the credits used if they asked for immediate access, otherwise the whole payment.`
                 : target.owedCents !== null
-                  ? ' This is a 14-day withdrawal the records could not price, so the whole payment is owed unless you record why less is.'
+                  ? ' 14-day withdrawal without a known price. The whole payment is owed unless you record why not.'
                   : ''}
               {target.repayment
                 ? ` Refund it by ${formatDateTime(target.repayment.dueAt)} (${describeRepaymentClock(target.repayment)}).`
@@ -852,7 +847,7 @@ export default function RefundOperationsPage() {
               </label>
               {target.owedCents !== null ? (
                 <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2">
-                  Why you refund less than is owed, if you do, recorded on the audit entry
+                  Why you refund less than is owed, if you do
                   <input
                     value={overrideReason}
                     onChange={(event) => setOverrideReason(event.target.value)}

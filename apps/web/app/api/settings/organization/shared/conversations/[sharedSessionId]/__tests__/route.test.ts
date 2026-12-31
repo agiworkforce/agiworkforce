@@ -52,7 +52,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/services/organization-permission-service', () => ({
   SHARE_INTO_WORKSPACE_DENIED_MESSAGE:
-    'Your workspace role is read-only, so you cannot share into this workspace. Ask a workspace admin to change your role.',
+    "Your role is read-only, so you can't share here. Ask a workspace admin to change it.",
   requireMemberPermission: vi.fn(),
   requireOrganizationPermission: vi.fn(),
   requirePermission: vi.fn(),
@@ -67,7 +67,8 @@ vi.mock('@/lib/services/org-sharing-service', async (importOriginal) => ({
 vi.mock('@/lib/services/org-shared-session-service', () => ({
   updateSharedSessionAudience: vi.fn(),
   SHARED_SESSION_VISIBILITIES: vi.fn(),
-  SHARE_IN_OTHER_WORKSPACE_MESSAGE: 'This chat belongs to another workspace.',
+  SHARE_IN_OTHER_WORKSPACE_MESSAGE:
+    'This chat is in another workspace. Switch to it and try again.',
   SHARE_TOKEN_REGEX: vi.fn(),
   getOrgReadableSessionByToken: vi.fn(),
   getPublicSharedSessionByToken: vi.fn(),

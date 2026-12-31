@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Schedules page at /chat/schedules (apps/web/app/chat/schedules/page.tsx), 'Start from a template' grid, card 'Daily briefing', cadence label 'Weekdays at 8:00 AM' (SchedulesPage.tsx:1049, schedules.ts:843-856).
 - Desktop (Tauri build): Schedules screen, 'Start from a template' (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:1036). The public Electron Desktop shows the hosted web app (doc: AGENTS.md section 5), so the web screen applies there.
-- Mobile: Settings > Notifications, switch 'Daily brief' with text 'A short morning summary of your calendar, email and recent chats.' and a 'Time' row (apps/mobile/src/features/settings/notifications/index.tsx:558, dailyBrief.ts). The Schedules list also has a 'Use Daily briefing template' card (apps/mobile/app/(app)/schedules/index.tsx).
+- Mobile: Settings > Notifications, switch 'Daily brief' with text 'A morning summary of your calendar, email and recent chats.' and a 'Time' row (apps/mobile/src/features/settings/notifications/index.tsx:558, dailyBrief.ts). The Schedules list also has a 'Use Daily briefing template' card (apps/mobile/app/(app)/schedules/index.tsx).
 - Chrome extension: side panel 'Schedules' section, 'Start from a template' row (schedulesSection.ts:671-693).
 - CLI: 'agi schedules create --name --schedule --prompt [--timezone]' (apps/cli/src/lib.rs:1516).
 - VS Code: cannot create schedules; not applicable.
@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web form fields: Schedule Name, Task Instructions, Model, Frequency, Local Time, Time Zone, Active After Save, notification toggles (ScheduleForm.tsx:293-801).
-- Web 'What Each Run Can Use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).
+- Web 'What each run can use': source checkboxes and connector list (ScheduleAccessFields.tsx:93).
 - Mobile: Daily brief switch, Time row opening 'Daily Brief Time' picker with quick times 07:00, 08:00, 09:00 (index.tsx:138-142).
 - Chrome: name, prompt, repeat (Every day etc.), days, Time, Time zone fields (schedulesSection.ts:487-664).
 - CLI flags: --name, --schedule, --prompt, --timezone, --model, --description, --paused, --json.

@@ -193,7 +193,7 @@ function ProjectNotesSession({
   const dirty = !readOnly && state.status === 'ready' && draft !== state.saved.text;
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty,
-    description: 'Your notes have not been saved. If you leave now, they will be lost.',
+    description: "Your notes aren't saved. Leaving discards them.",
   });
 
   return (
@@ -252,8 +252,8 @@ function ProjectNotesSession({
                 >
                   <p>
                     {state.saved.fileId
-                      ? 'These notes were changed somewhere else after you opened them, so yours were not saved. The newer notes are below. Copy what you want to keep into yours, then save again to replace them.'
-                      : 'These notes were removed somewhere else after you opened them, so yours were not saved. Save again to add them back.'}
+                      ? "These notes changed elsewhere, so yours weren't saved. The newer ones are below. Copy what you need, then save again to replace them."
+                      : 'These notes were deleted elsewhere. Save again to add yours back.'}
                   </p>
                   {state.saved.fileId ? (
                     <>

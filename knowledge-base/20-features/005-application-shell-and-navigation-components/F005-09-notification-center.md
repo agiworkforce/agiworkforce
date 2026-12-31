@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Button 'Mark all as read' shown only when there are unread items (NotificationBell.tsx:171-181).
 - Rows with title, up to two lines of message, relative time and an unread dot; error items show an alert icon.
 - Error view 'Notifications could not be loaded.' with 'Try again'.
-- Empty view 'When a run finishes, a report is ready or something needs you, it shows up here.'
+- Empty view 'Finished runs, reports and requests for you appear here.'
 - Mobile: back button 'Go back', 'Mark all as read', 'Clear notifications on this device', per-row 'Mark as read'.
 
 **Journey**

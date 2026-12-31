@@ -273,7 +273,7 @@ First run: to confirm
 | 23 | Click the folder tile "QA lib" (read aloud "Open QA lib") | The page of "QA lib" | 10 s |
 | 24 | Open `http://localhost:3000/chat/library` | The folder and three files | 15 s |
 | 25 | Click the three dots on the first "notes.txt", the one with no project name | A list with "Delete" | 3 s |
-| 26 | Click "Delete" | A dialog "Delete notes.txt?", "It moves to Recently deleted, where it stays restorable for 30 days before it is removed for good.", "Cancel" and "Delete" | 3 s |
+| 26 | Click "Delete" | A dialog "Delete notes.txt?", "It moves to Recently deleted for 30 days.", "Cancel" and "Delete" | 3 s |
 | 27 | Click "Delete" | "Working…" at most briefly, then the tile is gone; no notice | 10 s |
 | 28 | Click "Recently deleted" | "notes.txt" with "Kept until" and a date | 10 s |
 | 29 | Click the three dots on "notes.txt" | A list "Restore", "Delete permanently" | 3 s |
@@ -284,7 +284,7 @@ First run: to confirm
 | 34 | Click "Delete" | The tile is gone | 10 s |
 | 35 | Click "Recently deleted" | "notes.txt" | 10 s |
 | 36 | Click the three dots on "notes.txt" | The list | 3 s |
-| 37 | Click "Delete permanently" | A dialog "Permanently delete notes.txt?", "The stored bytes are erased now. Nothing restores this file, and anything linking to it stops resolving." | 3 s |
+| 37 | Click "Delete permanently" | A dialog "Permanently delete notes.txt?", "This file is deleted now and can't be restored. Links to it stop working." | 3 s |
 | 38 | Click "Delete permanently" | "Recently deleted is empty" | 10 s |
 | 39 | Click "Recently deleted" | The normal list | 10 s |
 

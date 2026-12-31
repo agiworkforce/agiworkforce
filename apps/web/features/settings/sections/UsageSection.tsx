@@ -296,8 +296,7 @@ function LoadingNotice({ label }: { label: string }) {
   );
 }
 
-const PERIOD_NOT_RENEWED_DETAIL =
-  'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.';
+const PERIOD_NOT_RENEWED_DETAIL = "Your billing period ended and hasn't renewed. Check Billing.";
 
 function UsageBar({
   label,
@@ -376,7 +375,7 @@ function bonusRow(bonus: AccountCredits['bonus']): { value: string; detail: stri
   if (bonus.remaining <= 0) {
     return {
       value: 'None',
-      detail: 'Credits from referrals and promotions show here with the date they expire.',
+      detail: 'Referral and promotion credits appear here.',
     };
   }
   return {
@@ -445,7 +444,7 @@ function CreditBalancesCard({ credits, onFree }: { credits: AccountCredits; onFr
         <p style={CARD_NOTE}>
           {onFree
             ? freeCreditsNote(credits.purchased)
-            : 'Past a plan limit, bonus credits go first, soonest to expire, then bought credits.'}
+            : 'Past your plan limit, bonus credits are used first, then bought credits.'}
         </p>
       </div>
       <dl style={CARD_BODY}>
@@ -500,7 +499,7 @@ function LimitResetsCard({
     confirm({
       title: 'Use your reset?',
       description:
-        'Your 5-hour and weekly limits go back to full now. This uses one reset and cannot be undone.',
+        "Your 5-hour and weekly limits go back to full now. This uses one reset and can't be undone.",
       confirmLabel: 'Use reset',
       onConfirm: () => apply(next.grant_id),
     });
@@ -525,7 +524,7 @@ function LimitResetsCard({
             </button>
           )}
         </div>
-        <p style={CARD_NOTE}>A reset brings your 5-hour and weekly limits back to full.</p>
+        <p style={CARD_NOTE}>Fills your 5-hour and weekly limits again.</p>
       </div>
       <div style={CARD_BODY}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -539,8 +538,8 @@ function LimitResetsCard({
             {next
               ? resets.can_apply
                 ? `Expires ${formatAbsolute(next.expires_at)}.`
-                : `Use it once you are close to a limit. Expires ${formatAbsolute(next.expires_at)}.`
-              : 'When you get one, it shows here with its expiry date.'}
+                : `Best used close to a limit. Expires ${formatAbsolute(next.expires_at)}.`
+              : 'Your resets appear here with their expiry date.'}
           </p>
           {error && (
             <p role="alert" style={{ ...CRITICAL_DETAIL, margin: 0 }}>
@@ -646,8 +645,8 @@ function SpendLimitEditor({
       title: 'Remove your monthly limit?',
       description:
         state.monthlyCapCredits === null
-          ? 'Credits past your plan limits will no longer stop at a monthly cap. You can set a new limit any time.'
-          : `Credits past your plan limits will no longer stop at ${state.monthlyCapCredits.toLocaleString('en-US')} credits a month. You can set a new limit any time.`,
+          ? 'Credits past your plan limits will have no monthly cap. You can set one again.'
+          : `Credits past your plan limits will no longer stop at ${state.monthlyCapCredits.toLocaleString('en-US')} a month. You can set a limit again.`,
       confirmLabel: 'Remove limit',
       destructive: true,
       onConfirm: () => send('DELETE'),
@@ -984,11 +983,9 @@ function DiscrepancyReportForm({
         style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
       >
         <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-          {`Report filed as “${filed.subject}”, with the usage record for that period attached.`}
+          Report filed as “{filed.subject}” with your usage for that period.
         </span>
-        <span style={DETAIL}>
-          Support can see it now. Replies and status updates appear under Help.
-        </span>
+        <span style={DETAIL}>Support can see it now. Replies appear in Help.</span>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <SettingsSectionLink
             section="help"
@@ -1125,9 +1122,8 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
             {settingsRowName('usageHistory')}
           </h2>
           <p style={CARD_NOTE}>
-            {`Settled usage by ${GRANULARITY_UNIT[granularity]}${
-              current ? `, ${formatWindow(current)}` : ''
-            }. Requests still settling are not counted yet.`}
+            Settled usage by {GRANULARITY_UNIT[granularity]}
+            {current ? `, ${formatWindow(current)}` : ''}. Requests in progress aren’t counted yet.
           </p>
         </div>
         <SegmentedControl
@@ -1403,7 +1399,7 @@ export function UsageSection() {
             </button>
           ) : contractPriced ? (
             <div className="space-y-3 text-xs text-[var(--text-2)]">
-              <p>Your usage allowances and billing are set by your workspace contract.</p>
+              <p>Set by your workspace contract.</p>
               {windowBars}
               <SettingsPageLink
                 href="/workspace/usage"

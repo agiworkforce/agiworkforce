@@ -63,7 +63,12 @@ beforeEach(() => {
 
 it.each([
   ['a first purchase', subscription(PREMIUM, 'incomplete'), PREMIUM, 'premium'],
-  ['a paid upgrade', subscription(PREMIUM, 'active'), MAX, 'max'],
+  [
+    'Whoever redeems it can upgrade while upgrades are closed, up to',
+    subscription(PREMIUM, 'active'),
+    MAX,
+    'max',
+  ],
 ])(
   'invoice.paid does not undo %s applied while it waited for the customer lock',
   async (_name, readBeforeLock, livePrice, plan) => {

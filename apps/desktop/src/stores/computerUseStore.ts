@@ -168,7 +168,7 @@ export function formatOpaCompletionReason(reason: OpaCompletionReason): string {
     case 'confirmation_denied':
       return 'You declined this step, so desktop control stopped without running it.';
     case 'confirmation_timed_out':
-      return `This step was not confirmed within ${reason.seconds} seconds, so desktop control stopped without running it.`;
+      return `You didn't answer within ${reason.seconds} seconds, so desktop control stopped.`;
   }
 }
 
@@ -451,9 +451,7 @@ export const useComputerUseStore = create<ComputerUseState>()(
           resolvedProvider !== null &&
           !isLocalProvider(resolvedProvider);
         if (providerCrossesLocalBoundary) {
-          toast.info(
-            'Cloud vision model requires a chat on your key, using local models in Local mode',
-          );
+          toast.info('In Local mode, use a local model or a chat on your key');
         }
         try {
           const rawResult = await invoke<unknown>('computer_use_execute_opa_task', {

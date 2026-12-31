@@ -226,7 +226,7 @@ describe('UsageDashboard in credits', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        `${formatProviderCostCredits(overview.remaining_budget)} left this month, counting chats and agent runs that use your own keys`,
+        `${formatProviderCostCredits(overview.remaining_budget)} left this month for chats and agent runs on your own keys`,
       ),
     ).toBeInTheDocument();
     expect(

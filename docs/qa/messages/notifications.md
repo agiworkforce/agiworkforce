@@ -70,7 +70,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click your name at the foot of the sidebar, then "Notifications" (with a number when something is unread, read aloud as "Notifications, 2 new") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
+| 1 | Click your name at the foot of the sidebar, then "Notifications" (with a number when something is unread, read aloud as "Notifications, 2 new") | A small panel "Notifications" with a turning ring, then a list or "Finished runs, reports and requests for you appear here." | 10 s |
 | 2 | Press Escape | The panel closes | 3 s |
 | 3 | Open `http://localhost:3000/chat/schedules` | "New task" | 20 s |
 | 4 | Click "New task" | A dialog "New task" with "Task name" and "Task instructions" | 5 s |

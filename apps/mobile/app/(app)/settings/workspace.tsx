@@ -306,7 +306,7 @@ export default function WorkspaceScreen() {
                 if (!cleanupComplete) {
                   Alert.alert(
                     'Member removed',
-                    `${member.name} no longer has access to this workspace, but some of their sign-ins or keys could not be revoked. Check the web admin console.`,
+                    `${member.name} was removed, but some of their sign-ins or keys may still work. Check the web admin console.`,
                   );
                 }
                 await load();
@@ -511,7 +511,7 @@ export default function WorkspaceScreen() {
                 }}
               >
                 {NATIVE_PURCHASES_AVAILABLE
-                  ? `This needs a provisioned Team or Enterprise plan. Your current plan is ${planLabel(overview?.access.plan ?? 'free')}.`
+                  ? `This needs Team or Enterprise. You're on ${planLabel(overview?.access.plan ?? 'free')}.`
                   : "Workspaces aren't included in your plan."}
               </Text>
             </View>
@@ -537,7 +537,7 @@ export default function WorkspaceScreen() {
                       maxWidth: 300,
                     }}
                   >
-                    Create your workspace on the web, then manage its members from here.
+                    Create your workspace on the web, then manage it here.
                   </Text>
                   {webLinksAllowed ? (
                     <Pressable

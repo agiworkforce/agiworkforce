@@ -365,9 +365,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
       if (operation.dispatched && view.isCurrent()) view.markUncertain();
       if (operation.request.isCurrent()) {
         if (operation.dispatched) {
-          setError(
-            'The result could not be confirmed. Check Slack before trying this action again.',
-          );
+          setError("We couldn't confirm the result. Check Slack before trying again.");
         } else {
           setError(toUserMessage(cause, 'The request could not be sent.'));
         }
@@ -479,7 +477,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
       <div>
         <PaneTitle className="mb-1">Slack app</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-          AGI answers in Slack threads, using each person&apos;s own plan and settings.
+          AGI answers in threads with each person’s own plan and settings.
         </p>
       </div>
 
@@ -503,10 +501,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
         </p>
       ) : null}
       {current() && view.uncertain() && !error ? (
-        <p role="alert">
-          A Slack action's result could not be confirmed. Check Slack before trying that action
-          again.
-        </p>
+        <p role="alert">We couldn’t confirm a Slack action. Check Slack before trying again.</p>
       ) : null}
       {current() && error ? (
         <p role="alert" style={{ margin: 0, fontSize: 13, ...destructiveStyle }}>
@@ -515,10 +510,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
       ) : null}
 
       {!view.isCurrent() ? (
-        <p role="status">
-          Slack settings are unavailable. Reload this page to confirm your account and workspace,
-          and sign in again if asked.
-        </p>
+        <p role="status">Slack settings are unavailable. Reload this page or sign in again.</p>
       ) : null}
       {current() && state.kind === 'loading' ? (
         <div>
@@ -547,7 +539,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
         <>
           {!data.available ? (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-2)' }}>
-              AGI in Slack is not set up on this service yet.
+              AGI in Slack isn’t available yet.
             </p>
           ) : null}
           {data.available && !data.planAllowed ? (
@@ -562,7 +554,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
           <Card
             id="settings-slack-approvals-heading"
             title={settingsRowName('slackApprovals')}
-            description="Slack answers that need a tool wait here. Nothing runs until you decide."
+            description="Answers that need a tool wait here for your approval."
           >
             {data.approvals.length === 0 ? (
               <EmptyRow>Nothing is waiting for you.</EmptyRow>
@@ -583,7 +575,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
           <Card
             id="settings-slack-links-heading"
             title={settingsRowName('slackAccounts')}
-            description="Accounts AGI answers as you. To link one, message the app in Slack."
+            description="Slack accounts AGI answers as you. Message the app in Slack to link one."
           >
             {data.links.length === 0 ? (
               <EmptyRow>No Slack accounts are linked yet.</EmptyRow>
@@ -612,7 +604,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                         confirm({
                           title: `Disconnect your Slack account in ${link.teamName}?`,
                           description:
-                            'AGI stops answering this Slack account, and the record of its Slack answers is deleted, including any answer still waiting for your approval. Answers already posted stay in Slack, and tasks it started stay in your tasks. You can link it again by messaging the app.',
+                            'AGI stops answering this Slack account and deletes its record of answers, including any waiting for approval. Posted answers and your tasks stay.',
                           confirmLabel: 'Disconnect',
                           destructive: true,
                           onConfirm: () => unlink(operation, link.id, link.teamName),
@@ -694,7 +686,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                         if (!operation) return;
                         confirm({
                           title: `Remove AGI from ${installation.teamName}?`,
-                          description: `The app is uninstalled from ${installation.teamName}. Everyone there stops getting answers, every linked Slack account in it is disconnected, and answers waiting for approval are dropped. This cannot be undone; you can add the app again later.`,
+                          description: `The app is removed from ${installation.teamName}. Everyone there is disconnected and answers waiting for approval are dropped. This can't be undone.`,
                           confirmLabel: 'Remove',
                           destructive: true,
                           onConfirm: () =>

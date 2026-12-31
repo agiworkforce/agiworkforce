@@ -121,7 +121,7 @@ describe('Background Agents panel', () => {
 
     const question = await screen.findByRole('alertdialog');
     expect(within(question).getByText('Cancel this background run?')).toBeInTheDocument();
-    expect(within(question).getByText(/cannot be resumed/)).toBeInTheDocument();
+    expect(within(question).getByText(/can['’]t be resumed/)).toBeInTheDocument();
     expect(within(question).getByText(/Refactor the billing module/)).toBeInTheDocument();
     expect(sentCommands()).not.toContain('background_agent_cancel');
 
@@ -205,7 +205,9 @@ describe('Background Agents panel', () => {
 
     const empty = await screen.findByText(/No background agents yet/);
     expect(empty).not.toHaveTextContent('&');
-    expect(empty).toHaveTextContent('automation trigger fires');
+    expect(empty).toHaveTextContent(
+      'No background agents yet. They appear here when a chat or trigger starts one.',
+    );
   });
 
   it('offers Resume once a paused event arrives', async () => {

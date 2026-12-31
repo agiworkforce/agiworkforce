@@ -200,7 +200,7 @@ describe('Desktop computer use is described by the prompts the runtime really sh
       /computer_click: \{ capability: 'computer\.use', reason: COMPUTER_USE_REASON \}/u,
     );
     expect(runtime('permissionManager.ts')).toMatch(
-      /It lasts until you quit the app; there is no permanent grant from this prompt/u,
+      /This is a powerful permission\. It lasts until you quit the app\./u,
     );
     expect(runtime('applicationControl.ts')).toMatch(
       /It asks again before it touches any other app/u,
@@ -333,7 +333,7 @@ describe('public Local and BYOK claims follow the shipping Electron enforcement'
 
   it('keeps public pricing copy on the two CLI local runtimes', () => {
     const pricing = repoText('packages', 'ui', 'i18n', 'locales', 'en', 'pricing.json');
-    expect(pricing).toMatch(/Local mode supports Ollama or LM Studio models/u);
+    expect(pricing).toMatch(/\. Works offline once the model is installed\./u);
     expect(pricing).toMatch(/\{\{surface\}\}: \{\{status\}\}/u);
     expect(pricing).not.toMatch(/released CLI|CLI today/u);
     expect(pricing).toMatch(/Local session files on disk/u);
@@ -401,7 +401,7 @@ describe('public Local and BYOK claims follow the shipping Electron enforcement'
       .join('\n');
 
     expect(localRuntimeCopy).toMatch(/\. Desktop reports no local MCP capability/u);
-    expect(localRuntimeCopy).toMatch(/The web app and Desktop neither list nor run them/u);
+    expect(localRuntimeCopy).toMatch(/Web and Desktop don’t/u);
     expect(localRuntimeCopy).not.toMatch(/current public Desktop/iu);
     expect(localRuntimeCopy).toMatch(new RegExp(`Panel chat remains ${CLOUD}`, 'u'));
     expect(localRuntimeCopy).toMatch(/Connect it from the CLI instead/u);

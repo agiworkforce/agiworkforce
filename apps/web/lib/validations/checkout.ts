@@ -91,7 +91,7 @@ export const UPGRADE_QUOTE_STALE_CODE = 'upgrade_quote_stale';
 export const PLAN_ENDING_CODE = 'subscription_pending_cancellation';
 export const SCHEDULED_CHANGE_PENDING_CODE = 'scheduled_change_pending';
 export const SCHEDULED_CHANGE_PENDING_MESSAGE =
-  'You have a plan change scheduled for your renewal, so this plan cannot be upgraded yet. Nothing was charged. Keep your current plan in Settings > Billing, then upgrade.';
+  "You have a plan change at your next renewal, so you can't upgrade yet. Nothing was charged. Keep your current plan in Settings > Billing, then upgrade.";
 
 export const UpgradeApplyRequestSchema = SeatedPlanRequestSchema.safeExtend({
   previewToken: z.string().min(1).max(4096),

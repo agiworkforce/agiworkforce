@@ -342,7 +342,7 @@ export function ProjectRow({
                 confirm({
                   title: `Delete the project “${name}”?`,
                   description:
-                    'The project and its instructions and settings are removed for good. Its chats are not deleted. A deleted project cannot be restored.',
+                    "The project, its instructions and its settings are deleted. Its chats stay. This can't be undone.",
                   confirmLabel: 'Delete project',
                   destructive: true,
                   onConfirm: () => onDelete(project.id),

@@ -98,7 +98,7 @@ export async function requestStepUpGrant(
   if (response.status === 401) {
     return {
       kind: 'failed',
-      message: 'Your session could not be confirmed. Sign in again to continue.',
+      message: "Couldn't confirm your session. Sign in again.",
     };
   }
   if (response.ok && typeof body?.['token'] === 'string') {

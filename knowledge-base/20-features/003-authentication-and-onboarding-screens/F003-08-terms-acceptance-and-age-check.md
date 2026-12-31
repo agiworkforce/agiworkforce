@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile age: screen age-gate (apps/mobile/app/(public)/age-gate.tsx), placeholder 'Enter your age', button 'Continue'; shown before onboarding and before Local mode (rootRouting.ts:36-43).
 - Mobile Terms: on the Cloud sign-in screen (apps/mobile/app/(auth)/login.tsx:188-250), checkbox text 'I agree to the Terms of Service, including the arbitration clause and class-action waiver, and acknowledge the Privacy Policy.' with links 'Read Terms' and 'Read Privacy Policy'.
 - CLI: terminal line 'Accept the updated terms to finish signing in:' with a link (apps/cli/src/oauth.rs:522-532). VS Code: warning message with the Terms or age link (packages/client/client-runtime/src/deviceAuthorization.ts:120-127).
-- Chrome: message 'Accept the updated AGI Workforce Terms of Service on agiworkforce.com to keep using AGI Cloud chat.' (apps/extension/src/features/cloud-bridge/freeTrialClient.ts:198-200).
+- Chrome: message 'Accept the updated Terms of Service on agiworkforce.com to keep using AGI Cloud.' (apps/extension/src/features/cloud-bridge/freeTrialClient.ts:198-200).
 
 **Before you start**
 
@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Under 18: 'You must be at least 18 years old to continue.' (account-eligibility.ts:11).
 - Notice on every age screen: 'This service is for adults. You must be at least 18 years old to use it.'
 - Terms changed mid-page: API answers TERMS_VERSION_OUTDATED (409) and the mobile store shows 'The Terms changed. Review the current version before continuing.'
-- Mobile store error: 'Could not record your agreement. Retry and review the current Terms.'
+- Mobile store error: 'Couldn't save your agreement. Try again.'
 - API refusals for clients: terms_acceptance_required with a link (auth-gate.ts:86-107).
 
 **Settings**

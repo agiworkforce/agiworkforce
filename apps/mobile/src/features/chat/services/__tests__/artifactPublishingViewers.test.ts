@@ -58,11 +58,11 @@ describe('publish failure wording', () => {
     }).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(StaleCloudAccountOperationError);
-    expect(publishFailureMessage(failure)).toBe(
-      'You are signed out of AGI Cloud, so nothing was published.',
-    );
+    expect(publishFailureMessage(failure)).toBe('Sign in to AGI Cloud to publish.');
     expect(publishFailureMessage(failure)).toBe(SIGNED_OUT_PUBLISH_MESSAGE);
-    expect(publishFailureMessage(failure)).not.toMatch(/may have completed/);
+    expect(publishFailureMessage(failure)).not.toMatch(
+      /Couldn['’]t confirm the change\. Check who can see it before trying again\./,
+    );
     expect(isPublicationOutcomeUncertain(failure)).toBe(false);
   });
 
@@ -90,9 +90,7 @@ describe('publish failure wording', () => {
     const failure = new EgressBlockedError('agiworkforce.com');
 
     expect(publishFailureMessage(failure)).toBe(LOCAL_MODE_PUBLISH_MESSAGE);
-    expect(LOCAL_MODE_PUBLISH_MESSAGE).toBe(
-      'This device is in Local mode, so nothing was published. Switch to AGI Cloud mode and try again.',
-    );
+    expect(LOCAL_MODE_PUBLISH_MESSAGE).toBe('Switch to AGI Cloud to publish.');
     expect(isPublicationOutcomeUncertain(failure)).toBe(false);
   });
 

@@ -214,7 +214,9 @@ for (const canonical of [false, true]) {
     );
 
     expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
-    expect(screen.queryByText(/Waiting for approval\. This response is partial/)).toBeNull();
+    expect(
+      screen.queryByText(/Waiting for your approval\. Review the request to continue\./),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resend' }));
     expect(onRegenerate).toHaveBeenCalledExactlyOnceWith('scope-message');
@@ -243,7 +245,9 @@ for (const canonical of [false, true]) {
       );
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
       expect(screen.queryByRole('group', { name: /Decision for/ })).toBeNull();
-      expect(screen.queryByText(/This response is partial/)).toBeNull();
+      expect(
+        screen.queryByText(/Waiting for your approval\. Review the request to continue\./),
+      ).toBeNull();
       expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull();
       const line = screen.getByRole('button', {
         name: canonical ? /agent activity: Waiting for your answer/ : /^Waiting for your answer/,

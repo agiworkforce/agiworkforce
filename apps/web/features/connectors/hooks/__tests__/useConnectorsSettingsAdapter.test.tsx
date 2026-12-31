@@ -511,7 +511,7 @@ describe('github disconnect partial state', () => {
 
 describe('a GitHub disconnect that only unlinks', () => {
   const UNLINKED =
-    'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+    'GitHub is disconnected from AGI. The GitHub App stays installed until an owner or admin removes it on GitHub.';
   const INSTALLATIONS = [
     {
       id: 'row-1',
@@ -1286,7 +1286,7 @@ describe('disconnecting asks first', () => {
     expect(confirmation.title).toBe('Disconnect Notion?');
     expect(confirmation.confirmLabel).toBe('Disconnect');
     expect(confirmation.message).toContain('tool permissions you set for it are removed');
-    expect(confirmation.message).toContain('cannot be restored');
+    expect(confirmation.message).toContain("can't be restored");
     expect(confirmation.message).toContain('Chats keep what it already fetched');
     expect(confirmation.message).toContain('asks for your consent again');
     const deletes = () =>

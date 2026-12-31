@@ -108,7 +108,7 @@ export function createManagedCloudPaginationGuard(
           'managed_cloud_pagination_item_limit',
           page.reportedTotal,
           limits.maxItems,
-          `This Cloud history contains more than ${limits.maxItems} items and is too large for Desktop to load safely.`,
+          `This Cloud history has more than ${limits.maxItems} items, which is too many to load here.`,
         );
       }
       if (nextItemCount > limits.maxItems) {
@@ -116,7 +116,7 @@ export function createManagedCloudPaginationGuard(
           'managed_cloud_pagination_item_limit',
           nextItemCount,
           limits.maxItems,
-          `This Cloud history contains more than ${limits.maxItems} items and is too large for Desktop to load safely.`,
+          `This Cloud history has more than ${limits.maxItems} items, which is too many to load here.`,
         );
       }
 
@@ -157,7 +157,7 @@ export function createManagedCloudPaginationGuard(
           'managed_cloud_pagination_item_limit',
           items + 1,
           limits.maxItems,
-          `This Cloud history contains more than ${limits.maxItems} items and is too large for Desktop to load safely.`,
+          `This Cloud history has more than ${limits.maxItems} items, which is too many to load here.`,
         );
       }
       if (page.hasMore && bytes >= limits.maxBytes) {

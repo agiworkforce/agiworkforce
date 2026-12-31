@@ -65,8 +65,7 @@ const DELIVERY_BODY: Record<ShownDelivery, string> = {
   'email-composer-opened': 'Send the email in your mail app to reach the support team.',
 };
 
-const MAIL_UNAVAILABLE_NOTE =
-  'The email could not be opened. No mail app is set up on this device.';
+const MAIL_UNAVAILABLE_NOTE = 'No mail app is set up on this device.';
 
 const DELIVERY_TITLE: Record<ShownDelivery, string> = {
   'submitted-to-server': 'Report submitted for review',
@@ -198,7 +197,7 @@ export function ReportSheet({
           (sendEmail && result.delivery.kind !== 'email-composer-opened'),
       });
     } catch {
-      setErrorMessage('Report could not be saved on this device. Free up space and try again.');
+      setErrorMessage("Couldn't save the report. Free up space and try again.");
     } finally {
       setLoading(false);
     }
@@ -363,8 +362,7 @@ export function ReportSheet({
                 contentContainerStyle={styles.formContent}
               >
                 <Text style={[styles.sheetSubtitle, { color: colors.textSecondary }]}>
-                  Reports are saved on this device and sent to the AGI safety team for review when
-                  you’re online.
+                  Saved on this device and sent to our safety team when you’re online.
                 </Text>
 
                 <View style={styles.categoryList}>

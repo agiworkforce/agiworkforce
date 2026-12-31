@@ -173,15 +173,14 @@ export default function TestAccountsPanel() {
       planOverride
         ? {
             title: `Serve ${who(entry)} as ${planLabel(planOverride)}?`,
-            description: `On every app, this account gets the ${planLabel(planOverride)} plan, its models and its usage limits, with no payment and no Stripe record, until the override expires, you clear it or you remove the test account. Its usage is real and is not billed. Setting the plan again renews the expiry.`,
+            description: `This account gets the ${planLabel(planOverride)} plan on every app without payment, until the override expires or you clear it. Setting it again renews it.`,
             confirmLabel: `Serve as ${planLabel(planOverride)}`,
             destructive: false,
             onConfirm: () => setPlan(entry, planOverride),
           }
         : {
             title: `Clear the plan on ${who(entry)}?`,
-            description:
-              'The account goes back to its own plan, Free, on every app at once, with Free models and limits.',
+            description: 'The account goes back to Free on every app now.',
             confirmLabel: 'Clear plan',
             onConfirm: () => setPlan(entry, null),
           },
@@ -196,7 +195,7 @@ export default function TestAccountsPanel() {
     confirm({
       title: `Register ${target} as a test account?`,
       description:
-        'It is the only kind of account a plan or model override may be set on. An account that has paid, bought credits or has a payment-provider record is refused. You can remove it from the registry later.',
+        'Only test accounts can have a plan or model override. Accounts that paid or bought credits are refused. You can remove it later.',
       confirmLabel: 'Register test account',
       destructive: false,
       onConfirm: () => register(target, why),
@@ -207,7 +206,7 @@ export default function TestAccountsPanel() {
     confirm({
       title: `Remove ${who(entry)} from the test accounts?`,
       description:
-        'It stops being a test account, so no plan or model override can be set on it, and any override it carried no longer applies. The account itself is not deleted.',
+        "It's no longer a test account, and its overrides end. The account isn't deleted.",
       confirmLabel: 'Remove test account',
       onConfirm: () => remove(entry),
     });
@@ -235,8 +234,8 @@ export default function TestAccountsPanel() {
           Test accounts
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Flag an existing account as a test account. The CEO chooses the plan it is served as, for
-          a limited time; its models follow that plan. Real customers cannot be added.
+          Mark an existing account as a test account. The CEO chooses its plan for a limited time.
+          Real customers can’t be added.
         </p>
       </div>
 

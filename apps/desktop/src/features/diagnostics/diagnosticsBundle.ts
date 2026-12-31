@@ -94,9 +94,7 @@ export async function exportDesktopDiagnostics(
   });
 
   if (!response.ok) {
-    throw new Error(
-      'Diagnostics could not be prepared. The bundle is redacted on the server, so nothing is exported while it is unreachable.',
-    );
+    throw new Error("Couldn't prepare diagnostics. Check your connection and try again.");
   }
 
   return (await response.json()) as DiagnosticsExportResult;

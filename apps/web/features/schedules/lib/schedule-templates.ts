@@ -32,7 +32,7 @@ const MONITOR_PAGE_TEMPLATE: ScheduleTemplate = {
   id: MONITOR_PAGE_TEMPLATE_ID,
   name: 'Monitor a page',
   cadenceLabel: 'Every hour',
-  description: 'Check a page on a schedule and hear only when it has changed.',
+  description: 'Watch a page and hear only when it changes.',
   draft: {
     name: 'Monitor a page',
     prompt:

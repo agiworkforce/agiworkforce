@@ -187,8 +187,7 @@ const NEW_CHAT_COMPOSER_KEY = 'new-chat';
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const OFFLINE_NEW_CLOUD_CHAT_ALERT = {
   title: "You're offline",
-  message:
-    'AGI Cloud needs a connection to start a new chat. Your message is still in the composer. Reconnect and send again.',
+  message: "You're offline. Reconnect to start a new chat. Your message is saved here.",
 } as const;
 type RouterHref = Parameters<ReturnType<typeof useRouter>['push']>[0];
 const HEADER_SIDE_SLOT = 44;
@@ -844,8 +843,8 @@ export default function ChatTabScreen() {
               Alert.alert(
                 noCompatibleLocalModels ? 'No compatible local models' : 'Download a model to chat',
                 noCompatibleLocalModels
-                  ? 'This device cannot run a model of its own. AGI Cloud can answer instead. Your draft stays on this device.'
-                  : 'Your draft stays here while you choose an on-device model.',
+                  ? "This device can't run a model. AGI Cloud can answer instead."
+                  : 'Your draft stays here while you choose a model.',
                 [
                   { text: 'Keep drafting', style: 'cancel' },
                   noCompatibleLocalModels
@@ -1067,19 +1066,15 @@ export default function ChatTabScreen() {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (!scope.isCurrent()) return [];
         if (status !== 'granted') {
-          Alert.alert(
-            'Camera Access',
-            'Camera permission is required to take photos. Allow it in Settings to attach a photo.',
-            [
-              { text: 'Not now', style: 'cancel' },
-              {
-                text: 'Open Settings',
-                onPress: () => {
-                  if (scope.isCurrent()) void Linking.openSettings();
-                },
+          Alert.alert('Camera Access', 'Allow the camera in Settings to take photos.', [
+            { text: 'Not now', style: 'cancel' },
+            {
+              text: 'Open Settings',
+              onPress: () => {
+                if (scope.isCurrent()) void Linking.openSettings();
               },
-            ],
-          );
+            },
+          ]);
           return [];
         }
         const assets = await captureImageAssetsFromCamera({ onPicked });
@@ -1108,7 +1103,7 @@ export default function ChatTabScreen() {
         return [];
       },
       () => {
-        Alert.alert('Paste image', 'The image on the clipboard could not be pasted. Try again.');
+        Alert.alert('Paste image', "Couldn't paste the image. Try again.");
       },
     );
   }, [activeAttachTarget, activeMode]);

@@ -502,7 +502,7 @@ export function PersonalizationSection() {
         <p id="personalization-instructions-hint" className="text-xs text-muted-foreground">
           {instructionsEnabled
             ? 'AGI keeps these in mind in every chat.'
-            : 'Off. Your instructions are kept and not sent to the model.'}
+            : 'Off. Your instructions are kept but not used.'}
         </p>
         <textarea
           id="personalization-instructions"
@@ -581,7 +581,7 @@ export function PersonalizationSection() {
             maxLength={PERSONALIZATION_LIMITS.aboutYou}
             rows={3}
             disabled={disabled}
-            placeholder="e.g. I run a small bakery and I am learning to code in the evenings"
+            placeholder="e.g. I run a small bakery and am learning to code"
             className={TEXTAREA_CLASS}
             style={{ fontFamily: 'inherit' }}
           />

@@ -90,7 +90,9 @@ describe('ScheduleTriggersPanel signing secret', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate secret' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/Every sender using the current secret stops working at once/);
+    expect(dialog).toHaveTextContent(
+      /Senders with the current secret stop working now and no longer start/,
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());

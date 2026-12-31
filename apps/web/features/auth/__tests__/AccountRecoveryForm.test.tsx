@@ -35,7 +35,9 @@ describe('the account recovery confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Request recovery' }));
 
     const confirmation = await screen.findByRole('status');
-    expect(confirmation.textContent).toContain('your request is recorded');
+    expect(confirmation.textContent).toContain(
+      'Accounts with Advanced Account Security need a recovery key.',
+    );
     expect(confirmation.textContent).not.toMatch(/receipt/i);
     expect(confirmation.textContent).not.toMatch(/on its way/i);
   });
@@ -105,7 +107,9 @@ describe('what a recovery request is told once it is sent', () => {
     await requestFromThePage();
 
     const confirmation = await screen.findByRole('status');
-    expect(confirmation).toHaveTextContent('If that address belongs to an account');
+    expect(confirmation).toHaveTextContent(
+      'Accounts with Advanced Account Security need a recovery key.',
+    );
     expect(confirmation).not.toHaveTextContent(/replies to the address|owner is told|on its way/i);
     expect(screen.getByRole('link', { name: CONTACT_EMAIL })).toBeVisible();
   });
@@ -114,7 +118,9 @@ describe('what a recovery request is told once it is sent', () => {
     vi.stubEnv('RESEND_API_KEY', 'test-key');
     await requestFromThePage();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('replies to the address you gave');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'A person will check that the account is yours',
+    );
   });
 
   it('does not say it is recorded during an incident, and keeps the words', async () => {
@@ -131,11 +137,13 @@ describe('what a recovery request is told once it is sent', () => {
     ]);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('your request may not have been recorded');
+    expect(alert).toHaveTextContent('Your request may not have been saved. Write to');
     expect(alert).toHaveTextContent(CONTACT_EMAIL);
     expect(screen.getByLabelText('Anything that shows the account is yours')).toHaveValue(
       'Signed up in spring.',
     );
-    expect(screen.queryByText(/your request is recorded/)).toBeNull();
+    expect(
+      screen.queryByText(/Accounts with Advanced Account Security need a recovery key\./),
+    ).toBeNull();
   });
 });

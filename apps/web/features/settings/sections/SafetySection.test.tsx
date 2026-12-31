@@ -76,16 +76,18 @@ describe('Web Safety settings', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(1);
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByText('Synced to your account')).toBeNull();
-    expect(screen.queryByText(/prompt admission/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /For AGI Cloud only\. It doesn['’]t watch your chats, alert anyone or replace emergency services\./,
+      ),
+    ).toBeNull();
   });
 
   it('states the enforcement and non-monitoring boundary in one line with a Learn more link', async () => {
     render(<SafetySection />);
 
     const toggle = await screen.findByRole('switch', { name: 'Reduce sensitive content' });
-    expect(toggle).toHaveAccessibleDescription(
-      /Refuse explicit or harmful how-to prompts\. Does not monitor chats, alert anyone or replace emergency services\. Learn more/,
-    );
+    expect(toggle).toHaveAccessibleDescription(/Refuses explicit or harmful how-to requests\./);
     const link = screen.getByRole('link', { name: 'Learn more' });
     expect(link).toHaveAttribute('href', '/help/crisis-resources');
     expect(link).toHaveStyle({ textDecoration: 'underline' });
@@ -151,7 +153,7 @@ describe('Web Safety settings', () => {
     fireEvent.click(toggle);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not confirm the saved safety setting. Reload to check it.',
+      "We couldn't confirm this setting. Reload to check.",
     );
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
   });

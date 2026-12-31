@@ -81,7 +81,9 @@ describe('WorkspaceAuditStreaming', () => {
     );
     expect(screen.getByText(SECRET)).toBeInTheDocument();
     const instructions = screen.getByRole('region', { name: 'Signing secret' }).textContent ?? '';
-    expect(instructions).toMatch(/keyed with this secret as the text shown below/);
+    expect(instructions).toMatch(
+      /Shown only once\. Deliveries carry an X-AGI-Audit-Signature header: an HMAC-SHA256 of the X-AGI-Audit-Timestamp value, a full stop and the raw body, keyed with this secret as shown\./,
+    );
     expect(instructions).not.toMatch(/digest/i);
 
     await user.click(screen.getByRole('button', { name: 'I have stored it' }));
@@ -107,7 +109,9 @@ describe('WorkspaceAuditStreaming', () => {
 
     expect(mocks.saveMutate).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/rejects them until it is updated/);
+    expect(dialog).toHaveTextContent(
+      /use the new secret from the next run\. Your receiver rejects them until you update it\. The current secret can['’]t be restored\./,
+    );
   });
 
   it('asks before removing the destination and only removes on confirm', async () => {

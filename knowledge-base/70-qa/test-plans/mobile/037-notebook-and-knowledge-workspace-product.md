@@ -75,5 +75,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A notebook and its sources and notes are available in every app the user signs into.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/projects/[id].tsx:172 (quoted code not found in the file now); apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx:538
 - **Known to be unfinished:** ['flag-off']
-- **Where to find it:** no screen of its own. Known unfinished and flag-off per the audit; no feature flag was found in the mobile project files, and the mobile app keeps local projects on the device ("Local project. Details, chats, and sources stay on this device." in apps/mobile/app/(app)/projects/[id].tsx).
+- **Where to find it:** no screen of its own. Known unfinished and flag-off per the audit; no feature flag was found in the mobile project files, and the mobile app keeps local projects on the device ("Everything in this project stays on this device." in apps/mobile/app/(app)/projects/[id].tsx).
 - **Needs:** a second app signed into the same account (for example web or desktop)

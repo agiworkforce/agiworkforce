@@ -129,7 +129,7 @@ export function ProjectShareDialog({
               confirm({
                 title: `Stop sharing ${projectName}?`,
                 description:
-                  'Everyone you shared it with loses access to its instructions and files. You keep the project and can share it again.',
+                  'Everyone else loses access to its instructions and files. You can share it again.',
                 confirmLabel: 'Stop sharing',
                 onConfirm: () => unshareProject.mutate(projectId),
               })

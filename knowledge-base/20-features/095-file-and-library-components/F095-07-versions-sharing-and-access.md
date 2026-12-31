@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Personal account (no organisation) | Page explains how to get an organisation; mobile shows 'Only you can open this project. Workspace projects can be shared.' | OrganizationSharingSection.test.tsx; apps/mobile/src/features/projects/__tests__/ProjectSettings.test.tsx:340-346 |
+| Personal account (no organisation) | Page explains how to get an organisation; mobile shows 'Only you can open this project.' | OrganizationSharingSection.test.tsx; apps/mobile/src/features/projects/__tests__/ProjectSettings.test.tsx:340-346 |
 | Viewer role | All mutation controls hidden; edit never offered to view-only members. | OrganizationSharingSection.test.tsx |
 | Plan limit reached or zero | Conflict or validation error with a limit message. | org-sharing-service.ts:310-313, :351-356 |
 | Health space project | Conflict 'Health cannot be shared.' | org-sharing-service.ts:361 |

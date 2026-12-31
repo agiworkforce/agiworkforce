@@ -352,7 +352,9 @@ describe('US-only routing preference ownership', () => {
     await waitFor(() => expect(control()).toBeEnabled());
     act(() => retained()(true));
     await waitFor(() =>
-      expect(screen.getByText(/was saved as on, but the latest setting/)).toBeVisible(),
+      expect(
+        screen.getByText(/^Saved as on, but the setting couldn['’]t be reloaded/),
+      ).toBeVisible(),
     );
     expect(control()).toBeDisabled();
     expect(control()).toHaveAttribute('aria-checked', 'true');

@@ -66,7 +66,7 @@ const READ_ONLY_CATEGORY = 'Read-only tools';
 const WRITE_CATEGORY = 'Write and delete tools';
 
 function resetConfirmDescription(connectorName: string): string {
-  return `Every allow and deny you set for ${connectorName} is removed, also what you allowed in single chats. Its tools that AGI does not recognise go back to asking before every call, and tools it knows only read data follow your Tool approvals default. This cannot be undone.`;
+  return `Every allow and deny you set for ${connectorName} is removed, also what you allowed in single chats. Its tools that AGI does not recognise go back to asking before every call, and tools it knows only read data follow your Tool approvals default. This can't be undone.`;
 }
 
 const ACTIVE_CLASS = 'border-border bg-[var(--chat-surface-selected)] text-foreground';
@@ -101,7 +101,7 @@ const PERMISSION_LEVELS: {
 
 const CRITICAL_ALWAYS_ASKS_COPY = 'Always asks: destructive';
 const CRITICAL_ALLOW_REASON =
-  'This tool can move money or delete data that cannot be recovered, so it asks every time.';
+  "This tool can move money or delete data that can't be recovered, so it asks every time.";
 
 function shownLevel(level: PermissionLevel, critical: boolean): PermissionLevel {
   return critical && level === 'allow' ? 'ask' : level;

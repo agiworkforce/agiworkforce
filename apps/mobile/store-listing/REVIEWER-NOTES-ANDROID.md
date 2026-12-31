@@ -153,7 +153,7 @@ whether the person is 18 or over (the only threshold it asks for). An
 unavailable, declined or inconclusive answer falls through to the **Your age**
 screen: "This service is for adults. You must be at least 18 years old to use
 it. Enter your age to continue.", a number field and **Continue**, with the
-line "AGI keeps only whether you meet the age, not your age."
+line "AGI saves only whether you're old enough, not your age."
 
 **Threshold: 18.** `getAgeThreshold` takes the larger of the device time
 zone's regional age and `ACCOUNT_MINIMUM_AGE` (18, in

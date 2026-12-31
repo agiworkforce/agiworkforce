@@ -51,9 +51,9 @@ Store or Google Play don't expire.
 
 ## Keeping going past a limit
 
-Settings, Billing carries **Keep going after a usage limit**: "Spend your
-credits when a usage limit stops you." With no balance it says "Buy credits
-above to use this", because the switch has nothing to spend. Turning it on means
+Settings, Billing carries **Keep going after a usage limit**: "Use credits
+when you reach a limit." With no balance it says "Buy some above first",
+because the switch has nothing to spend. Turning it on means
 managed usage continues out of credits once the plan allowance is exhausted
 rather than stopping.
 

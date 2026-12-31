@@ -203,9 +203,7 @@ function ChannelPoliciesEditor({
       if (operation.dispatched && view.isCurrent()) view.markUncertain();
       if (operation.request.isCurrent()) {
         if (operation.dispatched) {
-          setError(
-            'The result could not be confirmed. Check Slack before trying this action again.',
-          );
+          setError("We couldn't confirm the result. Check Slack before trying again.");
         } else {
           setError(toUserMessage(reason, 'The channel request could not be sent.'));
         }
@@ -228,8 +226,8 @@ function ChannelPoliciesEditor({
   return (
     <section aria-label={`Channels in ${teamName}`} className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">
-        Choose what AGI may do in each channel of {teamName}. Channels you have not set answer and
-        run tasks as usual. Direct messages are not affected.
+        What AGI can do in each channel of {teamName}. Other channels work as usual, and direct
+        messages aren’t affected.
       </p>
       {current() && error ? (
         <p role="alert" className="text-xs text-danger">
@@ -350,7 +348,7 @@ function ChannelPoliciesEditor({
               }}
             />
             <p id={`${id}-channel-help`} className="text-xs text-muted-foreground">
-              In Slack, open the channel details; the ID is at the bottom of the About tab.
+              In Slack, open the channel details. The ID is at the bottom of the About tab.
             </p>
           </div>
           <Button type="submit" variant="outline" size="sm" disabled={!channelValid || blocked}>

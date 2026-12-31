@@ -14,7 +14,7 @@ import { answerUiChartSpec } from '@agiworkforce/unified-chat/answer-ui';
 
 export const ANSWER_UI_CHART_HEIGHT_PX = 240;
 const CHART_LOADING_LABEL = 'Drawing chart';
-const CHART_FAILED_LABEL = 'This chart could not be drawn. The data table below has its values.';
+const CHART_FAILED_LABEL = "Couldn't draw this chart. See the table below.";
 function cellValue(value: ChartRow[string] | undefined): string {
   if (typeof value === 'number') return formatAnswerUiNumber(value);
   return value ?? '';

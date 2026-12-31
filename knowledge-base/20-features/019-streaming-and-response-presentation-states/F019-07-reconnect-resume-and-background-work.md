@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web/Desktop: status line 'Reconnecting…' (role=status) that replaces nothing else; 'Stopping the Cloud task…' uses the same component (apps/web/features/chat/components/messages/StreamPhaseNotice.tsx).
-- Mobile: bubble label 'Reconnecting…'; after reopen, a live/ended/unknown run state on the last answer (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:78-86); messages 'Waiting for the answer. It appears here when it is ready.' and 'This turn stopped running on the server and will not finish. Send it again to retry.' (same file, lines 17-20).
+- Mobile: bubble label 'Reconnecting…'; after reopen, a live/ended/unknown run state on the last answer (apps/mobile/src/features/chat/inFlightTurnRecovery.ts:78-86); messages 'Waiting for the answer.' and 'This turn stopped. Send it again.' (same file, lines 17-20).
 - Chrome: the 'Reconnecting…' status and the Stop button.
 - CLI: 'agi background' subcommands; states shown are running, finished, failed, stopped, 'ended without a result' (apps/cli/src/background.rs:46-60).
 
@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - 'Reconnecting…' label (Web, Desktop, Mobile, Chrome).
-- Web error text 'This turn stopped running on the server and will not finish. Send it again to retry.' for a stalled run (apps/web/lib/hooks/useChatStream.ts:4128-4135).
+- Web error text 'This turn stopped. Send it again.' for a stalled run (apps/web/lib/hooks/useChatStream.ts:4128-4135).
 - Web error 'The answer stream lost events and could not be resumed.' when replay fails (apps/web/lib/hooks/useChatStream.ts:3773-3775).
 - Chrome error 'No AGI Cloud activity was received for 90 seconds.' and 'The extension service restarted before the run was saved.' (apps/extension/src/side_panel.ts:6985-6990, 6934).
 - CLI: 'Started background run <id>. It keeps going after this terminal closes.' with log, attach and stop hints (apps/cli/src/lib.rs:1723-1727).
@@ -293,7 +293,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Stalled run**
   1. Use a run that stops emitting events past the deadline.
   2. Open its conversation.
-  - Expected: Error 'This turn stopped running on the server and will not finish. Send it again to retry.'
+  - Expected: Error 'This turn stopped. Send it again.'
 - **CLI background run**
   1. Run 'agi background start "say hi"'.
   2. Close the terminal, open another, run 'agi background list' then 'logs <id>'.

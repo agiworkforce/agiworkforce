@@ -52,9 +52,9 @@ function deletionConsequence(workspace: WorkspaceSummary): string {
           'counts.colleaguesSignedOut',
           others,
           {
-            one: 'All {{members}} members lose it, not only you: {{count}} colleague will be signed out of this workspace.',
+            one: 'All {{members}} members lose access. {{count}} colleague is signed out of this workspace.',
             other:
-              'All {{members}} members lose it, not only you: {{count}} colleagues will be signed out of this workspace.',
+              'All {{members}} members lose access. {{count}} colleagues are signed out of this workspace.',
           },
           { members: workspace.memberCount },
         );
@@ -133,7 +133,7 @@ export default function WorkspaceDeletionPage() {
         await load();
       } catch {
         setError(
-          'Could not confirm whether workspace deletion was scheduled. Check its current status before trying again.',
+          "Couldn't confirm that the deletion was scheduled. Check its status before you try again.",
         );
       } finally {
         setBusy(false);
@@ -167,7 +167,7 @@ export default function WorkspaceDeletionPage() {
         await load();
       } catch {
         setError(
-          'Could not confirm whether workspace deletion was cancelled. Check its current status before trying again.',
+          "Couldn't confirm that the deletion was cancelled. Check its status before you try again.",
         );
       } finally {
         setBusy(false);
@@ -190,9 +190,8 @@ export default function WorkspaceDeletionPage() {
         <header>
           <PageTitle>Delete this workspace</PageTitle>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Deleting a workspace erases everything inside it for every member. It is deliberately
-            slow: you type the workspace name to schedule it, and it stays cancellable here until
-            the scheduled date passes.
+            Deletes everything in the workspace for every member. Type its name to schedule it. You
+            can cancel until the date.
           </p>
         </header>
 
@@ -225,7 +224,7 @@ export default function WorkspaceDeletionPage() {
 
         {!loading && !workspace && !error ? (
           <p className="text-sm text-muted-foreground">
-            You are not in a workspace. Select one from the account menu first.
+            You aren’t in a workspace. Choose one from the account menu.
           </p>
         ) : null}
 
@@ -294,7 +293,7 @@ export default function WorkspaceDeletionPage() {
                 </button>
                 {!isOwner ? (
                   <p className="text-sm text-muted-foreground">
-                    Only the workspace owner can delete it. Ask them, or transfer ownership first.
+                    Only the owner can delete this workspace.
                   </p>
                 ) : null}
               </form>

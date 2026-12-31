@@ -49,8 +49,8 @@ describe('confirming an address the account was opened without', () => {
 
     expect(screen.getByRole('heading', { name: 'Confirm your email address' })).toBeInTheDocument();
     await waitFor(() => expect(mocks.confirmation.sendCode).toHaveBeenCalledTimes(1));
-    expect(screen.getByText(/We emailed a code to person@example\.com/)).toBeInTheDocument();
-    expect(screen.getByText(/signs this account out everywhere else/)).toBeInTheDocument();
+    expect(screen.getByText(/We sent a code to person@example\.com\./)).toBeInTheDocument();
+    expect(screen.getByText(/Confirm your email\. We sent a code to/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe('confirming an address the account was opened without', () => {
     await userEvent.type(screen.getByLabelText('Code'), '424242');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your address is confirmed, but this account could not be signed out everywhere else yet.',
+      "Email confirmed, but we couldn't sign you out everywhere else. Try again.",
     );
     expect(mocks.refresh).not.toHaveBeenCalled();
 
@@ -112,7 +112,7 @@ describe('confirming an address the account was opened without', () => {
     renderStep();
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'This account has no email address to confirm',
+      'This account has no email address. Contact support to finish setting it up.',
     );
     expect(mocks.confirmation.sendCode).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Code')).toBeNull();

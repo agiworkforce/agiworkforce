@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Success text 'Thanks, your feedback was sent.'; if the screenshot was not stored: 'Your note was sent, but your screenshot could not be stored and was not attached.' (ComposerFeedbackDialog.tsx:262-275).
+- Success text 'Thanks, your feedback was sent.'; if the screenshot was not stored: 'Your note was sent without the screenshot.' (ComposerFeedbackDialog.tsx:262-275).
 - Errors: 'Attach a PNG, JPEG or WebP image.', 'Screenshots are limited to 4 MiB.', 'Could not send feedback. Please try again.' (lines 120-130,260).
 - API key limit error: 'You may not have more than 20 active API keys at once' (api-keys/route.ts:105-107).
 - Per-key line 'No requests this month' or 'This month: N requests, X credits' (ApiKeys.tsx:77-86).

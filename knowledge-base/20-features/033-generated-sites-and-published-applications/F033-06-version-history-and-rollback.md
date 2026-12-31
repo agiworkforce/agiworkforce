@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Toast 'Version N is live again' on web; mobile refreshes the list.
-- Errors 'Failed to restore that version', 'Could not put that version live.', 'Could not confirm whether that version was put live. Reload the list and history to check.'
+- Errors 'Failed to restore that version', 'Could not put that version live.', 'We couldn't confirm that version is live. Reload to check.'
 - API returns token, shareUrl, version, kind, title, visibility.
 
 **Settings**

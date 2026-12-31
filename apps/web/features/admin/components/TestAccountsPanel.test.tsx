@@ -105,7 +105,9 @@ describe('TestAccountsPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Register user_new as a test account?');
-    expect(dialog).toHaveTextContent('An account that has paid, bought credits');
+    expect(dialog).toHaveTextContent(
+      'Only test accounts can have a plan or model override. Accounts that paid or bought credits are refused. You can remove it later.',
+    );
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Register test account' }));
@@ -152,7 +154,9 @@ describe('TestAccountsPanel', () => {
       await screen.findByRole('button', { name: 'Remove qa@example.test from the test accounts' }),
     );
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('no plan or model override can be set on it');
+    expect(dialog).toHaveTextContent(
+      "It's no longer a test account, and its overrides end. The account isn't deleted.",
+    );
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove test account' }));
@@ -184,7 +188,9 @@ describe('TestAccountsPanel', () => {
     fireEvent.change(select, { target: { value: 'premium' } });
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Serve qa@example.test as Premium?');
-    expect(dialog).toHaveTextContent('with no payment and no Stripe record');
+    expect(dialog).toHaveTextContent(
+      'plan on every app without payment, until the override expires or you clear it. Setting it again renews it.',
+    );
     expect(dialog).toHaveTextContent('until the override expires');
     expect(writes()).toEqual([]);
 
@@ -259,7 +265,7 @@ describe('TestAccountsPanel', () => {
     await waitFor(() => expect(select).toHaveValue('premium'));
     fireEvent.change(select, { target: { value: '' } });
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('goes back to its own plan, Free');
+    expect(dialog).toHaveTextContent('The account goes back to Free on every app now.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Clear plan' }));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]).toMatchObject({ method: 'PATCH', body: { planOverride: null } });

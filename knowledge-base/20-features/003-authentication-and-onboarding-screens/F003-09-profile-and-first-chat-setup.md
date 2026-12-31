@@ -237,7 +237,7 @@ From reading the code. Not a test result.
 | Save error | Alert text shown; button re-enabled for retry. | OnboardingWizard.tsx:99-108 |
 | Already completed | /welcome redirects to /chat. | welcome/page.tsx:29-31 |
 | Not signed in | Redirect to /login?redirectTo=/welcome. | welcome/page.tsx:14-16 |
-| Mobile model download fails | Message 'Download failed. You can try again or continue without the model.' | onboarding.tsx:79 |
+| Mobile model download fails | Message 'Download failed. Try again or continue without the model.' | onboarding.tsx:79 |
 | CLI interrupted | 'Setup interrupted. Run again to continue.' and no marker written. | onboarding.rs:802-808,826-831 |
 | Offline | not handled in the code for the web wizard beyond the save error. | searched OnboardingWizard.tsx |
 | Accessibility | Radio group with a screen-reader legend; status messages use role alert. | OnboardingWizard.tsx:104,219-225 |

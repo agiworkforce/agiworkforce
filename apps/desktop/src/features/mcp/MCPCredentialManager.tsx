@@ -147,7 +147,7 @@ function StoredKeyRow({
       </div>
       <p id={`${inputId}-state`} className="text-sm text-muted-foreground">
         {slot.stored
-          ? 'A value is stored, encrypted on this device. It is never shown again.'
+          ? "Saved and encrypted on this device. It isn't shown again."
           : 'No value stored yet. This server cannot authenticate until you save one.'}
       </p>
       {error ? (
@@ -180,7 +180,7 @@ export default function MCPCredentialManager({ servers }: MCPCredentialManagerPr
   const removeSlot = (slot: McpCredentialSlot, report: (message: string) => void) =>
     confirm({
       title: `Remove the stored ${slot.key} for "${slot.serverName}"?`,
-      description: `"${slot.serverName}" can no longer read ${slot.key} and will fail to authenticate the next time it starts. The value cannot be recovered, so to use it again you have to enter it again.`,
+      description: `"${slot.serverName}" loses ${slot.key} and can't sign in the next time it starts. To use it again, enter the value again.`,
       confirmLabel: 'Remove key',
       destructive: true,
       onConfirm: async () => {
@@ -404,9 +404,8 @@ export default function MCPCredentialManager({ servers }: MCPCredentialManagerPr
       <Alert>
         <AlertCircle className="w-4 h-4" />
         <AlertDescription>
-          Connect your accounts with OAuth or save the keys your servers read when they start.
-          Stored keys are encrypted on this device and are only passed to the server that asks for
-          them.
+          Connect accounts with OAuth, or save the keys your servers need. Keys are encrypted on
+          this device and only given to the server that asks.
         </AlertDescription>
       </Alert>
 

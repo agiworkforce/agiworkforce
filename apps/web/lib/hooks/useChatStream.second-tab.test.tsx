@@ -56,8 +56,7 @@ const A1 = '22222222-2222-4222-8222-222222222222';
 const A1B = '33333333-3333-4333-8333-333333333333';
 const Q2 = '44444444-4444-4444-8444-444444444444';
 const RUN = '55555555-5555-4555-8555-555555555555';
-const RUNNING_SENTENCE =
-  'This conversation already has a response in progress. Stop it before sending a new message.';
+const RUNNING_SENTENCE = 'This chat is already answering. Stop it before sending a new message.';
 
 const row = (
   id: string,

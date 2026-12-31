@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web call log: heading 'Recent calls', outcomes 'Worked', 'Failed', 'Blocked here', 'Retry' button, empty text 'This connector has not been called yet, so there is nothing to show.' (apps/web/features/connectors/components/ConnectorCallLog.tsx:20-35).
+- Web call log: heading 'Recent calls', outcomes 'Worked', 'Failed', 'Blocked here', 'Retry' button, empty text 'Not used yet.' (apps/web/features/connectors/components/ConnectorCallLog.tsx:20-35).
 - Web health: heading 'Connector health', state labels 'Responding', 'Degraded', 'Not responding' (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19-31).
 - VS Code: progress 'testing <name>', message with tool count and milliseconds, or 'did not connect' (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:721-741).
 
@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | loading | Spinner with loading copy on web call log; mobile loading indicator. | apps/web/features/connectors/components/ConnectorCallLog.tsx:107 |
-| empty | 'This connector has not been called yet, so there is nothing to show.' | apps/web/features/connectors/components/ConnectorCallLog.tsx:33 |
+| empty | 'Not used yet.' | apps/web/features/connectors/components/ConnectorCallLog.tsx:33 |
 | error | A failed read is reported as an error, not as an empty log; Retry button. | apps/web/app/api/connectors/calls/route.test.ts:56; apps/web/features/connectors/components/ConnectorCallLog.tsx:35 |
 | stale failures | A failure streak older than 30 minutes no longer marks the connector down. | apps/web/lib/services/connector-call-log-service.ts:23-35 |
 | log write fails | Logged as a warning; the tool call is unaffected. | apps/web/lib/services/connector-call-log-service.ts:66-69 |

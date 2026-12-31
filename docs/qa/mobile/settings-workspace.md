@@ -49,7 +49,7 @@ First run: to confirm
 | 10 | Tap "Remove" on the member (read aloud "Remove" and the name) | "Remove from workspace?" with the name and "will lose access to this workspace.", "Cancel" and "Remove" | 3 s |
 | 11 | Tap "Cancel" | The member's card is still there | 3 s |
 | 12 | Scroll to "Seats and invitations" | "Seats" with "2 of 2 used · 0 available" | 10 s |
-| 13 | Tap "Invite by email" | A dialog "Invite by email" with "They get an email with a link that expires. Joining takes a seat.", a field "Email address" (grey "name@company.com"), the roles "Member" (ticked), "Admin" and "Viewer", "Cancel" and a faded "Send invitation" | 3 s |
+| 13 | Tap "Invite by email" | A dialog "Invite by email" with "We email them a link that expires. Joining takes a seat.", a field "Email address" (grey "name@company.com"), the roles "Member" (ticked), "Admin" and "Viewer", "Cancel" and a faded "Send invitation" | 3 s |
 | 14 | Type `agi-dev-new+clerk_test@example.com` | "Send invitation" is bright; do not tap it | 3 s |
 | 15 | Tap "Cancel" | The dialog closes and "Seats and invitations" shows no new row | 3 s |
 | 16 | Scroll to the bottom | The words "Rename or delete on the web", which are no link in this build | 3 s |

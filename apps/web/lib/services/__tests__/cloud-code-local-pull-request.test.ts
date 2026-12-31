@@ -176,8 +176,7 @@ describe('a GitHub token the local pull request could not get', () => {
     expect(failure).toBeInstanceOf(LocalPullRequestError);
     expect(failure).toMatchObject({
       reason: 'github_reconnect_required',
-      message:
-        'The AGI app is no longer installed on GitHub for app. Reconnect GitHub to continue.',
+      message: 'The AGI app was removed from GitHub for app. Reconnect GitHub to continue.',
     });
     expect(mocks.createGitHubPullRequest).not.toHaveBeenCalled();
   });

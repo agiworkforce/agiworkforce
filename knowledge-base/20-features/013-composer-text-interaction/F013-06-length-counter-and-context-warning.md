@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop: bottom-right corner of the message box, text like '75,000 / 100,000 characters' and ' · limit reached' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5919-5929).
-- Mobile: a banner above the composer in a chat: 'Chat is getting long. Start a fresh chat for faster responses.' with a details sheet (apps/mobile/src/features/chat/components/ContextWarningChip.tsx:41-60; mounted in apps/mobile/app/(app)/chat/[id].tsx:2700).
+- Mobile: a banner above the composer in a chat: 'This chat is getting long. A new one is faster.' with a details sheet (apps/mobile/src/features/chat/components/ContextWarningChip.tsx:41-60; mounted in apps/mobile/app/(app)/chat/[id].tsx:2700).
 - CLI: status bar 'ctx [bar] N%' ('catalog est.' in Local access) and a system line 'Context is N% full. /compact summarizes earlier turns to make room before the window runs out.' (apps/cli/src/tui/tui_app.rs:3515-3535, :8681-8690).
 - VS Code: a small readout in the composer bar, 'used / window' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3359, :4479-4505).
 - Chrome: none found.

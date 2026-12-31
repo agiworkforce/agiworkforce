@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web: chip 'Queued' (one) or 'Queued 2' (several); row 'Sent to the running reply' for a message steered into a running Cloud run (ChatComposerNew.tsx:360).
-- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.'
 - Mobile offline: bubble badge 'queued' (accessibility label 'Message queued offline'), or 'failed to send' with a Retry button when the offline send failed (MessageBubble.tsx:2228-2290).
 - Chrome: 'You can queue up to N messages. Wait for the answer, or cancel one.' when the lane is full; 'Your queued message was not sent because the chat changed. It is back in the composer.' (messages.json spQueuedFull, spQueuedReturned).
 

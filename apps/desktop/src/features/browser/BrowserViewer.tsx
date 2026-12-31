@@ -611,7 +611,7 @@ export function BrowserViewer({ className, tabId }: BrowserViewerProps) {
                 <>
                   <div className="text-sm">The browser is not running</div>
                   <p className="text-xs text-muted-foreground/80">
-                    Start it to let agents browse, and to watch what they do here.
+                    Start it to let agents browse and to watch them.
                   </p>
                   <BrowserSessionPicker
                     value={sessionKind}

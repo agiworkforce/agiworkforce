@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Status line: 'On. Sign-in, turning it off and new backup codes need an authenticator code.' or 'Authenticator apps are temporarily unavailable. Password, passkeys and email codes still protect you.' (TwoFactorEnrollment.tsx:489-494).
+- Status line: 'On. Sign-in needs an authenticator code.' or 'Authenticator apps are temporarily unavailable. Your other sign-in methods still work.' (TwoFactorEnrollment.tsx:489-494).
 - Success: 'Two-factor authentication is now enabled on your account.' or 'Your previous backup codes have been invalidated.' (TwoFactorEnrollment.tsx:525-526).
 - Account holder receives a notice for enabled, disabled and regenerated (two-factor-security-events via announceTwoFactorChange).
 

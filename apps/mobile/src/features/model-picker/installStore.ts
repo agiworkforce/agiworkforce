@@ -188,7 +188,7 @@ function defaultStatusForModel(
     return {
       status: 'unavailable',
       progress: 0,
-      error: 'The native package for this model is not bundled yet.',
+      error: "This version can't run this model yet.",
     };
   }
 
@@ -505,7 +505,7 @@ export const useModelInstallStore = create<ModelInstallState>()(
 
         const ggufInstallable = !preset && catalogModel && hasRunnableGgufArtifacts(catalogModel);
         if (!preset && !ggufInstallable) {
-          const error = 'The native package for this model is not bundled yet.';
+          const error = "This version can't run this model yet.";
           set((state) => ({
             jobs: { ...state.jobs, [model.id]: { status: 'unavailable', progress: 0, error } },
           }));

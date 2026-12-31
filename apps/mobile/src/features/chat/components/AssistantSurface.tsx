@@ -42,10 +42,7 @@ function CopyControl({ label, text, color }: { label: string; text: string; colo
   const { status, copy } = useCopyAction();
   const share = () => {
     void Share.share({ message: text }).catch(() => {
-      Alert.alert(
-        'Could not share',
-        'Sharing is not available right now. Try again, or copy this.',
-      );
+      Alert.alert('Could not share', "Couldn't share. Try again, or copy this.");
     });
   };
   return (

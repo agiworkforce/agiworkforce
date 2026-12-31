@@ -155,7 +155,7 @@ export function ReportResponseDialog({
           <DialogDescription>
             {t(
               'reportResponse.description',
-              'Choose what is wrong with this answer. Our trust and safety team reviews every report.',
+              "What's wrong with this answer? Our team reviews every report.",
             )}
           </DialogDescription>
         </DialogHeader>
@@ -209,7 +209,7 @@ export function ReportResponseDialog({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {t(
                 'reportResponse.sharingNote',
-                'The report includes the reason, your note, the first {{limit}} characters of this answer, the IDs of this chat and response, and your account when you are signed in.',
+                "Sends the reason, your note, the first {{limit}} characters of the answer, its IDs, and your account if you're signed in.",
                 { limit: CONTENT_REPORT_EXCERPT_MAX_CHARS },
               )}
             </p>

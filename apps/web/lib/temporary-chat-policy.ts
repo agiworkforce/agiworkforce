@@ -16,10 +16,7 @@ export const TEMPORARY_CHAT_NOT_SAVED = 'Messages in a temporary chat are not sa
  * here only with the code that keeps it.
  */
 export const TEMPORARY_CHAT_RETENTION_NOTE =
-  "Won't be saved to your history or show up in search, and skips memory. Files you attach " +
-  'stay out of your Library, ' +
-  'and a connector asks before every call even where you saved Always allow. ' +
-  'A connector call still reaches that service, which keeps its own record.';
+  "Isn't saved to history, search, memory or your Library. Connectors ask before every call, and those services keep their own records.";
 
 /** The one line that is always on screen next to the control, not on hover. */
 export const TEMPORARY_CHAT_PRIVACY_EXPLANATION =
@@ -47,7 +44,7 @@ export const LOCAL_MODEL_PROJECT_REFUSAL =
   "Chats with a model on this device are temporary and can't be saved in a project.";
 
 export const TEMPORARY_CHAT_PROJECT_NOTICE =
-  "Temporary chat isn't available in projects. This chat will be saved to the project.";
+  "Temporary chat isn't available in projects. This chat is saved to the project.";
 
 export function temporaryChatAllowedIn(projectId: string | null | undefined): boolean {
   return !projectId;

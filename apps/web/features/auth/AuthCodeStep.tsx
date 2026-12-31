@@ -39,7 +39,7 @@ const DEVICE_COPY = {
   heading: { key: 'flow.code.deviceHeading', label: 'Verify this device' },
   sentTo: {
     key: 'flow.code.deviceSentTo',
-    label: 'You are signing in on a new device. We emailed a code to {{email}}',
+    label: 'New device. We emailed a code to {{email}}',
   },
 } as const;
 
@@ -47,8 +47,7 @@ const CONFIRM_COPY = {
   heading: { key: 'flow.code.confirmHeading', label: 'Confirm your email address' },
   sentTo: {
     key: 'flow.code.confirmSentTo',
-    label:
-      'This account’s address has not been confirmed yet. We emailed a code to {{email}}. Confirming it signs this account out everywhere else.',
+    label: 'Confirm your email. We sent a code to {{email}}. This signs you out everywhere else.',
   },
 } as const;
 

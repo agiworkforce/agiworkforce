@@ -508,7 +508,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
             }}
           >
             {readOnly
-              ? 'No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources.'
+              ? 'No sources yet. Only the owner and editors can add them.'
               : connectorsReleased() && isOwner
                 ? 'Add files, text or Google Drive files to give AGI context.'
                 : 'Add files or text to give AGI context.'}
@@ -791,7 +791,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
                         confirm({
                           title: `Remove ${file.fileName}?`,
                           description:
-                            'The file is deleted from this project’s knowledge and the assistant stops using it. This cannot be undone: the file would have to be uploaded again.',
+                            "The file is deleted and the assistant stops using it. This can't be undone.",
                           confirmLabel: 'Remove file',
                           onConfirm: () => handleDelete(file),
                         });

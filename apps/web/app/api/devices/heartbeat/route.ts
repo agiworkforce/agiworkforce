@@ -122,8 +122,7 @@ async function handleHeartbeat(request: NextRequest): Promise<NextResponse> {
     if (recorded?.live) {
       throw createError
         .conflict(
-          'This computer is registered to another sign-in of this account that is still active. ' +
-            'Unlink it under Devices in Settings to register it again.',
+          'This computer is linked to another active sign-in. Unlink it in Settings > Devices, then try again.',
         )
         .asUserSafe();
     }

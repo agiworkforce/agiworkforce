@@ -174,7 +174,7 @@ const PAYWALL_ERROR_TYPES = new Set(['insufficient_quota', 'plan_upgrade_require
 const MAX_MEDIA_RETRY_AFTER_SECONDS = 5 * 60;
 export const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
 const IMAGE_GENERATION_TIMEOUT_MESSAGE =
-  'The image did not finish in time. Try again or pick another image model.';
+  'The image took too long. Try again or pick another model.';
 export const IMAGE_GENERATION_CANCELLED_CODE = 'image_generation_cancelled';
 /** The server's code for a request the image safety floor refused. */
 export const IMAGE_CONTENT_POLICY_CODE = 'content_policy_violation';
@@ -185,14 +185,14 @@ const IMAGE_GENERATION_CANCELLED_MESSAGE = 'You stopped this image. Nothing was 
  * and it is delivered and charged rather than paid for and thrown away.
  */
 const IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE =
-  'This image was already being made when you stopped it, so it will finish, be charged and appear in your Library.';
+  'This image was already in progress, so it will finish, be charged and appear in your Library.';
 const IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE =
-  'You stopped this image. If it had already started, it may still finish and be charged; check your Library.';
+  'Image stopped. If it had already started, it may still finish and be charged. Check your Library.';
 export const IMAGE_JOB_IN_PROGRESS_CODE = 'image_job_in_progress';
 const IMAGE_JOB_IN_PROGRESS_MESSAGE =
-  'This image is still being made. It will appear in your Library when it is ready. Use Try again to show it here.';
+  'This image is still in progress. It will appear in your Library.';
 const IMAGE_JOB_UNREACHABLE_MESSAGE =
-  'The connection was lost, so this image may not have started. Check your Library before you try again.';
+  'Connection lost, so this image may not have started. Check your Library before you try again.';
 /** The server has no image under the key a page saved before it asked. */
 export const IMAGE_NOT_STARTED_CODE = 'image_not_started';
 const IMAGE_NOT_STARTED_MESSAGE = 'This image was not started. Try again.';

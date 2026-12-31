@@ -1066,7 +1066,7 @@ export const useChatMessageStore = create<MessageState>()(
               cloudStore.getState().patchCloudConversation(id, { pinned: !pinned });
               Alert.alert(
                 pinned ? 'Could not pin conversation' : 'Could not unpin conversation',
-                'The change has been undone. Check your connection and try again.',
+                'Change undone. Check your connection and try again.',
               );
             }
           }

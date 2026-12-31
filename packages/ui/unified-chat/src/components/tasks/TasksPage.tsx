@@ -624,7 +624,7 @@ export function TasksPage({
               ? 'Archived tasks stay here until you restore them.'
               : filter === 'needs_you'
                 ? 'Sessions waiting for your approval, an answer or a resume show up here.'
-                : 'Ask for something with several steps in a chat, and its task shows up here.'
+                : 'Ask for something with several steps in a chat to start a task.'
           }
           action={
             transport.newChat && filter !== 'archived' && filter !== 'needs_you'

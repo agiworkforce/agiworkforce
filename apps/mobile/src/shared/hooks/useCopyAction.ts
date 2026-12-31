@@ -9,8 +9,7 @@ export type CopyStatus = 'idle' | 'copied' | 'failed';
 export const COPY_CONFIRMATION_MS = 2_000;
 export const COPIED_LABEL = 'Copied';
 export const COPY_FAILED_LABEL = 'Could not copy';
-const COPY_FAILED_BODY =
-  'The clipboard is not available right now. Try again, or use Share to send this to another app.';
+const COPY_FAILED_BODY = "Couldn't copy. Try again, or use Share.";
 
 export interface CopyAction {
   status: CopyStatus;

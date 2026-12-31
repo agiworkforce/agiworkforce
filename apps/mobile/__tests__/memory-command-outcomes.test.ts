@@ -149,7 +149,7 @@ describe('cloud memory command receipts without a server answer', () => {
     const { steps } = await answerAndCollect(CLOUD_FORGET);
 
     expect(steps[0]?.message).toBe(
-      'Memory did not answer, so it is not known whether anything changed. Check Memory in Settings.',
+      "Memory didn't respond. Check Memory in Settings to see what changed.",
     );
   });
 

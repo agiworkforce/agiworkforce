@@ -37,8 +37,10 @@ describe('AgentHeaderControls', () => {
     expect(dialog.textContent).toContain('Delete Research assistant?');
     expect(dialog.textContent).toContain('memories and routines are deleted');
     expect(dialog.textContent).toContain('Recently deleted');
-    expect(dialog.textContent).toContain('Finished files and chats are kept');
-    expect(dialog.textContent).toContain('cannot be undone');
+    expect(dialog.textContent).toContain(
+      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+    );
+    expect(dialog.textContent).toContain("can't be undone");
   });
 
   it('deletes only after the person confirms', async () => {

@@ -42,8 +42,7 @@ import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/R
 import { TOOL_MONOSPACE } from '@/src/features/chat/components/ToolFileDiffBlock';
 import { renderMarkdownContent } from '@/src/features/chat/components/MessageContentRenderer';
 
-const DEVICE_STEP_NOTE =
-  'Open the AGI Cloud app on that computer to carry this out, or stop the task below.';
+const DEVICE_STEP_NOTE = 'Open AGI on that computer to do this, or stop the task below.';
 
 const REPORT_THIS_TASK = 'Report this task';
 

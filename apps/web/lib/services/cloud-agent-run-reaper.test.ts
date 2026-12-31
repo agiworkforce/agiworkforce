@@ -157,7 +157,7 @@ describe('reaping a run whose invocation is gone', () => {
     expect(call.userId).toBe('user-1');
     expect(call.runId).toBe(REAPED.id);
     expect(call.envelopes[0]?.event.type).toBe('error');
-    expect(call.envelopes[0]?.event.message).toMatch(/did not finish/i);
+    expect(call.envelopes[0]?.event.message).toMatch(/This reply stopped before it finished\./i);
     expect(call.envelopes.at(-1)?.event.type).toBe('task-state-changed');
     expect(call.envelopes[0]?.sequence).toBe(REAPED.last_event_sequence + 1);
   });

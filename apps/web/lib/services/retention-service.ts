@@ -396,7 +396,7 @@ export async function sweepOrganizationRetention(
       // Said out loud so a workspace clearing a large backlog can see it is
       // still working through it rather than assuming retention has caught up.
       error: remaining
-        ? `Reached the per-run ceiling of ${RETENTION_SWEEP_MAX_BATCHES * RETENTION_SWEEP_BATCH} conversations. More remain past the cutoff and will be deleted on the next run.`
+        ? `Deleted ${RETENTION_SWEEP_MAX_BATCHES * RETENTION_SWEEP_BATCH} conversations, the most per run. The rest are deleted on the next run.`
         : null,
     };
     await recordSweep(db, result);

@@ -30,9 +30,8 @@ export function AccountTab({ scope = 'local' }: { scope?: 'local' | 'cloud' }) {
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-foreground">You are in Local Mode</div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Account, billing, organization, and managed-usage controls belong to Cloud settings.
-                Switch to Cloud Mode to manage them; Local chats, models, keys, tools, and memory
-                remain on this device.
+                Account, billing and usage are in Cloud settings. Switch to Cloud mode to manage
+                them.
               </p>
             </div>
           </div>

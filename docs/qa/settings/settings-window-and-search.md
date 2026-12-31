@@ -70,7 +70,7 @@ First run: to confirm
 | 14 | Repeated press | Rapid-click "Settings" | One window. One press of x later closes all of it | 5 s |
 | 15 | Input limits | Click "Wellbeing" | "Time and focus" with "Break reminder" | 5 s |
 | 16 | Input limits | Choose `30 minutes` in the list "Break reminder" | The line under the heading says "Unsaved changes" | 3 s |
-| 17 | Input limits | Click "General" | A question "Discard unsaved changes?" with "Your time and focus changes have not been saved. If you leave now, they will be lost.", "Keep editing" and "Discard" | 2 s |
+| 17 | Input limits | Click "General" | A question "Discard unsaved changes?" with "Your time and focus changes aren't saved. Leaving discards them.", "Keep editing" and "Discard" | 2 s |
 | 18 | Input limits | Click "Keep editing" | "Wellbeing" stays with 30 minutes | 2 s |
 | 19 | Input limits | Press Escape | The same question | 2 s |
 | 20 | Input limits | Click "Discard" | The window closes | 3 s |

@@ -265,7 +265,7 @@ describe('ChatsListScreen', () => {
       fireEvent.changeText(screen.getByLabelText(searchLabel), 'zzzunmatched');
 
       expect(
-        screen.getByText('Search could not be completed. Check your connection and try again.'),
+        screen.getByText("Search didn't finish. Check your connection and try again."),
       ).toBeTruthy();
       expect(screen.queryByText('No matches')).toBeNull();
       expect(screen.queryByText(/Nothing in/)).toBeNull();
@@ -300,7 +300,7 @@ describe('ChatsListScreen', () => {
 
       expect(screen.getByText('Connectors')).toBeTruthy();
       expect(
-        screen.getByText('Search could not be completed. Showing matches already on this device.'),
+        screen.getByText("Search didn't finish. Showing matches on this device."),
       ).toBeTruthy();
       expect(screen.getByLabelText('Retry search')).toBeTruthy();
     });

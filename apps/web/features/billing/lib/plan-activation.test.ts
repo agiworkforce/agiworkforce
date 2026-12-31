@@ -58,7 +58,9 @@ describe('announcePlanActivation', () => {
 
     expect(toastMocks.success).not.toHaveBeenCalled();
     expect(toastMocks.message).toHaveBeenCalledWith(
-      expect.stringContaining('not on your account yet'),
+      expect.stringContaining(
+        "isn't on your account yet. Don't pay again. Reload in a few minutes, or contact support.",
+      ),
       { id: 'toast', duration: Infinity },
     );
   });

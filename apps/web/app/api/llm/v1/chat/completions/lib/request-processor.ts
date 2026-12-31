@@ -1232,7 +1232,7 @@ export function resolveTurnWebDomainPolicy(input: {
     return {
       ok: false,
       code: 'sites_outside_workspace_policy',
-      message: `Your workspace only allows reading ${withAgent.allowed.join(', ')}, and none of the sites ${input.agent?.name ?? 'this agent'} may read are among them.`,
+      message: `Your workspace only allows ${withAgent.allowed.join(', ')}, and ${input.agent?.name ?? 'this agent'} can't read any of those sites.`,
     };
   }
   const withRequest = narrowResearchDomainPolicy(
@@ -1249,7 +1249,7 @@ export function resolveTurnWebDomainPolicy(input: {
       : {
           ok: false,
           code: 'sites_outside_workspace_policy',
-          message: `Your workspace only allows reading ${withRequest.allowed.join(', ')}, and none of the sites chosen for this chat are among them.`,
+          message: `Your workspace only allows ${withRequest.allowed.join(', ')}, and none of the sites chosen for this chat are among them.`,
         };
   }
   return { ok: true, policy: withRequest.policy };
@@ -2307,7 +2307,7 @@ export function getResearchPlanRefusal(
     response: NextResponse.json(
       {
         error: {
-          message: `Deep Research is available on ${billingPlanCapabilityPlanLabels('deep_research')} plans. Upgrade your plan to use it.`,
+          message: `Deep Research is available on ${billingPlanCapabilityPlanLabels('deep_research')} plans. Upgrade to use it.`,
           type: 'invalid_request_error',
           code: 'plan_upgrade_required',
           current_plan: wirePlanOf(plan).tier,
@@ -2694,7 +2694,7 @@ function projectContextLoadFailure(): ProcessFailure {
       {
         error: {
           message:
-            'Project context could not be loaded. No unscoped response was generated; retry when project sources are available.',
+            "Couldn't load the project's files, so no answer was written. Try again in a moment.",
           type: 'server_error',
           code: 'project_context_load_failed',
         },
@@ -2793,13 +2793,13 @@ export function fastModeRefusal(input: {
 }): { message: string; status: 403 | 422 } | null {
   if (!input.modelOffersFast) {
     return {
-      message: `Fast mode is not available for ${input.model}. Turn it off or choose a model that offers it.`,
+      message: `Fast mode isn't available for ${input.model}. Turn it off or pick another model.`,
       status: 422,
     };
   }
   if (!input.paidPlan) {
     return {
-      message: 'Fast mode is available on paid plans and is billed to usage credits.',
+      message: 'Fast mode needs a paid plan and uses credits.',
       status: 403,
     };
   }
@@ -3885,17 +3885,16 @@ export async function resolveRouteHealthRuntimeState(
   };
 }
 
-const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
-const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
-  'The selected model is not available for this task in Managed Web chat.';
+const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto found no model for this on your plan. Pick one yourself. ${PAID_UPGRADE_ACCESS_NOTE}`;
+const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE = "This model can't do this task here.";
 const EXPLICIT_MODEL_PAUSED_MESSAGE =
-  'This model is paused right now because of a problem on our side, not with your request. Try again later, or choose Auto or another model.';
+  'This model is paused because of a problem on our side. Try again later, or choose Auto or another model.';
 const AUTO_PAUSED_MESSAGE =
-  'Auto has no model to answer with right now because of a problem on our side, not with your plan or your request. Try again later.';
+  "Auto can't answer right now because of a problem on our side. Try again later.";
 const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
-  'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
+  "This model isn't on AGI Cloud. Use your own provider key or pick another model.";
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
-  'This model is not available in your region. Choose Auto or another model.';
+  "This model isn't available in your region. Choose Auto or another model.";
 
 /**
  * Whether this turn may be prompt-cached, and under whose name.
@@ -4036,7 +4035,7 @@ function modelNotOnPlanResponse(model: string, routingRequest: AutoRoutingReques
   return NextResponse.json(
     {
       error: {
-        message: `Model ${model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
+        message: `${model} is on the ${requiredPlan} plan. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
         type: 'invalid_request_error',
         code: 'model_not_available',
         requiredTier: requiredTierKey,
@@ -4176,7 +4175,7 @@ function modelRouteUnavailableResponse(
     {
       error: {
         message: providerPinned
-          ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
+          ? "Your API provider isn't available for this model. Choose another provider or remove the provider choice."
           : isAutoModeModelId(requestedModel)
             ? (autoReason ?? AUTO_ROUTE_UNAVAILABLE_MESSAGE)
             : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
@@ -4716,7 +4715,7 @@ function messageTooLongResponse(limitedBy?: ChatContextBound): ProcessFailure {
           message:
             limitedBy === 'plan' || limitedBy === 'price-threshold'
               ? MESSAGE_TOO_LONG_FOR_PLAN_MESSAGE
-              : 'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+              : 'This message is too long for this model. Shorten it, split it or pick a model with more context.',
           type: 'invalid_request_error',
           code: MESSAGE_TOO_LONG_CODE,
         },
@@ -4727,7 +4726,7 @@ function messageTooLongResponse(limitedBy?: ChatContextBound): ProcessFailure {
 }
 
 export const MESSAGE_TOO_LONG_FOR_PLAN_MESSAGE =
-  'This message is too long for this chat. Shorten it or send it in parts.';
+  'This message is too long. Shorten it or send it in parts.';
 export const CONTEXT_WINDOW_FULL_MESSAGE = 'This chat is full. Start a new chat to keep going.';
 
 /**
@@ -5533,7 +5532,7 @@ async function processAdmittedRequest(
                     {
                       error: {
                         message:
-                          'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.',
+                          'This project is archived, deleted or unavailable. Restore it or move this chat out of it.',
                         type: 'invalid_request_error',
                         code: 'project_context_unavailable',
                       },
@@ -5738,8 +5737,7 @@ async function processAdmittedRequest(
         response: NextResponse.json(
           {
             error: {
-              message:
-                'Your content safety preference could not be verified. No model request was sent.',
+              message: "Couldn't check your content safety setting, so nothing was sent.",
               type: 'server_error',
               code: 'content_safety_preference_unavailable',
             },
@@ -6197,7 +6195,7 @@ async function processAdmittedRequest(
         response: NextResponse.json(
           {
             error: {
-              message: `The selected model doesn't support ${unsupportedFeature}. Pick a model that does, or turn that option off.`,
+              message: `This model doesn't support ${unsupportedFeature}. Pick one that does, or turn that off.`,
               type: 'invalid_request_error',
               code: 'free_trial_model_capability',
             },
@@ -6215,7 +6213,7 @@ async function processAdmittedRequest(
           {
             error: {
               message:
-                'Multi-step tasks, Deep Research, custom API tool definitions, and multiple completions require a paid plan. Free chat still includes web search, skills, files, code execution, and extended thinking.',
+                'Multi-step tasks, Deep Research, custom API tools and multiple completions need a paid plan.',
               type: 'invalid_request_error',
               code: 'free_trial_feature_unavailable',
             },
@@ -7037,7 +7035,7 @@ async function processAdmittedRequest(
       response: NextResponse.json(
         {
           error: {
-            message: `The selected model takes up to ${imageLimit.toLocaleString('en-US')} images in one request. Remove some images or split the request.`,
+            message: `This model takes up to ${imageLimit.toLocaleString('en-US')} images. Remove some or split the request.`,
             type: 'invalid_request_error',
             code: 'too_many_images',
           },
@@ -7226,7 +7224,7 @@ async function processAdmittedRequest(
         {
           error: {
             message:
-              'Deep Research searches the web, and Lockdown mode keeps web tools off for this account. Turn Lockdown mode off in Settings to run it.',
+              'Lockdown mode turns off web tools, and Deep Research needs them. Turn Lockdown mode off in Settings to run it.',
             type: 'invalid_request_error',
             code: 'lockdown_blocks_research',
           },
@@ -7878,7 +7876,7 @@ async function processAdmittedRequest(
       response: NextResponse.json(
         {
           error: {
-            message: 'Fast mode is billed to usage credits. Turn them on in Settings > Billing.',
+            message: 'Fast mode uses credits. Turn them on in Settings > Billing.',
             type: 'invalid_request_error',
             code: 'extra_usage_required',
             param: 'speed',

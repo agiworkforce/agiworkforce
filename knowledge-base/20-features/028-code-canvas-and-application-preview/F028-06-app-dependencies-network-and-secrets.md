@@ -97,7 +97,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- In an unpublished preview the runtime channel answers 'AI and saved data are available once this app is published and opened by a signed-in viewer.' (SandboxedIframe.tsx:48-49).
+- In an unpublished preview the runtime channel answers 'AI and saved data work once the app is published and you're signed in.' (SandboxedIframe.tsx:48-49).
 
 **Not available**
 

@@ -64,24 +64,24 @@
   "artifactPublish": {
     "untitled": "Artefatto pubblicato",
     "publishing": "Pubblicazione…",
-    "checkFoundNoLink": "L'ultimo controllo non ha trovato alcun link pubblicato. Pubblica di nuovo o ricontrolla tra poco.",
-    "checkFoundEarlierVersion": "L'ultimo controllo ha trovato la pubblicazione precedente, non la nuova versione. Pubblica di nuovo o ricontrolla tra poco.",
+    "checkFoundNoLink": "Nessun link pubblicato trovato. Pubblica di nuovo o ricontrolla tra poco.",
+    "checkFoundEarlierVersion": "È pubblicata solo la versione precedente. Pubblica di nuovo o ricontrolla tra poco.",
     "checkFailed": "Impossibile controllare lo stato della pubblicazione. Controlla la connessione e riprova.",
     "publishedOn": "Pubblicato il {{date}}",
     "sharedFrom": "Condiviso da AGI",
     "sharedWithWorkspace": "Condiviso con il tuo spazio di lavoro",
     "renderFailed": "Non è stato possibile visualizzare questo artefatto: {{error}}",
     "svgUnavailable": "Questo SVG non conteneva nulla che potesse essere mostrato in sicurezza.",
-    "runtimeSignIn": "Crea un account o accedi per usare l'IA e i dati salvati di questa app.",
+    "runtimeSignIn": "Accedi o crea un account per usare l'IA e i dati salvati di questa app.",
     "runtimeSignInAction": "Accedi",
     "runtimeSignUpAction": "Crea un account",
     "runtimeConsentLabel": "Autorizzazione IA",
-    "runtimeConsent": "Questa app vuole usare l'IA con il tuo account. Ogni richiesta conta per l'utilizzo del tuo piano.",
-    "runtimeConsentConnectors": "Questa app vuole usare l'IA con il tuo account e leggere o modificare dati in {{apps}}. Vede ciò che restituiscono quelle app, e ogni richiesta conta per l'utilizzo del tuo piano.",
+    "runtimeConsent": "Questa app vuole usare l'IA con il tuo account. Le richieste contano per il tuo utilizzo.",
+    "runtimeConsentConnectors": "Questa app vuole usare l'IA con il tuo account e leggere o modificare dati in {{apps}}. Le richieste contano per il tuo utilizzo.",
     "runtimeAllow": "Consenti",
     "runtimeDecline": "Non consentire",
     "runtimeConnectorsLoading": "Verifica delle app collegate",
-    "runtimeConnectorNotConnected": "Non collegata. Collegala in Impostazioni, Plugin, Connettori, per usare questa parte dell'app.",
+    "runtimeConnectorNotConnected": "Collegala in Impostazioni, Plugin, Connettori, per usare questa parte dell'app.",
     "runtimeToolNeedsApproval": "Chiede conferma prima di ogni uso, quindi questa app non può usarla.",
     "runtimeToolBlocked": "Bloccata nelle tue impostazioni.",
     "runtimeManageConnectors": "App collegate",
@@ -281,7 +281,7 @@
       "transparentLabel": "Sfondo trasparente",
       "transparentHint": "Restituisci l’immagine con sfondo trasparente",
       "memoryOff": "Memoria disattivata",
-      "memoryOffHint": "La memoria è disattivata in questa chat. I ricordi dell’account non vengono letti né salvati.",
+      "memoryOffHint": "La memoria è disattivata in questa chat. Nulla viene letto o salvato.",
       "videoExit": "Esci dalla modalità video",
       "videoExitHint": "Fai clic per uscire dalla modalità video",
       "video": "Video",
@@ -319,8 +319,8 @@
       "removeScreenshot": "Rimuovi lo screenshot",
       "planAndAbove": "{{plan}} e superiori"
     },
-    "leftChatUnsent": "Il messaggio non è stato inviato perché hai lasciato la chat durante il caricamento dei file. Il testo e i file sono di nuovo nella casella del messaggio di quella chat.",
-    "leftNewChatUnsent": "Il messaggio non è stato inviato perché hai lasciato la chat durante il caricamento dei file. Il testo e i file sono di nuovo nella casella del messaggio di una nuova chat.",
+    "leftChatUnsent": "Il messaggio non è stato inviato perché sei uscito durante il caricamento. È di nuovo nella casella del messaggio.",
+    "leftNewChatUnsent": "Il messaggio non è stato inviato perché sei uscito durante il caricamento. È di nuovo nella casella del messaggio.",
     "openLeftChat": "Apri"
   },
   "bubble": {
@@ -377,7 +377,7 @@
     "scrollToLatestUnread": "Scorri fino agli ultimi ({{count}} nuovi)"
   },
   "projects": {
-    "deleteConsequence": "Le istruzioni e i file vengono eliminati e le persone con cui è condiviso perdono l’accesso. Le chat passano a “Tutte le chat” e le attività pianificate vengono messe in pausa. L’operazione non può essere annullata.",
+    "deleteConsequence": "Le istruzioni e i file vengono eliminati e le persone con cui è condiviso perdono l’accesso. Le chat passano in “Tutte le chat” e le attività programmate vengono sospese. L’operazione non si può annullare.",
     "none": "Nessun progetto trovato",
     "searchPlaceholder": "Cerca progetti..."
   },
@@ -493,8 +493,8 @@
     "forgetMemoriesTitle_other": "Dimenticare {{count}} ricordi?",
     "hiddenLines_one": "{{lines}} altra riga non mostrata",
     "hiddenLines_other": "{{lines}} altre righe non mostrate",
-    "mediaAttachmentsUnused_one": "Il file allegato non viene usato qui: la generazione di {{mode}} usa solo il tuo prompt.",
-    "mediaAttachmentsUnused_other": "I file allegati non vengono usati qui: la generazione di {{mode}} usa solo il tuo prompt.",
+    "mediaAttachmentsUnused_one": "Il file allegato non viene usato. La generazione di {{mode}} usa solo il tuo prompt.",
+    "mediaAttachmentsUnused_other": "I file allegati non vengono usati. La generazione di {{mode}} usa solo il tuo prompt.",
     "messagesInChat_one": "Il messaggio in questa chat",
     "messagesInChat_other": "Tutti i {{count}} messaggi in questa chat",
     "modelCalls_one": "{{count}} chiamata al modello",
@@ -541,14 +541,14 @@
     "toolSummaryReadFiles_other": "ha letto {{count}} file",
     "trimmedReplyFields_one": "Questa risposta è stata salvata, ma {{fields}} era troppo grande per essere salvato con essa.",
     "trimmedReplyFields_other": "Questa risposta è stata salvata, ma {{fields}} erano troppo grandi per essere salvati con essa.",
-    "uncapturedSources_one": "Questo report fa riferimento a {{count}} fonte numerata, ma l'esecuzione non ha registrato link per essa. I riferimenti nel testo sopra sono propri del report e non possono essere aperti da qui.",
-    "uncapturedSources_other": "Questo report fa riferimento a {{count}} fonti numerate, ma l'esecuzione non ha registrato link per esse. I riferimenti nel testo sopra sono propri del report e non possono essere aperti da qui.",
+    "uncapturedSources_one": "Questo report fa riferimento a {{count}} fonte senza link, quindi non si può aprire qui.",
+    "uncapturedSources_other": "Questo report fa riferimento a {{count}} fonti senza link, quindi non si possono aprire qui.",
     "unresolvedStops_one": "Nessun percorso, perché manca un luogo sulla mappa.",
     "unresolvedStops_other": "Nessun percorso, perché mancano {{count}} luoghi sulla mappa.",
     "unscannedFiles_one": "{{count}} file selezionato non è stato scansionato per il contenuto",
     "unscannedFiles_other": "{{count}} file selezionati non sono stati scansionati per il contenuto",
-    "videoModeAttachments_one": "La generazione video usa solo il tuo prompt. I file allegati non vengono inviati al modello video. Esci prima dalla modalità video se vuoi inviare questo file al modello di chat.",
-    "videoModeAttachments_other": "La generazione video usa solo il tuo prompt. I file allegati non vengono inviati al modello video. Esci prima dalla modalità video se vuoi inviare questi file al modello di chat.",
+    "videoModeAttachments_one": "Il video usa solo il tuo prompt. Esci dalla modalità video per inviare questo file.",
+    "videoModeAttachments_other": "Il video usa solo il tuo prompt. Esci dalla modalità video per inviare questi file.",
     "viewSources_one": "Visualizza {{count}} fonte",
     "viewSources_other": "Visualizza {{count}} fonti",
     "viewSourcesSoFar_one": "Visualizza {{count}} fonte finora",
@@ -646,8 +646,8 @@
     "openInMail": "Apri nell’app di posta",
     "connect": "Collega",
     "connectMailComingSoon": "Presto potrai collegare {{connector}}.",
-    "bodyCopiedForMail": "Questo messaggio è troppo lungo per un link email, quindi è stato copiato. Incollalo nella nuova email.",
-    "mailCopyFailed": "Questo messaggio è troppo lungo per un link email e non è stato possibile copiarlo, quindi l'app di posta non è stata aperta. Riprova.",
+    "bodyCopiedForMail": "Troppo lungo per un link email, quindi è stato copiato. Incollalo nella tua email.",
+    "mailCopyFailed": "Questo messaggio è troppo lungo per la tua app di posta e non è stato possibile copiarlo. Riprova.",
     "expandWriting": "Apri in grande per leggere e modificare",
     "closeWriting": "Chiudi testo ingrandito",
     "editWriting": "Modifica testo"
@@ -739,9 +739,9 @@
     "label": "Chi può aprirlo",
     "public": "Chiunque abbia il link",
     "workspace": "Tutti in questo spazio di lavoro ({{count}})",
-    "workspaceNotice": "Solo i membri del tuo spazio di lavoro possono aprire il link, e solo dopo aver effettuato l’accesso. Nessun altro può farlo, con o senza link.",
+    "workspaceNotice": "Solo i membri del tuo spazio di lavoro che hanno effettuato l’accesso possono aprire il link.",
     "createWorkspace": "Condividi con lo spazio di lavoro, {{expiry}}",
-    "publicLinksOff": "Il tuo spazio di lavoro ha disattivato i link pubblici. Puoi comunque condividere questa chat con il tuo spazio di lavoro.",
+    "publicLinksOff": "Il tuo spazio di lavoro ha disattivato i link pubblici. Puoi comunque condividere con il tuo spazio di lavoro.",
     "createWorkspaceFailed": "Impossibile condividere questa chat con il tuo spazio di lavoro."
   },
   "followUps": {
@@ -750,7 +750,7 @@
     "putBack": "Rimetti nella casella del messaggio",
     "editing": "In modifica",
     "attachAgain": "Allega di nuovo: {{files}}",
-    "leftWaiting": "Un messaggio in coda è ancora in attesa nella chat che hai lasciato. Non verrà inviato finché non riapri quella chat.",
+    "leftWaiting": "Un messaggio in coda è in attesa nella chat che hai lasciato. Aprila per inviarlo.",
     "edit": "Modifica",
     "remove": "Rimuovi",
     "queued": "In coda",
@@ -769,12 +769,12 @@
     "answer": "Rispondi",
     "waiting": "In attesa della tua risposta"
   },
-  "editMessageTooLong": "Troppo lungo di {{over}}. Un messaggio può contenere {{limit}} caratteri. Accorcialo per salvarlo.",
+  "editMessageTooLong": "Troppo lungo di {{over}}. Il limite è di {{limit}} caratteri.",
   "reportResponse": {
     "menuItem": "Segnala questa risposta",
     "reported": "Segnalata",
     "title": "Segnala questa risposta",
-    "description": "Scegli cosa non va in questa risposta. Il nostro team fiducia e sicurezza esamina ogni segnalazione.",
+    "description": "Cosa non va in questa risposta? Il nostro team esamina ogni segnalazione.",
     "reasonLegend": "Motivo",
     "categories": {
       "harmful": "Dannosa o pericolosa",
@@ -786,7 +786,7 @@
     },
     "noteLabel": "Dettagli (facoltativo)",
     "notePlaceholder": "Raccontaci meglio cosa non ha funzionato",
-    "sharingNote": "La segnalazione include il motivo, la tua nota, i primi {{limit}} caratteri di questa risposta, gli ID di questa chat e di questa risposta e il tuo account se hai effettuato l'accesso.",
+    "sharingNote": "Invia il motivo, la tua nota, i primi {{limit}} caratteri della risposta, i suoi ID e il tuo account se hai effettuato l’accesso.",
     "cancel": "Annulla",
     "submit": "Invia segnalazione",
     "sent": "Segnalazione inviata. Grazie: il nostro team fiducia e sicurezza la esaminerà.",
@@ -805,11 +805,11 @@
     "tryAgain": "Riprova."
   },
   "composerPaste": {
-    "tooLong": "Questo testo incollato ha {{count}} caratteri, più dei {{limit}} che un messaggio può contenere, quindi è stato lasciato fuori dal messaggio.",
+    "tooLong": "Questo testo incollato ha {{count}} caratteri. Il limite è {{limit}}.",
     "attachInstead": "Allegalo come file per inviarlo per intero.",
-    "leaveImageMode": "La modalità immagine non può accettarlo come file. Esci dalla modalità immagine per allegarlo.",
-    "leaveVideoMode": "La modalità video non può accettarlo come file. Esci dalla modalità video per allegarlo.",
-    "textOnlyModel": "Questo modello accetta solo testo. Scegli Free Auto per allegarlo come file.",
+    "leaveImageMode": "Esci dalla modalità immagine per allegarlo come file.",
+    "leaveVideoMode": "Esci dalla modalità video per allegarlo come file.",
+    "textOnlyModel": "Questo modello accetta solo testo. Scegli Free Auto per allegarlo.",
     "attach": "Allega come file",
     "discard": "Scarta questo testo incollato",
     "noRoom": "Questo messaggio non ha spazio per un altro file. Rimuovine uno, poi allegalo.",
@@ -834,7 +834,7 @@
     "failed": "Impossibile scaricare i file.",
     "newDocument": "Nuovo documento",
     "none": "Qui compaiono i file che AGI crea in questa chat.",
-    "notSaved": "I file non vengono salvati perché questo browser non ha più spazio. Spariscono quando chiudi questa scheda.",
+    "notSaved": "Lo spazio del browser è pieno. I file vanno persi quando chiudi questa scheda.",
     "preparing": "Preparazione del download",
     "project": "File di {{name}}",
     "ready": "Download pronto",
@@ -872,13 +872,13 @@
     "about": "Una chat a sé accanto a questa. Nessuna delle due vede l’altra.",
     "message": "Messaggio",
     "messages": "Messaggi della chat laterale",
-    "needsChat": "Una chat laterale sta accanto a una chat già iniziata. Invia il primo messaggio, poi riaprila.",
+    "needsChat": "Invia il primo messaggio, poi apri una chat laterale.",
     "new": "Nuova chat laterale",
     "notSent": "Il messaggio non è stato inviato. Il testo è ancora qui.",
     "notStarted": "Impossibile avviare la chat laterale. Il testo è ancora qui.",
     "openFull": "Apri come chat completa",
     "placeholder": "Chiedi a parte",
-    "planLimit": "Il tuo piano ha interrotto questa risposta. Aprila come chat completa per sapere perché.",
+    "planLimit": "Il tuo piano ha interrotto questa risposta. Apri la chat completa per sapere perché.",
     "send": "Invia",
     "stop": "Interrompi",
     "temporary": "È temporanea, quindi non viene conservata.",
@@ -891,7 +891,7 @@
     "browser": "Browser",
     "browserAddress": "Indirizzo web",
     "browserBack": "Indietro",
-    "browserEmpty": "Inserisci un indirizzo qui sopra. AGI ti chiede prima di aprire un sito che non hai consentito.",
+    "browserEmpty": "Inserisci un indirizzo qui sopra. AGI chiede prima di aprire nuovi siti.",
     "browserFailed": "Impossibile aprire la pagina.",
     "browserForward": "Avanti",
     "browserInvalid": "Inserisci un indirizzo web come example.com.",
@@ -957,13 +957,13 @@
     "recipients": "Destinatari e destinazioni",
     "noDetails": "Nessun parametro.",
     "asks": "{{name}} chiede.",
-    "cannotUndo": "Questo strumento può modificare o eliminare dati, e l’effetto potrebbe non essere reversibile.",
-    "leavesAgi": "I dati privati di questa chat potrebbero uscire da AGI. Controlla dove vanno prima di consentirlo.",
+    "cannotUndo": "Questo strumento può modificare o eliminare dati, e potresti non poter annullare.",
+    "leavesAgi": "Questo potrebbe inviare dati privati di questa chat fuori da AGI. Controlla prima dove vanno.",
     "expired": "Questa richiesta è scaduta. Chiedi di nuovo per eseguirla.",
     "expires": "Scade alle {{time}}",
     "reason": {
       "tool_set_to_ask": "Hai impostato questo strumento perché chieda prima di partire.",
-      "untrusted_content_can_send": "In questa chat ci sono contenuti di una fonte esterna, e questa azione può inviare dati fuori.",
+      "untrusted_content_can_send": "Questa chat contiene contenuti esterni e questa azione potrebbe inviare i tuoi dati fuori dalla chat.",
       "always_asks": "Spendere denaro ed eliminare in modo definitivo richiede sempre il tuo consenso.",
       "cloud_computer_action": "Sul computer nel cloud, inviare moduli, spedire, pagare e modificare un account richiede sempre il tuo consenso."
     },
@@ -984,11 +984,11 @@
     },
     "confirm": {
       "chatTitle": "Consentire {{label}} per il resto di questa chat?",
-      "chatText": "Ogni altra chiamata a {{label}} in questa conversazione partirà senza chiedere. Può modificare o eliminare dati non recuperabili, e nulla si può annullare da qui. Il permesso dura finché questa chat non viene eliminata o non reimposti lo strumento in Impostazioni, Connettori, per questo spazio di lavoro.",
+      "chatText": "{{label}} viene eseguito in questa chat senza chiedere. Può modificare o eliminare dati per sempre. Vale finché la chat non viene eliminata o non lo reimposti in Impostazioni, Connettori.",
       "alwaysTitle": "Consentire sempre {{label}}?",
-      "alwaysText": "{{label}} partirà senza chiedere, anche per modifiche che non si possono annullare. Vale per ogni chat finché non lo cambi in Impostazioni, Connettori.",
+      "alwaysText": "{{label}} viene eseguito in ogni chat senza chiedere, anche per modifiche che non si possono annullare. Puoi cambiarlo in Impostazioni, Connettori.",
       "taskTitle": "Consentire {{label}} per il resto di questa attività?",
-      "taskText": "Ogni altra chiamata a {{label}} in questa attività partirà senza chiedere. Può modificare o eliminare dati non recuperabili, e nulla si può annullare da qui. Il permesso termina con questa attività."
+      "taskText": "{{label}} viene eseguito in questa attività senza chiedere. Può modificare o eliminare dati per sempre. Termina con l’attività."
     },
     "question": {
       "send": "Inviare {{thing}} da {{service}}?",
@@ -1070,7 +1070,7 @@
       "seeAgents": "Vedi gli agenti",
       "starting": "Avvio…",
       "stop": "Interrompi",
-      "stopFailed": "La richiesta di interruzione non ha raggiunto il Council, che quindi è in corso. Interrompilo di nuovo.",
+      "stopFailed": "Impossibile interrompere il Council. Riprova.",
       "stopping": "Interruzione…"
     },
     "activity": {
@@ -1096,7 +1096,7 @@
       "replaced": "Sostituisce {{model}}, che non ha potuto rispondere.",
       "share": "{{share}} di questo Council",
       "stopConfirm": "Interrompi agente",
-      "stopDetail": "Ciò che sta scrivendo va perso e il Council prosegue senza di lui. Non può essere riavviato.",
+      "stopDetail": "La risposta in corso va persa e il Council prosegue senza di lui. L’operazione non si può annullare.",
       "stopTitle": "Interrompere {{agent}}?",
       "tokens": "{{input}} token in ingresso, {{output}} in uscita",
       "version": "versione {{version}}"
@@ -1137,12 +1137,12 @@
       "files": "Council legge il testo di questa chat, non i file allegati.",
       "refused": "Impossibile avviare il Council. Riprova.",
       "setUp": "Configura Council",
-      "unanswered": "Non si sa se il Council sia iniziato. Invia di nuovo il messaggio per richiedere lo stesso."
+      "unanswered": "Il Council potrebbe non essere iniziato. Invia di nuovo il messaggio per continuare."
     },
     "continue": {
       "cancel": "Mantieni questa risposta",
       "confirm": "Continua Council",
-      "description": "Il Council consumerà altro utilizzo. Se arriva a una nuova risposta, questa sostituirà quella nella chat, e la risposta attuale non potrà essere recuperata.",
+      "description": "Questo consuma altro utilizzo del tuo piano. Una nuova risposta sostituisce per sempre quella in questa chat.",
       "title": "Continuare questo Council?"
     },
     "count": {
@@ -1198,7 +1198,7 @@
       "waiting": "Qui compaiono il piano, i disaccordi e i controlli."
     },
     "finish": {
-      "description": "Non parte nessuna nuova attività e la risposta finale si scrive con ciò che c’è. Revisioni e controlli in sospeso vengono saltati.",
+      "description": "Non parte nessuna nuova attività. La risposta finale usa ciò che c’è.",
       "title": "Concludere ora?"
     },
     "group": {
@@ -1217,11 +1217,11 @@
     },
     "hold": {
       "agentPaused": "Il Council attende un agente che hai messo in pausa.",
-      "agentShare": "Un agente ha usato la sua parte del limite. Aumenta il limite per proseguire, oppure concludi con ciò che c’è.",
+      "agentShare": "Un agente ha usato la sua parte. Aumenta il limite o concludi con ciò che c’è.",
       "notStarted": "Il Council non è riuscito a proseguire in questo momento. Riprendilo per riprovare.",
       "person": "Hai messo in pausa il Council.",
       "planApproval": "Il piano è pronto. Approvalo per iniziare il lavoro.",
-      "spendLimit": "Il Council ha raggiunto il suo limite. Aumentalo per proseguire, oppure concludi con ciò che c’è."
+      "spendLimit": "Il Council ha raggiunto il suo limite. Aumentalo o concludi con ciò che c’è."
     },
     "limit": {
       "newCredits": "Nuovo limite in crediti",
@@ -1262,7 +1262,7 @@
     },
     "menu": {
       "cost": "Costo molto alto",
-      "local": "Council funziona nel cloud. Per usarlo scegli un modello cloud in una nuova chat.",
+      "local": "Council funziona nel cloud. Avvia una nuova chat con un modello cloud.",
       "temporary": "Council richiede una chat salvata. Disattiva la chat temporanea."
     },
     "message": {
@@ -1294,7 +1294,7 @@
     },
     "outgrown": {
       "confirm": "Avvia Council",
-      "description": "Stai inviando più di quanto contava l’ultima stima, quindi il Council userebbe di più.",
+      "description": "Stai inviando più dell’ultima volta, quindi il Council userebbe di più.",
       "title": "Avviare con un limite più alto?"
     },
     "panel": {
@@ -1321,7 +1321,7 @@
     "preset": {
       "copyName": "Copia di {{name}}",
       "delete": "Elimina",
-      "deleteDetail": "Questo Council salvato viene eliminato e non può essere recuperato. Quelli già eseguiti mantengono le loro risposte.",
+      "deleteDetail": "Questo Council salvato viene eliminato per sempre. Le risposte passate restano.",
       "deleteTitle": "Eliminare “{{name}}”?",
       "duplicate": "Salva come nuovo Council",
       "edited": "Modificato dopo la scelta.",
@@ -1387,7 +1387,7 @@
       "close": "Chiudi",
       "customize": "Personalizza Council",
       "default": "Council predefinito",
-      "description": "Più modelli pianificano, rispondono, verificano e decidono in squadra. Consuma molto più di una risposta.",
+      "description": "Più modelli lavorano in squadra. Consuma molto più di una risposta.",
       "done": "Usa questo Council",
       "editOnWeb": "Modifica ruoli, modelli e limiti sul web.",
       "failed": "Impossibile caricare la configurazione di Council.",
@@ -1426,14 +1426,14 @@
       "softwareEngineering": "Ingegneria del software"
     },
     "starting": {
-      "stopUnknown": "Non è arrivata alcuna risposta. Se il Council è iniziato, è ancora in corso. Ricarica questa chat per vederlo e interromperlo.",
+      "stopUnknown": "Non è arrivata alcuna risposta. Il Council potrebbe essere in corso. Ricarica questa chat per controllare.",
       "stopping": "Se il Council è iniziato, verrà interrotto appena risponde.",
-      "unknown": "Non è arrivata alcuna risposta, quindi non si sa ancora se il Council sia iniziato. Nuova richiesta in corso…"
+      "unknown": "Ancora nessuna risposta. Nuova richiesta…"
     },
     "stop": {
       "cancel": "Continua",
       "confirm": "Interrompi Council",
-      "description": "Le risposte ancora in scrittura vanno perse e non ci sarà una risposta finale. Ciò che è già stato usato resta usato.",
+      "description": "Le risposte in corso vanno perse e non c’è una risposta finale. L’utilizzo finora conta comunque.",
       "title": "Interrompere questo Council?"
     },
     "switch": {

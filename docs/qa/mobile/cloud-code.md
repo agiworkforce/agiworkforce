@@ -77,7 +77,7 @@ First run: to confirm
 | 19 | Tap "Use a public repository URL" | A field "https://github.com/owner/repository" (read "Repository URL") and "Branch" ("Leave empty for the default branch") | 5 s |
 | 20 | Type `https://github.com/octocat/Hello-World` in "Repository URL" | The words are in the field | 5 s |
 | 21 | Tap "Choose from GitHub instead" | The GitHub list returns | 5 s |
-| 22 | Look at "Network access" | "Isolated" ("Commands can reach only AGI, nothing else on the internet."), "Trusted hosts" ("Package registries and code hosts only. Required to clone a repository."), "Full internet" ("Unrestricted outbound access from this isolated environment.") | 5 s |
+| 22 | Look at "Network access" | "Isolated" ("Commands can't reach the internet."), "Trusted hosts" ("Only package registries and code hosts. Needed to clone a repository."), "Full internet" ("Unrestricted outbound access from this isolated environment.") | 5 s |
 | 23 | Tap "Full internet" | A box to tick with "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials."; no extra hosts field | 5 s |
 | 24 | Tap "Trusted hosts" | A field "registry.example.com, docs.example.com" (read "Extra allowed hosts") with "Comma separated, each host in full, up to 10 hosts." | 5 s |
 | 25 | Look at "Coding harness" | "No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI" and "This cannot be changed after the session is created." | 5 s |
@@ -138,7 +138,7 @@ First run: to confirm
 | 75 | Refresh | Set up PHONE-CODE | Grouping by repository is kept; the filter is "Open" and the search is empty | 20 s |
 | 76 | Refresh | Set up PHONE-LINK settings | The settings screen | 10 s |
 | 77 | Refresh | Tap "Local" | "Local" is marked | 5 s |
-| 78 | Refresh | Set up PHONE-LINK cloud-code | "AGI Code" with "Start a cloud coding task or follow a session on a paired computer.", "Switch to AGI Cloud" and an arrow "Back to chat" | 10 s |
+| 78 | Refresh | Set up PHONE-LINK cloud-code | "AGI Code" with "Start a coding task or follow one on your computer.", "Switch to AGI Cloud" and an arrow "Back to chat" | 10 s |
 | 79 | Refresh | Tap "Switch to AGI Cloud" | The session list | 10 s |
 
 ### Pass
@@ -179,7 +179,7 @@ First run: to confirm
 | 8 | Tap "Network access" (read as "Network access." and the choice) | "Isolated", "Trusted hosts", "Full internet" with their sentences; under the list "Where new cloud sessions start. You can change it for each session. Full internet always asks first." | 5 s |
 | 9 | Tap "Isolated" | The row names "Isolated" | 3 s |
 | 10 | Tap the switch "Wrap long lines" ("Wrap code and diffs instead of scrolling sideways.") | It flips | 3 s |
-| 11 | Tap the switch "Show + and - signs in diffs" ("Mark added and removed lines with + and -, as well as color.") | It flips | 3 s |
+| 11 | Tap the switch "Show + and - signs in diffs" ("Mark added and removed lines with + and -.") | It flips | 3 s |
 | 12 | Tap the switch "Dismiss keyboard after sending" | It flips | 3 s |
 | 13 | Tap the switch "Show context window usage" | It flips | 3 s |
 | 14 | Look for "Remote control" | No such row on this build | 3 s |
@@ -257,11 +257,11 @@ First run: to confirm
 | 10 | Tap the discard button on a file; BLOCKED | "Discard these changes?" with a sentence that the file goes back to its last committed version and a new file is deleted, and "Discard changes" | 10 s |
 | 11 | Look at the pull request part; BLOCKED | "Create pull request", "Creating pull request", then "Pull request #" with a number, check words such as "Checks running" and "Refresh the checks" | 60 s |
 | 12 | Look at "Commands"; BLOCKED | "No commands have run in this session.", a field "Run a command" (read "Command") and "Run" | 20 s |
-| 13 | Open an archived or closed session; BLOCKED | "This session is archived. Unarchive it to keep working in this session." with "Unarchive", or "This session is closed, so it cannot run tasks. Its transcript stays readable." | 15 s |
-| 14 | Set up PHONE-LINK cloud-code/nothing | "That session is not available. It may have been deleted." with "Back to AGI Code" | 20 s |
+| 13 | Open an archived or closed session; BLOCKED | "This session is archived. Unarchive it to keep working in this session." with "Unarchive", or "This session is closed. You can still read it." | 15 s |
+| 14 | Set up PHONE-LINK cloud-code/nothing | "This session isn't available. It may be deleted." with "Back to AGI Code" | 20 s |
 | 15 | Look at a session that could not be read; BLOCKED without a session | The reason with "Try again", or a red line with "Dismiss" over the transcript | 20 s |
-| 16 | Tap "Connect GitHub" with a test account; BLOCKED without one | "Link GitHub installation" and the account, "Only link it if you just started this from the AGI Mobile app yourself.", "Link GitHub" and "Cancel" | 60 s |
-| 17 | Look at a connected account in settings; BLOCKED | Its name, "Personal" or "Organization", and "Disconnect" which asks "Disconnect" the name "?" with "Cloud sessions can no longer clone or push its repositories. You can connect it again later." | 10 s |
+| 16 | Tap "Connect GitHub" with a test account; BLOCKED without one | "Link GitHub installation" and the account, "Link it only if you started this from AGI Mobile yourself.", "Link GitHub" and "Cancel" | 60 s |
+| 17 | Look at a connected account in settings; BLOCKED | Its name, "Personal" or "Organization", and "Disconnect" which asks "Disconnect" the name "?" with "Cloud sessions can no longer clone or push its repositories. You can connect it again." | 10 s |
 | 18 | Look at the new session sheet with a paired computer; BLOCKED because Remote is off | "New session" with "Where it runs", "In the cloud", the computer, "Folder" | 10 s |
 | 19 | Look at the sheet with many repositories; BLOCKED without them | "More repositories exist. Search to narrow the list.", "Some branches are not listed. Type the full name to use one.", "Search or type a branch name", "Default branch" or "Default (" a branch ")", "Use branch", "Protected" | 20 s |
 | 20 | Look at "Repository" with a connected account; BLOCKED without one | A field "Search repositories" and "No repository" as the first choice | 15 s |
@@ -280,7 +280,7 @@ First run: to confirm
 | 28 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
 | 29 | Session ends mid-action | Type into a session's box, then end the session; BLOCKED without a session | Sign-in shows and nothing is sent | 100 s |
 | 30 | Input limits | Paste a very long command into "Run a command"; BLOCKED | It is kept or cut with a reason | 10 s |
-| 31 | Empty | Set up PHONE-LINK cloud-code/nothing | "That session is not available. It may have been deleted." | 15 s |
+| 31 | Empty | Set up PHONE-LINK cloud-code/nothing | "This session isn't available. It may be deleted." | 15 s |
 | 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
 | 33 | Error | Set up PHONE-LINK cloud-code/nothing | "The network gate answered instead of the server." with "Try again", not a blank screen | 30 s |
 | 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |

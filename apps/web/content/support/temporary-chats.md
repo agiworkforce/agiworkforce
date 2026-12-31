@@ -55,5 +55,4 @@ A temporary chat cannot be part of a project, so the composer does not offer
 **Temporary chat** inside one. A chat with a model on this device is always
 temporary, so it cannot be started inside a project. A chat you start inside a
 project is always saved to it, and when new chats would otherwise start
-temporary the composer says "Temporary chat isn't available in projects. This
-chat will be saved to the project."
+temporary the composer says "Temporary chat isn't available in projects. This chat is saved to the project."

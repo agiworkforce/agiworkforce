@@ -70,7 +70,7 @@
     "delete": {
       "action": "Elimina dati degli annunci",
       "confirmTitle": "Eliminare i tuoi dati degli annunci?",
-      "confirmBody": "Cronologia degli annunci, annunci nascosti e argomenti nascosti verranno eliminati definitivamente. Non puoi annullare l'operazione.",
+      "confirmBody": "Cronologia degli annunci, annunci nascosti e argomenti nascosti vengono eliminati per sempre. L'operazione non si può annullare.",
       "confirmAction": "Elimina dati degli annunci",
       "done": "I tuoi dati degli annunci sono stati eliminati."
     },

@@ -1017,7 +1017,7 @@ describe('sign-up when the identity provider needs no password', () => {
 
 describe('sign-up when the identity provider needs no password and does not verify the address', () => {
   const UNPROVEN_SESSION = 'sess_unproven';
-  const UNCONFIRMED = `Your account for ${EMAIL} was created, but we could not confirm the address, so we did not sign you in. Contact support to finish setting it up.`;
+  const UNCONFIRMED = `Your account for ${EMAIL} was created, but we couldn't confirm the address. Contact support.`;
   const removeSession = vi.fn();
 
   beforeEach(() => {
@@ -1171,7 +1171,7 @@ describe('sign-up when the identity provider needs no password and does not veri
     expect(signInState.emailCode.sendCode).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({
       status: 'failed',
-      message: `Your account for ${EMAIL} was created, but we could not send the code that confirms the address, so we did not sign you in. Contact support to finish setting it up.`,
+      message: `Your account for ${EMAIL} was created, but we couldn't send the code. Contact support.`,
     });
     expect(clerkState.client.removeSessions).not.toHaveBeenCalled();
     expect(signUpState.finalize).not.toHaveBeenCalled();
@@ -1628,7 +1628,9 @@ describe('a password reset ends the sign-ins the provider does not know about', 
 
     expect(failed).toMatchObject({
       status: 'failed',
-      message: expect.stringContaining('Your password was changed'),
+      message: expect.stringContaining(
+        "Password changed, but your other devices weren't signed out. Try again.",
+      ),
     });
     expect(events).toEqual([RESET_PATH]);
 

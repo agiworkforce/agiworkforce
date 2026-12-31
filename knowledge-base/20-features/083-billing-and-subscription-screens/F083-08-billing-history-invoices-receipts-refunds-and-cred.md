@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Empty text: 'Invoices appear here once you are billed on a paid plan.' (Free), 'No invoices yet. Invoices appear here once your first billing cycle closes.' (paid), 'Receipts for this plan are issued by <store> and are not available here.' (store billed) (BillingSection.tsx:1171-1179).
+- Empty text: 'Invoices appear here on a paid plan.' (Free), 'No invoices yet.' (paid), 'Receipts for this plan are issued by <store> and are not available here.' (store billed) (BillingSection.tsx:1171-1179).
 - 'No credit purchases yet. Each one you make gets a receipt here.' (BillingPaymentHistory.tsx:99).
 - 'No credit activity yet. Purchases, refunds, bonus grants, adjustments, and per-task usage debits will appear here as they happen.' (BillingSection.tsx:1337).
 - Errors with 'Try again' for invoices, credit purchases and credit history (BillingSection.tsx:1158-1167,1325-1330; BillingPaymentHistory.tsx:91-97).
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 1. A web-billed paid account sees its invoices newest first, each with 'View' (and 'PDF' on /billing/invoices).
 2. A credit-pack purchase appears in 'Credit purchases' with the right status and a 'View receipt' link.
 3. A partial refund shows 'Partly refunded' on the purchase and a row in 'Refunds'.
-4. A Free account sees 'Invoices appear here once you are billed on a paid plan.'
+4. A Free account sees 'Invoices appear here on a paid plan.'
 5. An Apple or Google billed account sees the store receipt message.
 6. When the provider call fails, an error and 'Try again' appear and are not replaced by an empty state.
 7. Credit history shows usage debits labelled 'Usage: <model name>' and hides allocation and reset rows.
@@ -277,7 +277,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Status 'Partly refunded' and a row in 'Refunds' with its status.
 - **Empty states**
   1. Open Settings, Billing as a Free user, then as an Apple-billed user.
-  - Expected: Free: 'Invoices appear here once you are billed on a paid plan.' Apple: 'Receipts for this plan are issued by Apple...'.
+  - Expected: Free: 'Invoices appear here on a paid plan.' Apple: 'Receipts for this plan are issued by Apple...'.
 - **Provider failure**
   1. Make the invoices call fail (test double or blocked provider).
   2. Open Settings, Billing and click 'Try again'.

@@ -236,11 +236,7 @@ describe('Time and focus screen', () => {
       jest.advanceTimersByTime(SAVE_DEBOUNCE_MS);
     });
 
-    expect(
-      screen.getByText(
-        'Could not save time and focus settings. Check your connection and try again.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Couldn't save. Check your connection and try again.")).toBeTruthy();
   });
 
   describe('quiet hours', () => {
@@ -299,7 +295,7 @@ describe('Time and focus screen', () => {
       fireEvent.press(screen.getByLabelText('Sunday quiet hours'));
       fireEvent.press(screen.getByLabelText('Wednesday quiet hours'));
       expect(useNotificationPrefsStore.getState().quietHours.days).toEqual([]);
-      expect(screen.getByText('Pick at least one day, or quiet hours stay off.')).toBeTruthy();
+      expect(screen.getByText('Pick at least one day.')).toBeTruthy();
     });
 
     it('gives every day circle a tap area of at least 44 points', async () => {

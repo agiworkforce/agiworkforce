@@ -154,7 +154,7 @@ export function WorkspaceServicePrincipals() {
     return confirm({
       title: `Disable "${principal.name}"?`,
       description:
-        'Every key issued to this principal stops working at once, and any automation using them fails on its next call. Enabling it again restores the same keys.',
+        'Every key of this principal stops working now. Enable it again to restore them.',
       confirmLabel: 'Disable principal',
       destructive: true,
       onConfirm: run,
@@ -185,7 +185,7 @@ export function WorkspaceServicePrincipals() {
           className="border-t px-5 py-4 text-xs"
           style={{ borderColor: 'var(--settings-border)', color: 'var(--text-3)' }}
         >
-          No service principals yet. One is created with the first workspace API key.
+          None yet. The first workspace API key creates one.
         </p>
       ) : (
         <ul className="divide-y" style={{ borderColor: 'var(--settings-border)' }}>

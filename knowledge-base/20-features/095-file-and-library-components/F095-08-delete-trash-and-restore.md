@@ -75,8 +75,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Row action menu 'Actions for <file name>' with Delete (or, in the trash view, Restore and Delete permanently) (LibraryView.tsx:1768-1880).
-- Confirmation for Delete: title 'Delete <name>?', text 'It moves to Recently deleted, where it stays restorable for 30 days before it is removed for good.' (LibraryView.tsx:731-742).
-- Confirmation for permanent delete: 'Permanently delete <name>?', text 'The stored bytes are erased now. Nothing restores this file, and anything linking to it stops resolving.' button 'Delete permanently' (LibraryView.tsx:744-756).
+- Confirmation for Delete: title 'Delete <name>?', text 'It moves to Recently deleted for 30 days.' (LibraryView.tsx:731-742).
+- Confirmation for permanent delete: 'Permanently delete <name>?', text 'This file is deleted now and can't be restored. Links to it stop working.' button 'Delete permanently' (LibraryView.tsx:744-756).
 - Empty trash text 'Recently deleted is empty' with 'Deleted files wait here for 30 days before they are removed for good.' (LibraryView.tsx:2227-2234).
 
 **Journey**

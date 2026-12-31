@@ -128,8 +128,7 @@ export function TimeFocusSection() {
 
   const { dialog: discardDialog } = useUnsavedChangesGuard({
     dirty: dirty && !saving,
-    description:
-      'Your time and focus changes have not been saved. If you leave now, they will be lost.',
+    description: "Your time and focus changes aren't saved. Leaving discards them.",
   });
 
   const status = loading
@@ -148,7 +147,7 @@ export function TimeFocusSection() {
       <header>
         <PaneTitle className="mb-1">Time and focus</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-          Optional boundaries you choose for yourself. Reminders never lock you out of AGI.
+          Reminders never lock you out.
         </p>
         <SaveStatusLine
           failed={message !== null}
@@ -174,7 +173,7 @@ export function TimeFocusSection() {
             {settingsRowName('breakReminder')}
           </div>
           <div className="text-xs" style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-            Get one gentle nudge after this much visible time in AGI each day.
+            One reminder after this much time in AGI each day.
           </div>
         </div>
         <select
@@ -230,7 +229,7 @@ export function TimeFocusSection() {
               className="text-xs"
               style={{ color: 'var(--text-3)', marginTop: 'var(--space-1)' }}
             >
-              Hold notifications and slow down opening AGI. Approvals and failures still arrive.
+              Holds notifications and slows opening AGI. Approvals and failures still arrive.
             </div>
           </div>
           <Switch
@@ -366,7 +365,7 @@ export function TimeFocusSection() {
             </label>
           </div>
           <p className="text-xs" style={{ margin: 0, color: 'var(--text-3)' }}>
-            Times use {draft.quietHours.timezone}. These reminders currently apply on the Website.
+            Times use {draft.quietHours.timezone}. Works on the website only.
           </p>
         </div>
       </section>

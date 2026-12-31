@@ -128,9 +128,7 @@ describe('AskFromSiriSetting', () => {
     const screen = render(<AskFromSiriSetting />);
 
     expect(screen.getByTestId('settings-ask-from-siri').props.disabled).toBeFalsy();
-    expect(
-      screen.getByText('Ask AGI through Siri and hear the answer, saved as a chat.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Ask AGI through Siri. Answers are saved as chats.')).toBeTruthy();
   });
 
   it('is disabled and says it needs AGI Cloud in Local mode', () => {
@@ -139,7 +137,7 @@ describe('AskFromSiriSetting', () => {
     const screen = render(<AskFromSiriSetting />);
 
     expect(screen.getByTestId('settings-ask-from-siri').props.disabled).toBe(true);
-    expect(screen.getByText('Needs AGI Cloud. Switch to Cloud mode to turn it on.')).toBeTruthy();
+    expect(screen.getByText('Switch to AGI Cloud to turn it on.')).toBeTruthy();
   });
 
   it('can be turned off in Local mode while it is on, and needs no connection to AGI Cloud for it', async () => {

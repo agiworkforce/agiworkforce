@@ -35,8 +35,7 @@ interface Connection {
 const STATUS_COPY: Record<ConnectionStatus, { label: string; detail: string }> = {
   awaiting_domain_verification: {
     label: 'Domain not verified',
-    detail:
-      'Publish the DNS TXT record below, then verify. Sign-in is not routed to this provider until you do.',
+    detail: 'Publish the DNS TXT record below, then verify. After that you can activate sign-in.',
   },
   awaiting_provider_configuration: {
     label: 'Domain verified',
@@ -44,11 +43,11 @@ const STATUS_COPY: Record<ConnectionStatus, { label: string; detail: string }> =
   },
   ready_to_activate: {
     label: 'Ready to activate',
-    detail: 'The connection is registered but dormant. Activate it to start routing sign-in.',
+    detail: 'Added but not active. Activate it to start sign-in.',
   },
   active: {
     label: 'Active',
-    detail: 'Users with an email address on this domain sign in through your identity provider.',
+    detail: 'People with an email on this domain sign in through your identity provider.',
   },
 };
 
@@ -283,8 +282,7 @@ export function SSOPanel({
           }}
         >
           <p role="alert" style={{ margin: 0, color: 'var(--text-3)', fontSize: 13 }}>
-            Single sign-on settings could not be loaded. This is a problem reaching the server, not
-            a change to your plan, any existing connections keep working.
+            Single sign-on settings couldn’t be loaded. Your connections still work.
           </p>
           <button type="button" onClick={() => void load()} style={{ alignSelf: 'flex-start' }}>
             Retry
@@ -349,8 +347,8 @@ export function SSOPanel({
             }}
           >
             {released
-              ? "Send your domain's sign-in to a SAML or OIDC provider, after proving it by DNS."
-              : 'Verify your domain by DNS so that your directory can add people on it. Sign-in through your provider is coming soon.'}
+              ? 'Members sign in with your SAML or OIDC provider. Verify your domain by DNS first.'
+              : 'Verify your domain by DNS so your directory can add people. Sign-in with your provider is coming soon.'}
           </div>
         </div>
 
@@ -444,9 +442,8 @@ export function SSOPanel({
                           fontSize: 12,
                         }}
                       >
-                        This challenge expires{' '}
-                        {shortDateTime(new Date(connection.domainChallengeExpiresAt))}. Reissue it
-                        to get a fresh record.
+                        Expires {shortDateTime(new Date(connection.domainChallengeExpiresAt))}.
+                        Reissue it for a new record.
                       </p>
                     ) : null}
                   </div>
@@ -455,8 +452,7 @@ export function SSOPanel({
                     role="status"
                     style={{ margin: 'var(--space-3) 0 0', color: 'var(--text-3)', fontSize: 12 }}
                   >
-                    The domain verification challenge has expired. Reissue it to get a new DNS TXT
-                    record, publish that record, then verify.
+                    This record expired. Reissue it, publish the new DNS TXT record, then verify.
                   </p>
                 ) : null}
 
@@ -516,7 +512,7 @@ export function SSOPanel({
                             confirm({
                               title: 'Reissue this domain challenge?',
                               description:
-                                'The current DNS TXT value will stop working immediately. You must replace it with the new value in DNS before this domain can be verified.',
+                                'The current DNS TXT value stops working now. Replace it with the new one before you verify.',
                               confirmLabel: 'Reissue challenge',
                               destructive: false,
                               onConfirm: () =>
@@ -596,8 +592,8 @@ export function SSOPanel({
                         confirm({
                           title: 'Remove this SSO connection?',
                           description: connection.isActive
-                            ? 'Members who sign in through this connection lose access immediately. The connection and its configuration are deleted permanently, this cannot be undone.'
-                            : 'Your directory can no longer add people on this domain until you verify it again. The connection and its configuration are deleted permanently, this cannot be undone.',
+                            ? 'Members who sign in this way lose access now. The connection is deleted for good.'
+                            : "Your directory can't add people on this domain until you verify it again. The connection is deleted for good.",
                           confirmLabel: 'Remove connection',
                           onConfirm: () =>
                             mutate(
@@ -774,7 +770,7 @@ export function SSOPanel({
                     ) : null}
                   </label>
                   <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5 }}>
-                    Asked for on activation, passed to the provider and never stored here.
+                    Sent to the provider on activation. Never stored here.
                   </p>
                 </>
               )}

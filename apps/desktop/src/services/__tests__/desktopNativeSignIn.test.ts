@@ -135,7 +135,7 @@ describe('exchangeClerkSessionForCloudCredential', () => {
       expect(failure.kind).toBe('server_error');
       expect(failure.status).toBe(status);
       expect(failure.message).toContain(`HTTP ${status}`);
-      expect(failure.message).toMatch(/service fault, not a rejection/i);
+      expect(failure.message).toMatch(/problem on our side/i);
       expect(failure.message).not.toMatch(/rejected|denied/i);
     },
   );
@@ -155,7 +155,7 @@ describe('exchangeClerkSessionForCloudCredential', () => {
     )) as NativeSignInExchangeError;
 
     expect(failure).toBeInstanceOf(NativeSignInExchangeError);
-    expect(failure.message).toMatch(/service fault, not a rejection/i);
+    expect(failure.message).toMatch(/problem on our side/i);
     expect(failure.message).toContain('HTTP 500');
     expect(failure.message).not.toMatch(/rejected the device sign-in/i);
   });
@@ -169,7 +169,7 @@ describe('exchangeClerkSessionForCloudCredential', () => {
 
     expect(failure.kind).toBe('unexpected');
     expect(failure.status).toBe(401);
-    expect(failure.message).toMatch(/did not accept the sign-in session/i);
+    expect(failure.message).toMatch(/AGI Cloud didn['’]t accept this sign-in\. Sign in again\./i);
   });
 
   it('names the terms step and its link when approve answers 403 for terms', async () => {
@@ -203,14 +203,15 @@ describe('exchangeClerkSessionForCloudCredential', () => {
         body: JSON.stringify({
           error: {
             code: 'DEVICE_SIGNIN_DISABLED',
-            message: 'Device sign-in is turned off for this account.',
+            message:
+              'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
           },
         }),
       },
     });
 
     await expect(exchangeClerkSessionForCloudCredential(CLERK_SESSION)).rejects.toThrow(
-      /Device sign-in is turned off/,
+      /Device sign-in is off for this account\. Turn it on in Settings › Account › Security\./,
     );
   });
 
@@ -268,7 +269,7 @@ describe('exchangeClerkSessionForCloudCredential', () => {
     )) as NativeSignInExchangeError;
 
     expect(failure.kind).toBe('network');
-    expect(failure.message).toMatch(/could not reach agi cloud/i);
+    expect(failure.message).toMatch(/couldn['’]t reach agi cloud/i);
   });
 
   /**
@@ -292,7 +293,9 @@ describe('exchangeClerkSessionForCloudCredential', () => {
 
     expect(failure.kind).toBe('network');
     expect(failure.message).not.toMatch(/invoke-bridge|localhost|ECONNREFUSED|remote method/);
-    expect(failure.message).toMatch(/internet connection/i);
+    expect(failure.message).toMatch(
+      /Couldn['’]t reach AGI Cloud\. Check your connection and try again\./i,
+    );
   });
 
   it('reports an unreadable native response instead of proceeding', async () => {

@@ -147,14 +147,16 @@ describe('removing a marketplace from the dialog', () => {
   it('shows the failure and keeps the marketplace listed when the remove fails', async () => {
     const scheduled = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(() => undefined);
     const onRemove = vi.fn(async () => {
-      throw new Error('The remove request could not be sent.');
+      throw new Error("Couldn't remove it. Check your connection and try again.");
     });
 
     await openResultStep(onRemove);
     await confirmRemove();
 
     await waitFor(() => expect(onRemove).toHaveBeenCalledWith('source-1'));
-    expect((await screen.findByRole('alert')).textContent).toContain('could not be sent');
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      "Couldn't remove it. Check your connection and try again.",
+    );
     expect(screen.getByText('Example marketplace')).toBeTruthy();
     scheduled.mockRestore();
   });

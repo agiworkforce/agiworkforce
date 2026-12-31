@@ -61,7 +61,7 @@ export function ProjectArtifactsTab({ projectId }: { projectId: string }) {
         >
           {state.status === 'error'
             ? 'Check your connection and open this tab again.'
-            : 'Documents, code and charts made in this project’s chats show up here.'}
+            : 'Documents, code and charts from this project’s chats.'}
         </Text>
       </View>
     );

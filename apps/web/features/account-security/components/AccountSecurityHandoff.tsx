@@ -42,7 +42,7 @@ export function AccountSecurityHandoff({ handoff }: { handoff: string }) {
     return (
       <div>
         <p className={AUTH_HINT_CLASS} role="status">
-          You are verified. Return to the AGI app to keep going. You can close this tab.
+          You’re verified. Go back to the AGI app.
         </p>
         <button
           type="button"
@@ -59,7 +59,7 @@ export function AccountSecurityHandoff({ handoff }: { handoff: string }) {
     <div>
       {webAuthn === false ? (
         <p className={AUTH_HINT_CLASS}>
-          This browser cannot use passkeys or security keys. Open the link in a browser that can.
+          This browser doesn’t support passkeys or security keys. Open the link in another browser.
         </p>
       ) : (
         <button

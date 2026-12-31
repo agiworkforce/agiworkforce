@@ -110,7 +110,7 @@ describe('the council in its message', () => {
     expect(within(block).queryByRole('spinbutton')).not.toBeInTheDocument();
     await userEvent.click(within(block).getByRole('button', { name: 'Finish now' }));
     const question = await screen.findByRole('alertdialog');
-    expect(question).toHaveTextContent('Reviews and checks still open are skipped');
+    expect(question).toHaveTextContent('No new task starts. The final answer uses what is there.');
     await userEvent.click(within(question).getByRole('button', { name: 'Finish now' }));
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'finish' });
   });
@@ -143,7 +143,9 @@ describe('the council in its message', () => {
     await userEvent.click(within(block).getByRole('button', { name: 'Continue from here' }));
     expect(actSpy).not.toHaveBeenCalled();
     const question = await screen.findByRole('alertdialog');
-    expect(question).toHaveTextContent('this one cannot be brought back');
+    expect(question).toHaveTextContent(
+      'This uses more of your plan. A new answer replaces the one in this chat for good.',
+    );
     await userEvent.click(within(question).getByRole('button', { name: 'Continue council' }));
     await waitFor(() => expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'continue' }));
   });
@@ -189,7 +191,9 @@ describe('the council panel', () => {
     await userEvent.click(within(controls).getByRole('button', { name: 'Stop' }));
     expect(actSpy).not.toHaveBeenCalled();
     const question = await screen.findByRole('alertdialog');
-    expect(question).toHaveTextContent('Answers still being written are lost');
+    expect(question).toHaveTextContent(
+      'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
+    );
     await userEvent.click(within(question).getByRole('button', { name: 'Stop council' }));
     await waitFor(() => expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'cancel' }));
   });

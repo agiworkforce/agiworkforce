@@ -190,7 +190,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/skills` | The list with "Skills" selected | 30 s |
 | 2 | Click "Add" | The menu with "Create a skill" | 3 s |
-| 3 | Click "Create a skill" | A dialog "New skill" with "Import a SKILL.md", "Name" (grey "release-notes"), "Description", "Instructions" (grey "Step-by-step instructions the model follows when this skill is selected."), "Cancel" and "Create skill" | 5 s |
+| 3 | Click "Create a skill" | A dialog "New skill" with "Import a SKILL.md", "Name" (grey "release-notes"), "Description" (grey "What this does and when to use it."), "Instructions" (grey "Step-by-step instructions the model follows when this skill is selected."), "Cancel" and "Create skill" | 5 s |
 | 4 | Click "Import a SKILL.md" | The file window (its field is read aloud as "Import a SKILL.md file") | 3 s |
 | 5 | Press Escape | The dialog "New skill" again, still empty | 3 s |
 | 6 | Click "Create skill" | Red lines "Name is required.", "Description is required." and "Skill instructions are required." | 3 s |
@@ -289,7 +289,7 @@ First run: to confirm
 | 16 | Type `qa-made` in "Skill name" | The words stand in the field | 2 s |
 | 17 | Click "Create plugin" | "Uploading", then "Plugin created" with "QA plugin", "1 skill is now available in chat." and "Done" | 30 s |
 | 18 | Click "Done" | The list holds "QA plugin" | 10 s |
-| 19 | Click the name "QA plugin" | Its page with "Not reviewed" marks, "You added this yourself, so it is not reviewed. Read its files before relying on it.", "Edit plugin" and "Submit to the directory" | 20 s |
+| 19 | Click the name "QA plugin" | Its page with "Not reviewed" marks, "You added this yourself, so it isn't reviewed. Read its files first.", "Edit plugin" and "Submit to the directory" | 20 s |
 | 20 | Click "Edit plugin" | The dialog "Edit plugin" with the saved words and "Save changes" | 20 s |
 | 21 | Click "Cancel" | It closes without a question | 3 s |
 | 22 | Click "Uninstall" | The page shows "Install" | 30 s |

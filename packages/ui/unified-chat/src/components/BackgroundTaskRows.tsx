@@ -26,8 +26,7 @@ const CANCEL_LABEL = 'Cancel';
 const CONFIRM_CANCEL_LABEL = 'Cancel task';
 const KEEP_RUNNING_LABEL = 'Keep running';
 const CANCEL_TITLE = 'Cancel this background task?';
-const CANCEL_DESCRIPTION =
-  'The connector is asked to stop the work and this chat stops following it, so no result will arrive. Anything the connector already did stays done.';
+const CANCEL_DESCRIPTION = 'The connector is asked to stop. What it already did stays done.';
 const UNREAD_STATUS_LABEL = 'Checking status';
 const UNLISTED_STATUS_LABEL = 'Status no longer kept';
 const CANCEL_FAILED_COPY = 'The task was not cancelled. Try again.';

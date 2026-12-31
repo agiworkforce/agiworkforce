@@ -268,9 +268,7 @@ describe('the controls under and inside a message', () => {
     );
 
     expect(
-      screen.getByText(
-        'Waiting for approval. This response is partial; review the tool request to continue.',
-      ),
+      screen.getByText('Waiting for your approval. Review the request to continue.'),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
   });
@@ -315,9 +313,7 @@ describe('the controls under and inside a message', () => {
       />,
     );
     expect(
-      screen.getByText(
-        'Waiting for approval. This response is partial; review the tool request to continue.',
-      ),
+      screen.getByText('Waiting for your approval. Review the request to continue.'),
     ).toBeOnTheScreen();
 
     view.rerender(
@@ -330,9 +326,7 @@ describe('the controls under and inside a message', () => {
       />,
     );
     expect(
-      screen.queryByText(
-        'Waiting for approval. This response is partial; review the tool request to continue.',
-      ),
+      screen.queryByText('Waiting for your approval. Review the request to continue.'),
     ).toBeNull();
   });
 
@@ -589,7 +583,7 @@ describe('rerunning a turn whose answer holds unsaved draft edits', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Discard your unsaved changes?',
-      'Regenerating replaces this answer, and the unsaved changes in it are lost.',
+      'Regenerating replaces this answer and your unsaved changes.',
       [
         { text: 'Keep editing', style: 'cancel' },
         expect.objectContaining({ text: 'Discard and regenerate', style: 'destructive' }),
@@ -612,7 +606,7 @@ describe('rerunning a turn whose answer holds unsaved draft edits', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Discard your unsaved changes?',
-      'Regenerating replaces this answer, and the unsaved changes in it are lost.',
+      'Regenerating replaces this answer and your unsaved changes.',
       expect.any(Array),
     );
     expect(onRetryMessage).not.toHaveBeenCalled();
@@ -653,7 +647,7 @@ describe('rerunning a turn whose answer holds unsaved draft edits', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Discard your unsaved changes?',
-      'Editing your message replaces the answer below, and the unsaved changes in it are lost.',
+      'Editing your message replaces the answer below and your unsaved changes.',
       expect.any(Array),
     );
     expect(onEditMessage).not.toHaveBeenCalled();

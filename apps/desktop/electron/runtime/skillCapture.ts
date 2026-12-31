@@ -226,7 +226,7 @@ async function confirmStart(window: BrowserWindow): Promise<boolean> {
     cancelId: 0,
     title: 'Record a skill',
     message: 'Record your screen?',
-    detail: `${PRODUCT_NAMES.desktop} takes a screenshot every few seconds until you stop. Clicks, typing and audio are not recorded. Screenshots stay on this device until you save or discard the recording.`,
+    detail: `${PRODUCT_NAMES.desktop} takes a screenshot every few seconds until you stop. Clicks, typing and audio aren't recorded. Screenshots stay on this device until you save or discard them.`,
     noLink: true,
   });
   return result.response === CONFIRM_BUTTONS.indexOf('Start recording');

@@ -47,14 +47,14 @@ First run: to confirm
 | 4 | Type the code from the terminal without the dash, in small letters | It becomes capitals with a dash after four | 3 s |
 | 5 | Look | "Verifying the requesting app…" and then "Verified requesting app" with "AGI CLI", "This approval grants:" and each granted item with a line of explanation | 15 s |
 | 6 | Look | "Approve device" and "Decline" are dark. An account that still has to accept new terms gets a red line and the link "Review current policies" after pressing "Approve device"; no seeded account does | 2 s |
-| 7 | Click "Approve device" | "Approving...", then "Device connected." with "Return to the app that opened this page. Sign-in finishes there automatically. You can close this tab." and "Manage linked devices" | 20 s |
+| 7 | Click "Approve device" | "Approving...", then "Device connected." with "Return to your app to finish signing in. You can close this tab." and "Manage linked devices" | 20 s |
 | 8 | Switch to Terminal | The CLI says it is signed in | 30 s |
 | 9 | Switch to the browser | "Manage linked devices" is on screen | 15 s |
 | 10 | Click "Manage linked devices" | The settings open on "Account", where "Linked devices" is; "General" is FAIL | 15 s |
 | 11 | Run `agi login` again in the same folder | Terminal is ready for the next command | 30 s |
 | 12 | Open `http://localhost:3000/auth/device` | "Connect a device." with an empty "Device code" | 15 s |
 | 13 | Type the new code | "Verified requesting app" and "Decline" is dark | 15 s |
-| 14 | Click "Decline" | "Declining...", then "Request declined." with "No access was granted. The app that opened this page is told it was declined. You can close this tab." | 30 s |
+| 14 | Click "Decline" | "Declining...", then "Request declined." with "No access was given. You can close this tab." | 30 s |
 | 15 | Switch to Terminal | The CLI says the request was declined and is not signed in | 30 s |
 
 ### Edge cases
@@ -253,7 +253,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | "This chat isn’t available" with "The link points to something that no longer exists, or never did. It may have been removed for good." and "Back to chats" | 20 s |
+| 1 | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | "This chat isn’t available" with "This link doesn't lead anywhere. The item may be deleted." and "Back to chats" | 20 s |
 | 2 | Click "Back to chats" | The chat page | 15 s |
 | 3 | Open `http://localhost:3000/open/file/00000000-0000-0000-0000-000000000000` | "This file isn’t available" and "Open Library" | 20 s |
 | 4 | Open `http://localhost:3000/open/work/00000000-0000-0000-0000-000000000000` | "This Task isn’t available" and "Open Tasks" | 20 s |

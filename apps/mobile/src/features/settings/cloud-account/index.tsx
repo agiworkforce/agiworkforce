@@ -360,10 +360,7 @@ function SignedInCloudAccount() {
   const captureVisibleAccount = useCallback((): CloudAccountEpoch | null => {
     const account = captureCloudAccountEpoch();
     if (!account || !userId || account.ownerId !== userId) {
-      Alert.alert(
-        'Account changed',
-        'This action belongs to a different AGI Cloud account. Open it again to continue.',
-      );
+      Alert.alert('Account changed', 'This is for another AGI Cloud account. Open it again.');
       return null;
     }
     return account;
@@ -388,26 +385,19 @@ function SignedInCloudAccount() {
   const handleChangeEmail = useCallback(() => {
     const account = captureVisibleAccount();
     if (!account || !userEmail) return;
-    Alert.alert(
-      'Change your email',
-      `To change ${userEmail}, continue to AGI Workforce on the web.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          onPress: () => {
-            if (!isCloudAccountEpochCurrent(account)) {
-              Alert.alert(
-                'Account changed',
-                'This email-change confirmation is no longer valid. Open it again for the current account.',
-              );
-              return;
-            }
-            void openWebAccountPage('/settings/account', 'system');
-          },
+    Alert.alert('Change your email', `Change ${userEmail} on the web.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Continue',
+        onPress: () => {
+          if (!isCloudAccountEpochCurrent(account)) {
+            Alert.alert('Account changed', 'This confirmation expired. Open it again.');
+            return;
+          }
+          void openWebAccountPage('/settings/account', 'system');
         },
-      ],
-    );
+      },
+    ]);
   }, [captureVisibleAccount, userEmail]);
 
   const handleSignOut = useCallback(() => {
@@ -456,15 +446,12 @@ function SignedInCloudAccount() {
             return;
           }
           if (error instanceof CloudExportSharingUnavailableError) {
-            Alert.alert(
-              'Export not saved',
-              'This device has no way to save or share the export file. Nothing was shared.',
-            );
+            Alert.alert('Export not saved', "This device can't save or share the export file.");
             return;
           }
           Alert.alert(
             'Export failed',
-            'AGI could not create your Cloud data export. Check your connection and try again.',
+            "Couldn't export your data. Check your connection and try again.",
           );
         })
         .finally(() => {
@@ -554,7 +541,7 @@ function SignedInCloudAccount() {
                 }
                 Alert.alert(
                   'Could not confirm deletion scheduling',
-                  'The scheduling outcome is unknown. Check the refreshed status in this account before taking another action. A status check may not reflect a request still in progress.',
+                  "We couldn't confirm this. Check the deletion status before trying again.",
                 );
                 await refreshDeletionStatus(intent.owner, account);
               })
@@ -595,7 +582,7 @@ function SignedInCloudAccount() {
     const account = intent.identity.account;
     Alert.alert(
       'Cancel account deletion?',
-      'Ask to cancel this scheduled account deletion. This does not restore data already erased or change other account restrictions.',
+      "This asks to cancel the deletion. Data already erased can't be restored, and other account restrictions stay.",
       [
         {
           text: 'Keep deletion scheduled',
@@ -630,7 +617,7 @@ function SignedInCloudAccount() {
                     ? receipt.planRenewal
                       ? receipt.message
                       : 'Your account deletion was cancelled.'
-                    : 'The server confirmed that no account deletion is pending.',
+                    : 'No account deletion is scheduled.',
                 );
               })
               .catch(async (error: unknown) => {
@@ -650,10 +637,10 @@ function SignedInCloudAccount() {
                       ? 'Cancellation window closed'
                       : 'Could not confirm cancellation',
                   changed
-                    ? 'The server refused to cancel because the deletion schedule changed. Check the refreshed status and open a new confirmation before deciding whether to cancel.'
+                    ? "The deletion schedule changed, so it wasn't cancelled. Check the status and try again."
                     : expired
-                      ? 'The server refused cancellation because the grace window has closed. Check the refreshed deletion status. This does not confirm that erasure is complete.'
-                      : 'The cancellation outcome is unknown. A later status showing no scheduled deletion does not prove this cancellation succeeded. Check the refreshed status and open a new confirmation before trying again.',
+                      ? "It's too late to cancel. Check the deletion status."
+                      : "We couldn't confirm the cancellation. Check the status before trying again.",
                 );
                 await refreshDeletionStatus(intent.owner, account);
               })
@@ -839,7 +826,7 @@ function SignedInCloudAccount() {
       {syncStatus === 'error' ? (
         <SettingsInfo
           title="Cloud sync needs attention"
-          body="Recent changes have not reached your account. Tap Last synced to retry."
+          body="Recent changes aren't in your account yet. Tap Last synced to retry."
           icon={RefreshCw}
         />
       ) : null}
@@ -876,7 +863,7 @@ function SignedInCloudAccount() {
 
       <SettingsInfo
         title="Your AGI Cloud data"
-        body="Download everything in your AGI Cloud account as JSON."
+        body="Download your AGI Cloud data as JSON."
         icon={Download}
       />
       <SettingsGroup>
@@ -894,13 +881,13 @@ function SignedInCloudAccount() {
           title="Account deletion scheduled"
           body={
             deletionStatus.value.scheduledFor
-              ? `Cancellation deadline: ${new Date(deletionStatus.value.scheduledFor).toLocaleString()}. ${
+              ? `Cancel by ${new Date(deletionStatus.value.scheduledFor).toLocaleString()}. ${
                   deletionStatus.value.canCancel
                     ? deletionStatus.value.cancellationPrecondition === 'schedule-pair-v1'
                       ? 'You can request cancellation before then.'
                       : 'Protected cancellation is unavailable. Refresh the status before trying again.'
                     : 'The cancellation window has closed.'
-                } Erasure is processed after the deadline and may take longer.`
+                } Deletion starts after that.`
               : 'Your account is scheduled for deletion.'
           }
           icon={Trash2}
@@ -934,7 +921,7 @@ function SignedInCloudAccount() {
           <SettingsRow
             label={
               deletionStatusError
-                ? 'Could not check deletion status. Retry'
+                ? "Couldn't check deletion status. Retry"
                 : 'Check deletion status'
             }
             icon={RefreshCw}

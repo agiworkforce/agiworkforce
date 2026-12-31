@@ -258,8 +258,8 @@ describe('Safety settings', () => {
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
-        'App lock was not turned on',
-        'AGI could not confirm your device lock.',
+        "App lock wasn't turned on",
+        "Couldn't confirm your device lock.",
       );
     });
     expect(mockSetItemAsync).not.toHaveBeenCalled();

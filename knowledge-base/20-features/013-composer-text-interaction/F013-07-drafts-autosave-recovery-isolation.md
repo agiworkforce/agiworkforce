@@ -77,11 +77,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Composer text box; no dedicated draft control.
 - Notice line: 'Couldn't send. Restored here so you can try again.' (ChatComposerNew.tsx:689).
-- Notice: 'This browser's storage is full, so this draft will not come back if you reload. Copy it somewhere safe.' (ChatComposerNew.tsx:693).
+- Notice: 'Browser storage is full. Copy this draft before you reload.' (ChatComposerNew.tsx:693).
 - Toast: 'This draft couldn't sync to your other devices. Retry when ready.' with a Retry action (use-conversation-draft-sync.ts:247).
 - Toast: 'This draft changed elsewhere. Your text is still here, but has not synced.' with a Compare action (use-conversation-draft-sync.ts:282).
 - Dialog 'Choose which draft to keep' with 'Here' and 'Elsewhere' panes and buttons 'Use the other version' and 'Keep this version' (apps/web/features/chat/components/DraftConflictDialog.tsx:68,90,92).
-- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.'
 
 **Journey**
 

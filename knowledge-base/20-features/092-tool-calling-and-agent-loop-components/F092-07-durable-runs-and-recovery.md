@@ -91,8 +91,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Replayed events in the chat or task view.
-- On an orphaned run the person sees: 'This turn did not finish: the run working on it ended before it could report back.' with code run_abandoned and retryable true (apps/web/lib/services/cloud-agent-run-reaper.ts:32-33; apps/web/lib/services/cloud-agent-run-termination.ts:12, 38-45).
-- If the person had asked to stop: 'You stopped this turn, and the run working on it ended before it could report back.' (cloud-agent-run-reaper.ts:34-35).
+- On an orphaned run the person sees: 'This reply stopped before it finished.' with code run_abandoned and retryable true (apps/web/lib/services/cloud-agent-run-reaper.ts:32-33; apps/web/lib/services/cloud-agent-run-termination.ts:12, 38-45).
+- If the person had asked to stop: 'You stopped this reply.' (cloud-agent-run-reaper.ts:34-35).
 - Response headers X-AGI-Tool-Loop: durable and X-AGI-Workflow-Run-Id (route.ts:983-984).
 
 **Settings**

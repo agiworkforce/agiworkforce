@@ -278,7 +278,7 @@ describe('DesktopCloudSchedules', () => {
     );
 
     await screen.findByText('Morning brief');
-    expect(screen.getByText(/Free does not include unattended scheduled runs/i)).toBeTruthy();
+    expect(screen.getByText(/Free doesn['’]t include scheduled runs\./i)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create schedule' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Edit Morning brief' })).toBeDisabled();
@@ -291,7 +291,9 @@ describe('DesktopCloudSchedules', () => {
       <DesktopCloudSchedules api={freeApi} loadModels={loadModels(discoveredModelsFor('free'))} />,
     );
 
-    expect(screen.getByText(/plan is still loading or could not be confirmed/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Couldn['’]t confirm your plan yet, so scheduling is off\./i),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create schedule' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
   });
@@ -313,7 +315,7 @@ describe('DesktopCloudSchedules', () => {
     expect(
       screen.getByText(
         new RegExp(
-          `${PLAN_LABEL[lowerTier!]} does not include unattended scheduled runs. Upgrade to ${PLAN_LABEL[SCHEDULING_PLAN]} or higher`,
+          `${PLAN_LABEL[lowerTier!]} doesn['’]t include scheduled runs. Upgrade to ${PLAN_LABEL[SCHEDULING_PLAN]} or higher`,
         ),
       ),
     ).toBeTruthy();

@@ -82,7 +82,7 @@ function bulkDeleteConfirm(rows: readonly ListRow[]) {
   if (rows.length === 1) return conversationDeleteConfirm(rows[0]?.conversation.title);
   return {
     title: `Delete ${rows.length} chats?`,
-    description: `These ${rows.length} chats and their messages move to Recently deleted in Settings, where you can restore them for 30 days. Their share links stop working and stay off if you restore them. Pages published from them are deleted for good. Scheduled tasks that answer in them are paused. Images and videos made in them stay in your library.`,
+    description: `These ${rows.length} chats move to Recently deleted for 30 days. Share links and published pages are deleted for good. Their scheduled tasks pause.`,
     confirmLabel: 'Delete chats',
   };
 }
@@ -431,9 +431,7 @@ export function ChatsAndTasksList() {
         )}
 
         {showEarlierHistory && (
-          <p className="py-10 text-sm text-muted-foreground">
-            Nothing to show in what has loaded so far. Older chats may be further back.
-          </p>
+          <p className="py-10 text-sm text-muted-foreground">Nothing in the chats loaded so far.</p>
         )}
 
         {showSearching && (

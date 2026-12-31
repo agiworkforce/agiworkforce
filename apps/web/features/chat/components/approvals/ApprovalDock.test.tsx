@@ -178,6 +178,10 @@ describe('the questions of a chat, asked at the message box', () => {
       key: 'Enter',
     });
     expect(screen.queryByRole('menuitem', { name: 'Allow in this chat' })).toBeNull();
-    expect(screen.getByText(/could be sent outside AGI/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /This could send private data from this chat outside AGI\. Check where it goes first\./,
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -124,7 +124,7 @@ First run: to confirm
 | 6 | Look | A card "Device Tier" with "Tier 3" and "llama.rn, universal fallback, CPU-only inference" ("Tier 1" or "Tier 2" on a stronger phone), then "RAM", "OS Version", "Thermal" and "Capabilities", each with a value | 10 s |
 | 7 | Scroll to "Active Model" | The default on-device model's name and size, "Not loaded; an installed model loads on use", a button "Load", and "avg tok/s", "avg TTFT", "mem peak" each with "--" | 3 s |
 | 8 | Tap "Load" (read aloud "Load model now") | "Working…", then "Failed to load: Try again, or choose a smaller model.", because nothing was downloaded; the button "Load" can be tapped again | 30 s |
-| 9 | Scroll to "Benchmark This Device" | "Times a standard prompt on the selected on-device model and saves the result." and "Run Benchmark" | 3 s |
+| 9 | Scroll to "Benchmark This Device" | "Times a standard prompt on this model." and "Run Benchmark" | 3 s |
 | 10 | Tap "Run Benchmark" | "Benchmarking…" for a moment, then "Choose an available on-device model in Models before running a benchmark. Download it first if needed." | 30 s |
 | 11 | Scroll to "Inference settings" | Above it the card "Thermal State" with "All systems nominal"; under it "Show performance chip in chat" ("Shows tok/s under on-device replies"), switched on | 3 s |
 | 12 | Tap the switch "Show performance chip in chat" | The switch is off | 2 s |

@@ -268,7 +268,7 @@
    }
   ],
   "needs": "a signed-in account, and an artifact that fails to render (not something the tester can fully control)",
-  "note": "No retry control was found in apps/extension/src/features/side-panel/artifactPanel.ts. The failure is a status line, not a replacement error panel. The render-error case is at line 843 and the runtime-request case (AI or saved data) shows \"AI and saved data are available once this app is published and opened by a signed-in viewer.\"",
+  "note": "No retry control was found in apps/extension/src/features/side-panel/artifactPanel.ts. The failure is a status line, not a replacement error panel. The render-error case is at line 843 and the runtime-request case (AI or saved data) shows \"AI and saved data work once the app is published and you're signed in.\"",
   "reachable": "yes",
   "where": "Side panel: an answer with an artifact card > Open > the panel's status line that reads \"The preview could not start. Review the source or try again.\" > Code switch to see the source"
  },

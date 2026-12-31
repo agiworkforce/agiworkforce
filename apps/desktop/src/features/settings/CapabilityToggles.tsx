@@ -80,16 +80,12 @@ export function CapabilityToggles() {
           Tools the assistant may use
         </h3>
         <p className="text-sm text-muted-foreground">
-          Turn a kind of tool off and the assistant can no longer use it in chat on this device. A
-          reply that is running finishes its current step first. These switches also hold in tasks,
-          scheduled assistant tasks and background agents. Shell commands and scripts you schedule
-          yourself are not covered.
+          Turned-off tools can’t be used in chats, tasks, scheduled tasks or background agents on
+          this device. Commands and scripts you schedule yourself aren’t covered.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Each switch withholds one kind of built-in tool. Turning one back on asks you to confirm
-          in a system dialog. Tools from MCP servers and connectors you connect are not governed by
-          these switches, apart from the built-in file server, which follows Files: each server has
-          its own switch in{' '}
+          Turning one back on asks you to confirm in a system dialog. MCP servers and connectors
+          have their own switches in{' '}
           <button
             type="button"
             onClick={() => openSettings('connectors')}
@@ -127,8 +123,8 @@ export function CapabilityToggles() {
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Your saved switches could not be read when the app started, so every kind of tool
-                that can act on this computer is off. Turn on the ones you want.
+                Couldn’t read your saved switches, so every tool that can act on this computer is
+                off. Turn on the ones you want.
               </span>
             </div>
           )}

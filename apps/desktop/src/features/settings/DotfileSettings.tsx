@@ -171,8 +171,8 @@ function ConfigEditorSection() {
         <OpenFolderButton path="~/.agiworkforce/config.toml" name="config.toml" />
       </p>
       <p className="text-sm text-muted-foreground mb-4">
-        The command-line tool reads these. Your system asks you to confirm before a permission mode
-        that lets the tool do more without asking is saved.
+        Used by the command-line tool. Your system asks before it saves a mode that lets the tool do
+        more without asking.
       </p>
       <div className="space-y-3">
         {[
@@ -268,7 +268,7 @@ function McpServersSection() {
       confirm({
         title: `Remove ${name}?`,
         description:
-          'This deletes the server from ~/.agiworkforce/mcp.json. The command-line tool and this app stop offering it, and its command, arguments and environment are not kept anywhere else, so adding it back means entering them again.',
+          'Deletes the server and its settings from ~/.agiworkforce/mcp.json, for this app and the command-line tool. To use it again, enter them again.',
         confirmLabel: 'Remove server',
         destructive: true,
         onConfirm: async () => {
@@ -327,8 +327,8 @@ function McpServersSection() {
             className="w-full h-8 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
           <p className="text-sm text-muted-foreground">
-            The command-line tool starts this command as you, outside its sandbox, the next time it
-            runs. Your system shows you the whole command and asks before it is saved.
+            The command-line tool runs this command as you, outside its sandbox. Your system shows
+            the whole command and asks before it’s saved.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowAdd(false)}>
@@ -604,8 +604,8 @@ function InstructionsEditorSection() {
         <OpenFolderButton path="~/.agiworkforce/INSTRUCTIONS.md" name="INSTRUCTIONS.md" />
       </p>
       <p className="text-sm text-muted-foreground mb-4">
-        Local chats on this device and the CLI both read this file. A chat’s own instructions, your
-        custom instructions and a project’s instruction files take precedence over it.
+        Used by Local chats on this device and the CLI. A chat’s own, your custom and a project’s
+        instructions come first.
       </p>
       <textarea
         value={content}
@@ -687,8 +687,7 @@ function MemoryViewerSection() {
         <OpenFolderButton path="~/.agiworkforce/memories/raw_memories.md" name="raw_memories.md" />
       </p>
       <p className="text-sm text-muted-foreground mb-4">
-        Only the CLI writes and reads these. Chats in this app use the memories in Settings →
-        Memory.
+        Used only by the CLI. This app’s memories are in Settings → Memory.
       </p>
       {!content ? (
         <p className="text-sm text-muted-foreground py-2">No memories stored yet.</p>
@@ -717,9 +716,9 @@ export function DotfileSettings() {
           <div>
             <h3 className="text-h3">CLI Configuration</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Manage the shared{' '}
-              <code className="text-xs bg-muted px-1 py-0.5 rounded">~/.agiworkforce/</code> dotfile
-              directory used by both the desktop app and CLI.
+              Settings in{' '}
+              <code className="text-xs bg-muted px-1 py-0.5 rounded">~/.agiworkforce/</code>, shared
+              by this app and the CLI.
             </p>
           </div>
           <div className="ml-auto">

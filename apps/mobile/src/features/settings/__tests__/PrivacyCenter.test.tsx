@@ -98,7 +98,7 @@ describe('the Privacy page', () => {
   it('opens in Local Mode without an account and says what is true in both modes', () => {
     render(<CloudPrivacyScreen />);
 
-    expect(screen.getByText('Clear answers about privacy, and the controls for it.')).toBeTruthy();
+    expect(screen.getByText('Explore your options')).toBeTruthy();
     expect(screen.getByText('Data privacy')).toBeTruthy();
     expect(screen.getByText(/Local chats stay on this device unless you sync them\./)).toBeTruthy();
     expect(screen.queryByText('Cloud privacy controls')).toBeNull();
@@ -152,7 +152,7 @@ describe('the Privacy page', () => {
   it('leaves the processing list to Data use & access', () => {
     render(<CloudPrivacyScreen />);
 
-    expect(screen.queryByText('Where each feature processes your data')).toBeNull();
+    expect(screen.queryByText('Where your data goes')).toBeNull();
   });
 
   function approachCards() {
@@ -219,12 +219,9 @@ describe('the Privacy page', () => {
     await screen.findByText('Helpful resources');
     await Promise.resolve();
 
-    expect(alert).toHaveBeenCalledWith(
-      'Error',
-      'Could not open the link. Please try again.',
-      undefined,
-      { cancelable: true },
-    );
+    expect(alert).toHaveBeenCalledWith('Error', "Couldn't open the link. Try again.", undefined, {
+      cancelable: true,
+    });
     alert.mockRestore();
   });
 
@@ -317,7 +314,7 @@ describe('the Privacy page', () => {
       );
       const row = screen.getByRole('button', { name: 'Personalization' });
       const label = within(row).getByText('Personalization');
-      const heading = screen.getByText('Clear answers about privacy, and the controls for it.');
+      const heading = screen.getByText('Explore your options');
       expect(heading.props.numberOfLines).toBeUndefined();
       expect(heading.props.maxFontSizeMultiplier).toBeUndefined();
       if (scale === 1) {

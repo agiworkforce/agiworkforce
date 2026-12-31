@@ -27584,12 +27584,12 @@
           {
             "id": "S63.14",
             "reachable": "yes",
-            "where": "Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When It May Run, And What Happens If It Fails",
+            "where": "Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When it may run, and what happens if it fails",
             "steps": [
               "Click Scheduled, then New task, then Create from scratch.",
               "Open Frequency and choose Custom Cron, then type a value in Cron Expression.",
               "Try Recurrence Rule, then Interval with Repeat Every.",
-              "Open When It May Run, And What Happens If It Fails and set Only Run During; then check each saved routine's Next Run and Timing."
+              "Open When it may run, and what happens if it fails and set Only Run During; then check each saved routine's Next Run and Timing."
             ],
             "needs": "a Basic or higher paid plan",
             "labels": [
@@ -27883,17 +27883,17 @@
           {
             "id": "S63.31",
             "reachable": "yes",
-            "where": "Sidebar > Scheduled > New task > Create from scratch > Execution Limits > Credit Cap (or Maximum Runs)",
+            "where": "Sidebar > Scheduled > New task > Create from scratch > Run limits > Credit Cap (or Maximum Runs)",
             "steps": [
               "Click Scheduled, then New task, then Create from scratch.",
-              "Open the Execution Limits section and enter a value in Credit Cap or Maximum Runs.",
+              "Open the Run limits section and enter a value in Credit Cap or Maximum Runs.",
               "Click Create Schedule and open Edit on the routine to check the value is kept.",
               "Run the routine until the cap is reached and check it pauses once runs use the credits."
             ],
             "needs": "a Basic or higher paid plan and enough credits to reach the cap",
             "labels": [
               {
-                "text": "Execution Limits",
+                "text": "Run limits",
                 "file": "apps/web/features/schedules/components/ScheduleForm.tsx"
               },
               {

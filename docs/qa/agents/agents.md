@@ -121,16 +121,16 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the second picture under "Icon" (its tip is its name, read aloud with "icon") | "Name", "Description" (grey "What it does, in one line"), "Icon" and "Colour" show; a frame marks the picture and the big one at the top changes | 3 s |
 | 2 | Type `Short answers` in "Description" | "Unsaved changes" shows | 3 s |
-| 3 | Type `Say hello` in the field with grey "Add a starter" | "What should this agent do, and how?" above has grey "Describe its role, the steps it follows, and what it should avoid.", "Output examples" has "A sample answer or two in the shape you want. The agent follows their format.", and a new empty "Add a starter" field appears under it (the filled one is read "Conversation starter 1") | 3 s |
-| 4 | Scroll to "Model and tools" | "Web search", "Code execution" and "Image generation" are on, "Websites" under the first; "Preferred model" and "Reasoning effort" both "Whatever the chat uses"; "Used when a chat with this agent is on Auto. A model picked in the chat still wins." and "A level picked in the chat with reasoning on still wins." | 5 s |
-| 5 | Click the box "example.com" (read aloud "Website") | The cursor is in it; "Allowed sites become the only ones it reads. Blocked sites are never read." | 3 s |
+| 3 | Type `Say hello` in the field with grey "Add a starter" | "What should this agent do, and how?" above has grey "Describe its role, the steps it follows, and what it should avoid.", "Output examples" has "Show what a good answer looks like.", and a new empty "Add a starter" field appears under it (the filled one is read "Conversation starter 1") | 3 s |
+| 4 | Scroll to "Model and tools" | "Web search", "Code execution" and "Image generation" are on, "Websites" under the first; "Preferred model" and "Reasoning effort" both "Whatever the chat uses"; "Used when a chat with this agent is on Auto." and "A level picked in the chat with reasoning on still wins." | 5 s |
+| 5 | Click the box "example.com" (read aloud "Website") | The cursor is in it; "Allowed sites are the only ones it reads. Blocked sites are never read." | 3 s |
 | 6 | Type `example.com` | "Allow" and "Block" are no longer grey | 3 s |
 | 7 | Click "Allow" | "example.com" under "Only reads" with a small x (read aloud "Remove example.com") | 3 s |
 | 8 | Click the small x beside "example.com" | It is gone | 3 s |
 | 9 | Type `not a site` in "example.com" | "Enter a website address, like example.com."; "Allow" and "Block" are grey | 3 s |
 | 10 | Type `5` in "Messages a day, per person" (grey "No limit") | "5", with "Messages each person can send a day. Resets at midnight UTC." | 3 s |
-| 11 | Type `100` in "Credits a month, across everyone" | "100", with "The agent stops once it uses this many credits in a calendar month (UTC)." | 3 s |
-| 12 | Look for "Permissions" | "When it acts" reads "Same as my account" with "Follows your account. Routines and other work you are not watching ask before changes." Under "Where it works", On a plan with cloud computers: "Cloud", "Searches the web, runs code and uses your connectors.", "Chosen when the agent was created."; "Cloud computer" is not listed | 3 s |
+| 11 | Type `100` in "Credits a month, across everyone" | "100", with "The agent stops after this many credits a month (UTC)." | 3 s |
+| 12 | Look for "Permissions" | "When it acts" reads "Same as my account" with "Follows your account. Work you aren't watching asks before changes." Under "Where it works", On a plan with cloud computers: "Cloud", "Searches the web, runs code and uses your connectors.", "Chosen when the agent was created."; "Cloud computer" is not listed | 3 s |
 | 13 | Scroll to "Connectors and skills" | "Connectors" with "Connectors are coming soon." (once released: your connectors, or "Connect one"), then "Skills", "Skills are available only when the person chatting has them enabled.", "Use each person's enabled skills" ("Inherit their skills automatically, including ones they enable later.", chosen) and "Choose individual skills" ("Keep a fixed selection for this agent.") | 10 s |
 | 14 | Click "Choose individual skills" (in the group read aloud "Skill selection") | "0 selected", "Search skills" with grey "Search names or descriptions", a count of results, "Select all", "Clear selection", the list "Skills" and "No skills selected. This agent will not load any skills." | 10 s |
 | 15 | Type `zzz` in "Search names or descriptions" | "0 results", "No skills match your search.", and the buttons read "Select results" and "Clear results", both grey | 5 s |
@@ -216,7 +216,7 @@ First run: to confirm
 | 9 | Click "Everyone in the workspace" | The members list goes; "Save sharing" is no longer grey | 3 s |
 | 10 | Click "Save sharing" | "Sharing saved." and the line under the name reads "Shared with workspace" (with "Unpublished changes" after it) | 20 s |
 | 11 | Click the tab "Sessions" | "Activity" with "Chats", "People", "Messages", "Everyone’s use in the last" some days, "Your chats with it" ("None yet.") and "Routines it runs" ("No routines yet. Give it a schedule."; one that ran shows "Last run" with a time) | 15 s |
-| 12 | Scroll to "Manage" | "Pause", "Retire", "Export as Claude Code agent", "Paused agents take no new chats or runs. Export makes a Markdown agent file.", "Transfer ownership", then "Delete" and "Deletes its memories and routines. Its thread moves to Recently deleted." | 5 s |
+| 12 | Scroll to "Manage" | "Pause", "Retire", "Export as Claude Code agent", "Paused agents take no new chats or runs. Export saves a Markdown file.", "Transfer ownership", then "Delete" and "Deletes its memories and routines. Its thread moves to Recently deleted." | 5 s |
 | 13 | Click "Export as Claude Code agent" | "qa-helper.md" is saved in Downloads | 15 s |
 | 14 | Click "Pause" | The label by the name reads "Paused", "Chat" is gone and the button reads "Resume" | 15 s |
 | 15 | Click "Resume" | "Active" again and "Chat" is back | 15 s |

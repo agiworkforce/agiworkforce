@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Steps appear with their label and an error mark (packages/contracts/types/src/cloud-code.ts:257-264).
 - Phone: 'Reconnecting to <computer>…' while connecting, reconnecting or stale; '<computer> is offline' with an explanation when not (apps/mobile/app/(app)/companion/code/[threadId].tsx:33-61).
-- VS Code local: notice 'Some live output was missed, so this answer was reloaded from the local runtime.' (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5278-5290).
+- VS Code local: notice 'Part of the live answer was missed, so it was reloaded.' (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5278-5290).
 
 **Settings**
 

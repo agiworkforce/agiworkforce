@@ -9,7 +9,7 @@ import { t } from '../../i18n';
 export type ApprovedSiteDefault = BrowserPermissionMode;
 
 export const UNAPPROVED_SITE_DEFAULT_HINT =
-  'Auto is the default: AGI does the whole task on its own and never completes a purchase for you. It asks only before a payment or subscription, deleting or cancelling something of yours, the final Submit or Send, signing in, giving an app access, downloading a program, or a step on a bank, health or similar site. Ordinary websites are covered by the one approval you gave when you started, and sites you blocked are never used.';
+  'AGI does the whole task and never completes a purchase for you. It asks before payments, subscriptions, deleting or cancelling, the final Submit or Send, signing in, giving an app access, downloading a program, and steps on bank, health or similar sites. Sites you blocked are never used.';
 
 /** The full list behind the short hint, shown where "How browser access works" opens. */
 export const AUTO_MODE_DISCLOSURE =

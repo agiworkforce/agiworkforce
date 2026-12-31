@@ -33,10 +33,8 @@ const REAPABLE_STATE_VALUES: string[] = [...EXECUTOR_HELD_TASK_STATES];
 
 const CANCEL_CONCURRENCY = 8;
 
-const ORPHANED_RUN_MESSAGE =
-  'This turn did not finish: the run working on it ended before it could report back.';
-const STOPPED_RUN_MESSAGE =
-  'You stopped this turn, and the run working on it ended before it could report back.';
+const ORPHANED_RUN_MESSAGE = 'This reply stopped before it finished.';
+const STOPPED_RUN_MESSAGE = 'You stopped this reply.';
 
 export interface CloudAgentRunReapReport {
   reaped: number;

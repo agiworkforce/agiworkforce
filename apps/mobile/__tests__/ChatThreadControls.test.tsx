@@ -418,7 +418,9 @@ describe('a chat that could not load while offline', () => {
     useChatStore.setState({ loadMessages, messageLoadErrorConversationId: 'thread-1' } as never);
     try {
       const screen = render(<ChatScreen />);
-      expect(screen.getByText(/Messages could not be loaded/)).toBeTruthy();
+      expect(
+        screen.getByText(/Couldn['’]t load messages\. Check your connection and try again\./),
+      ).toBeTruthy();
       loadMessages.mockClear();
 
       mockIsOnline = true;
@@ -1196,7 +1198,7 @@ describe('editing an area of a generated image', () => {
       expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledWith(
         'This image cannot be edited',
-        'The model that made it is not recorded with it. Describe the change in a new message instead.',
+        "We don't know which model made it. Describe the change in a new message.",
       );
     } finally {
       alert.mockRestore();

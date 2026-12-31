@@ -74,7 +74,9 @@ describe('Slack channel editor lifetime', () => {
     await screen.findByText(/No channels yet/);
     fireEvent.change(input, { target: { value: 'C222' } });
     fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
-    await screen.findByText(/result could not be confirmed/);
+    await screen.findByText(
+      /We couldn['’]t confirm the result\. Check Slack before trying again\./,
+    );
     expect(input).toHaveValue('C222');
     expect(screen.getByRole('button', { name: 'Turn off' })).toBeDisabled();
     expect(writes()).toHaveLength(1);
@@ -153,7 +155,9 @@ describe('Slack channel editor lifetime', () => {
       if (mismatch === 'tools')
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Run code' }));
       else fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'off' } });
-      await screen.findByText(/result could not be confirmed/);
+      await screen.findByText(
+        /We couldn['’]t confirm the result\. Check Slack before trying again\./,
+      );
       expect(view.uncertain()).toBe(true);
       expect(screen.getByRole('combobox')).toHaveValue('task');
     },

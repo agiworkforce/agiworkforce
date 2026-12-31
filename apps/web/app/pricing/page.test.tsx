@@ -1038,7 +1038,7 @@ describe('PricingPage', () => {
     });
     stripeMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
       new UpgradeAccessRequiredError(
-        'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
+        'Paid upgrades open in stages. Join the waitlist or enter an access code.',
       ),
     );
     servePremiumCheckoutPricing();
@@ -1850,9 +1850,8 @@ describe('PricingPage', () => {
     const byok = formatPrivacyModeLabel('byok');
     const note = document.querySelector('[data-part="local-note"]');
     expect(note).toHaveTextContent(
-      `${local} and ${byok} are always free and are not plans in this table.`,
+      `${local} and ${byok} are always free and don't use Cloud usage.`,
     );
-    expect(note).toHaveTextContent(`neither draws on ${CLOUD} usage`);
     expect(note).toHaveTextContent(`${SURFACE_NAMES.cli}: ${SURFACE_STATUS.cli}.`);
     expect(note?.textContent).not.toMatch(/\{\{|every surface/);
 

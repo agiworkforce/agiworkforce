@@ -139,22 +139,22 @@ function termsNotice(status: ConfiguredStatus, nowMs: number): Notice {
     case 'expiring':
       return {
         tone: 'warn',
-        text: `Renew the terms review: it runs out on ${until}, ${formatDurationMs((review?.expiresAtMs ?? nowMs) - nowMs)} from now, and every free model stops serving then. A renewal is a reviewed code change and a deploy, so start it now.`,
+        text: `Renew the terms review by ${until}, ${formatDurationMs((review?.expiresAtMs ?? nowMs) - nowMs)} from now, or every free model stops. It needs a code change and a deploy, so start now.`,
       };
     case 'expired':
       return {
         tone: 'danger',
-        text: `The terms review ran out on ${until}, so no free model can serve.`,
+        text: `The terms review ran out on ${until}, so free models are off.`,
       };
     case 'not_yet_valid':
       return {
         tone: 'danger',
-        text: `The terms review is dated ${formatEpochMs(review?.verifiedAtMs)}, after the server clock, so no free model can serve before then.`,
+        text: `The terms review is dated ${formatEpochMs(review?.verifiedAtMs)}, which is in the future, so free models are off until then.`,
       };
     case 'terms_refused':
       return {
         tone: 'danger',
-        text: `The terms review answers no to: ${review ? refusedTerms(review.terms).join(', ') : ''}. No free model can serve until every term is yes.`,
+        text: `The terms review answers no to: ${review ? refusedTerms(review.terms).join(', ') : ''}. Free models stay off until every answer is yes.`,
       };
     case 'missing':
       return {
@@ -173,15 +173,15 @@ function attestationNotice(status: ConfiguredStatus, nowMs: number): Notice {
     case 'expiring':
       return {
         tone: 'warn',
-        text: `Renew the console check: it runs out on ${until}, ${formatDurationMs((record?.freshUntilMs ?? nowMs) - nowMs)} from now, and every free model stops serving then.`,
+        text: `Renew the console check by ${until}, ${formatDurationMs((record?.freshUntilMs ?? nowMs) - nowMs)} from now, or every free model stops.`,
       };
     case 'stale':
       return {
         tone: 'danger',
         text:
           record && record.checkedAtMs > nowMs
-            ? 'The console check is dated after the server clock, so it does not count. Record a new check.'
-            : `The console check ran out on ${until}, so no free model can serve. Record a new check.`,
+            ? "The console check has a future date, so it doesn't count. Record a new one."
+            : `The console check ran out on ${until}, so free models are off. Record a new one.`,
       };
     case 'missing':
       return {
@@ -191,14 +191,14 @@ function attestationNotice(status: ConfiguredStatus, nowMs: number): Notice {
     case 'other_credential':
       return {
         tone: 'danger',
-        text: 'The console check was recorded for a different provider key than this deployment uses, so no free model can serve. Record a new check for the current key.',
+        text: 'The console check was for a different provider key, so free models are off. Record one for the current key.',
       };
     case 'billing_signal':
       return {
         tone: 'danger',
         text: status.billingSignalUnreadable
-          ? `A billing signal record for this key cannot be read, so every free model is withdrawn and a new console check cannot clear it. Check the account's billing, then remove the record as ${RUNBOOK_FILE} describes under Billing signal, and record a new check.`
-          : "The provider answered a request with an account billing code, and no console check has been recorded since, so every free model is withdrawn. Check the account's billing and that Free quota only is on, then record a new check.",
+          ? `A billing record for this key can't be read, so free models are off. Check the account's billing, remove the record as ${RUNBOOK_FILE} describes under Billing signal, then record a new check.`
+          : "The provider reported a billing problem, so free models are off. Check the account's billing and that Free quota only is on, then record a new check.",
       };
   }
 }
@@ -378,7 +378,7 @@ export default function FreeQuotaAttestationPanel() {
       setTickedAtMs(null);
       setOutcome({
         tone: 'danger',
-        text: `Nothing was recorded: you ticked the check more than ${formatDurationMs(windowMs)} ago. Check the consoles again, then tick it.`,
+        text: `Not recorded: you ticked this more than ${formatDurationMs(windowMs)} ago. Check the consoles again, then tick it.`,
       });
       return;
     }
@@ -415,7 +415,7 @@ export default function FreeQuotaAttestationPanel() {
         : `the models you selected (${formatCount(offerings.length)})`;
     confirm({
       title: 'Record the console check?',
-      description: `This records that Free quota only is on for ${covered}. A model added to the inventory later is not covered until a new check names it. The server stamps the record with its own clock when you confirm, and it counts for ${formatDurationMs(current.validForMs)}, until about ${formatEpochMs(nowMs + current.validForMs)}. If the switch is off for any of them, usage past that model's free quota bills the provider account at pay-as-you-go prices. The record replaces the current one, cannot be withdrawn here, and is written to the audit log under your account.`,
+      description: `Records that Free quota only is on for ${covered}. It counts for ${formatDurationMs(current.validForMs)}, until about ${formatEpochMs(nowMs + current.validForMs)}, and can't be withdrawn. If the switch is off for any of them, extra usage is billed to the provider account.`,
       confirmLabel: 'Record check',
       destructive: false,
       onConfirm: () => record(offerings, tickedAtMs, current.recordWindowMs),
@@ -429,9 +429,8 @@ export default function FreeQuotaAttestationPanel() {
           Free quota models
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          A free quota model serves only while two gates hold: a current terms review in the code,
-          and a recent console check by a platform operator that Free quota only is on, so a spent
-          allowance stops with an error instead of billing the provider account.
+          Free models run only with a current terms review in the code and a recent check that Free
+          quota only is on, so nothing is billed past the free quota.
         </p>
       </div>
 
@@ -461,7 +460,7 @@ export default function FreeQuotaAttestationPanel() {
           <NoticeLine
             notice={{
               tone: 'danger',
-              text: 'Free models are off: this deployment is missing what they need, so no console check can be recorded yet.',
+              text: 'Free models are off because this deployment is missing what they need.',
             }}
           />
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
@@ -543,7 +542,7 @@ function ConfiguredView({
           >
             <li>
               Sign in to {status.issuer} with the Alibaba Cloud International main account that owns
-              this deployment&apos;s key and open the{' '}
+              this key, and open the{' '}
               <a
                 href={status.consolePage}
                 target="_blank"
@@ -552,14 +551,12 @@ function ConfiguredView({
               >
                 Free Tier page
               </a>{' '}
-              (from the console home, Special Offer, then My free tier).
+              (Special Offer, then My free tier).
             </li>
             <li>
-              Turn on Free quota only for every model this record covers: the switch in the Actions
-              column for one model, Enable all models at the top right of the table for all of them,
-              or tick models and choose Enable selected. It is off by default, and a model left off
-              keeps answering after its free quota runs out and bills the account at pay-as-you-go
-              prices.
+              Turn on Free quota only for every model covered here: one by one in the Actions
+              column, or with Enable all models at the top right. A model left off bills the account
+              after its free quota runs out.
             </li>
             <li>
               Then, with the same account, open the{' '}
@@ -578,21 +575,17 @@ function ConfiguredView({
               switches are one, so turn on both whenever this account can open it.
             </li>
             <li>
-              A Model Studio change does not take effect immediately, and {status.issuer}&apos;s
-              quota figures lag by several minutes. Reload both pages and confirm every covered
-              model shows the switch on.
+              Changes take a few minutes, and so do {status.issuer}’s figures. Reload both pages and
+              check that every model shows the switch on.
             </li>
             <li>
-              A model whose free quota is used up or expired has no switch, so it cannot be on.
-              Compare the models listed below with the consoles. If a console shows no switch for
-              one of them, choose Only the models I select and untick it: a model left out stays off
-              here, while one recorded as on with its switch off bills the account once its quota is
-              gone.
+              A model with no free quota left has no switch. If a model below has none in a console,
+              choose Only the models I select and untick it. A model recorded as on with its switch
+              off bills the account.
             </li>
             <li>
-              Record it here within {formatDurationMs(status.recordWindowMs)} of checking. The
-              server stamps the record with its own clock when you confirm, and it counts for{' '}
-              {formatDurationMs(status.validForMs)}.
+              Record it here within {formatDurationMs(status.recordWindowMs)} of checking. It counts
+              for {formatDurationMs(status.validForMs)}.
             </li>
           </ol>
           <div className="mt-2 text-sm text-muted-foreground">
@@ -634,7 +627,7 @@ function ConfiguredView({
             />
             <span>
               Every model listed here ({formatCount(status.offerings.length)}): Free quota only is
-              on for all of them
+              on
             </span>
           </label>
           <label className={CHOICE_CLASS}>
@@ -689,9 +682,8 @@ function ConfiguredView({
             onChange={(event) => onConfirmed(event.target.checked)}
           />
           <span>
-            I checked just now that Free quota only is on for every model this record covers, on the{' '}
-            {status.issuer} Free Tier page and, where this account can open it, in the Model Studio
-            Free Quota tab.
+            I checked just now that Free quota only is on for every model covered here, on the{' '}
+            {status.issuer} Free Tier page and, if this account can open it, in Model Studio.
           </span>
         </label>
         {staleTick ? (
@@ -699,7 +691,7 @@ function ConfiguredView({
             role="status"
             notice={{
               tone: 'warn',
-              text: `You ticked this more than ${formatDurationMs(status.recordWindowMs)} ago, so it no longer counts. Check the consoles again, then tick it.`,
+              text: `You ticked this more than ${formatDurationMs(status.recordWindowMs)} ago. Check the consoles again, then tick it.`,
             }}
           />
         ) : null}
@@ -780,8 +772,8 @@ function TermsReviewGate({ status, nowMs }: { status: ConfiguredStatus; nowMs: n
         </dl>
       ) : null}
       <p className="mt-3 text-sm text-muted-foreground">
-        Recording or renewing the review is a reviewed change to {FREE_POOLS_FILE} and a deploy, not
-        an action on this page. The steps are in {RUNBOOK_FILE}.
+        Renewing the review is a change to {FREE_POOLS_FILE} and a deploy. The steps are in{' '}
+        {RUNBOOK_FILE}.
       </p>
     </div>
   );

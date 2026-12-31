@@ -154,7 +154,7 @@ export function BYOKApiKeysSection() {
             ...e,
             [providerId]:
               result.error ||
-              'Provider is saved locally but did not verify as available. Check the key, model access, and network.',
+              "Key saved, but it didn't work. Check the key, model access and your network.",
           }));
         }
       } catch (err) {
@@ -181,8 +181,7 @@ export function BYOKApiKeysSection() {
           setErrors((e) => ({
             ...e,
             [providerId]:
-              result.error ||
-              'Key saved locally. Live availability was not confirmed yet; test again or start a chat on your key.',
+              result.error || 'Key saved but not tested yet. Test it again or start a chat.',
           }));
         }
         if (savedTimersRef.current[providerId]) {
@@ -204,7 +203,7 @@ export function BYOKApiKeysSection() {
     (providerId: Provider, name: string) => {
       confirm({
         title: `Remove the ${name} key?`,
-        description: `The ${name} key is deleted from this device and ${PRODUCT_NAMES.desktop} stops sending requests to ${name} straight away. Chats on your ${name} key keep their history but cannot send until you save a key again. The key cannot be recovered from ${PRODUCT_NAMES.desktop}; you would paste it again from your ${name} account.`,
+        description: `The ${name} key is deleted from this device, and ${PRODUCT_NAMES.desktop} no longer sends requests to ${name}. Chats on your ${name} key keep their history but can't send. ${PRODUCT_NAMES.desktop} can't recover the key; copy it again from your ${name} account.`,
         confirmLabel: 'Remove key',
         onConfirm: async () => {
           try {
@@ -232,8 +231,8 @@ export function BYOKApiKeysSection() {
       {confirmDialog}
       <h3 className="text-h3 mb-1">Your API keys</h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Enter your own API keys for each AI provider. Keys are encrypted and stored on this device.
-        A chat on your key sends your messages directly to the provider you pick.
+        Add your own API keys. They’re encrypted and stored on this device. Messages on your key go
+        straight to the provider.
       </p>
       {savedKeysError && (
         <p role="alert" className="mb-3 text-xs text-danger">
@@ -305,7 +304,7 @@ export function BYOKApiKeysSection() {
                   style={{ marginLeft: 156 }}
                 >
                   {lockedProviders.has(id)
-                    ? 'Locked. Unlock your saved keys in Settings, under Privacy, to use this provider.'
+                    ? 'Locked. Unlock your keys in Settings, under Privacy, to use this provider.'
                     : providerHealth?.available
                       ? 'Verified and ready.'
                       : errors[id]
@@ -334,9 +333,8 @@ function PrivateNetworkRuntimesSetting() {
           Use local servers on my private network
         </p>
         <p id="private-network-runtimes-help" className="mt-1 text-xs text-muted-foreground">
-          Turn this on only for computers you own on your home or office network, such as
-          192.168.1.20. Local chats then go to that computer and stay on your network. An address on
-          the public internet is never treated as Local. Changes apply when you save Settings.
+          For computers you own on your home or office network, such as 192.168.1.20. Local chats go
+          to that computer and stay on your network. Applies when you save.
         </p>
       </div>
       <Switch
@@ -494,8 +492,7 @@ export function ModelsKeysTab({
                 <div className="flex-1">
                   <h4 className="font-semibold mb-2">Local Ollama (Offline Mode)</h4>
                   <p className="text-sm text-muted-foreground mb-3">
-                    Use Ollama for offline AI processing. Models run locally on your machine for
-                    complete privacy and no internet required.
+                    Run models on this computer with Ollama, without internet.
                   </p>
                   {checkingOllama ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -524,8 +521,7 @@ export function ModelsKeysTab({
                           </Select>
                           {!ollamaEnabled && (
                             <p className="text-xs text-muted-foreground">
-                              Detected locally. Turn on Local Ollama to use this as the default
-                              local model.
+                              Found on this computer. Turn on Local Ollama to make it the default.
                             </p>
                           )}
                         </div>
@@ -542,8 +538,7 @@ export function ModelsKeysTab({
                             id="ollama-model-install-help"
                             className="mt-0.5 text-xs text-muted-foreground"
                           >
-                            Enter an Ollama model name. Downloads can take several minutes and stay
-                            on this device.
+                            Enter an Ollama model name. Downloads can take several minutes.
                           </p>
                         </div>
                         <div className="flex gap-2">

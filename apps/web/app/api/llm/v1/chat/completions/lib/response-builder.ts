@@ -536,7 +536,7 @@ export function buildUpstreamErrorResponse(
           status: 402,
           type: 'insufficient_credits',
           code: 'insufficient_credits',
-          message: 'This request could not be paid for. Top up credits and try again.',
+          message: "You don't have enough credits. Top up and try again.",
         }
       : mapClassifiedUpstreamError(classified, provider, {
           requestedModel,

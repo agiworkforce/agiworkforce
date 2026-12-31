@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Console note: 'The seat allowance follows your billing agreement.' When fewer seats are paid for than are in use, the console and the Team settings seat card show one line instead: 'N of M seats in use. Members past M have no seat until you free seats or buy more.' (lib/billing/team-seat-capacity.ts, WorkspaceBillingSummary.tsx, TeamSection.tsx).
 - No-seat error from the invitation path: 'This organization has no licensed seats available. Free a seat by removing a member or revoking a pending invitation, or purchase more seats.' (apps/web/lib/services/organization-seat-service.ts:95).
-- 403 on first Team purchase: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:19).
+- 403 on first Team purchase: 'Paid upgrades open in stages. Join the waitlist or enter an access code.' (billing-waitlist-access.ts:19).
 - Offline payment conflict: 'This transfer cannot be applied to the invoice: <reason>.' (invoicing.ts, reportOfflinePayment).
 
 **Settings**

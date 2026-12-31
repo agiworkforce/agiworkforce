@@ -322,7 +322,7 @@ export function TeamSection({
     askMembership(
       {
         title: successor ? 'Transfer ownership and leave?' : 'Leave workspace?',
-        description: `${successor ? `${successor.name} becomes owner of ${membershipWorkspaceName}, then you` : `You`} immediately lose access to ${membershipWorkspaceName} and your seat becomes available. ${successor ? `Billing does not move. ${OWNERSHIP_BILLING_NOTICE} ` : ''}Cleanup will attempt to revoke this workspace's device tokens and API keys and disconnect its shared connectors. The result will report any cleanup problems. You may need to sign in again. You cannot undo this yourself.`,
+        description: `${successor ? `${successor.name} becomes owner of ${membershipWorkspaceName}, then you` : `You`} lose access to ${membershipWorkspaceName} now, and your devices, API keys and shared connectors are disconnected. ${successor ? `Billing doesn't move. ${OWNERSHIP_BILLING_NOTICE} ` : ''}You can't undo this yourself.`,
         confirmLabel: successor ? 'Transfer and leave' : 'Leave workspace',
       },
       () => leaveOrganization.prepare(input),
@@ -363,14 +363,13 @@ export function TeamSection({
           {left ? (
             <>
               <p>
-                Your membership was removed. The server reports {left.revoked.deviceTokens} device
-                tokens, {left.revoked.apiKeys} API keys and {left.revoked.sessions} sessions
-                revoked, and {left.sharedConnectorsUnshared} shared connectors disconnected.
+                You left. Revoked: {left.revoked.deviceTokens} device tokens, {left.revoked.apiKeys}{' '}
+                API keys, {left.revoked.sessions} sessions. Disconnected:{' '}
+                {left.sharedConnectorsUnshared} shared connectors.
               </p>
               {left.warnings.length > 0 ? (
                 <p role="alert">
-                  Some credential or connector cleanup could not be confirmed. Contact your
-                  workspace administrator or support before assuming all access has ended.
+                  Some access may still be active. Contact your workspace administrator or support.
                 </p>
               ) : (
                 <p>No cleanup problems were reported.</p>
@@ -389,10 +388,7 @@ export function TeamSection({
             </p>
           ) : null}
           {left || transferred ? (
-            <p>
-              Continue to refresh the app in your current workspace. This will not repeat the
-              action. You may be asked to sign in.
-            </p>
+            <p>Continue to refresh the app. You may need to sign in.</p>
           ) : null}
           <InlineError error={membershipOperation.error} />
           {left || transferred || uncertain ? (
@@ -555,7 +551,7 @@ export function TeamSection({
                 }
                 confirm({
                   title: 'Switch workspace?',
-                  description: `Switching reloads the app in the new workspace. This work does not come with you: ${switchInterruptions
+                  description: `The app reloads in the new workspace. You'll lose: ${switchInterruptions
                     .map((interruption) => interruption.description)
                     .join(' ')}`,
                   confirmLabel: 'Switch anyway',
@@ -712,8 +708,8 @@ export function TeamSection({
           <SectionCard title="Workspace administration">
             <div style={{ padding: 'var(--space-5)' }}>
               <p style={{ color: 'var(--text-2)', fontSize: 12, lineHeight: 1.55, margin: 0 }}>
-                Workspace administration requires a Team or Enterprise plan. Choose at least 2 Team
-                seats to create a workspace. Your current plan is {planLabel(access.plan)}.
+                Workspaces need a Team plan with at least 2 seats, or Enterprise. You&apos;re on{' '}
+                {planLabel(access.plan)}.
               </p>
               <SettingsPageLink
                 href="/pricing#pricing-team-title"
@@ -732,7 +728,7 @@ export function TeamSection({
         ) : (
           <SectionCard
             title={settingsRowName('createWorkspace')}
-            description="Create the workspace you own. Invitations can add you to other workspaces."
+            description="Create a workspace you own."
           >
             <form
               onSubmit={handleCreate}
@@ -831,8 +827,7 @@ export function TeamSection({
           role="alert"
           style={{ color: 'var(--text-3)', fontSize: 12, margin: 0, padding: 'var(--space-1) 0' }}
         >
-          This workspace is on the {planLabel(access.plan)} plan. Workspace administration needs a
-          Team or Enterprise workspace plan.
+          This workspace is on {planLabel(access.plan)}. Managing it needs Team or Enterprise.
           {canTakeAccessAway ? ' You can still remove people and revoke invitations.' : null}
         </p>
       ) : null}
@@ -1031,8 +1026,7 @@ export function TeamSection({
                 Reduce seats
               </button>
               <p style={{ color: 'var(--text-3)', fontSize: 12, margin: 0, flexBasis: '100%' }}>
-                Seats in use and pending invitations stay. Unused time on removed seats is credited
-                to the next invoice.
+                Seats in use and invitations stay. Unused time is credited to your next invoice.
               </p>
             </form>
           ) : seatsAllHeld ? (
@@ -1040,8 +1034,7 @@ export function TeamSection({
               data-testid="team-reduce-seats-held"
               style={{ gridColumn: '1 / -1', color: 'var(--text-3)', fontSize: 12, margin: 0 }}
             >
-              Every seat is in use or held by a pending invitation, so seats cannot be reduced.
-              Remove a member or revoke an invitation first.
+              Every seat is in use or reserved. Remove a member or revoke an invitation first.
             </p>
           ) : null}
         </div>
@@ -1150,14 +1143,14 @@ export function TeamSection({
             </button>
             <div style={{ flexBasis: '100%' }}>
               <p style={{ color: 'var(--text-3)', fontSize: 12, lineHeight: 1.5, margin: 0 }}>
-                A private link appears here. The recipient must sign in with the invited email.
+                Your link appears here. The recipient signs in with the invited email.
               </p>
               {seatsAvailable === 0 ? (
                 <p
                   role="alert"
                   style={{ color: 'var(--text-2)', fontSize: 12, margin: 'var(--space-2) 0 0' }}
                 >
-                  No seats are available. Revoke an invitation, remove a member, or buy more seats.
+                  No seats left. Revoke an invitation, remove a member or buy more.
                 </p>
               ) : null}
               <InlineError error={createInvitation.error} />
@@ -1188,7 +1181,7 @@ export function TeamSection({
                   </div>
                   <p style={{ color: 'var(--text-2)', fontSize: 12, margin: 'var(--space-1) 0 0' }}>
                     {invitationLink.delivery.emailSent
-                      ? `An invitation email was sent to ${invitationLink.email}. This link does the same thing if it does not arrive.`
+                      ? `Invitation sent to ${invitationLink.email}. You can also share this link.`
                       : invitationLink.delivery.reason}
                   </p>
                 </div>
@@ -1222,7 +1215,7 @@ export function TeamSection({
                   role="alert"
                   style={{ color: 'var(--text-2)', fontSize: 12, margin: 'var(--space-2) 0 0' }}
                 >
-                  Copy is unavailable in this browser. Select the link and copy it manually.
+                  Couldn’t copy. Select the link and copy it yourself.
                 </p>
               ) : null}
             </div>
@@ -1520,12 +1513,11 @@ export function TeamSection({
       {membershipIsOwner ? (
         <SectionCard
           title={settingsRowName('workspaceOwnership')}
-          description="Hand the owner role to another member while keeping your own seat."
+          description="Make another member the owner. You keep your seat."
         >
           <div style={{ padding: 'var(--space-5)' }}>
             <p style={{ color: 'var(--text-2)', fontSize: 12, lineHeight: 1.55, margin: 0 }}>
-              The new owner gets all admin controls, and only they can give ownership back. Billing
-              stays with the person who bought the plan.
+              The new owner gets full control, and only they can give it back. Billing doesn’t move.
             </p>
             <div
               style={{
@@ -1609,7 +1601,7 @@ export function TeamSection({
                 askMembership(
                   {
                     title: 'Transfer ownership?',
-                    description: `${target.name} becomes the owner of ${membershipWorkspaceName}, with workspace deletion and every administrative control. You become ${titleCase(outgoingOwnerRole)} and lose those controls immediately. Billing does not move. ${OWNERSHIP_BILLING_NOTICE} Only ${target.name} can transfer ownership back.`,
+                    description: `${target.name} becomes the owner of ${membershipWorkspaceName} with full control, including deleting it. You become ${titleCase(outgoingOwnerRole)}. Billing doesn't move. ${OWNERSHIP_BILLING_NOTICE} Only ${target.name} can give ownership back.`,
                     confirmLabel: 'Transfer ownership',
                   },
                   () => transferOwnership.prepare(input),
@@ -1627,18 +1619,17 @@ export function TeamSection({
       {isOwner ? (
         <SectionCard
           title={settingsRowName('deleteWorkspace')}
-          description="Only the owner can, and only by typing the workspace name."
+          description="Only the owner can. You'll type the workspace name."
         >
           <div style={{ padding: 'var(--space-5)' }}>
             <p style={{ color: 'var(--text-2)', fontSize: 13, lineHeight: 1.55, margin: 0 }}>
-              Deleting erases every chat, project, file, connector and API key in{' '}
+              Deletes every chat, project, file, connector and API key in{' '}
               {organization?.name ?? 'this workspace'} for all{' '}
               {translateUiPlural('settings', 'counts.members', organization?.memberCount ?? 0, {
                 one: '{{count}} member',
                 other: '{{count}} members',
               })}
-              . Nothing goes on the day you ask: the next page schedules it, and you can cancel
-              there until the scheduled date.
+              . You schedule it on the next page and can cancel until that date.
             </p>
             <SettingsPageLink
               href={WORKSPACE_DELETION_PATH}
@@ -1657,7 +1648,7 @@ export function TeamSection({
 
       <SectionCard
         title={settingsRowName('workspaceMembership')}
-        description="Leaving releases your seat and removes this workspace from your account."
+        description="You lose access and your seat is freed."
       >
         <div style={{ padding: 'var(--space-5)' }}>
           {leaveOrganization.organizationId && !leaveOrganization.actorUserId ? (
@@ -1715,8 +1706,7 @@ export function TeamSection({
           ) : (
             <>
               <p style={{ color: 'var(--text-2)', fontSize: 13, lineHeight: 1.55, margin: 0 }}>
-                You will immediately lose access. After leaving, you can accept an invitation to a
-                different workspace.
+                You lose access now. You can still accept other invitations.
               </p>
               <button
                 type="button"
@@ -1760,11 +1750,11 @@ export function TeamSection({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingAction?.kind === 'remove'
-                ? `${pendingAction.member.name} will immediately lose access to this workspace.`
+                ? `${pendingAction.member.name} loses access to this workspace now.`
                 : pendingAction?.kind === 'revoke-invitation'
-                  ? `${pendingAction.invitation.email} will no longer be able to join with this link. Its reserved seat becomes available immediately.`
+                  ? `${pendingAction.invitation.email} can no longer join with this link. The seat is free now.`
                   : pendingAction?.kind === 'role'
-                    ? `${pendingAction.member.name} will become ${titleCase(pendingAction.role)}. The workspace must always retain at least one owner.`
+                    ? `${pendingAction.member.name} becomes ${titleCase(pendingAction.role)}. A workspace always needs an owner.`
                     : ''}
             </AlertDialogDescription>
           </AlertDialogHeader>

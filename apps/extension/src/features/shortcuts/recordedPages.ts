@@ -33,7 +33,7 @@ export async function replayRecordedPages(
     if (!matched)
       return {
         success: false,
-        error: 'The recorded page is not open in the task tab. Replay stopped.',
+        error: "The recorded page isn't open in this tab. Replay stopped.",
       };
     assertCurrent();
     const result = await dispatch({

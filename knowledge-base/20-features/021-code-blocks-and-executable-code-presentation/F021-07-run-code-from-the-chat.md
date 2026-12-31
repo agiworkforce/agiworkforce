@@ -97,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Disabled toggle title: Run code isn't available for this model on this deployment. Choose Auto or a model that can run code. (ChatComposerNew.tsx:6115).
-- /code on an unsupported model shows the notice: /code needs a model that can run code on this deployment. Switch models, then try again. (ChatComposerNew.tsx:3260).
+- /code on an unsupported model shows the notice: /code needs a model that can run code. Switch models. (ChatComposerNew.tsx:3260).
 - Server refusal reasons are given to the model to tell the user: not configured, no capacity, policy, over quota, provider error (unavailability.ts:19-32).
 - Free plan notice text: This run can last about N minutes on Free. (unavailability.ts:38-41).
 

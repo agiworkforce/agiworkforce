@@ -488,7 +488,7 @@ export async function drainAuditDestination(
       organizationId,
       delivered: 0,
       status: 'skipped',
-      error: `Skipped after ${row.consecutive_failures} consecutive failures. Fix the endpoint and save the destination again to resume.`,
+      error: `Skipped after ${row.consecutive_failures} failures in a row. Fix the endpoint and save the destination again.`,
     };
   }
 

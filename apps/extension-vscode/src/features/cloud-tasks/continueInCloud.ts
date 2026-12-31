@@ -137,7 +137,7 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
   const api = await host.resolveApi();
   if (api === null) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to continue work in the cloud.`,
+      `${PRODUCT_NAMES.code}: sign in to AGI Cloud to continue in the cloud.`,
     );
     return;
   }
@@ -227,7 +227,7 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
     const choice =
       failure === undefined
         ? await vscode.window.showWarningMessage(
-            `${PRODUCT_NAMES.code}: stopped waiting for the cloud session, which may still be working on the task. Open it to follow its progress; running this again with the same task reaches the same session.`,
+            `${PRODUCT_NAMES.code}: stopped waiting. The cloud session may still be working; open it to follow along.`,
             OPEN_SESSION,
           )
         : await vscode.window.showErrorMessage(

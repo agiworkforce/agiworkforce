@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Keyboard shortcuts",
   "navLogOut": "Log out",
   "logOutLosesWorkTitle": "Log out and lose unsaved changes?",
-  "logOutLosesArtifactChanges": "Not saved to your account yet: {{titles}}. Logging out erases these changes from this browser, and they cannot be brought back.",
+  "logOutLosesArtifactChanges": "Not saved yet: {{titles}}. Logging out deletes these changes for good.",
   "logOutAnyway": "Log out anyway",
   "logOutFailed": "We could not log you out. Check your connection and try again.",
   "loggingOut": "Logging you out…",
@@ -162,8 +162,8 @@
     "projectDuplicatedFiles_other": "Project duplicated with {{count}} files.",
     "andMore_one": "and {{count}} more",
     "andMore_other": "and {{count}} more",
-    "omittedFiles_one": "Left out a file that is not text: {{files}}. Skills can bundle text files such as references and scripts.",
-    "omittedFiles_other": "Left out {{count}} files that are not text: {{files}}. Skills can bundle text files such as references and scripts.",
+    "omittedFiles_one": "Left out {{files}}. Skills can only include text files.",
+    "omittedFiles_other": "Left out {{count}} files: {{files}}. Skills can only include text files.",
     "skillsAvailable_one": "{{count}} skill is now available in chat.",
     "skillsAvailable_other": "{{count}} skills are now available in chat.",
     "dependenciesInstalled_one": "Also installed the plugin it depends on: {{names}}.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "Discard unsaved changes?",
-    "description": "Your changes have not been saved. If you leave now, they will be lost.",
+    "description": "Your changes aren't saved. Leaving discards them.",
     "discard": "Discard",
     "keepEditing": "Keep editing"
   },

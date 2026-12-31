@@ -23,9 +23,8 @@ import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Browser';
 const HEADING_HINT =
-  'The browser pane in coding sessions. It keeps its own cookies and has no access to your account, files, camera or microphone.';
-const ALLOWED_HINT =
-  'Sites you allowed when the browser asked. Pages on this computer always open.';
+  "The browser in coding sessions. It can't use your account, files, camera or microphone.";
+const ALLOWED_HINT = 'Sites you allowed. Pages on this computer always open.';
 const BLOCKED_HINT = 'Never opened in the browser pane, even if allowed.';
 const NO_ALLOWED = 'None yet. The browser asks before opening a site for the first time.';
 const NO_BLOCKED = 'None.';
@@ -38,7 +37,7 @@ const DATA_HEADING = 'Browsing data';
 const CLEAR_HINT = 'Cookies, saved sign-ins and site storage in the browser pane.';
 const CLEAR_TITLE = 'Clear browsing data?';
 const CLEAR_DESCRIPTION =
-  'Cookies, sign-ins and data that sites saved in the browser pane are deleted and cannot be recovered. You will be signed out of every site you used there. Your account and Chrome are not affected.';
+  "Cookies, sign-ins and site data in the browser pane are deleted for good. Your account and Chrome don't change.";
 const CLEARED = 'Browsing data cleared.';
 const LOAD_FAILED = 'The site lists could not be read.';
 const SAVE_FAILED = 'That change could not be saved.';

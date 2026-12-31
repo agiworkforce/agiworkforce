@@ -49,7 +49,11 @@ describe('removing the master password', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
 
     expect(screen.getByText(/Nothing is deleted/)).toBeInTheDocument();
-    expect(screen.getByText(/can use them without\s+a password/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Anyone using this account on this computer can use your saved API keys without a password\. Nothing is deleted, and you can set one again later\./,
+      ),
+    ).toBeInTheDocument();
     const submit = screen.getByRole('button', { name: 'Remove master password' });
     expect(submit).toBeDisabled();
     expect(invoke).not.toHaveBeenCalledWith('master_password_remove', expect.anything());

@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: elapsed clock ('Elapsed' read by screen readers), a percentage pill with role='progressbar' (aria-label 'Video progress', 0 to 100) only when the server reports progress (MediaGenerationPlaceholder.tsx:244-256), a 'Stop generating' button at the top right that reads 'Stopping…' while sending and disappears once accepted (257-272).
 - Web, after the 5 minute watch window: panel 'Your video is still being generated' with 'Resume checking' (MessageBubble.tsx:3300-3338).
 - Web, failure panel 'Video generation ended' (MessageBubble.tsx:3351).
-- Mobile: VideoGenProgress with a determinate bar only when progress is a number, hint 'This usually takes a minute or two. You can keep using the app.', button 'Stop generating' (aria 'Stop generating this video'), error 'Could not stop this generation: <reason>' (VideoGenProgress.tsx:123-174).
+- Mobile: VideoGenProgress with a determinate bar only when progress is a number, hint 'Usually takes a minute or two. You can keep using the app.', button 'Stop generating' (aria 'Stop generating this video'), error 'Could not stop this generation: <reason>' (VideoGenProgress.tsx:123-174).
 
 **Journey**
 
@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62).
+- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before it started. You aren't charged.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62).
 - Final status text in the chat for a cancelled job: 'Video generation was cancelled, so the result was not delivered or charged.' (video-job-reconciliation-service.ts:109-110).
 - Mobile after stop: content from the server message or 'Video generation stopped.'; status label 'Video generation stopped' (chatMessageStore.ts:1682-1687; VideoGenProgress.tsx:30).
 

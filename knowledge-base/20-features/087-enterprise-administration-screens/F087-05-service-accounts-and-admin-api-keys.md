@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- One-time key notice; empty states 'No workspace API keys' and 'No service principals yet. One is created with the first workspace API key.'
+- One-time key notice; empty states 'No workspace API keys' and 'None yet. The first workspace API key creates one.'
 - Errors such as 'A key cannot carry a permission you do not hold or that only the Primary Owner has'.
 - Revoked key listed with revoked time.
 

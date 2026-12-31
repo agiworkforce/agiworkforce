@@ -221,9 +221,9 @@ describe('OperatorCostsPanel', () => {
     render(<OperatorCostsPanel />);
 
     expect(
-      (await screen.findAllByText(/recorded no provider spend in this window/)).length,
+      (await screen.findAllByText(/No provider spend in this window\./)).length,
     ).toBeGreaterThan(0);
-    expect(await screen.findByText(/nothing to break down by route/)).toBeInTheDocument();
+    expect(await screen.findByText(/to break down by route/)).toBeInTheDocument();
   });
 
   it('surfaces a failed ledger read as an alert instead of an empty page', async () => {

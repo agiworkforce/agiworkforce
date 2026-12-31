@@ -23,7 +23,7 @@ export function PairingRiskDisclosure({ className }: { className?: string }) {
   const handleOpenSafetyGuide = useCallback(async () => {
     const opened = await openWebContentPage(DISPATCH_SAFETY_PATH);
     if (!opened) {
-      Alert.alert('Error', 'Could not open the link. Please try again.', undefined, {
+      Alert.alert('Error', "Couldn't open the link. Try again.", undefined, {
         cancelable: true,
       });
     }
@@ -34,8 +34,8 @@ export function PairingRiskDisclosure({ className }: { className?: string }) {
       <View className="flex-row items-start gap-2">
         <ShieldAlert size={14} color={colors.agentWarning} style={{ marginTop: 2 }} />
         <Text className="text-sm text-white/60 leading-5 flex-1">
-          AGI will use your desktop to run the tasks you send from this phone. That can read and
-          change files on that computer. Only pair devices you trust and keep them with you.
+          Tasks you send from this phone can read and change files on that computer. Only pair
+          devices you trust.
         </Text>
       </View>
       <PressableBox

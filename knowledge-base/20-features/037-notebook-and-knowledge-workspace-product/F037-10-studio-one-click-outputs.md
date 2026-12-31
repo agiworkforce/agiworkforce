@@ -59,7 +59,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: notebook page, Sources tab, top section titled 'Create from your sources' with the line 'Each opens a new chat in this project, grounded in its sources.' (ProjectStudio.tsx:124-137; page.tsx:1321-1329).
+- Web and Desktop: notebook page, Sources tab, top section titled 'Create from your sources' with the line 'Opens a new chat based on this project's sources.' (ProjectStudio.tsx:124-137; page.tsx:1321-1329).
 - Mobile: Cloud mode, project detail header icon 'Project notebook' opens the notebook screen with a section of the same title (apps/mobile/app/(app)/projects/[id].tsx:427-440; ProjectNotebookScreen.tsx:~170-200).
 - CLI, VS Code, Chrome: not available.
 

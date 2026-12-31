@@ -104,8 +104,8 @@ export function LocalByokHandoffDialog({
             </DialogTitle>
             <DialogDescription>
               {isManagedTarget
-                ? `These files are read on this device and sent to ${managedPrivacyLabel}. Nothing else in the folder is included.`
-                : `This creates a separate conversation on your key. The original ${localPrivacyLabel} thread is left unchanged.`}
+                ? `These files are read here and sent to ${managedPrivacyLabel}. Nothing else in the folder is.`
+                : `Starts a new chat on your key. The ${localPrivacyLabel} chat doesn't change.`}
               {targetProviderLabel
                 ? ` Context will be sent directly to ${targetProviderLabel}.`
                 : ''}{' '}

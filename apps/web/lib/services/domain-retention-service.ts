@@ -696,9 +696,9 @@ export async function sweepOrganizationDomain(
       recordsHeld,
       activeHolds: holds.length,
       error: remaining
-        ? `Reached the per-run ceiling of ${DOMAIN_RETENTION_MAX_BATCHES * DOMAIN_RETENTION_BATCH} records. More remain past the cutoff and will be deleted on the next run.`
+        ? `Deleted ${DOMAIN_RETENTION_MAX_BATCHES * DOMAIN_RETENTION_BATCH} records, the most per run. The rest are deleted on the next run.`
         : totals.objectsFailed > 0
-          ? `${totals.objectsFailed} stored object(s) could not be deleted; their records were kept and will be retried on the next run.`
+          ? `Couldn't delete ${totals.objectsFailed} stored object(s). They're tried again on the next run.`
           : null,
     };
     await recordDomainSweep(db, result);

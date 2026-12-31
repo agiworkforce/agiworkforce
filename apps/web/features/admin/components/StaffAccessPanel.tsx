@@ -197,7 +197,7 @@ export default function StaffAccessPanel() {
     if (!target) return;
     confirm({
       title: `Give ${target} the ${roleName(role)} role?`,
-      description: `They can open the ${roleName(role)} console as soon as they next load a page, and use what that role allows, including changes that cost money or affect customers within its limits. It needs a verified company email, and you can revoke it here at any time.`,
+      description: `They can open the ${roleName(role)} console now and do what the role allows, including changes that cost money or affect customers. Needs a verified company email. You can revoke it at any time.`,
       confirmLabel: 'Grant role',
       destructive: false,
       onConfirm: () => grant(target, role),
@@ -207,8 +207,7 @@ export default function StaffAccessPanel() {
   const onRevoke = (entry: RoleEntry) =>
     confirm({
       title: `Revoke the ${roleName(entry.role)} role from ${who(entry)}?`,
-      description:
-        'They lose access to the staff console on their next request. Anything they already changed stays changed. You can grant a role again later.',
+      description: 'They lose the staff console now. What they changed stays.',
       confirmLabel: 'Revoke role',
       onConfirm: () => revoke(entry),
     });
@@ -238,7 +237,7 @@ export default function StaffAccessPanel() {
       .join('; ');
     confirm({
       title: 'Change what staff may do on their own?',
-      description: `${lines}. The new amounts apply to the next action each role takes; anything above them needs you.`,
+      description: `${lines}. Applies to each role's next action. Anything above needs you.`,
       confirmLabel: 'Save limits',
       destructive: false,
       onConfirm: () =>
@@ -253,8 +252,7 @@ export default function StaffAccessPanel() {
   const onRollback = () =>
     confirm({
       title: 'Roll back the last limit change?',
-      description:
-        'The amounts the last change replaced are restored for every role right away. This is recorded as another change.',
+      description: 'Restores the previous amounts for every role now.',
       confirmLabel: 'Roll back',
       onConfirm: () =>
         changeLimits(
@@ -285,8 +283,7 @@ export default function StaffAccessPanel() {
       <div>
         <PageTitle id={`${accountId}-title`}>Staff access</PageTitle>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Give someone on the company domain one role. A role needs a verified company email and an
-          active account, and it ends the moment you revoke it.
+          Give someone with a company email one role. It ends when you revoke it.
         </p>
       </div>
 
@@ -302,7 +299,7 @@ export default function StaffAccessPanel() {
       ) : null}
       {!roles.emailDomainsConfigured ? (
         <p role="alert" className="text-sm text-danger-text">
-          No company email domain is configured, so no one can hold a role yet.
+          No company email domain is set, so no one can have a role yet.
         </p>
       ) : null}
 

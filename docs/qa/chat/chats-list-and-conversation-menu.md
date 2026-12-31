@@ -252,7 +252,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "No active tasks yet", "Ask for something with several steps in a chat, and its task shows up here. So do research and long tool sessions." and "New chat" | 15 s |
+| 1 | Look | "No active tasks yet", "Ask for something with several steps in a chat to start a task. So do research and long tool sessions." and "New chat" | 15 s |
 | 2 | Click "Needs you" | "Nothing needs you right now" and "Sessions waiting for your approval, an answer or a resume show up here."; no "New chat" | 10 s |
 | 3 | Click "Archived" | "No archived tasks yet" and "Archived tasks stay here until you restore them." | 10 s |
 | 4 | Click "All" | "No tasks yet" with "New chat" | 10 s |

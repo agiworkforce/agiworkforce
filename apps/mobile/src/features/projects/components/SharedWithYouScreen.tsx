@@ -216,11 +216,11 @@ export function SharedWithYouScreen() {
         error instanceof SharedChatUnavailableError
           ? SHARED_CHAT_UNAVAILABLE_COPY[error.reason]
           : partialCopyKept
-            ? `${planLimit ?? 'The shared messages could not be fully copied.'} The partial copy is still in your chats; delete it there if you do not want it.`
+            ? `${planLimit ?? 'The shared messages could not be fully copied.'} A partial copy is in your chats. Delete it there if you don't want it.`
             : createdId
               ? planLimit
                 ? `${planLimit} No new conversation was kept.`
-                : 'The shared messages could not be copied, so no new conversation was kept.'
+                : "Couldn't copy the messages. No new chat was made."
               : toUserMessage(error, 'This shared conversation could not be opened.'),
       );
     }
@@ -258,7 +258,7 @@ export function SharedWithYouScreen() {
   };
 
   const chooseChatAction = (entry: { token: string; title: string; url: string }) =>
-    Alert.alert(entry.title, 'Open the shared conversation, or copy it into a new chat of yours.', [
+    Alert.alert(entry.title, 'Open the shared chat, or copy it into your own.', [
       { text: 'Open', onPress: () => void openUntrustedUrlInAppBrowser(entry.url) },
       { text: 'Continue in a new chat', onPress: () => void continueChat(entry.token) },
       { text: 'Cancel', style: 'cancel' },
@@ -285,7 +285,7 @@ export function SharedWithYouScreen() {
         <SettingsInfo
           testID="shared-with-you-empty"
           title="Nothing shared with you yet"
-          body="What people in your workspace share with you appears here."
+          body="What your workspace shares with you appears here."
           icon={Users}
         />
       ) : null}

@@ -107,7 +107,7 @@ export function requiresSandboxedRender(kind: PublishableKind): boolean {
 export const PUBLISHED_TOKEN_REGEX = /^[A-Za-z0-9_-]{24}$/;
 
 export const CONNECTOR_ARTIFACT_PUBLIC_SHARE_MESSAGE =
-  'This artifact uses connected apps, which are not available on publicly shared artifacts. Share it with your workspace or with people you invite.';
+  "This artifact uses connected apps, so it can't be shared publicly. Share it with your workspace or invited people.";
 
 export class PublishedArtifactConnectorShareError extends Error {
   constructor() {

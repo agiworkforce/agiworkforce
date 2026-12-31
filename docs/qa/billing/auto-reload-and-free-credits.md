@@ -93,7 +93,7 @@ When only this block cannot be read it says "Your auto-reload settings could not
 | 45 | Input limits | Type `100001` | "Choose a balance from 100 credits to 100,000 credits." | 3 s |
 | 46 | Empty | Click "Discard changes" | Only the heading, the sentence about 5% off and the switch | 3 s |
 | 47 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 48 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." | 30 s |
+| 48 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." | 30 s |
 | 49 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 50 | Offline | Click "Try again" | The same words | 15 s |
 | 51 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -132,7 +132,7 @@ First run: to confirm
 | 3 | Run `psql "$DATABASE_URL" -c "update public.expiring_credit_purchases set expires_at = now() - interval '1 minute' where user_id = (select id from public.profiles where email = 'agi-dev-lane-credits+clerk_test@example.com')"` | Terminal prints "UPDATE 1" | 20 s |
 | 4 | Run `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3001/api/cron/expire-purchased-credits` | A line of JSON with "expiry" and 1 user | 60 s |
 | 5 | Open `http://localhost:3000/settings/billing` | "Credit history" has a new row "Purchased credits expired" with -800 credits | 30 s |
-| 6 | Look at the switch line | "Spend your credits when a usage limit stops you. Buy credits above to use this." | 10 s |
+| 6 | Look at the switch line | "Use credits when you reach a limit. Buy some above first." | 10 s |
 | 7 | Run the same `curl` line again | JSON with 0 users expired: nothing is taken twice | 60 s |
 
 ### Edge cases
@@ -149,7 +149,7 @@ First run: to confirm
 | 15 | Empty | Set up SIGN-IN lane-credits | The account button shows your name | 20 s |
 | 16 | Empty | Open `http://localhost:3000/settings/usage` | "Purchased credits" "None" | 30 s |
 | 17 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 18 | Error | Open `http://localhost:3000/settings/billing` | "We couldn’t load your billing account. Your plan has not been changed." | 30 s |
+| 18 | Error | Open `http://localhost:3000/settings/billing` | "We couldn’t load your billing account. Your plan hasn't changed." | 30 s |
 | 19 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 20 | Offline | Click "Try again" | The same words | 15 s |
 | 21 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -202,7 +202,7 @@ First run: to confirm
 | 17 | Open `http://localhost:3000/settings/billing` | Fewer than 800 credits available | 30 s |
 | 18 | Click the switch "Use credits on Free" | Off; the balance stays | 10 s |
 
-After a dispute or a fraud warning on a purchase the line under the switch reads "Your credits are on hold while we check a purchase. Contact support if this looks wrong." With the operator switch off again, the block says "Credit packs are available on paid plans.", and what was bought stays in sight: Billing keeps the receipts and the switch "Use credits on Free" with "Free cannot spend credits right now. They stay on your account until they expire, and a paid plan can use them." and the credits available; Usage keeps the card "Credit balances" with the same sentence and "Open Billing" in place of "Buy credits". When the balance cannot be read, Billing says "Your credit balance could not be read. What you bought has not changed." with "Try again".
+After a dispute or a fraud warning on a purchase the line under the switch reads "Your credits are on hold while we check a purchase. Contact support if this looks wrong." With the operator switch off again, the block says "Credit packs are available on paid plans.", and what was bought stays in sight: Billing keeps the receipts and the switch "Use credits on Free" with "Free cannot spend credits right now. They stay on your account until they expire, and a paid plan can use them." and the credits available; Usage keeps the card "Credit balances" with the same sentence and "Open Billing" in place of "Buy credits". When the balance cannot be read, Billing says "We couldn't load your credit balance. Nothing you bought is lost." with "Try again".
 
 ### Edge cases
 
@@ -218,7 +218,7 @@ After a dispute or a fraud warning on a purchase the line under the switch reads
 | 26 | Input limits | Open `http://localhost:3000/settings/billing` | The Billing page | 30 s |
 | 27 | Input limits | Click "8,000 credits" | "Buy 8,000 credits" | 3 s |
 | 28 | Input limits | Click "Buy 8,000 credits" | "Until your first payment is 7 days old, you can add up to $40. Choose a smaller amount." | 30 s |
-| 29 | Empty | Look at "Invoices" | "Invoices appear here once you are billed on a paid plan." | 10 s |
+| 29 | Empty | Look at "Invoices" | "Invoices appear here on a paid plan." | 10 s |
 | 30 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
 | 31 | Error | Click the switch "Use credits on Free" | It goes back, with "The network gate answered instead of the server." | 15 s |
 | 32 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |

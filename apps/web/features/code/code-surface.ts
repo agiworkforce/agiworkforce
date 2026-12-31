@@ -239,7 +239,7 @@ export const CODE_COPY = {
   changesDiscardFile: 'Discard the changes to',
   changesDiscardTitle: 'Discard these changes?',
   changesDiscardDescription:
-    'The workspace goes back to the last committed version of this file, and a new file is deleted. This cannot be undone:',
+    "The workspace goes back to the last committed version of this file, and a new file is deleted. This can't be undone:",
   changesDiscardConfirm: 'Discard changes',
   terminal: 'Terminal',
   terminalEmpty: 'No commands have run in this chat.',
@@ -512,7 +512,7 @@ export const CODE_NETWORK_OPTIONS: ReadonlyArray<{
     id: 'trusted',
     label: 'Code sites only',
     description:
-      'What AGI runs here can download code and packages from sites such as GitHub, and nothing else. A repository needs this.',
+      'Only sites such as GitHub, to download code and packages. Needed for repositories.',
   },
   {
     id: 'full',

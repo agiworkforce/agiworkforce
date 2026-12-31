@@ -251,7 +251,7 @@ export async function authorizeCloudAgentOperation(
   const elapsedMs = now.getTime() - Date.parse(budget.startedAt);
   if (Number.isFinite(elapsedMs) && elapsedMs > budget.maxWallClockMs) {
     return deny(db, input, 'run_time_cap', {
-      message: `This run reached its time limit of ${formatMinutes(budget.maxWallClockMs)}, so AGI stopped instead of starting another step.`,
+      message: `This run reached its time limit of ${formatMinutes(budget.maxWallClockMs)} and stopped.`,
     });
   }
 
@@ -259,7 +259,7 @@ export async function authorizeCloudAgentOperation(
     const { toolCalls, tailHashes } = await operationCounters(db, input);
     if (toolCalls >= budget.maxToolCalls) {
       return deny(db, input, 'run_tool_call_cap', {
-        message: `This run reached its limit of ${budget.maxToolCalls} tool calls, so AGI stopped instead of running another one.`,
+        message: `This run reached its limit of ${budget.maxToolCalls} tool calls and stopped.`,
       });
     }
     if (
@@ -267,7 +267,7 @@ export async function authorizeCloudAgentOperation(
       tailHashes.every((hash) => hash === input.inputHash)
     ) {
       return deny(db, input, 'tool_loop', {
-        message: `AGI was about to make the same tool call for the ${CLOUD_AGENT_LOOP_REPEAT_THRESHOLD}th time in a row, so this run was stopped instead of looping.`,
+        message: `AGI was repeating the same tool call (${CLOUD_AGENT_LOOP_REPEAT_THRESHOLD} times), so this run stopped.`,
       });
     }
   }
@@ -278,7 +278,7 @@ export async function authorizeCloudAgentOperation(
     const spent = await spentMicrousd(db, input);
     if (spent >= budget.maxCostMicrousd) {
       return deny(db, input, 'run_cost_cap', {
-        message: `This run reached its spend limit of ${formatSpendLimit(budget.maxCostMicrousd)}, so AGI stopped before spending more.`,
+        message: `This run reached its spend limit of ${formatSpendLimit(budget.maxCostMicrousd)} and stopped.`,
       });
     }
   }

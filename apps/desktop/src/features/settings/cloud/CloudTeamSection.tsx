@@ -144,7 +144,7 @@ export function CloudTeamSection() {
       {confirmDialog}
       <SectionHeading
         title="Team &amp; enterprise"
-        description="Workspace membership for your AGI Cloud account. Local Mode data on this device is never shared with a workspace."
+        description="Your workspace on AGI Cloud. Local data on this device is never shared with it."
       />
 
       {loading ? <SectionLoading label="Loading your workspace…" /> : null}
@@ -160,7 +160,7 @@ export function CloudTeamSection() {
           <p className="text-sm text-foreground">No workspace yet</p>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {canManageTeam
-              ? 'Your plan includes workspace administration, but no workspace has been provisioned for this account yet. Contact sales to have one created.'
+              ? "Your plan includes a workspace, but it isn't set up yet. Contact sales."
               : 'Workspace administration requires a provisioned Team or Enterprise account.'}
           </p>
           <button
@@ -267,8 +267,7 @@ export function CloudTeamSection() {
             <div className="rounded-lg border border-border bg-card/40 p-5">
               <h3 className="text-h5 text-foreground">Add a member</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Adds an existing AGI account to this workspace by email. AGI does not send
-                invitation emails, so the person must already have an account.
+                Adds someone who already has an AGI account. No invitation email is sent.
               </p>
               <label
                 className="mt-3 block text-xs font-medium text-foreground"
@@ -314,17 +313,14 @@ export function CloudTeamSection() {
             </div>
           ) : (
             <p className="text-xs leading-5 text-muted-foreground">
-              You can see this workspace but not administer it. Role and membership changes require
-              an owner or admin on a Team or Enterprise plan.
+              You can view this workspace. Only an owner or admin on a Team or Enterprise plan can
+              change roles and members.
             </p>
           )}
         </>
       ) : null}
 
-      <p className="text-xs leading-5 text-muted-foreground">
-        This Desktop build does not configure SSO or SCIM. No identity-provider setup is implied by
-        a Team or Enterprise plan label.
-      </p>
+      <p className="text-xs leading-5 text-muted-foreground">Set up SSO or SCIM on the web.</p>
     </div>
   );
 }

@@ -171,8 +171,12 @@ describe('the effort picker describes usage only where the plan has an allowance
   it('does not invent a usage allowance for the Free plan', () => {
     render(<GeneralSection />);
 
-    expect(screen.queryByText(/draws on your usage allowance faster/i)).toBeNull();
-    expect(screen.getByText(/up to 16x longer/i)).toBeVisible();
+    expect(
+      screen.queryByText(/Higher effort thinks longer and uses more of your allowance\./i),
+    ).toBeNull();
+    expect(
+      screen.getByText(/Thinks longer\. Higher levels need a plan where you can pick the model\./i),
+    ).toBeVisible();
   });
 
   it('warns a paid plan that higher effort draws its allowance faster', () => {
@@ -181,15 +185,19 @@ describe('the effort picker describes usage only where the plan has an allowance
 
     // The budget is a maximum; an easy question uses far less. "Costs 16x more"
     // would be a claim the billing data contradicts.
-    const hint = screen.getByText(/usage allowance faster/i).textContent ?? '';
-    expect(hint).toMatch(/up to 16x longer/i);
+    const hint =
+      screen.getByText(/Higher effort thinks longer and uses more of your allowance\./i)
+        .textContent ?? '';
+    expect(hint).toMatch(/Higher effort thinks longer and uses more of your allowance/i);
     expect(hint).not.toMatch(/costs 16x|16x more expensive/i);
   });
 
   it('still names the plan gate when levels are gated', () => {
     render(<GeneralSection />);
 
-    expect(screen.getByText(/manual model selection/i)).toBeVisible();
+    expect(
+      screen.getByText(/Thinks longer\. Higher levels need a plan where you can pick the model\./i),
+    ).toBeVisible();
   });
 });
 

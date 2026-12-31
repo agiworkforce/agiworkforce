@@ -289,6 +289,20 @@ describe('useBiometricGate, visual QA bypass', () => {
 });
 
 describe('useBiometricGate, gate disabled', () => {
+  it('never draws the lock while it is off, not even in the first drawing', () => {
+    mockBiometricLockEnabledFlag = false;
+    const drawn: boolean[] = [];
+
+    renderHook(() => {
+      const gate = useBiometricGate();
+      drawn.push(gate.isReady && gate.isLocked);
+      return gate;
+    });
+
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn).not.toContain(true);
+  });
+
   it('always reports unlocked when biometricLockEnabled is false', async () => {
     mockBiometricLockEnabledFlag = false;
     mockAuthenticateAsync.mockResolvedValue({ success: false });

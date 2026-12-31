@@ -159,7 +159,7 @@ export function DesktopUpdateRow() {
           </p>
         ) : downloading ? (
           <p role="status" style={hintStyle}>
-            An update is downloading. You will be told when it is ready.
+            Downloading an update. We’ll tell you when it’s ready.
           </p>
         ) : updateAvailable ? (
           <p role="status" style={hintStyle}>

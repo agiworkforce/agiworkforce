@@ -49,7 +49,7 @@ export const CAPABILITY_DEGRADATION: readonly CapabilityDegradation[] = [
     mode: 'queued',
     behaviour:
       'Work is accepted onto its queue and held. Nothing is lost while the drain is down, and the run resumes from the queue when it returns.',
-    message: 'This is queued and will run as soon as the workers catch up.',
+    message: 'Queued. It runs soon.',
     preservesWork: true,
   },
   {
@@ -69,7 +69,7 @@ export const CAPABILITY_DEGRADATION: readonly CapabilityDegradation[] = [
     mode: 'reduced',
     behaviour:
       'Code is still written and returned; it is not run. Nothing is presented as an execution result that was never executed.',
-    message: 'Code execution is unavailable, so this was not run. The code itself is unchanged.',
+    message: "Code can't run right now. Your code is unchanged.",
     preservesWork: true,
   },
   {
@@ -129,7 +129,7 @@ export const CAPABILITY_DEGRADATION: readonly CapabilityDegradation[] = [
     mode: 'reduced',
     behaviour:
       'The turn answers from the model and the conversation alone, and says that it did rather than implying the web was consulted.',
-    message: 'Web search is unavailable, so this answer is not based on live results.',
+    message: "Web search isn't available, so this answer doesn't use live results.",
     preservesWork: true,
   },
   {

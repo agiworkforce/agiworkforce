@@ -175,7 +175,11 @@ describe('PAR-M28, DesktopSetupChecklistView', () => {
 
     expect(risk).toBeGreaterThan(cta);
     expect(safetyLink).toBeGreaterThan(risk);
-    expect(screen.getByText(/use your desktop to run the tasks you send/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Tasks you send from this phone can read and change files on that computer\. Only pair devices you trust\./,
+      ),
+    ).toBeTruthy();
   });
 
   it('marks the gate seen when the user continues, so it shows once', () => {

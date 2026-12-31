@@ -29,8 +29,7 @@ vi.mock('../../services/project-knowledge-upload', async (importOriginal) => ({
 
 import { SourcesPanel } from '../SourcesPanel';
 
-const IMAGE_WARNING =
-  'Not readable: text is not extracted from images, so only this file name reaches the model.';
+const IMAGE_WARNING = 'Not readable: the model sees only the name of this picture.';
 
 function source(overrides: Record<string, unknown> = {}) {
   return {

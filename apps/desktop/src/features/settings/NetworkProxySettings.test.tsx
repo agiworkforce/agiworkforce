@@ -148,9 +148,7 @@ describe('NetworkProxySettings', () => {
     await user.type(screen.getByLabelText('Proxy URL'), 'https://user:pass@proxy.example.com');
 
     expect(
-      screen.getByText(
-        'Keep credentials out of the URL. Use the encrypted username and password fields.',
-      ),
+      screen.getByText("Don't put credentials in the URL. Use the username and password fields."),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply network settings' })).toBeDisabled();
     expect(mockInvoke).not.toHaveBeenCalledWith('llm_network_proxy_set', expect.anything());

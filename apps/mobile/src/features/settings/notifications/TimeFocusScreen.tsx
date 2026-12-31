@@ -266,7 +266,7 @@ export default function TimeFocusScreen() {
               </View>
               {quietHours.days.length === 0 ? (
                 <Text style={{ color: colors.agentWarning, fontSize: typeScale.footnote }}>
-                  Pick at least one day, or quiet hours stay off.
+                  Pick at least one day.
                 </Text>
               ) : null}
             </View>

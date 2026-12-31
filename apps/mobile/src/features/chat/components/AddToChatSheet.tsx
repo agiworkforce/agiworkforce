@@ -138,12 +138,10 @@ const MAX_SHEET_HEIGHT_FRACTION = 0.85;
 const NESTED_ROW_INDENT = 28;
 const LIBRARY_PICKER_SIZE = 12;
 const LIBRARY_PICK_HEIGHT = 70;
-export const LOCAL_ATTACH_NOTE =
-  'On-device models read the text in photos, not the picture itself.';
+export const LOCAL_ATTACH_NOTE = 'On-device models read only the text in photos.';
 const CLOUD_ATTACH_RETENTION_NOTE =
-  'Uploaded to AGI Cloud and kept in your Library until you delete them.';
-const TEMPORARY_ATTACH_RETENTION_NOTE =
-  'Kept out of your Library and deleted with this temporary chat.';
+  'Uploaded to AGI Cloud. Kept in your Library until you delete them.';
+const TEMPORARY_ATTACH_RETENTION_NOTE = 'Not saved to your Library. Deleted with this chat.';
 
 interface LibraryPick {
   id: string;
@@ -1003,7 +1001,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
                 >
                   {imageModelSupportsReference
                     ? 'Attach up to 4 photos. The first is edited; the rest guide it.'
-                    : 'This model uses text only. Pick an editing model to edit a photo.'}
+                    : 'This model uses text only. Pick another to edit a photo.'}
                 </Text>
               ) : null}
 
@@ -1172,8 +1170,8 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
                   {nextRequestInCredits && NATIVE_PURCHASES_AVAILABLE
                     ? `About ${formatCredits(videoEstimate.credits, {
                         maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
-                      })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`
-                    : `A ${videoEstimate.durationSecs}-second clip counts toward your usage; a failed video costs nothing.`}
+                      })} for a ${videoEstimate.durationSecs}-second clip. Free if it fails.`
+                    : `A ${videoEstimate.durationSecs}-second clip counts toward your usage. Free if it fails.`}
                 </Text>
               ) : null}
             </View>

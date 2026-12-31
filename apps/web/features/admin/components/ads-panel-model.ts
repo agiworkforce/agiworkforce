@@ -122,8 +122,7 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
     return {
       tone: 'off',
       headline: 'Ads are off. Nothing is served.',
-      detail:
-        'No ads switch is defined yet, and an absent switch reads closed. You can still prepare the house-ad catalogue below.',
+      detail: 'No ads switch exists yet, so ads are off. You can still prepare ads below.',
     };
   }
   if (master.killSwitch) {
@@ -142,7 +141,7 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
       tone: 'limited',
       headline: `Ads are off for everyone except ${overridden}.`,
       detail:
-        'Standing per-account and per-workspace overrides open the switches for them. Each one also needs a place in the holdout and an approved house ad inside its dates. Overrides are listed in the flag editor.',
+        'Overrides open the switches for some accounts and workspaces. Each also needs a place in the holdout and an approved ad within its dates. See the flag editor.',
     };
   }
   if (overridden !== null) {
@@ -150,15 +149,15 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
       tone: 'off',
       headline: 'Ads are off. Nothing is served.',
       detail: overview.holdout.registered
-        ? `Overrides open the switches for ${overridden}, but the holdout experiment is not running now, and with no running experiment nobody is shown an ad.`
-        : `Overrides open the switches for ${overridden}, but no holdout experiment is registered, and with no running experiment nobody is shown an ad.`,
+        ? `Overrides open the switches for ${overridden}, but the holdout experiment isn't running, so nobody sees an ad.`
+        : `Overrides open the switches for ${overridden}, but there's no holdout experiment, so nobody sees an ad.`,
     };
   }
   if (closed.length > 0) {
     return {
       tone: 'off',
       headline: 'Ads are off. Nothing is served.',
-      detail: `Every ads switch has to admit someone, and ${closed.join(', ')} ${closed.length === 1 ? 'does' : 'do'} not: ${closed.length === 1 ? 'it is' : 'each is'} missing, switched off, or serving off with no rule.`,
+      detail: `Every ads switch must allow someone, and ${closed.join(', ')} ${closed.length === 1 ? 'does' : 'do'} not: ${closed.length === 1 ? 'it is' : 'each is'} missing, off, or off with no rule.`,
     };
   }
   if (!overview.holdout.registered || !overview.holdout.runningNow) {
@@ -166,14 +165,14 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
       tone: 'off',
       headline: 'Ads are off. Nothing is served.',
       detail: overview.holdout.registered
-        ? 'The holdout experiment is registered but not running now, and with no running experiment nobody is shown an ad.'
-        : 'No holdout experiment is registered, and with no running experiment nobody is shown an ad.',
+        ? "The holdout experiment isn't running, so nobody sees an ad."
+        : "There's no holdout experiment, so nobody sees an ad.",
     };
   }
   return {
     tone: 'limited',
     headline: 'Ads can be served to the accounts the switches admit.',
-    detail: 'Each one also needs a place in the holdout and an approved house ad inside its dates.',
+    detail: 'Each also needs a place in the holdout and an approved ad within its dates.',
   };
 }
 

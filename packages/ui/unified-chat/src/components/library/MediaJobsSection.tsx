@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MessageSquare, RotateCcw, X } from 'lucide-react';
 import { MediaJobListResponseSchema, type MediaJobEntry } from '@agiworkforce/cloud-contracts';
+import { modelDisplayNameById } from '@agiworkforce/types';
 import { Button, Spinner } from '@agiworkforce/ui';
 import { httpStatusMessage } from '../../lib/network-error';
 import { formatRelativeTime } from '@agiworkforce/utils/format';
@@ -134,7 +135,8 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-full">
                 <p className="line-clamp-2 text-sm text-[var(--chat-text-primary)]">{job.prompt}</p>
                 <p className="text-xs text-[var(--chat-text-muted)]">
-                  {KIND_LABEL[job.kind]}, {job.model}, {formatRelativeTime(job.created_at)}
+                  {KIND_LABEL[job.kind]}, {modelDisplayNameById(job.model) ?? job.model},{' '}
+                  {formatRelativeTime(job.created_at)}
                 </p>
                 {job.error ? (
                   <p className="text-xs text-[var(--chat-destructive-text)]">{job.error}</p>

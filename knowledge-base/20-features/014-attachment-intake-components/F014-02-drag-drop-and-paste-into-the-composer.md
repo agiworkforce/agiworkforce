@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web: notices from the attachment hook; for an empty clipboard 'Your clipboard is empty, so there was nothing to attach.' and 'The clipboard could not be read.' (ChatComposerNew.tsx:2321,2335).
-- Phone: alert 'Paste image' with 'There is no image on the clipboard to paste.' or 'The image on the clipboard could not be pasted. Try again.' (chat.tsx:986-1000).
+- Phone: alert 'Paste image' with 'There is no image on the clipboard to paste.' or 'Couldn't paste the image. Try again.' (chat.tsx:986-1000).
 - CLI: status line 'attached clipboard (WxH)' or the failure reason (tui_app.rs:4099-4103).
 - Chrome: notices from admission (spAttachmentUnsupported etc.).
 

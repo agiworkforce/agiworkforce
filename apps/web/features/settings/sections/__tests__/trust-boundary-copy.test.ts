@@ -29,23 +29,26 @@ describe('privacy copy names the surface each trust boundary applies to', () => 
     expect(privacy).toContain('<BulkConversationControls />');
   });
   it('scopes Local Mode and BYOK to the surfaces that have them', () => {
-    expect(privacy).toMatch(/Local Mode and your own key belong to the CLI\./);
+    expect(privacy).toMatch(/Local Mode and your\s+own keys work in the CLI\./);
     expect(privacy).toMatch(/\{BYOK_SURFACES\.availability\}/);
   });
 
   it('says plainly that hosted web has neither', () => {
-    expect(privacy).toMatch(/Hosted Web and\s+Desktop\s+have neither mode/);
-    expect(privacy).toMatch(new RegExp(`everything you send\\s+there is\\s+a ${CLOUD}\\s+request`));
+    expect(privacy).toMatch(
+      new RegExp(
+        `Chats on the web and in Desktop go through ${CLOUD}, except with a model on your device\\.`,
+      ),
+    );
   });
 
   it('says the same thing where a reader asks about their own provider keys', () => {
     // The BYOK settings page was deleted with the rest of the web BYOK surface,
     // so this section is where the question now gets its answer.
     expect(capabilities).toMatch(
-      /provider keys belongs to the \$\{BYOK_SURFACES\.label\}\. \$\{BYOK_SURFACES\.availability\}/,
+      /your own provider keys in the \$\{BYOK_SURFACES\.label\}\. \$\{BYOK_SURFACES\.availability\}/,
     );
-    expect(capabilities).toMatch(new RegExp(`Hosted Web and Desktop chat are ${CLOUD} only`));
-    expect(capabilities).toMatch(/never store a provider key of yours/);
+    expect(capabilities).toMatch(new RegExp(`Web and Desktop chat use ${CLOUD}`));
+    expect(capabilities).toMatch(/Use your own provider keys in the/);
     expect(capabilities).not.toMatch(/\/settings\/byok/);
   });
 

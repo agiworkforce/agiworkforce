@@ -199,7 +199,7 @@ function BackgroundAgentRow({
           onClick={() =>
             confirm({
               title: 'Cancel this background run?',
-              description: `"${agent.goal}" stops now. Steps it has not reached are not run, and it cannot be resumed. What it has already done is not undone.`,
+              description: `"${agent.goal}" stops now and can't be resumed. What it already did stays.`,
               confirmLabel: 'Cancel run',
               cancelLabel: 'Keep running',
               destructive: true,
@@ -269,8 +269,7 @@ export function BackgroundAgentsPanel() {
 
       {agents.length === 0 ? (
         <p className="text-sm text-slate-500">
-          No background agents yet. One appears here when a chat starts a background run or an
-          automation trigger fires.
+          No background agents yet. They appear here when a chat or trigger starts one.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

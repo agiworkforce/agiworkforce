@@ -56,7 +56,7 @@ export const useCloudUsageStore = create<CloudUsageState>()((set, get) => ({
         if (!isCloudAccountEpochCurrent(account) || generation !== requestGeneration) return;
         set({
           loading: false,
-          error: 'Could not load usage. Retry to see your current plan and limits.',
+          error: "Couldn't load usage. Try again.",
         });
       } finally {
         if (generation === requestGeneration) pendingRequest = null;

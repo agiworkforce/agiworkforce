@@ -68,7 +68,11 @@ describe('the storage page', () => {
     const row = screen.getByText('Old logs').closest('div') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/cannot be recovered/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        /days are deleted for good\. Support can['’]t use them to look into problems\./,
+      ),
+    ).toBeInTheDocument();
     expect(invokeRuntime).not.toHaveBeenCalledWith('desktop_storage_clean', expect.anything());
 
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));

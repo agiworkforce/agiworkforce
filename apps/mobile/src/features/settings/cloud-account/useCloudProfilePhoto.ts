@@ -23,7 +23,7 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
     if (!clerkUser || savingPhoto) return;
     const account = captureCloudAccountEpoch();
     if (!account || account.ownerId !== clerkUser.id) {
-      Alert.alert('Account changed', 'Open this account again before changing its photo.');
+      Alert.alert('Account changed', 'Your account changed. Open it again to change its photo.');
       return;
     }
     setSavingPhoto(true);
@@ -39,12 +39,12 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
       if (result.canceled) return;
       const asset = result.assets[0];
       if (!asset?.base64) {
-        Alert.alert('Photo unavailable', 'That image could not be read. Pick another photo.');
+        Alert.alert('Photo unavailable', "Couldn't read that image. Pick another.");
         return;
       }
       const mimeType = asset.mimeType?.split(';', 1)[0]?.trim().toLowerCase() ?? '';
       if (!IMAGE_ATTACHMENT_MIME_TYPES.includes(mimeType)) {
-        Alert.alert('Unsupported photo', 'Pick a PNG, JPEG, GIF, WebP, or HEIC image.');
+        Alert.alert('Unsupported photo', 'Pick a PNG, JPEG, GIF, WebP or HEIC image.');
         return;
       }
       const decodedBytes =
@@ -65,7 +65,7 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
       if (cleaned.status !== 'stripped') {
         Alert.alert(
           'Photo unavailable',
-          'The location data in this photo could not be removed. Save a copy from Photos and pick that.',
+          "Couldn't remove this photo's location data. Save a copy from Photos and pick that.",
         );
         return;
       }
@@ -75,10 +75,7 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
       });
       imageUploaded = true;
       if (!isCloudAccountEpochCurrent(account)) {
-        Alert.alert(
-          'Account changed',
-          'The photo changed on the previous account. It was not applied to the current account.',
-        );
+        Alert.alert('Account changed', 'The photo changed on your previous account, not this one.');
         return;
       }
       if (!image.publicUrl || new URL(image.publicUrl).protocol !== 'https:') {
@@ -92,8 +89,8 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
       Alert.alert(
         imageUploaded ? 'Photo may not have synced' : 'Could not update photo',
         imageUploaded
-          ? 'The account photo could not be synced across devices. Check your connection and try again.'
-          : 'Your profile photo was not changed. Check your connection and try again.',
+          ? "Couldn't sync your photo. Check your connection and try again."
+          : "Your photo wasn't changed. Check your connection and try again.",
       );
     } finally {
       setSavingPhoto(false);

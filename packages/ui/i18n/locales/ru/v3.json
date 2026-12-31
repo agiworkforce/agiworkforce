@@ -350,7 +350,7 @@
       "keepAwake": "Keep this Mac awake for scheduled tasks",
       "keepAwakeDesc": "When on, uses caffeinate to prevent sleep during scheduled runs. Plug in for long tasks.",
       "keepAwakeTitle": "Не давать компьютеру засыпать",
-      "keepAwakeHint": "Запланированные задачи выполняются, только пока Desktop открыт. Запуск, пропущенный, пока приложение было закрыто или компьютер спал, выполнится один раз при следующем открытии приложения, если он был запланирован в последние 7 дней.",
+      "keepAwakeHint": "Выполняется только пока Desktop открыт. Запуск, пропущенный за последние 7 дней, выполнится один раз при следующем открытии приложения.",
       "keepAwakeUnavailable": "Недоступно: {{reason}}",
       "loading": "Loading scheduled tasks…",
       "nextRun": "Next run",

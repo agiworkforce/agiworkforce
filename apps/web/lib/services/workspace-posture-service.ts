@@ -385,9 +385,9 @@ export async function readWorkspacePosture(
           enforcement: activeSso.length > 0 ? 'enforced' : 'unconfigured',
           detail:
             activeSso.length > 0
-              ? `${activeSso.map((row) => `${row.domain} (${row.provider_type.toUpperCase()})`).join(', ')}. A connection only activates after its domain is verified and the IdP is provisioned.`
+              ? `${activeSso.map((row) => `${row.domain} (${row.provider_type.toUpperCase()})`).join(', ')}. A connection works only after its domain is verified and your identity provider is set up.`
               : ssoReleased
-                ? 'Members authenticate with whatever method their account allows. Connect your identity provider to centralise authentication.'
+                ? 'Members sign in with any method their account allows. Connect your identity provider to manage sign-in in one place.'
                 : ENTERPRISE_SSO_COMING_SOON_DETAIL,
           href: '/workspace/identity',
         },
@@ -398,7 +398,7 @@ export async function readWorkspacePosture(
           state: 'off',
           enforcement: 'unconfigured',
           detail:
-            'Organization-level SSO enforcement is not built. Even with an active connection, a member who has a password can still use it. Do not represent this workspace as SSO-only.',
+            "You can't require single sign-on yet. Members with a password can still use it, so don't call this workspace SSO-only.",
           href: '/workspace/identity',
         },
         {
@@ -412,8 +412,8 @@ export async function readWorkspacePosture(
           enforcement: verifiedDomains.length > 0 ? 'enforced' : 'unconfigured',
           detail:
             verifiedDomains.length > 0
-              ? 'Verified by DNS TXT record. Your directory can add people whose address is on it.'
-              : 'Your directory can add people only on a domain you have verified, and single sign-on needs one too.',
+              ? 'Verified by a DNS TXT record. Your directory can add people with addresses on it.'
+              : 'Your directory and single sign-on both need a verified domain.',
           href: '/workspace/identity',
         },
         certificateSignal(activeSso),
@@ -435,7 +435,7 @@ export async function readWorkspacePosture(
           detail:
             activeDirectory.length > 0
               ? `${plural(scimTokens, 'active token', 'active tokens')}. Last sync ${lastSync ? new Date(lastSync).toUTCString() : 'never recorded'}.`
-              : 'Connect your directory so joiners and leavers are provisioned by your IdP rather than by hand.',
+              : 'Connect your directory to add and remove people automatically.',
           href: '/workspace/identity',
         },
         {
@@ -447,7 +447,7 @@ export async function readWorkspacePosture(
           detail:
             syncErrors === 0
               ? 'No directory sync event recorded an error in the last seven days.'
-              : 'Directory events failed to process. Each failure means the IdP and this workspace disagree about who has access.',
+              : 'Some directory events failed, so your identity provider and this workspace may disagree about who has access.',
           href: '/workspace/identity',
         },
         {
@@ -457,7 +457,7 @@ export async function readWorkspacePosture(
           state: 'ok',
           enforcement: 'enforced',
           detail:
-            'Directory groups currently map to an organization role. They do not yet carry sharing grants, policy scope, or budgets.',
+            "Directory groups set a role only. They don't carry sharing, policy or budgets yet.",
           href: '/workspace/identity',
         },
         {
@@ -467,7 +467,7 @@ export async function readWorkspacePosture(
           state: 'ok',
           enforcement: 'enforced',
           detail:
-            'Removing a member, by hand or from your IdP, revokes their live sessions, device refresh tokens, and API keys, not just their membership row. Anything that could not be reached is recorded on the event rather than swallowed. Their personal account survives; only its credentials are cut.',
+            'Removing a member ends their sessions, device sign-ins and API keys here. Their personal account stays.',
           href: '/workspace/people',
         },
       ],
@@ -492,8 +492,7 @@ export async function readWorkspacePosture(
           value: pendingInvitations === 0 ? 'None' : String(pendingInvitations),
           state: pendingInvitations === 0 ? 'ok' : 'attention',
           enforcement: 'enforced',
-          detail:
-            'Invitations use secure, expiring links that an owner or admin can copy and send.',
+          detail: 'Owners and admins can copy and send expiring invitation links.',
           href: '/workspace/people',
         },
         {
@@ -506,8 +505,7 @@ export async function readWorkspacePosture(
           state:
             licensedSeats !== null && (seatsConsumed ?? 0) >= licensedSeats ? 'attention' : 'ok',
           enforcement: licensedSeats === null ? 'unconfigured' : 'enforced',
-          detail:
-            'The licensed seat count follows the active subscription and cannot be set below the number already in use.',
+          detail: "Seats follow your subscription and can't go below the number in use.",
           href: '/workspace/people',
         },
       ],
@@ -524,7 +522,7 @@ export async function readWorkspacePosture(
           enforcement: configured ? 'enforced' : 'unconfigured',
           detail: configured
             ? 'Workspace-specific rules are active for managed cloud work.'
-            : 'No policy has been saved, so nothing is restricted. Save workspace rules to make its requirements explicit.',
+            : 'No policy saved, so nothing is restricted.',
           href: '/workspace/policy',
         },
         configured
@@ -535,7 +533,7 @@ export async function readWorkspacePosture(
               state: 'ok',
               enforcement: 'enforced',
               detail:
-                'This setting is applied before managed cloud work begins on every supported client. Blocked attempts appear in the audit trail.',
+                'Applied before any cloud work starts, on every app. Blocked attempts appear in the audit trail.',
               href: '/workspace/policy',
             }
           : ungovernedPolicySignal('managed-compute', 'Managed cloud compute'),
@@ -561,8 +559,8 @@ export async function readWorkspacePosture(
           enforcement: modelRules === 0 ? 'unconfigured' : 'enforced',
           detail:
             modelRules === 0
-              ? 'No model or provider restriction is active, so members may use any model in the catalog.'
-              : 'These rules also apply after Auto chooses a model. An explicitly allowed model can remain available when its provider is otherwise blocked.',
+              ? 'Members can use any model in the catalog.'
+              : 'Applies to Auto too. A model you allow stays available even if its provider is blocked.',
           href: '/workspace/models',
         },
         {
@@ -576,8 +574,8 @@ export async function readWorkspacePosture(
           enforcement: connectorRules === 0 ? 'unconfigured' : 'enforced',
           detail:
             connectorRules === 0
-              ? 'No connector restriction is saved, so members may use any integration. Custom connectors, arbitrary member-supplied MCP endpoints, are allowed too.'
-              : 'Applied where the tool catalog is assembled, which is the one path chat, scheduled tasks, and cloud agent runs all share. A blocked connector is never offered to the model, so it cannot be called from any of them.',
+              ? 'Members can use any integration, including custom MCP servers they add.'
+              : 'Applies to chat, scheduled tasks and cloud agents. A blocked connector is never offered to the model.',
           href: '/workspace/connectors',
         },
         {
@@ -587,7 +585,7 @@ export async function readWorkspacePosture(
           state: 'ok',
           enforcement: 'stated',
           detail:
-            'Resolved from a client-supplied surface hint, so this governs the clients your organization deploys, it is not a boundary an attacker meets. Managed compute and privacy modes are the controls that bind regardless of client.',
+            "Based on what the app reports about itself, so it guides your own apps but doesn't stop an attacker. Managed compute and privacy modes do.",
           href: '/workspace/policy',
         },
       ],
@@ -603,7 +601,7 @@ export async function readWorkspacePosture(
           state: 'ok',
           enforcement: 'enforced',
           detail:
-            'Each shared resource has an explicit read or write level, limited to the workspace members who receive access.',
+            'Each shared item has a read or write level and is limited to the members who receive it.',
           href: '/workspace/sharing',
         },
         configured
@@ -614,8 +612,8 @@ export async function readWorkspacePosture(
               state: 'ok',
               enforcement: 'enforced',
               detail: effectivePolicy.externalSharingEnabled
-                ? 'Members may publish a chat or an artifact to an anonymous public link. Both paths check this before minting one.'
-                : 'Members cannot create new public chat or artifact links. Existing links stay reachable until an owner revokes them.',
+                ? 'Members can publish chats and artifacts to public links.'
+                : "Members can't create new public links. Existing ones work until an owner revokes them.",
               href: '/workspace/policy',
             }
           : ungovernedPolicySignal('external-sharing', 'Public sharing'),
@@ -630,10 +628,10 @@ export async function readWorkspacePosture(
           state: retention.enforced ? 'ok' : 'attention',
           enforcement: retention.enforced ? 'enforced' : 'stated',
           detail: retention.enforced
-            ? `A nightly sweep permanently deletes workspace conversations with no activity for ${effectivePolicy.retentionDays} days. Records under legal hold are withheld, and every sweep is written to an evidence trail an admin can read.`
+            ? `Each night, chats without activity for ${effectivePolicy.retentionDays} days are deleted for good, except under legal hold. Admins can read a record of every run.`
             : retention.required
-              ? 'Your plan carries a retention commitment, so this window is not a preference. Nothing is deleted until an owner turns enforcement on, and until then the commitment is not one you could evidence to an auditor.'
-              : 'The window is recorded as this workspace\u2019s position and nothing is deleted. Treat it as a stated policy, not as deletion you can evidence to an auditor, until an owner turns enforcement on.',
+              ? "Your plan includes a retention commitment, but nothing is deleted until an owner turns it on. Until then, don't present it to an auditor."
+              : "The period is saved, but nothing is deleted. Until an owner turns it on, don't present it to an auditor as deletion.",
           href: '/workspace/policy',
         },
         {
@@ -645,8 +643,8 @@ export async function readWorkspacePosture(
           enforcement: 'enforced',
           detail:
             activeHolds === 0
-              ? 'No custodian is currently held. A hold suspends retention for its subject, and the retention sweep refuses to delete anything at all if the hold set cannot be read.'
-              : 'Retention is suspended for the held subjects. Their conversations survive the sweep regardless of age.',
+              ? 'No legal hold is active. A hold keeps its records from being deleted.'
+              : 'Records under hold are kept, however old they are.',
           href: '/workspace/data',
         },
       ],
@@ -666,8 +664,7 @@ export async function readWorkspacePosture(
           value: 'Readable by owners and admins',
           state: 'ok',
           enforcement: 'enforced',
-          detail:
-            'Managed cloud credits used by member, model, and provider. Volume and credits only, this surface never carries what anyone asked the model.',
+          detail: 'Cloud credits by member, model and provider. Never what anyone asked.',
           href: '/workspace/usage',
         },
         {
@@ -688,10 +685,10 @@ export async function readWorkspacePosture(
                 : 'stated',
           detail:
             spendLimit === null
-              ? 'No monthly cap is set, so nothing stops this workspace spending. Usage is reported but not bounded.'
+              ? 'No monthly cap, so spending has no limit.'
               : spendLimit.enforcement === 'block'
-                ? 'Managed turns are refused once the calendar-month cap is reached. Enforcement is eventual rather than exact: the decision is cached briefly, so the workspace can overshoot by roughly a minute of spend.'
-                : 'The cap is recorded and crossing it is reported, but no turn is refused. Switch enforcement to blocking if the budget is meant to bind.',
+                ? 'New cloud requests are refused once the monthly cap is reached. It can go over by about a minute of spending.'
+                : 'Going over the cap is reported but not blocked. Turn on blocking to enforce it.',
           href: '/workspace/usage',
         },
         {
@@ -711,8 +708,8 @@ export async function readWorkspacePosture(
               state: 'ok',
               enforcement: 'enforced',
               detail: effectivePolicy.auditExportEnabled
-                ? 'Owners and admins can stream the trail as JSONL. Every export, and every refusal, is itself recorded.'
-                : 'Export is refused for this workspace, and the refusal is recorded in the trail.',
+                ? 'Owners and admins can export the trail as JSONL. Every export is recorded.'
+                : 'Export is off for this workspace. Attempts are recorded.',
               href: '/workspace/audit',
             }
           : ungovernedPolicySignal('audit-export', 'Audit export'),
@@ -738,10 +735,7 @@ export async function readWorkspacePosture(
 }
 
 const SIEM_DELIVERY_DETAIL =
-  'Events are POSTed with an HMAC-SHA256 signature over the timestamp and body, drained on a ' +
-  'schedule rather than written during the audited action, an unreachable endpoint must never ' +
-  'stop the thing it records. A failed delivery holds the cursor, so events are retried rather ' +
-  'than dropped.';
+  'Events are sent in signed batches (HMAC-SHA256) on a schedule. Failed deliveries are retried, not dropped.';
 
 /**
  * A destination that answers nothing and a destination that answers 2xx and
@@ -759,9 +753,7 @@ function siemSignal(
       value: 'Not configured',
       state: 'off',
       enforcement: 'unconfigured',
-      detail:
-        'No endpoint is configured. Pull the JSONL export on a schedule, or point us at an ' +
-        'HTTPS endpoint and events will be delivered signed.',
+      detail: 'No endpoint set. Export JSONL on a schedule, or add an HTTPS endpoint.',
       href: '/workspace/audit',
     };
   }
@@ -797,11 +789,7 @@ function siemSignal(
       value: `Behind by ${plural(continuity.behindMinutes ?? 0, 'minute', 'minutes')}`,
       state: 'attention',
       enforcement: 'enforced',
-      detail:
-        `${plural(continuity.buffered, 'event', 'events')} are held and none has been ` +
-        'accepted for longer than the alerting window. Nothing is lost: they are sent when ' +
-        'your receiver reads again, and until then the copy in your SIEM is not current. ' +
-        `${SIEM_DELIVERY_DETAIL}`,
+      detail: `${plural(continuity.buffered, 'event', 'events')} are waiting because your receiver isn't accepting them. Nothing is lost; they're sent when it answers again. ${SIEM_DELIVERY_DETAIL}`,
       href: '/workspace/audit',
     };
   }
@@ -824,9 +812,7 @@ function ungovernedPolicySignal(id: string, label: string): PostureSignal {
     value: 'Not governed',
     state: 'attention',
     enforcement: 'unconfigured',
-    detail:
-      'No workspace policy has been saved, so this control does not apply yet and members are ' +
-      'not restricted by it. Save a workspace policy to make it bind.',
+    detail: "No workspace policy saved, so this doesn't apply yet.",
     href: '/workspace/policy',
   };
 }
@@ -840,8 +826,7 @@ function ownersSignal(ownerCount: number): PostureSignal {
       state: 'attention',
       enforcement: 'enforced',
       detail:
-        'No member holds the owner role, so nothing in this workspace can be transferred, ' +
-        'rebilled or closed by anybody inside it. Promote an owner.',
+        'This workspace has no owner, so nobody can transfer it, change billing or close it. Promote an owner.',
       href: '/workspace/people',
     };
   }
@@ -853,8 +838,7 @@ function ownersSignal(ownerCount: number): PostureSignal {
     state: 'ok',
     enforcement: 'enforced',
     detail:
-      'A workspace has exactly one owner, who holds billing, policy and membership. ' +
-      'Ownership moves to another member with Transfer ownership.',
+      'A workspace has one owner, who holds billing, policy and membership. Use Transfer ownership to change it.',
     href: '/workspace/people',
   };
 }
@@ -893,9 +877,7 @@ function certificateSignal(activeSso: readonly SsoRow[]): PostureSignal {
       value: 'Not applicable',
       state: 'ok',
       enforcement: 'unconfigured',
-      detail:
-        'No SAML connection is active, so no identity provider certificate has to stay valid ' +
-        'for members to sign in.',
+      detail: "No SAML connection is active, so there's no certificate to watch.",
       href: '/workspace/identity',
     };
   }
@@ -912,10 +894,7 @@ function certificateSignal(activeSso: readonly SsoRow[]): PostureSignal {
       state: 'attention',
       enforcement: 'unconfigured',
       detail:
-        'At least one active connection was set up from a metadata URL, so its signing ' +
-        'certificate is not held here and its expiry cannot be checked from this page. Upload ' +
-        'the metadata document instead, or track the expiry date with your identity provider: ' +
-        'when it passes, every member stops being able to sign in at once.',
+        "We can't see when the certificate of a connection set up by metadata URL expires. When it does, nobody can sign in. Upload the metadata document, or track the date yourself.",
       href: '/workspace/identity',
     };
   }
@@ -932,9 +911,7 @@ function certificateSignal(activeSso: readonly SsoRow[]): PostureSignal {
       state: 'attention',
       enforcement: 'enforced',
       detail:
-        'The certificate that signs this connection’s assertions has expired. Sign-in ' +
-        'through it fails for every member until your identity provider issues a new one and ' +
-        'its metadata is uploaded here.',
+        "This connection's certificate expired, so nobody can sign in through it. Upload new metadata from your identity provider.",
       href: '/workspace/identity',
     };
   }
@@ -947,11 +924,8 @@ function certificateSignal(activeSso: readonly SsoRow[]): PostureSignal {
     enforcement: 'enforced',
     detail:
       daysLeft <= CERTIFICATE_ATTENTION_DAYS
-        ? `${plural(daysLeft, 'day', 'days')} left. Rotating a certificate is a change your ` +
-          'identity provider makes and you upload here; until that happens, the expiry ends ' +
-          'sign-in for every member at once.'
-        : 'Read from the metadata this workspace uploaded. It is checked on every read of this ' +
-          'page, so an approaching expiry is flagged here before it stops sign-in.',
+        ? `${plural(daysLeft, 'day', 'days')} left. When it expires, nobody can sign in through it. Get a new certificate from your identity provider and upload it here.`
+        : 'Read from the metadata you uploaded. We flag it here before it expires.',
     href: '/workspace/identity',
   };
 }
@@ -993,9 +967,7 @@ function encryptionKeySignal(keyStatus: OrganizationKeyStatus): PostureSignal {
       state: 'off',
       enforcement: 'unconfigured',
       detail:
-        'No platform key ring is configured for this deployment, so nothing that needs one can ' +
-        'be sealed or opened for this workspace. This is a deployment fault, not a workspace ' +
-        'setting.',
+        "Encryption keys aren't set up on this deployment, so nothing can be sealed. This is a problem on our side.",
       href: '/workspace/data',
     };
   }
@@ -1008,10 +980,7 @@ function encryptionKeySignal(keyStatus: OrganizationKeyStatus): PostureSignal {
       state: 'ok',
       enforcement: 'enforced',
       detail:
-        'Secrets for this workspace are sealed under a key derived from the platform root for ' +
-        'this workspace alone, so one workspace’s ciphertext does not open under another’s. ' +
-        'Bringing your own key in your own KMS is not offered yet; do not represent this ' +
-        'workspace as holding its own key.',
+        "Secrets are sealed with a key made for this workspace alone. You can't bring your own key yet, so don't say this workspace holds its own.",
       href: '/workspace/data',
     };
   }
@@ -1023,10 +992,7 @@ function encryptionKeySignal(keyStatus: OrganizationKeyStatus): PostureSignal {
       value: 'Revoked by this workspace',
       state: 'attention',
       enforcement: 'enforced',
-      detail:
-        'This workspace withdrew its customer-managed key. Anything sealed under it stays ' +
-        'sealed and requests that need it are refused; nothing falls back to a platform key. ' +
-        `Restore the key in your KMS and reactivate it to read that data again.${rotated}`,
+      detail: `This workspace withdrew its own key, so data sealed with it can't be read. Restore the key in your KMS and reactivate it.${rotated}`,
       href: '/workspace/data',
     };
   }
@@ -1038,10 +1004,7 @@ function encryptionKeySignal(keyStatus: OrganizationKeyStatus): PostureSignal {
       value: 'Customer-managed, unreachable',
       state: 'attention',
       enforcement: 'enforced',
-      detail:
-        `The key this workspace manages in its own ${availability.descriptor.provider} could ` +
-        `not be used: ${availability.reason}. Requests needing it are refused rather than ` +
-        `served with a platform key.${rotated}`,
+      detail: `Couldn't use your key in ${availability.descriptor.provider}: ${availability.reason}. Requests that need it are refused.${rotated}`,
       href: '/workspace/data',
     };
   }
@@ -1054,10 +1017,7 @@ function encryptionKeySignal(keyStatus: OrganizationKeyStatus): PostureSignal {
       : `Customer-managed (${availability.descriptor.provider})`,
     state: stale ? 'attention' : 'ok',
     enforcement: 'enforced',
-    detail:
-      'The key that wraps this workspace’s data key lives in your own KMS and is never held ' +
-      `here. Version ${availability.keyVersion}, in ${availability.descriptor.region}. ` +
-      `Revoking our grant on it ends our ability to read your data.${rotated}${staleness}`,
+    detail: `Your key stays in your own KMS and is never held here. Version ${availability.keyVersion}, in ${availability.descriptor.region}. If you revoke our access, we can no longer read your data.${rotated}${staleness}`,
     href: '/workspace/data',
   };
 }
@@ -1076,10 +1036,7 @@ function dataRegionSignal(regionState: OrganizationRegionState): PostureSignal {
       value: `${definition.label}, not provisioned`,
       state: 'attention',
       enforcement: 'enforced',
-      detail:
-        `This workspace is pinned to ${definition.label}, which this deployment cannot serve ` +
-        `(${regionState.missing.join(', ')} unset). Requests are refused rather than served ` +
-        `from another region.${pending}`,
+      detail: `This workspace is set to ${definition.label}, which isn't available here (${regionState.missing.join(', ')} unset). Requests are refused, not sent to another region.${pending}`,
       href: '/workspace/data',
     };
   }
@@ -1092,11 +1049,8 @@ function dataRegionSignal(regionState: OrganizationRegionState): PostureSignal {
     enforcement: regionState.effective === DEFAULT_DATA_REGION ? 'stated' : 'enforced',
     detail:
       regionState.effective === DEFAULT_DATA_REGION
-        ? 'Rows, objects, logs and keys are in the home region because it is the only region ' +
-          'provisioned, not because this workspace chose it. Treat it as where the data is, ' +
-          `not as a residency commitment.${pending}`
-        : `Rows, objects, logs, keys and inference for this workspace are pinned to ` +
-          `${definition.jurisdiction}. A request that cannot be served there is refused.${pending}`,
+        ? `Data, logs and keys are in our home region, the only one available. This isn't a residency commitment.${pending}`
+        : `Data, logs, keys and inference stay in ${definition.jurisdiction}. Requests that can't run there are refused.${pending}`,
     href: '/workspace/data',
   };
 }
@@ -1119,7 +1073,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'save-policy',
       title: 'Save a workspace policy',
-      body: 'Until an owner saves one, nothing is restricted. Saving makes the decision yours and records it in the audit trail.',
+      body: 'Until an owner saves one, nothing is restricted.',
       href: '/workspace/policy',
       cta: 'Review policy',
     });
@@ -1129,7 +1083,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'verify-domain',
       title: 'Verify a company domain',
-      body: 'Your directory can add people only on a domain you have verified, and single sign-on needs one too. It is a single DNS TXT record.',
+      body: 'Your directory and single sign-on both need one. It takes a single DNS TXT record.',
       href: '/workspace/identity',
       cta: 'Verify domain',
     });
@@ -1139,7 +1093,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'configure-sso',
       title: 'Connect your identity provider',
-      body: 'SAML 2.0 and OIDC are supported. Centralising authentication is usually the first thing a security review asks for.',
+      body: 'SAML 2.0 and OIDC are supported. Security reviews often ask for this first.',
       href: '/workspace/identity',
       cta: 'Configure SSO',
     });
@@ -1149,7 +1103,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'configure-scim',
       title: 'Set up SCIM provisioning',
-      body: 'Without it, removing someone from your directory does not remove their access here, an offboarding gap auditors look for.',
+      body: "Without it, removing someone from your directory doesn't remove their access here.",
       href: '/workspace/identity',
       cta: 'Set up SCIM',
     });
@@ -1159,7 +1113,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'sync-errors',
       title: 'Resolve directory sync errors',
-      body: 'Failed sync events mean your IdP and this workspace disagree about who has access. Review the event log and retry.',
+      body: 'Failed events mean your identity provider and this workspace may disagree about who has access. Review the log and retry.',
       href: '/workspace/identity',
       cta: 'View sync log',
     });

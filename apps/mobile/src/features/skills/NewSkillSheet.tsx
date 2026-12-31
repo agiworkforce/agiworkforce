@@ -123,7 +123,7 @@ export function NewSkillSheet({
             {editing ? 'Edit skill' : 'New skill'}
           </Text>
           <Text style={{ fontSize: typeScale.footnote, color: colors.textSecondary }}>
-            Only you can use it. Name it with lowercase letters, numbers and hyphens.
+            Only you can use it. Use lowercase letters, numbers and hyphens.
           </Text>
           <TextInput
             value={name}

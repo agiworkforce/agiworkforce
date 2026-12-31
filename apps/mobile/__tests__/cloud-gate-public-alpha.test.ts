@@ -28,7 +28,7 @@ const INVITE_WAITLIST_FRAMING = /invite|waitlist|private[ -]?beta/i;
 describe('PA-2 cloud gate, public-alpha copy', () => {
   it('the sign-in message is the public-alpha CTA, not invite/waitlist framing', () => {
     expect(MOBILE_REMOTE_CHAT_SIGNIN_REQUIRED_MESSAGE).toBe(
-      'Sign in to use AGI Cloud chat. Local Mode stays available on this device.',
+      'Sign in to use AGI Cloud. Local Mode works without an account.',
     );
     expect(MOBILE_REMOTE_CHAT_SIGNIN_REQUIRED_MESSAGE).not.toMatch(INVITE_WAITLIST_FRAMING);
   });

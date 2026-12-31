@@ -216,7 +216,7 @@ describe('DocumentFileView', () => {
       act(() => mockPdfFileView.mock.lastCall![0].onFailed('password'));
 
       expect(
-        screen.getByText('It is protected by a password. Share it to open it in another app.'),
+        screen.getByText('Password protected. Share it to open it in another app.'),
       ).toBeTruthy();
     });
 

@@ -63,7 +63,7 @@ export function MCPLogsViewer({ serverName, open, onClose }: MCPLogsViewerProps)
         <DialogHeader>
           <DialogTitle>Logs: {serverName}</DialogTitle>
           <DialogDescription>
-            The most recent lines this server wrote to standard error, refreshed every five seconds.
+            The latest lines from this server, refreshed every five seconds.
           </DialogDescription>
         </DialogHeader>
 

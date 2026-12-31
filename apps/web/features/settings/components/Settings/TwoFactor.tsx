@@ -88,8 +88,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  Signs you out of this browser after this long without use. Never keeps you signed
-                  in until you sign out.
+                  Signs you out of this browser when it’s idle this long.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -178,7 +177,7 @@ export function PasswordPanel({
             />
           ) : (
             <p className="text-xs text-muted-foreground">
-              Your account signs in without a password. You confirm it is you before one is set.
+              You sign in without a password. Confirm it’s you to set one.
             </p>
           )}
 

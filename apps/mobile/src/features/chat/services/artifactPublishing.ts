@@ -359,16 +359,14 @@ export function removePublishedArtifactViewer(
   return requestPublishedArtifactViewers(shareUrl, 'DELETE', email);
 }
 
-export const SIGNED_OUT_PUBLISH_MESSAGE =
-  'You are signed out of AGI Cloud, so nothing was published.';
+export const SIGNED_OUT_PUBLISH_MESSAGE = 'Sign in to AGI Cloud to publish.';
 
 export const LOCAL_MODE_PUBLISH_PROMPT =
   'This device is in Local mode. Publishing puts a copy of this artifact on AGI Cloud, so switch to AGI Cloud mode first. Nothing has been uploaded.';
 
-export const LOCAL_MODE_PUBLISH_MESSAGE =
-  'This device is in Local mode, so nothing was published. Switch to AGI Cloud mode and try again.';
+export const LOCAL_MODE_PUBLISH_MESSAGE = 'Switch to AGI Cloud to publish.';
 
-export const VIEWERS_FAILED_MESSAGE = 'Could not update who this is shared with. Try again.';
+export const VIEWERS_FAILED_MESSAGE = "Couldn't change who can see this. Try again.";
 
 export function viewersFailureMessage(error: unknown): string {
   if (isStaleCloudAccountOperation(error)) return 'You are signed out of AGI Cloud.';
@@ -378,7 +376,7 @@ export function viewersFailureMessage(error: unknown): string {
 }
 
 export const PUBLISH_FAILED_MESSAGE =
-  'The sharing change could not be confirmed. It may have completed. Check the current publication before trying again.';
+  "Couldn't confirm the change. Check who can see it before trying again.";
 
 export function isPublicationOutcomeUncertain(error: unknown): boolean {
   if (isFailureBeforeSend(error) || error instanceof EgressBlockedError) return false;

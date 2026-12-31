@@ -134,7 +134,11 @@ describe('PrivacyRequestsPanel', () => {
     mocks.fetch.mockImplementation(respondWith([], { body: COMPLETE_REPORT, status: 200 }));
     render(<PrivacyRequestsPanel />);
 
-    expect(await screen.findByText(/No request is open/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /No open requests\. Access, correction, erasure, consent, nomination and grievance requests appear here\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('surfaces a failed queue read as an alert', async () => {

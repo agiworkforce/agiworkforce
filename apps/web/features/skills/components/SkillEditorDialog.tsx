@@ -135,8 +135,8 @@ export function SkillEditorDialog({
     dirty,
     description:
       mode === 'create'
-        ? 'This skill has not been created yet. If you leave now, what you entered will be lost.'
-        : 'Your changes to this skill have not been saved. If you leave now, they will be lost.',
+        ? "This skill isn't created yet. Leaving discards it."
+        : "Your changes to this skill aren't saved. Leaving discards them.",
   });
 
   const requestClose = (next: boolean) => {
@@ -222,7 +222,7 @@ export function SkillEditorDialog({
                 onChange={(event) =>
                   setDraft((prev) => ({ ...prev, description: event.target.value }))
                 }
-                placeholder="What this does and when to use it. This is what matches your prompts to the skill."
+                placeholder="What this does and when to use it."
                 rows={2}
                 maxLength={SKILL_DRAFT_DESCRIPTION_MAX_LENGTH}
               />
@@ -268,7 +268,7 @@ export function SkillEditorDialog({
               >
                 <p className="text-sm font-medium text-foreground">Share with your workspace</p>
                 <p className="text-xs text-muted-foreground">
-                  Every member can add the saved version from Skills. Publish again after changes.
+                  Every member can add it from Skills. Publish again after changes.
                 </p>
                 {workspaceShare.error ? (
                   <p role="alert" className="text-xs text-danger">
@@ -290,7 +290,7 @@ export function SkillEditorDialog({
                       confirmShare({
                         title: `Share ${baseline.name} with your workspace?`,
                         description:
-                          'Everyone in the workspace can see its instructions and files and add it to their own chats. A workspace admin can retire it later from the workspace console, but anyone who already copied its contents keeps them.',
+                          'Everyone in the workspace can see its instructions and files and use it. An admin can retire it later, but copies people made stay.',
                         confirmLabel: 'Share with workspace',
                         onConfirm: () => workspaceShare.onShare(),
                       })

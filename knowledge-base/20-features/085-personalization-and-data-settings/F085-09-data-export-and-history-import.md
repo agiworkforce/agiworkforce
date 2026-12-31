@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Preparing | Message explains wait and delivery; the person may leave and return. | DataExportRow.tsx:40-44 |
 | Request error | 'Export could not be started. Please try again.'; if sent but unconfirmed, a warning that an earlier export may exist. | DataExportRow.tsx:225-240, :307 |
-| Ready with no files | 'Your export finished without any files to download. Request a new export.' | DataExportRow.tsx:347-352 |
+| Ready with no files | 'Your export had no files. Request a new one.' | DataExportRow.tsx:347-352 |
 | Failed | 'We couldn't prepare your export. Try again.' | DataExportRow.tsx:377-382 |
 | Expired | Asks for a new export. | DataExportRow.tsx:383-388; data-export-archive.ts:481-484 |
 | Stalled polling | A 'stalled' flag exists; status refresh failure shows 'We couldn't refresh the current export status.' | DataExportRow.tsx:217, :391-393 |

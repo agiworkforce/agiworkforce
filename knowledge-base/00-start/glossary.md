@@ -172,7 +172,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Trust mode contract | n/a | n/a | `TRUST_MODE_CONTRACTS` (storage, key attribution, failover, cloud egress, sync, fallback approval) | One object stating what each mode promises | T/trust-mode-contract.ts:50-84 |
 | Failover policy | n/a | n/a | `refuse`, `same-trust-boundary`, `any-eligible-route` | What may serve a turn when the chosen route fails | T/trust-mode-contract.ts:27 |
 | Downgrade | n/a | refusal reasons | `isDowngrade`, `TRUST_TRANSITION_REFUSAL_REASONS` | Moving to a weaker mode is a refusal a caller must handle, not a silent fallback | T/trust-mode-contract.ts:100-113 |
-| Fork | "Opens a separate chat on your key. This Local chat stays on this device." | same | rule "Local to BYOK is a fork" | A Local chat is never converted; a new chat starts | I/models.json:87; docs/product/suite.md (Trust Modes) `[requirement]` |
+| Fork | "Starts a new chat on your key. This Local chat stays on this device." | same | rule "Local to BYOK is a fork" | A Local chat is never converted; a new chat starts | I/models.json:87; docs/product/suite.md (Trust Modes) `[requirement]` |
 | Managed (word) | Cloud | n/a | `managed`, `Managed Cloud` in `ManagedCloud*Wire` types | The internal word for Cloud; do not show it to users | T/suite-contracts.ts:37; T/concept-registry.json:60 |
 
 ### Other things called "mode"
@@ -188,7 +188,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Response style | Default, Concise, Explanatory, Learning, Formal | "Style" (plus menu, More); menu title "Response style" | composer styles | Tone setting; not a mode of execution | `apps/web/features/chat/components/Composer/StyleMenu.tsx` |
 | Agent mode (legacy setting) | "Agent Mode", "Compact Mode" | settings toggles | `agentMode`, `compactMode` | Old chat settings strings | I/settings.json (`agentMode`); I/chat.json (`agentMode`) |
 | Thinking / Effort | Direct, Brief, Quick, Balanced, Deep, Extended, Maximum | effort picker | `Effort` none, minimal, low, medium, high, xhigh, max | Reasoning depth setting | T/design-system/effort.ts:1-11 |
-| Fast mode | "Fast mode" | "Fast mode is available on paid plans and is billed to usage credits." | `resolveFastModeAvailability`, feature `fast_mode` (beta) | Faster route; needs paid plan, workspace consent and usage credits. No model offers it today | T/fast-mode.ts:1-30; T/feature-registry.json:593 |
+| Fast mode | "Fast mode" | "Fast mode needs a paid plan and uses credits." | `resolveFastModeAvailability`, feature `fast_mode` (beta) | Faster route; needs paid plan, workspace consent and usage credits. No model offers it today | T/fast-mode.ts:1-30; T/feature-registry.json:593 |
 | Temporary chat | "Temporary chat" | "Won't be saved to your history and skips memory for this turn." | header.temporaryChat; purge cron `purge-temporary-chats` | Chat that is not kept | I/chat.json:249; T/concept-registry.json:97 |
 
 ### Model routing terms

@@ -371,7 +371,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
             (error) => {
               console.warn('[ProjectSettingsDialog] Removing knowledge passages failed:', error);
               toast.error(
-                'The project was saved, but passages from removed files could not be deleted yet. They are removed before the next chat in this project.',
+                'Project saved. Text from removed files is deleted before the next chat in this project.',
               );
             },
           );
@@ -692,8 +692,8 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                 <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-4 py-3">
                   <p className="text-sm font-medium text-foreground">Cloud project</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Chats, instructions, and uploaded sources sync through your AGI account. Device
-                    folders and Local memory remain on this computer.
+                    Chats, instructions and sources sync with your AGI account. Device folders and
+                    Local memory stay on this computer.
                   </p>
                 </div>
               )}
@@ -923,8 +923,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                   <div className="rounded-lg border border-blue-500/20 bg-blue-500/[0.06] px-3 py-2">
                     <p className="text-sm font-medium text-foreground">Managed Cloud</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      This project belongs to your Cloud workspace. Moving it to Local or your key
-                      requires an explicit redacted handoff; it cannot be changed here silently.
+                      This project is in AGI Cloud and can’t be moved to Local or your key here.
                     </p>
                   </div>
                 </div>
@@ -953,8 +952,8 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
               </div>
               <div className="p-3 bg-muted/50 rounded-lg border border-border">
                 <p className="text-xs text-muted-foreground">
-                  Tip: Use custom instructions to define coding standards, preferred libraries,
-                  documentation style, or any context the AI should know about your project.
+                  Add coding standards, preferred libraries or anything else the AI should know
+                  about your project.
                 </p>
               </div>
               {/*
@@ -972,8 +971,8 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                     Memory
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Memories are saved for this device, not for this project. This project can use
-                    memories from outside chats, and vice versa. Review them in Settings → Memory.
+                    Memories belong to this device, not this project, and are shared with your other
+                    chats. Review them in Settings → Memory.
                   </p>
                 </div>
               )}
@@ -1050,8 +1049,8 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                     <div>
                       <Label className="text-foreground">Cloud project sources</Label>
                       <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                        Searchable text and PDF sources are uploaded to your Cloud workspace and
-                        retrieved only through this project&apos;s authenticated account boundary.
+                        Text and PDF sources are uploaded to AGI Cloud and used only in this
+                        project.
                       </p>
                     </div>
                     <Button
@@ -1158,7 +1157,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                                 confirm({
                                   title: `Remove ${file.fileName} from this project?`,
                                   description:
-                                    'The stored copy is deleted from your Cloud project, and new chats in the project stop using it. To use it again you have to upload it again.',
+                                    'This file is deleted from your Cloud project, and new chats stop using it. To use it again, upload it again.',
                                   confirmLabel: 'Remove source',
                                   destructive: true,
                                   onConfirm: () => handleRemoveCloudKnowledge(file.id),
@@ -1184,8 +1183,8 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                     <div>
                       <Label className="text-foreground">Knowledge Base</Label>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Upload files to give the AI persistent context about this project.
-                        Supported: .txt .md .pdf .docx .xlsx .csv .json .py .js .ts .rs
+                        Add files for the AI to use in this project. Supported: .txt .md .pdf .docx
+                        .xlsx .csv .json .py .js .ts .rs
                       </p>
                     </div>
                     <Button
@@ -1264,10 +1263,10 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                   <div className="p-3 bg-blue-500/10 rounded-lg border border-blue-500/30">
                     <p className="text-xs text-blue-300">
                       {knowledgeSync?.retrieval === 'passages'
-                        ? 'Files stay on this device. Your local embedding model picks the passages most relevant to each message.'
+                        ? 'Files stay on this device. A local model picks the most relevant parts for each message.'
                         : knowledgeSync?.retrieval === 'whole_files'
-                          ? `Files stay on this device. No local embedding model was found, so chats read the first ${knowledgeSync.wholeFileMaxFiles} files, up to ${knowledgeSync.wholeFileMaxChars.toLocaleString()} characters each. Install an embedding model in Ollama to search all of it.`
-                          : 'Files stay on this device and are used as context for chats in this project.'}
+                          ? `Files stay on this device. Chats read the first ${knowledgeSync.wholeFileMaxFiles} files, up to ${knowledgeSync.wholeFileMaxChars.toLocaleString()} characters each. To search all of it, install an embedding model in Ollama.`
+                          : "Files stay on this device and are used in this project's chats."}
                     </p>
                   </div>
                 </>

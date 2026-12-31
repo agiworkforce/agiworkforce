@@ -147,7 +147,7 @@ async function confirmBypassPermissions(): Promise<boolean> {
     BYPASS_QUESTION,
     {
       modal: true,
-      detail: `Bypass Permissions removes approval prompts from every enabled agent tool. That includes tools that read or modify the current workspace and any additional directories you already granted, terminal commands that can install software or change system settings using the app's OS-level access, network-capable commands, and configured MCP tools. It does not expand existing OS or workspace grants, but it significantly increases the risk of data loss, sensitive-data exposure, and prompt-injection attacks. You can turn it off from the mode picker or Settings. This applies only to ${workspaceLabel()}; every other project you open asks again.`,
+      detail: `AGI runs every enabled tool without asking. It can change or delete files here and in folders you granted, run any terminal command with your account's access, use the network and use MCP tools. This raises the risk of data loss, leaked data and prompt injection. It applies only to ${workspaceLabel()}. Turn it off from the mode picker or Settings.`,
     },
     cancel,
     confirm,
@@ -166,7 +166,7 @@ async function confirmMaxBypassCombination(): Promise<boolean> {
     {
       modal: true,
       detail:
-        'This combines the largest reasoning budget with an agent that can run enabled commands, use network-capable tools, and edit granted files without asking. It can consume plan limits faster and increases the impact of mistakes or prompt-injection attacks. Keep safer settings to leave your current mode and effort unchanged.',
+        'This pairs the highest effort with an agent that runs commands, uses the network and edits granted files without asking. It uses your plan faster and makes mistakes and prompt injection more costly.',
     },
     cancel,
     confirm,
@@ -284,7 +284,7 @@ async function offerRefusedMaxBypass(context: vscode.ExtensionContext): Promise<
   if (opened && bypassIsOn && (await setAgentEffortWithConsent(context, 'max'))) return;
 
   vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} kept ${DEVELOPER_REASONING_EFFORT_LABELS[configuredAgentEffort()]} reasoning effort. Max with Bypass Permissions was not enabled.`,
+    `${PRODUCT_NAMES.code} kept ${DEVELOPER_REASONING_EFFORT_LABELS[configuredAgentEffort()]} effort. Max with Bypass Permissions wasn't turned on.`,
   );
 }
 

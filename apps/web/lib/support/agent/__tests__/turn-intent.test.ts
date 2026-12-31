@@ -114,7 +114,12 @@ describe('the fabrication guard', () => {
     expect(
       unsupportedFigures('Your December invoice was paid.', ['date 2026-12-01 status paid']),
     ).toEqual([]);
-    expect(unsupportedFigures('You may need to sign in again.', [])).toEqual([]);
+    expect(
+      unsupportedFigures(
+        'now, and your devices, API keys and shared connectors are disconnected.',
+        [],
+      ),
+    ).toEqual([]);
   });
 
   it('refuses an amount nobody verified', () => {

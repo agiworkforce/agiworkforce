@@ -76,7 +76,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Screens and controls**
 
-- Web: text area with counter 'n / 2000', hint 'AGI keeps these in mind in every chat.' or 'Off. Your instructions are kept and not sent to the model.' (PersonalizationSection.tsx:500-522).
+- Web: text area with counter 'n / 2000', hint 'AGI keeps these in mind in every chat.' or 'Off. Your instructions are kept but not used.' (PersonalizationSection.tsx:500-522).
 - Web project dialog: text area with counter, two checkboxes.
 - Mobile: text field and project switches.
 - VS Code: two text areas, Save buttons 'Save host instructions' and 'Save workspace override'.

@@ -138,10 +138,7 @@ export function MessengerHumanRequest({
       <h3 id={headingId}>
         {openedFor === 'accessibility' ? 'Report an accessibility barrier' : 'Talk to a person'}
       </h3>
-      <p>
-        A support specialist reads this conversation and replies here. The assistant stops answering
-        while a person has it.
-      </p>
+      <p>A support specialist reads this and replies here.</p>
       <div className={styles['field']}>
         <label className={styles['fieldLabel']} htmlFor={categoryId}>
           What is it about?
@@ -236,7 +233,7 @@ export function MessengerHumanRequest({
           </label>
           <span className={styles['fieldHint']}>
             {signedIn === false
-              ? 'You are not signed in, so the team needs an address to reach you.'
+              ? "You aren't signed in, so add an address where we can reach you."
               : 'The team needs an address to reach you.'}
           </span>
           <input

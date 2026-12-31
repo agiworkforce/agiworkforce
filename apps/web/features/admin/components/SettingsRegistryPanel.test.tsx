@@ -272,6 +272,10 @@ describe('SettingsRegistryPanel', () => {
   it('says so when the settings store could not be read', async () => {
     http.requestJson.mockImplementation(async () => ({ storeAvailable: false, settings: [GATE] }));
     render(<SettingsRegistryPanel />);
-    expect(await screen.findByText(/settings store could not be read/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /Couldn['’]t load settings\. Defaults are shown, and only staff limits can change\./,
+      ),
+    ).toBeTruthy();
   });
 });

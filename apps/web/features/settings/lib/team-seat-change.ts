@@ -52,26 +52,26 @@ export function seatChangeQuestion(context: SeatChangeContext): SeatChangeQuesti
   if (to === 'standard') {
     return {
       ...labels,
-      description: `From the next renewal this seat is billed ${standard} instead of ${premium}. The current billing period is not refunded, so ${memberName} keeps Premium usage until it ends.`,
+      description: `From the next renewal this seat costs ${standard} instead of ${premium}. No refund for this period; ${memberName} keeps Premium until it ends.`,
     };
   }
 
   if (context.unassignedPremiumSeats > 0) {
     return {
       ...labels,
-      description: `This workspace already pays for ${context.unassignedPremiumSeats} Premium ${context.unassignedPremiumSeats === 1 ? 'seat that is' : 'seats that are'} not assigned, so nothing more is charged. ${premiumUsageClause(memberName)}`,
+      description: `This workspace already pays for ${context.unassignedPremiumSeats} unassigned Premium ${context.unassignedPremiumSeats === 1 ? 'seat' : 'seats'}, so there's no extra charge. ${premiumUsageClause(memberName)}`,
     };
   }
 
   if (context.premiumPaidThrough) {
     return {
       ...labels,
-      description: `This seat was Premium earlier in this billing period, which is already paid for, so nothing is charged today. From the next renewal it is billed ${premium} instead of ${standard}.`,
+      description: `Already paid for this billing period, so nothing is charged today. From the next renewal it costs ${premium} instead of ${standard}.`,
     };
   }
 
   return {
     ...labels,
-    description: `This seat changes from ${standard} to ${premium}. The difference for the rest of the current billing period is charged to the workspace payment method now, and every renewal bills the Premium price. ${premiumUsageClause(memberName)}`,
+    description: `This seat goes from ${standard} to ${premium}. The difference for this billing period is charged now, and renewals cost the Premium price. ${premiumUsageClause(memberName)}`,
   };
 }

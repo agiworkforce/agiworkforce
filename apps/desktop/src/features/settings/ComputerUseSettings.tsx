@@ -47,8 +47,7 @@ const AUTO_OPTION = {
   id: '',
   label: 'Auto (router default)',
   provider: '',
-  description:
-    "Let the router pick, typically your default vision model. Best for users who haven't customized their setup.",
+  description: 'Uses your default vision model.',
 };
 
 const COMPUTER_USE_MODEL_OPTIONS: Array<{
@@ -225,9 +224,8 @@ export function ComputerUseSettings() {
           <div>
             <h3 className="text-h3">Computer Use</h3>
             <p className="text-sm text-muted-foreground">
-              Let the agent control your mouse, keyboard, and take screenshots. This computer asks
-              once per app session before the first action; turning this off withdraws it
-              immediately.
+              Lets the agent use your mouse and keyboard and take screenshots. It asks once each
+              time you open the app. Turning this off stops it right away.
             </p>
           </div>
         </div>
@@ -246,8 +244,8 @@ export function ComputerUseSettings() {
               <div className="space-y-1">
                 <h4 className="font-semibold text-sm">Show Action Overlay</h4>
                 <p className="text-xs text-muted-foreground">
-                  Draws click, typing, and region markers over your screen and on the live preview
-                  while the agent works. Turn it off for screen sharing or recording.
+                  Shows where the agent clicks and types on your screen. Turn it off when you share
+                  or record your screen.
                 </p>
               </div>
               <Switch
@@ -266,8 +264,7 @@ export function ComputerUseSettings() {
                 Planning Model
               </h4>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Choose the vision-capable model that drives the Observe-Plan-Act loop.
-                Multi-provider parity vs Claude Cowork's Anthropic-only mode.
+                The model that controls the desktop. It must be able to read images.
               </p>
             </div>
             <div className="space-y-2">
@@ -317,8 +314,7 @@ export function ComputerUseSettings() {
                   Per-App Permissions
                 </h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Allow / block / ask per application. The agent consults this registry on every
-                  action, apps not in the list trigger an approval prompt on first use.
+                  Allow, block or ask for each app. Apps not listed ask the first time.
                 </p>
               </div>
               <Button
@@ -436,15 +432,13 @@ export function ComputerUseSettings() {
 
             {permissionsError ? (
               <p role="alert" className="text-xs text-destructive">
-                The apps you approved or blocked could not be read, so this list may be incomplete.{' '}
-                {permissionsError}
+                Couldn’t read your app list, so it may be incomplete. {permissionsError}
               </p>
             ) : null}
 
             {permissions.length === 0 && !permissionsError && (
               <p className="text-xs text-muted-foreground italic">
-                No app permissions configured yet. The agent will request approval for each new app
-                on first encounter.
+                No apps yet. The agent asks before it uses a new one.
               </p>
             )}
           </div>
@@ -458,9 +452,9 @@ export function ComputerUseSettings() {
                   Always Blocked (cannot be overridden)
                 </h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Money apps (brokerage, crypto, banking, payments), terminals, password managers,
-                  and the system's security and settings apps are blocked for the agent whatever is
-                  set above. {alwaysBlocked.length} bundle IDs are on this list.
+                  Always blocked: money apps (brokerage, crypto, banking, payments), terminals,
+                  password managers, and system security and settings apps. {alwaysBlocked.length}{' '}
+                  bundle IDs are on this list.
                 </p>
               </div>
               <details className="text-xs">

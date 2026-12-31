@@ -186,9 +186,7 @@ export async function connectConnector(
         installUrl: `${CLOUD_API_BASE_URL}${installStartPath}`,
       };
     }
-    throw new Error(
-      'This connector requires an install flow that is not configured on the server.',
-    );
+    throw new Error("This connector can't be installed here yet.");
   }
 
   if (res.status === 501) {

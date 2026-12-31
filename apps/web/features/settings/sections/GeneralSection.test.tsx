@@ -256,7 +256,9 @@ describe('GeneralSection read-aloud disclosure', () => {
     render(<GeneralSection />);
 
     expect(
-      screen.getByText(/Explanations stay in English. Conversations are unaffected/i),
+      screen.getByText(
+        /Translates menus, navigation, pricing and most setting names\. Explanations stay in English\./i,
+      ),
     ).toBeVisible();
   });
 
@@ -367,7 +369,9 @@ describe('GeneralSection composer captions', () => {
       ' + ',
     );
     expect(
-      screen.getByText(`Queue or steer while AGI replies. ${keys} does the opposite once.`),
+      screen.getByText(
+        `What happens when you send while AGI replies. ${keys} does the opposite once.`,
+      ),
     ).toBeVisible();
   });
 

@@ -330,14 +330,14 @@ export default function SharePreviewScreen() {
             {status === 'refused'
               ? planLimit
                 ? `${planLimit} The shared content is still here.`
-                : 'Your message was not accepted. The shared content is still here. You can try sending again.'
+                : "Your message wasn't sent. Try again."
               : status === 'invalid'
                 ? receipt.reoffers
-                  ? 'This preview is no longer active for its original mode or account. Dismiss it to review the shared content again.'
-                  : 'This preview is no longer active for its original mode or account. Dismiss it and share again.'
+                  ? 'This preview expired. Dismiss it to review the content again.'
+                  : 'This preview expired. Dismiss it and share again.'
                 : status === 'accepted'
-                  ? 'Your message was accepted. Open the chat to check its progress.'
-                  : 'The outcome could not be confirmed. Check your chat before sharing again to avoid duplicates.'}
+                  ? 'Sent. Open the chat to see its progress.'
+                  : "We couldn't confirm it was sent. Check your chat before sharing again."}
           </Text>
         )}
         {truncated && (
@@ -491,8 +491,8 @@ export default function SharePreviewScreen() {
           style={{ color: themeColors.textMuted, fontSize: typeScale.caption, textAlign: 'center' }}
         >
           {hasAttachments
-            ? 'Review what was shared. It is attached to your next message, which you send yourself.'
-            : 'Review the shared content above before sending to your AI chat.'}
+            ? 'Attached to your next message. Nothing is sent until you send it.'
+            : 'Review the shared content before you send it.'}
         </Text>
       </ScrollView>
 

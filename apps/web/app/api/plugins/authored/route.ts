@@ -62,7 +62,7 @@ function duplicateName(name: string): NextResponse {
     {
       error: {
         code: DUPLICATE_PLUGIN_CODE,
-        message: `You already have a plugin named "${name}". Open it to edit it, or choose another name.`,
+        message: `You already have a plugin named "${name}". Edit it or choose another name.`,
       },
     },
     { status: 409 },

@@ -69,8 +69,7 @@ export function BrowserNotificationStatus({ id }: { id: string }) {
         ) : null}
       </p>
       <p className="sr-only">
-        Covers Reply ready, Usage and Agent run updates. Saved channels are kept; email and mobile
-        delivery are separate.
+        For Reply ready, Usage and Agent run updates. Email and mobile are separate.{' '}
         {permission === 'granted' && !pushSupported
           ? ' Reply ready can still use browser popups.'
           : null}

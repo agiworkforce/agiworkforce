@@ -162,7 +162,7 @@ First run: to confirm
 | 19 | Press Return | The half sentence stays, with "The response was interrupted; what arrived is kept." and "Retry" | 60 s |
 | 20 | Click "Continue generating" where shown (read aloud "Continue generating this response") | More text is added to the same answer. BLOCKED when not shown | 20 s |
 | 21 | Click "More" under the answer ("More message actions") | A menu headed "Sent at" the time and the model | 3 s |
-| 22 | Click "Delete" | A question "Delete message?": "This response is removed from the conversation. The message that prompted it stays. This cannot be undone." with "Delete message" | 3 s |
+| 22 | Click "Delete" | A question "Delete message?": "This response is deleted. Your message stays. This can't be undone." with "Delete message" | 3 s |
 | 23 | Press Escape | Nothing was deleted | 2 s |
 | 24 | Click "More" under the answer ("More message actions") | "Delete" is in the menu | 5 s |
 | 25 | Click "Delete" | "Delete message" is on screen | 2 s |
@@ -225,7 +225,7 @@ With more than one version of an answer the menu has "Delete this response and w
 | 75 | Refresh | Switch to the second tab at once | Your words are still in the box | 1 s |
 | 76 | Refresh | Press Return | The box is empty | 2 s |
 | 77 | Refresh | Type `next words` in the second tab without waiting | The words are in the box | 2 s |
-| 78 | Refresh | Look at the second tab | "This conversation already has a response in progress. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
+| 78 | Refresh | Look at the second tab | "This chat is already answering. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
 | 79 | Refresh | Reload the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is still above it | 30 s |
 | 80 | Refresh | Close the second tab | The first tab is in front | 3 s |
 | 81 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |

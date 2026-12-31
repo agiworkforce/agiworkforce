@@ -15,8 +15,12 @@ describe('ImageTranscriptRecoveryNotice', () => {
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Image request was not sent');
-    expect(screen.getByRole('alert')).toHaveTextContent('no credits were used');
-    expect(screen.getByRole('alert')).toHaveTextContent('no image provider was called');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Your prompt couldn't be saved. No credits were used.",
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Your prompt couldn't be saved. No credits were used.",
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry save and create image' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -34,8 +38,12 @@ describe('ImageTranscriptRecoveryNotice', () => {
       />,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('The image is safe in Library');
-    expect(screen.getByRole('alert')).toHaveTextContent('without generating or charging again');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The image is safe in your Library. Retry adds it to the chat at no charge.',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The image is safe in your Library. Retry adds it to the chat at no charge.',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry saving chat card' }));
     expect(onRetry).toHaveBeenCalledTimes(1);

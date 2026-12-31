@@ -53,7 +53,7 @@ First run: to confirm
 | 6 | Scroll to the end of the page | "Buy credits", "Auto-reload", a switch "Keep going after a usage limit", "Credit history", "Credit purchases" and "Referrals" with a button "Show Referrals" that opens it | 15 s |
 | 7 | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 8 | Open `http://localhost:3000/settings/billing` | "Free plan" with "Upgrade plan"; no "Status" rows and no "Payment" | 30 s |
-| 9 | Look at the rest | "Invoices appear here once you are billed on a paid plan.", "Buy credits" with "Credit packs are available on paid plans." and "Premium adds " a list with "Compare plans", and "No credit activity yet." | 15 s |
+| 9 | Look at the rest | "Invoices appear here on a paid plan.", "Buy credits" with "Credit packs are available on paid plans." and "Premium adds " a list with "Compare plans", and "No credit activity yet." | 15 s |
 | 10 | Set up SIGN-IN max | The account button shows your name | 20 s |
 | 11 | Open `http://localhost:3000/settings/billing` | In place of the plan buttons: "This plan was set up for your account by AGI Workforce. Contact support to change it." with a link "Contact support"; "Invoices for this plan are not available here." | 30 s |
 | 12 | Look for a plan bought in a phone app | BLOCKED: it shows "Manage in the App Store" or "Manage on Google Play" by the store, and says receipts are issued by the store | 2 s |
@@ -77,7 +77,7 @@ First run: to confirm
 | 25 | Input limits | Resize the window to 390 by 844 | Every list stacks its rows, with each "View" and each amount in full; nothing scrolls sideways | 10 s |
 | 26 | Empty | Open `http://localhost:3000/settings/billing` | "No credit activity yet." and "No credit purchases yet. Each one you make gets a receipt here." | 30 s |
 | 27 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 28 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again"; never "Free plan" | 30 s |
+| 28 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." with "Try again"; never "Free plan" | 30 s |
 | 29 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 30 | Offline | Click "Try again" | The same words | 15 s |
 | 31 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -266,7 +266,7 @@ First run: to confirm
 | 4 | Click "Share" | The Mac's share list | 5 s |
 | 5 | Press Escape | The list closes; nothing was sent | 3 s |
 | 6 | Look for "Email invite" | BLOCKED in Chrome on a Mac: a browser with no share list shows it in place of "Share" | 2 s |
-| 7 | Scroll down | "Your progress" with "Friends joined", "Subscribed", "Credits earned", "Bonus credits left"; "Friends" with "No one has joined with your link yet. Friends who sign up with it appear here." | 10 s |
+| 7 | Scroll down | "Your progress" with "Friends joined", "Subscribed", "Credits earned", "Bonus credits left"; "Friends" with "No one has joined with your link yet." | 10 s |
 | 8 | Scroll to "How it works" | Five rules and a sentence with a link "referral program terms" | 5 s |
 | 9 | Click "referral program terms" | The terms page | 20 s |
 

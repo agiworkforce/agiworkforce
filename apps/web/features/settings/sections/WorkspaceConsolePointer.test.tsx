@@ -27,7 +27,7 @@ describe('WorkspaceConsolePointer', () => {
   it.each([
     ['an account with no workspace', { organization: null, workspaces: [] }],
     [
-      'a member of a workspace',
+      "You aren't in a workspace yet, so there's nobody to share with.",
       { organization: { currentUserRole: 'member' }, workspaces: [{ role: 'member' }] },
     ],
   ])('is not offered to %s', (_who, data) => {

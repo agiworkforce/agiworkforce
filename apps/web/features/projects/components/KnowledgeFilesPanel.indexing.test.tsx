@@ -27,7 +27,7 @@ const FAILED: ProjectKnowledgeIndexState = {
   chunkCount: 0,
   semantic: false,
   attempts: 5,
-  error: 'This source could not be indexed. Retry indexing to try again.',
+  error: "Couldn't prepare this source for search. Retry indexing.",
   indexedAt: null,
 };
 

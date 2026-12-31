@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Pages show 'Last updated' dates from one table of policy dates (apps/web/lib/legal-constants.ts:73-87).
-- Mobile shows an alert 'Could not open the link. Please try again.' on failure (about.tsx:124-128).
+- Mobile shows an alert 'Couldn't open the link. Try again.' on failure (about.tsx:124-128).
 
 **Settings**
 
@@ -204,7 +204,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Link cannot open on mobile | Alert 'Could not open the link. Please try again.' | apps/mobile/app/(app)/about.tsx:124-128 |
+| Link cannot open on mobile | Alert 'Couldn't open the link. Try again.' | apps/mobile/app/(app)/about.tsx:124-128 |
 | No mail app on mobile | A no-mail-app alert hook is used for Email Support. | about.tsx:132-133 |
 | Consent cannot be read | Analytics stays off (fails closed). | apps/web/app/cookies/page.tsx:325-327 |
 | Alias legal route | Permanent redirect to the canonical route. | apps/web/app/__tests__/legal-policy-set.test.ts |

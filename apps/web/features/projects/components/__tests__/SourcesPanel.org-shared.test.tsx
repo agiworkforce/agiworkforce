@@ -124,7 +124,7 @@ describe('SourcesPanel on a project shared with the caller', () => {
     const emptyState = await screen.findByTestId('sources-empty-state');
     expect(screen.queryByTestId('sources-add-btn')).toBeNull();
     expect(emptyState.textContent).toContain(
-      'You can view this project, but only its owner and people who can edit it can add sources.',
+      'No sources yet. Only the owner and editors can add them.',
     );
     expect(emptyState.textContent).not.toMatch(/only they can/i);
     expect(emptyState.textContent).not.toMatch(/owner of this project has not added/i);

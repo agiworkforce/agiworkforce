@@ -837,7 +837,7 @@ describe('toConnectorDetail', () => {
     const detail = toConnectorDetail(record({ connectable: 'needs-setup' }), new Set());
     expect(detail.connectable).toBe(false);
     expect(detail.setupNotice).toBe(
-      'This connector does not say how it authenticates, so it cannot be connected from the browser yet.',
+      "This connector doesn't say how to sign in, so it can't be connected here yet.",
     );
   });
 

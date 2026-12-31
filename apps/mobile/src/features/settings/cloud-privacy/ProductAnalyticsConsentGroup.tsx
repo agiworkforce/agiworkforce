@@ -103,8 +103,8 @@ export function ProductAnalyticsConsentGroup() {
           granted: acknowledged?.granted ?? false,
           busy: false,
           error: acknowledged
-            ? `Product analytics was saved as ${acknowledged.granted ? 'on' : 'off'}, but the latest setting could not be loaded. Retry loading it.`
-            : `${message ? `${message} ` : ''}Your product analytics choice could not be loaded. Retry loading it.`,
+            ? `Saved as ${acknowledged.granted ? 'on' : 'off'}, but the setting couldn't be reloaded. Try again.`
+            : `${message ? `${message} ` : ''}This setting couldn't be loaded. Try again.`,
         });
       } finally {
         if (current()) owner.operation = null;
@@ -263,7 +263,7 @@ export function ProductAnalyticsConsentGroup() {
           paddingHorizontal: 2,
         }}
       >
-        Usage events like a stopped response, never your messages or files.
+        Usage events, never your messages or files.
       </Text>
       {owner && ownerIsCurrent(owner) && !view.busy && !ready ? (
         <Button

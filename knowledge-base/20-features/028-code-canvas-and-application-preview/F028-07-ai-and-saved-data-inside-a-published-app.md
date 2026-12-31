@@ -62,13 +62,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web only: the published page at /shared-artifact/<token> (apps/web/app/shared-artifact/[token]/page.tsx:73-95).
 - Web owner preview in a chat: AI works there, but saved data says 'Saved data works once this app is published. Publish it to use storage.' (apps/web/app/chat/live-artifacts/useLiveArtifactRuntime.ts:21).
-- Desktop, Mobile, CLI, VS Code, Chrome: not available. A published app opens in the browser or system browser (doc: docs/product/surface-feature-matrix.md:402-410). The Chrome side panel answers every runtime request with 'AI and saved data are available once this app is published and opened by a signed-in viewer.' (apps/extension/src/features/side-panel/artifactPanel.ts:849-855; apps/extension/_locales/en/messages.json:3359).
+- Desktop, Mobile, CLI, VS Code, Chrome: not available. A published app opens in the browser or system browser (doc: docs/product/surface-feature-matrix.md:402-410). The Chrome side panel answers every runtime request with 'AI and saved data work once the app is published and you're signed in.' (apps/extension/src/features/side-panel/artifactPanel.ts:849-855; apps/extension/_locales/en/messages.json:3359).
 
 **Before you start**
 
 - The app kind is html or react (apps/web/db/neon/0395_published_artifact_audience_revocation.sql:72-83).
 - The app is published and the viewer is allowed to open it: public, the owner, a workspace member, or an invited viewer (apps/web/db/neon/0395_published_artifact_audience_revocation.sql:72-108).
-- The viewer is signed in. Signed out, the page shows 'Create an account or sign in to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:267-289).
+- The viewer is signed in. Signed out, the page shows 'Sign in or create an account to use this app's AI and saved data.' with buttons 'Create an account' and 'Sign in' (apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:267-289).
 - For AI: the server switch AGI_ARTIFACT_AI_ENABLED is on (apps/web/lib/server/artifact-ai-switch.ts:5-8).
 
 **Screens and controls**

@@ -51,11 +51,17 @@ describe('options default site permission', () => {
     expect(section.element.textContent).toContain(UNAPPROVED_SITE_DEFAULT_HINT);
     // Ordinary sites are covered by the one approval; a step on a sensitive site asks (D-2026-12-12-04);
     // blocked sites are never used. The old sentence said unapproved sites are blocked.
-    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/covered by the one approval/);
-    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/asks only before[^.]*a step on a bank, health/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(
+      /AGI does the whole task and never completes a purchase for you\. It asks before payments, subscriptions, deleting or cancelling, the final Submit or Send, signing in, giving an app access, downloading a program, and steps on bank, health or similar sites\. Sites you blocked are never used\./,
+    );
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(
+      /AGI does the whole task and never completes a purchase for you\. It asks before payments, subscriptions, deleting or cancelling, the final Submit or Send, signing in, giving an app access, downloading a program, and steps on bank, health or similar sites\. Sites you blocked are never used\./,
+    );
     expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/blocked are never used/);
     expect(UNAPPROVED_SITE_DEFAULT_HINT).not.toMatch(/have not approved are blocked/);
-    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/^Auto is the default/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(
+      /^AGI does the whole task and never completes a purchase for you\. It asks before payments, subscriptions, deleting or cancelling, the final Submit or Send, signing in, giving an app access, downloading a program, and steps on bank, health or similar sites\. Sites you blocked are never used\./,
+    );
   });
 
   it('offers the supported permission modes and starts on Auto', async () => {

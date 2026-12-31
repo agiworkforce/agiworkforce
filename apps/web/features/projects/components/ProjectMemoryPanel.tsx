@@ -138,7 +138,7 @@ function OwnedProjectMemoryPanel({
       {editingId !== null && !projectFacts.some((fact) => fact.id === editingId) ? (
         <div className="space-y-2">
           <p className="text-caption text-muted-foreground">
-            The saved fact is no longer in the loaded list. Your unsaved edit is kept here.
+            This memory is no longer in the list. Your edit is kept here.
           </p>
           <Input
             aria-label="Unsaved project memory edit"
@@ -210,8 +210,7 @@ function OwnedProjectMemoryPanel({
                       if (!current()) return;
                       confirm({
                         title: 'Delete this project memory?',
-                        description:
-                          'Chats in this project stop using it. It cannot be restored and would have to be added again.',
+                        description: "Chats in this project stop using it. This can't be undone.",
                         confirmLabel: 'Delete memory',
                         onConfirm: async () => {
                           if (!current()) return;

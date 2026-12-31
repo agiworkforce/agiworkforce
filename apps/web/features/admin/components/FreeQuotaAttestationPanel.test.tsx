@@ -426,7 +426,10 @@ describe('FreeQuotaAttestationPanel, the console check gate', () => {
     ['stale', /ran out on/],
     ['missing', /No console check is recorded/],
     ['other_credential', /different provider key/],
-    ['billing_signal', /account billing code/],
+    [
+      'billing_signal',
+      /The provider reported a billing problem, so free models are off\. Check the account['’]s billing and that Free quota only is on, then record a new check\./,
+    ],
   ] as const)('marks a %s check as off', async (standing, text) => {
     serve([
       configured({
@@ -468,9 +471,13 @@ describe('FreeQuotaAttestationPanel, the console check gate', () => {
     render(<FreeQuotaAttestationPanel />);
 
     const check = await screen.findByRole('group', { name: 'Console check' });
-    const notice = within(check).getByText(/billing signal record for this key cannot be read/);
+    const notice = within(check).getByText(
+      /A billing record for this key can['’]t be read, so free models are off\. Check the account['’]s billing, remove the record as/,
+    );
     expect(notice).toHaveAttribute('data-tone', 'danger');
-    expect(notice).toHaveTextContent('a new console check cannot clear it');
+    expect(notice).toHaveTextContent(
+      "A billing record for this key can't be read, so free models are off. Check the account's billing, remove the record as",
+    );
     expect(notice).toHaveTextContent('remove the record');
     expect(within(check).getByText('Recorded, but its record cannot be read')).toBeInTheDocument();
     expect(within(check).queryByText(/not recorded/)).toBeNull();
@@ -549,8 +556,12 @@ describe('FreeQuotaAttestationPanel, recording a console check', () => {
       'href',
       'https://modelstudio.console.alibabacloud.com/ap-southeast-1/costing-balance/free-quota',
     );
-    expect(screen.getByText(/has no switch, so it cannot be on/)).toHaveTextContent(
-      'Compare the models listed below with the consoles. If a console shows no switch for one of them, choose Only the models I select and untick it',
+    expect(
+      screen.getByText(
+        /A model with no free quota left has no switch\. If a model below has none in a console, choose Only the models I select and untick it\. A model recorded as on with its switch off bills the account\./,
+      ),
+    ).toHaveTextContent(
+      'A model with no free quota left has no switch. If a model below has none in a console, choose Only the models I select and untick it. A model recorded as on with its switch off bills the account.',
     );
   });
 
@@ -565,16 +576,24 @@ describe('FreeQuotaAttestationPanel, recording a console check', () => {
       qwenCloud.compareDocumentPosition(modelStudio) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     const step = modelStudio.closest('li');
-    expect(step).toHaveTextContent('turn Free Quota Only on there for the same models');
-    expect(step).toHaveTextContent('Model Studio International endpoint');
-    expect(step).toHaveTextContent('whenever this account can open it');
-    expect(within(steps).queryByText(/If the key was issued in/)).toBeNull();
-    expect(within(steps).getByText(/does not take effect immediately/)).toHaveTextContent(
-      "A Model Studio change does not take effect immediately, and QwenCloud's quota figures lag by several minutes.",
+    expect(step).toHaveTextContent(
+      'Then, with the same account, open the Free Quota tab of Model usage in the Alibaba Cloud Model Studio console (Singapore) and turn Free Quota Only on there for the same models:',
     );
+    expect(step).toHaveTextContent(
+      'Then, with the same account, open the Free Quota tab of Model usage in the Alibaba Cloud Model Studio console (Singapore) and turn Free Quota Only on there for the same models:',
+    );
+    expect(step).toHaveTextContent(
+      'Then, with the same account, open the Free Quota tab of Model usage in the Alibaba Cloud Model Studio console (Singapore) and turn Free Quota Only on there for the same models:',
+    );
+    expect(within(steps).queryByText(/If the key was issued in/)).toBeNull();
+    expect(
+      within(steps).getByText(
+        /['’]s figures\. Reload both pages and check that every model shows the switch on\./,
+      ),
+    ).toHaveTextContent('Changes take a few minutes');
     expect(
       screen.getByRole('checkbox', {
-        name: /on the QwenCloud Free Tier page and, where this account can open it, in the Model Studio Free Quota tab/,
+        name: /on the QwenCloud Free Tier page and, if this account can open it, in Model Studio/,
       }),
     ).not.toBeChecked();
   });
@@ -602,9 +621,13 @@ describe('FreeQuotaAttestationPanel, recording a console check', () => {
     await user.click(screen.getByRole('button', { name: 'Record console check' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('bills the provider account at pay-as-you-go prices');
-    expect(dialog).toHaveTextContent('stamps the record with its own clock');
-    expect(dialog).toHaveTextContent('written to the audit log under your account');
+    expect(dialog).toHaveTextContent(
+      ", and can't be withdrawn. If the switch is off for any of them, extra usage is billed to the provider account.",
+    );
+    expect(dialog).toHaveTextContent('It counts for');
+    expect(dialog).toHaveTextContent(
+      ", and can't be withdrawn. If the switch is off for any of them, extra usage is billed to the provider account.",
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -689,7 +712,9 @@ describe('FreeQuotaAttestationPanel, recording a console check', () => {
     await user.click(screen.getByRole('button', { name: 'Record console check' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('every model listed here (3)');
-    expect(dialog).toHaveTextContent('A model added to the inventory later is not covered');
+    expect(dialog).toHaveTextContent(
+      ", and can't be withdrawn. If the switch is off for any of them, extra usage is billed to the provider account.",
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Record check' }));
 
     await waitFor(() => expect(network.posts).toHaveLength(1));

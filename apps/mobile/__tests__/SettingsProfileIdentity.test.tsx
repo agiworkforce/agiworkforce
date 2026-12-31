@@ -244,7 +244,7 @@ describe('PAR-M43, profile photo', () => {
     expect(mockSetProfileImage).toHaveBeenCalledTimes(1);
     expect(alert).toHaveBeenCalledWith(
       'Photo may not have synced',
-      expect.stringContaining('could not be synced across devices'),
+      expect.stringContaining("Couldn't sync your photo. Check your connection and try again."),
     );
   });
 

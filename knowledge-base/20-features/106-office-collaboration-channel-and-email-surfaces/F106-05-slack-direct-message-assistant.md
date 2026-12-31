@@ -124,7 +124,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Everything is off until the Slack app is configured: events return 503 without the signing secret (route.ts:48-52), and Settings shows 'AGI in Slack is not set up on this service yet.' (SlackSection.tsx:545-549).
+- Everything is off until the Slack app is configured: events return 503 without the signing secret (route.ts:48-52), and Settings shows 'AGI in Slack isn't available yet.' (SlackSection.tsx:545-549).
 - The brief says migration 0333 must be applied before deploy; the migration file exists in the chain (apps/web/db/neon/0333_slack_run_cancel_and_delete.sql). Whether it is applied in production is not recorded in the code.
 - Docs conflict: docs/decisions/wire-or-cut.md:74 says the inbound Slack app was cut in 2026-07-30; the current code and the runbook describe a working inbound app. Code outranks prose, so this page follows the code.
 

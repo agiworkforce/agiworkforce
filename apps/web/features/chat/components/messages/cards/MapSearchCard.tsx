@@ -126,7 +126,7 @@ export function MapSearchCard({ body, ctx }: MapSearchCardProps) {
                   </span>
                   {place.confident === false && (
                     <span className="mt-0.5 block text-xs text-warning-text">
-                      Far from the other places in this request, check this is the one you meant.
+                      Far from the other places. Check it’s the right one.
                     </span>
                   )}
                 </span>
@@ -183,7 +183,7 @@ export function MapSearchCard({ body, ctx }: MapSearchCardProps) {
       ) : null}
       <p className="px-4 pb-3 text-sm text-[color:var(--chat-text-muted)]">
         {hasUnconfirmedPlace
-          ? 'One of these places could not be matched to the area the others are in, so no route is offered. Open each place to check it first.'
+          ? "One place may be wrong, so there's no route. Check each place."
           : 'Opens a provider search. Confirm the place before navigating.'}
       </p>
     </section>

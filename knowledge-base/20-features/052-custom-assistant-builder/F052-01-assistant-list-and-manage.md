@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Web and mobile: a signed-in account; mobile also needs Cloud mode, otherwise a gate screen says 'Agents run in AGI Cloud; switching won’t upload your local chats.' (apps/mobile/src/features/agents/AgentsScreen.tsx:504-512; apps/mobile/src/shared/hooks/useCloudFeatureAccess.ts:24-30).
+- Web and mobile: a signed-in account; mobile also needs Cloud mode, otherwise a gate screen says 'Agents run in AGI Cloud. Your local chats aren’t uploaded.' (apps/mobile/src/features/agents/AgentsScreen.tsx:504-512; apps/mobile/src/shared/hooks/useCloudFeatureAccess.ts:24-30).
 - Tauri desktop and CLI: no account; a readable agent folder on the device.
 
 **Screens and controls**

@@ -274,8 +274,12 @@ describe('unpair', () => {
       const state = await pairThenLoseDesktop(answer);
 
       expect(state.phase).toBe('idle');
-      expect(state.error).toMatch(/Desktop has not removed the pairing yet/);
-      expect(state.error).toMatch(/asks Desktop again while both are open/);
+      expect(state.error).toMatch(
+        /Unpaired here, but not in Desktop yet\. It clears when both are open, or remove it in Desktop['’]s settings\./,
+      );
+      expect(state.error).toMatch(
+        /Unpaired here, but not in Desktop yet\. It clears when both are open, or remove it in Desktop['’]s settings\./,
+      );
       expect(state.error).not.toMatch(/could not be reached/);
       expect(localStore['agi_paired_desktop']).toBeUndefined();
       expect((await readPendingDesktopRevocation())?.token).toBe(DESKTOP_PAIR_TOKEN);
@@ -286,7 +290,9 @@ describe('unpair', () => {
         Promise.resolve({ success: false, revocationOwed: true }),
       );
 
-      expect(state.error).toMatch(/Desktop has not removed the pairing yet/);
+      expect(state.error).toMatch(
+        /Unpaired here, but not in Desktop yet\. It clears when both are open, or remove it in Desktop['’]s settings\./,
+      );
       expect(await readPendingDesktopRevocation()).toBeNull();
     });
 
@@ -297,7 +303,9 @@ describe('unpair', () => {
       const restarted = await loadPairingState();
 
       expect(restarted.phase).toBe('idle');
-      expect(restarted.error).toMatch(/Desktop has not removed the pairing yet/);
+      expect(restarted.error).toMatch(
+        /Unpaired here, but not in Desktop yet\. It clears when both are open, or remove it in Desktop['’]s settings\./,
+      );
     });
 
     it('keeps the pairing when the owed revocation cannot be recorded', async () => {
@@ -309,7 +317,7 @@ describe('unpair', () => {
       try {
         const state = await pairThenLoseDesktop(() => Promise.resolve({ success: false }));
 
-        expect(state.error).toMatch(/has not removed the pairing, so it was kept/);
+        expect(state.error).toMatch(/Desktop hasn['’]t removed the pairing\. Try again\./);
         expect(state.error).not.toMatch(/could not be reached/);
         expect(storedPairing().token).toBe(DESKTOP_PAIR_TOKEN);
         expect(await readPendingDesktopRevocation()).toBeNull();

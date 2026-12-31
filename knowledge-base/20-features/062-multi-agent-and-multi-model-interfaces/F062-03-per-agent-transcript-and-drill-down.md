@@ -95,7 +95,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - CLI: 'Transcript of task <id>' then one line per step: 'user: ...', 'assistant: ...', 'tool <name>: ...', 'tool result: ...', 'tool error: ...' (subagent.rs:314-352).
 - CLI no transcript: 'Task <id> kept no transcript.' Unfinished or unknown: 'Task <id> has not finished, or is not in this session. /tasks lists them.' (registry.rs:535-541).
 - VS Code: error 'This subagent has no saved transcript' or 'This chat has no matching subagent' when missing (apps/cli/src/app_server/developer_host.rs:4962-4973).
-- Web: 'Showing the first 4,000 events. Open the source chat for the rest.' when truncated (TaskDetailPanel.tsx:812-815); 'This record does not copy input filenames or folder paths. See the source chat for them.' (TaskDetailPanel.tsx:748).
+- Web: 'Showing the first 4,000 events. Open the source chat for the rest.' when truncated (TaskDetailPanel.tsx:812-815); 'File names and folders aren't shown here. See the chat.' (TaskDetailPanel.tsx:748).
 - Mobile sheet output text is the streamed text with provider citation tokens stripped (CloudRunDetailSheet.tsx:272).
 
 **Settings**

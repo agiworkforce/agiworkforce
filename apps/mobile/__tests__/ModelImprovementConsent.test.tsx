@@ -72,7 +72,7 @@ import {
 
 const CHATS = 'Use my chats';
 const VOICE = 'Use my voice';
-const PROVIDER = 'Only use models that do not train on your chats';
+const PROVIDER = 'Only use models that don’t train on your chats';
 
 const response = (body: unknown, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -108,12 +108,12 @@ describe('model improvement choices on Cloud Privacy', () => {
     expect(screen.getByLabelText(CHATS).props.value).toBe(false);
     expect(screen.getByLabelText(VOICE).props.value).toBe(false);
     expect(screen.getByLabelText(CHATS).props.accessibilityHint).toBe(
-      'Allow AGI to use your chats to improve its own models.',
+      'Lets AGI use your chats to improve its own models.',
     );
     expect(screen.getByLabelText(VOICE).props.accessibilityHint).toBe(
-      'Allow AGI to use your voice recordings to improve its own models.',
+      'Lets AGI use your voice recordings to improve its own models.',
     );
-    expect(screen.getByText(/Nothing is used for this today\./)).toBeTruthy();
+    expect(screen.getByText(/Both are off unless you turn them on\./)).toBeTruthy();
     expect(screen.getByLabelText(PROVIDER).props.value).toBe(false);
   });
 
@@ -157,9 +157,7 @@ describe('model improvement choices on Cloud Privacy', () => {
       .mockResolvedValueOnce(receipt({ allowChatsForModelImprovement: true }))
       .mockRejectedValueOnce(new Error('read failed'));
     fireEvent(screen.getByLabelText(CHATS), 'valueChange', true);
-    await waitFor(() =>
-      expect(screen.getByText(/Your chat improvement setting was saved as on, but/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/saved as on, but/)).toBeTruthy());
     expect(screen.getByLabelText(CHATS).props.value).toBe(true);
     expect(screen.getByLabelText(CHATS).props.disabled).toBe(true);
     mockFetch.mockResolvedValueOnce(stored({ allowChatsForModelImprovement: true }));

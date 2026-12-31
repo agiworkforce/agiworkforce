@@ -137,9 +137,7 @@ describe('a file that is not a picture, attached before image mode', () => {
     await screen.findAllByText('notes.txt');
     imageMode();
 
-    expect(warning()).toHaveTextContent(
-      'The attached file is not used here: image generation works from your prompt only.',
-    );
+    expect(warning()).toHaveTextContent('image generation uses your prompt only.');
     submit(PROMPT);
     expect(screen.getByRole('button', { name: /^send message$/i })).toBeDisabled();
     expect(onGenerateImage).not.toHaveBeenCalled();
@@ -172,7 +170,7 @@ describe('a file that is not a picture, attached before image mode', () => {
 
     expect(onGenerateImage).not.toHaveBeenCalled();
     expect(screen.getAllByText('notes.txt')).not.toHaveLength(0);
-    expect(screen.getByText(/The attached file is not used here/)).toBeInTheDocument();
+    expect(screen.getByText(/generation uses your prompt only\./)).toBeInTheDocument();
   });
 });
 

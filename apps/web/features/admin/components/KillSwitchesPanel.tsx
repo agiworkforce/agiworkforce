@@ -110,8 +110,8 @@ export default function KillSwitchesPanel() {
       confirm({
         title: input.engaged ? `Switch off ${input.subject}?` : `Switch ${input.subject} back on?`,
         description: input.engaged
-          ? `${effect} until it is switched back on. It applies to the next request on every instance.`
-          : `${input.subject} is offered again to every account it covers on the next request.`,
+          ? `${effect} until you switch it back on. Applies to the next request.`
+          : `${input.subject} is available again on the next request.`,
         confirmLabel: input.engaged ? 'Switch off' : 'Switch back on',
         destructive: input.engaged,
         onConfirm: async () => {
@@ -160,7 +160,7 @@ export default function KillSwitchesPanel() {
       <div>
         <h2 className="text-h5">Kill switches</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Switch a capability, model, provider or route off for everyone, and back on.
+          Turn a capability, model, provider or route off for everyone, and back on.
         </p>
       </div>
       {dialog}

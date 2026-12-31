@@ -118,7 +118,7 @@ describe('Cloud profile name', () => {
     expect(await useCloudProfileStore.getState().save('account-a', 'Updated')).toBe(false);
     expect(useCloudProfileStore.getState()).toMatchObject({
       displayName: 'Original',
-      error: 'Could not save your account name. Try again.',
+      error: "Couldn't save your name. Try again.",
       saving: false,
     });
   });

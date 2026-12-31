@@ -46,7 +46,7 @@ describe('EditableMessage', () => {
 
     expect(box).toHaveValue('a'.repeat(MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH + 5));
     expect(screen.getByRole('alert')).toHaveTextContent(
-      `Too long by 5. A message can hold ${MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString()} characters.`,
+      `Too long by 5. The limit is ${MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString()} characters.`,
     );
     expect(box).toHaveAttribute('aria-invalid', 'true');
     expect(save).toBeDisabled();

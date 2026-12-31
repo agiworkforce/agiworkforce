@@ -171,7 +171,11 @@ describe('POST /api/skills with an uploaded file', () => {
     const response = await POST(uploadReq('skill.zip', archive));
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
-      error: { message: expect.stringContaining('upload the whole thing as a plugin') },
+      error: {
+        message: expect.stringContaining(
+          'The zip has more than one SKILL.md. Upload one skill, or upload it as a plugin.',
+        ),
+      },
     });
     expect(mockQuery).not.toHaveBeenCalled();
   });
@@ -293,7 +297,9 @@ describe('POST /api/skills upload rules Claude applies', () => {
   it('refuses a zip with SKILL.md at its top, as Claude does', async () => {
     const archive = await skillZip({ 'SKILL.md': SKILL_FILE });
     const message = await refusal(await POST(uploadReq('skill.zip', archive)));
-    expect(message).toContain('Zip the skill folder itself, not the files in it');
+    expect(message).toContain(
+      'SKILL.md must be inside a folder in the zip: <skill-name>/SKILL.md. Zip the folder, not the files in it.',
+    );
   });
 
   it('refuses a zip with SKILL.md nested below the skill folder', async () => {

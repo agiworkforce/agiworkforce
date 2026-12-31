@@ -396,7 +396,11 @@ describe('documentation search navigation', () => {
 
   it.each([
     { label: 'no matching article', status: 200, message: /Nothing here covers that yet/u },
-    { label: 'unavailable corpus', status: 503, message: /Search is not answering right now/u },
+    {
+      label: 'unavailable corpus',
+      status: 503,
+      message: /Search isn['’]t working right now\. Use the links below, or/u,
+    },
     { label: 'failed request', status: 500, message: /That search did not go through/u },
   ])('keeps $label distinct and announces it accessibly', async ({ status, message }) => {
     fetchMock.mockResolvedValue(response([], status));

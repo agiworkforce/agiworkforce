@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Empty text 'No service principals yet. One is created with the first workspace API key.' (WorkspaceServicePrincipals.tsx:187).
+- Empty text 'None yet. The first workspace API key creates one.' (WorkspaceServicePrincipals.tsx:187).
 - Button shows 'Saving…' while a change is pending (line 220).
 - Errors: 'We could not load service principals' with 'Try again' (lines 115-128).
 - Server refusals: 'This service principal is disabled. Re-enable it before issuing a key.' (admin-api-keys/route.ts:239-241); 'The service principal "<name>" does not allow: <scopes>.' (245-249); role messages (89, 117, 265).
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Spinner in a status region. | WorkspaceServicePrincipals.tsx:104-110 |
-| Empty | 'No service principals yet. One is created with the first workspace API key.' | WorkspaceServicePrincipals.tsx:182-188 |
+| Empty | 'None yet. The first workspace API key creates one.' | WorkspaceServicePrincipals.tsx:182-188 |
 | Error | 'We could not load service principals' and 'Try again'. | WorkspaceServicePrincipals.tsx:112-130 |
 | No permission | HTTP 403 makes the card disappear; members who can read but not manage see no button. | WorkspaceServicePrincipals.tsx:66, 133, 209 |
 | Disabled principal | Row shows 'Disabled <time>' and button 'Enable'. | WorkspaceServicePrincipals.tsx:192-220 |

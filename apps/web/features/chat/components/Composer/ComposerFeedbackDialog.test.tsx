@@ -144,9 +144,7 @@ describe('ComposerFeedbackDialog', () => {
     it('says so when the server could not store the screenshot', async () => {
       await attachAndSend({ success: true, screenshot_stored: false });
 
-      expect(
-        screen.getByText(/screenshot could not be stored and was not attached/i),
-      ).toBeDefined();
+      expect(screen.getByText(/Your note was sent without the screenshot\./i)).toBeDefined();
     });
 
     it('stays quiet when the screenshot was stored', async () => {
@@ -337,7 +335,7 @@ describe('ComposerFeedbackDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
       writeAndSend('Hello');
 
-      await screen.findByText(/AGI could not take it just now, so it will be sent again soon/);
+      await screen.findByText(/Saved\. It will be sent again soon\./);
       expect(keptKeys()).toHaveLength(1);
     });
 
@@ -370,7 +368,9 @@ describe('ComposerFeedbackDialog', () => {
       setOnline(true);
       fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
 
-      const refusal = await screen.findByText(/AGI did not accept this one/);
+      const refusal = await screen.findByText(
+        /This report couldn['’]t be sent\. Copy what you need, then delete it or try again\./,
+      );
       expect(refusal.closest('details')).toBeNull();
       expect(screen.queryByText(/^Saved\./)).toBeNull();
       expect(screen.getAllByText('Not to their liking').length).toBeGreaterThan(0);
@@ -400,10 +400,12 @@ describe('ComposerFeedbackDialog', () => {
       render(<ComposerFeedbackDialog />);
       fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
 
-      expect(screen.getByText(/could not be sent\. It was kept for 14 days/)).toBeDefined();
+      expect(
+        screen.getByText(/couldn['’]t be sent within 14 days, so it was deleted/),
+      ).toBeDefined();
       expect(fetch).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'OK' }));
-      expect(screen.queryByText(/could not be sent\. It was kept for 14 days/)).toBeNull();
+      expect(screen.queryByText(/couldn['’]t be sent within 14 days/)).toBeNull();
       expect(keptKeys()).toEqual([]);
     });
 
@@ -430,7 +432,7 @@ describe('ComposerFeedbackDialog', () => {
       );
       expect(keptKeys()).toHaveLength(1);
       const question = await screen.findByRole('alertdialog');
-      expect(question).toHaveTextContent('cannot be recovered');
+      expect(question).toHaveTextContent("It hasn't been sent. Deleting it can't be undone.");
       fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => expect(keptKeys()).toEqual([]));
@@ -516,7 +518,11 @@ describe('ComposerFeedbackDialog', () => {
     });
     render(<ComposerFeedbackDialog />);
     fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
-    expect(screen.getByText(/operating system, its version and your processor type/)).toBeDefined();
+    expect(
+      screen.getByText(
+        /messages\. In the desktop app, also your operating system, its version and processor type\./,
+      ),
+    ).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Something is broken' }));
     writeAndSend('The window went blank.');
 
@@ -618,12 +624,24 @@ describe('ComposerFeedbackDialog', () => {
 
     it('attaches the web bundle by default, with the switch and its notice shown', async () => {
       sendReport('Something is broken', () => {
-        expect(screen.getByRole('checkbox', { name: /attach diagnostics/i })).toBeChecked();
-        expect(screen.getByText(/on unless you turn it off/i)).toBeDefined();
         expect(
-          screen.getByText(/when a conversation is open, its ID\. Your prompt and conversation/),
+          screen.getByRole('checkbox', {
+            name: /Include diagnostics: build, platform, language, time zone, window size and recent errors\./i,
+          }),
+        ).toBeChecked();
+        expect(
+          screen.getByText(
+            /Include diagnostics: build, platform, language, time zone, window size and recent errors\./i,
+          ),
         ).toBeDefined();
-        expect(screen.queryByText(/nothing you were working on is sent/i)).toBeNull();
+        expect(
+          screen.getByText(/Includes app version, browser, page and chat ID\. Not your messages\./),
+        ).toBeDefined();
+        expect(
+          screen.queryByText(
+            /Attach diagnostics: app version, platform, language, time zone and screen size\. Never your chats or files\./i,
+          ),
+        ).toBeNull();
       });
 
       await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
@@ -638,7 +656,11 @@ describe('ComposerFeedbackDialog', () => {
 
     it('sends no bundle when the reporter turns the switch off', async () => {
       sendReport('Something is broken', () =>
-        fireEvent.click(screen.getByRole('checkbox', { name: /attach diagnostics/i })),
+        fireEvent.click(
+          screen.getByRole('checkbox', {
+            name: /Include diagnostics: build, platform, language, time zone, window size and recent errors\./i,
+          }),
+        ),
       );
 
       await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
@@ -649,7 +671,11 @@ describe('ComposerFeedbackDialog', () => {
 
     it('offers no switch and sends no bundle for a feature request', async () => {
       sendReport('Feature request', () =>
-        expect(screen.queryByRole('checkbox', { name: /attach diagnostics/i })).toBeNull(),
+        expect(
+          screen.queryByRole('checkbox', {
+            name: /Include diagnostics: build, platform, language, time zone, window size and recent errors\./i,
+          }),
+        ).toBeNull(),
       );
 
       await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());

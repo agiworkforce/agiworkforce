@@ -118,7 +118,9 @@ describe('FeatureFlagsPanel confirms every change and binds each proof to its fl
   it('shows an unreadable rules field as an error and asks for nothing', async () => {
     render(<FeatureFlagsPanel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText(/Rules, in order/), { target: { value: '{not json' } });
+    fireEvent.change(screen.getByLabelText(/The first match wins/), {
+      target: { value: '{not json' },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Save flag' }));
 

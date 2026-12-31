@@ -237,7 +237,7 @@ class ErrorTrackingService {
       Sentry.showReportDialog({
         eventId: eventId,
         title: 'It looks like we encountered an error',
-        subtitle: 'Our team has been notified, but you can help us fix it faster.',
+        subtitle: "We've been told about this. You can help by adding details.",
         subtitle2: "If you'd like to help, tell us what happened below.",
         labelName: 'Name',
         labelEmail: 'Email',

@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - A signed-in account.
-- Web: a browser that supports passkeys; otherwise the panel says 'This browser cannot create passkeys. Use a browser with passkey support to add one.' (PasskeysPanel.tsx:365-366).
+- Web: a browser that supports passkeys; otherwise the panel says 'This browser doesn't support passkeys. Use another one.' (PasskeysPanel.tsx:365-366).
 - Mobile: Cloud mode and the passkey state not 'unavailable' (index.tsx passkeysPageOpen).
 
 **Screens and controls**

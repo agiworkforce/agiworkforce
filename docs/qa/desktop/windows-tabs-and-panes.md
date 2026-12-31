@@ -338,7 +338,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 37 | Loading | Set up CODE-STAND-IN `silent` | The program is open | 40 s |
-| 38 | Loading | Click "Code" in the sidebar | "Starting AGI Code" for a minute, then "AGI Code is taking too long" with "It did not answer within a minute, so it was stopped. Security software that blocks programs on this computer can cause this.", "Try again" and "Copy details" | 75 s |
+| 38 | Loading | Click "Code" in the sidebar | "Starting AGI Code" for a minute, then "AGI Code is taking too long" with "It didn't answer within a minute. Security software may be blocking it.", "Try again" and "Copy details" | 75 s |
 | 39 | Repeated press | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
 | 40 | Repeated press | Rapid-click "Code" in the sidebar | One AGI Code | 30 s |
 | 41 | Session ends while idle | Set up SESSION-REVOKED | AGI Code still shows: its work is on this Mac | 75 s |
@@ -376,7 +376,7 @@ First run: to confirm
 | 73 | Refresh | Choose "Reload" in the menu "View" | The page loads again and AGI Code is back at once | 15 s |
 | 74 | Refresh | Set up CODE-STAND-IN `working` | The program is open | 40 s |
 | 75 | Refresh | Click "Code" in the sidebar | AGI Code | 30 s |
-| 76 | Refresh | Click the switch "AGI Code" in Settings, "Desktop app", "General" | "A turn is still running in AGI Code." with "It stops where it is. Your threads and the changes it already made are kept.", "Cancel" and "Stop and Turn Off" | 10 s |
+| 76 | Refresh | Click the switch "AGI Code" in Settings, "Desktop app", "General" | "A turn is still running in AGI Code." with "It stops now. Your threads and the changes so far are kept.", "Cancel" and "Stop and Turn Off" | 10 s |
 | 77 | Refresh | Click "Stop and Turn Off" | The switch is off, its two rows are gone and the Code tab is the program's own page | 15 s |
 
 ### Pass
@@ -423,7 +423,7 @@ First run: to confirm
 | 14 | Click "Stop All" | The lines stop, and AGI Code is stopped too | 15 s |
 | 15 | Type `QA long` in a chat | The words are in the box | 2 s |
 | 16 | Press Return | The answer is written line by line | 20 s |
-| 17 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer, and every chat and task working in its windows." with "1 chat or task still working", "Cancel" and "Stop All" | 5 s |
+| 17 | Choose "Stop All Agents…" in the AGI symbol | "Stops every agent, chat and task working on this computer." with "1 chat or task still working", "Cancel" and "Stop All" | 5 s |
 | 18 | Click "Stop All" | The answer stops where it is. A notification comes only when something did not confirm that it stopped: "Still stopping" or "Check your chats". Write which | 10 s |
 | 19 | Press Command N | A new chat | 15 s |
 | 20 | Click the plus ("Add attachments and tools") | The menu | 3 s |

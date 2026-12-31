@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { DEVICE_OPERATING_SYSTEM_NAMES } from '@agiworkforce/cloud-contracts';
 import { Spinner } from '@agiworkforce/ui';
 
 import { toUserMessage } from '@/lib/user-error-message';
@@ -60,12 +61,7 @@ const CLIENT_KEY_LABEL: Readonly<Record<string, string>> = {
   desktop: 'Desktop',
   mobile: 'Mobile',
   tablet: 'Tablet',
-  windows: 'Windows',
-  macos: 'macOS',
-  linux: 'Linux',
-  ios: 'iOS',
-  android: 'Android',
-  chromeos: 'ChromeOS',
+  ...DEVICE_OPERATING_SYSTEM_NAMES,
   unknown: 'Unknown',
 };
 
@@ -341,9 +337,8 @@ function UsageSection({
       {clientDimensions.length > 0 ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            Device and operating system come from the request and can be set by the caller. They
-            count events from accounts that allowed product analytics, and events recorded before
-            they were stored or without a request read as Unknown.
+            Device and system come from the request and can be faked. Only accounts that allow
+            product analytics count. Older events read as Unknown.
           </p>
           <div className="grid gap-6 lg:grid-cols-2">
             {clientDimensions.map((dimension) => (

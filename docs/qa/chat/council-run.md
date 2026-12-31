@@ -172,17 +172,17 @@ First run: to confirm
 | 7 | Wait | Nothing starts: the card stays and the clock stands still | 30 s |
 | 8 | Click "Details" | The panel with "Paused" at its top and the same plan and button; at its bottom no "Pause" | 5 s |
 | 9 | Click "Approve and start" in the card | "Starting…", then the line of work goes on | 30 s |
-| 10 | Click the square in the message box ("Stop generation") | A question "Stop this council?": "Answers still being written are lost and no final answer is written. What it already used stays used.", with "Keep going" and "Stop council" | 5 s |
+| 10 | Click the square in the message box ("Stop generation") | A question "Stop this council?": "Answers in progress are lost, and there is no final answer. Usage so far still counts.", with "Keep going" and "Stop council" | 5 s |
 | 11 | Click "Keep going" | The question closes and the council goes on | 3 s |
 | 12 | Click "Stop", bottom right of the panel | The same question | 5 s |
 | 13 | Click "Stop council" | "Stopping…", then "Council of 5 agents", a time and "Council stopped." | 60 s |
 | 14 | Click "Continue from here" in the chat | **Uses usage.** No question, because there is no answer to lose. "Continuing…", then the line of work again in the same answer; your question is not sent a second time | 30 s |
 | 15 | Click "Progress" in the panel | Finished tasks are kept under "Done", and one that was carried over says "Used an earlier result, at no cost." BLOCKED when none was finished before the stop | 10 s |
-| 16 | Click "Finish now", bottom of the panel | A question "Finish now?": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.", with "Keep going" and "Finish now" | 5 s |
+| 16 | Click "Finish now", bottom of the panel | A question "Finish now?": "No new task starts. The final answer uses what is there.", with "Keep going" and "Finish now" | 5 s |
 | 17 | Click "Finish now" in the question | "Finishing…", then the council writes its answer. The button is not offered once it writes it | 300 s |
 | 18 | Wait | The answer, with "Finished with gaps." and "Open report" | 300 s |
 | 19 | Click "Open report" | "Limits of this answer" holds "You asked the council to finish early." | 5 s |
-| 20 | Click "Continue from here" in the chat | A question "Continue this council?": "The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.", with "Keep this answer" and "Continue council" | 5 s |
+| 20 | Click "Continue from here" in the chat | A question "Continue this council?": "This uses more of your plan. A new answer replaces the one in this chat for good.", with "Keep this answer" and "Continue council" | 5 s |
 | 21 | Click "Keep this answer" | The question closes. The answer is as it was and nothing works | 3 s |
 | 22 | Click "Continue from here" in the chat | The same question | 5 s |
 | 23 | Click "Continue council" | **Uses usage.** The line of work above the answer; the answer of before stays readable until a new one is decided | 30 s |
@@ -196,7 +196,7 @@ First run: to confirm
 | 31 | Click "Use this council" | The message box says "Your Council" | 3 s |
 | 32 | Type `QA long` | The words are in the box | 2 s |
 | 33 | Press Return | **Uses usage.** The council starts | 30 s |
-| 34 | Wait | "Council paused" with "The council reached its limit. Raise it to go on, or finish with what is there.", a field "New limit, % of your week" with a higher number in it, "Raise limit" and "Stop council". Write BLOCKED when it finishes first: the test model uses very little | 600 s |
+| 34 | Wait | "Council paused" with "The council reached its limit. Raise it or finish with what is there.", a field "New limit, % of your week" with a higher number in it, "Raise limit" and "Stop council". Write BLOCKED when it finishes first: the test model uses very little | 600 s |
 | 35 | Clear the field "New limit, % of your week" | "Raise limit" is greyed out | 2 s |
 | 36 | Type `1` | "Raise limit" stays greyed out: a limit can only be raised | 2 s |
 | 37 | Clear the field "New limit, % of your week" | The field is empty | 2 s |
@@ -204,7 +204,7 @@ First run: to confirm
 | 39 | Click "Raise limit" | "Raising…", then the council goes on, or is held once more at the new limit and says so | 60 s |
 | 40 | Wait | The answer, with "Finished with gaps." and "Continue from here" | 900 s |
 
-Other reasons a council waits, each with "Resume": your usage ran out (the sentence says when it is back; BLOCKED, or use `window-nearly-full`), and "The council is waiting for an agent you paused.", which also has "See agents". Resuming that agent there lets the council go on. An agent that used its own share says "An agent used its share of the limit. Raise the limit to go on, or finish with what is there." As `window-full-extra-usage`, where bought credits pay, the field reads "New limit in credits".
+Other reasons a council waits, each with "Resume": your usage ran out (the sentence says when it is back; BLOCKED, or use `window-nearly-full`), and "The council is waiting for an agent you paused.", which also has "See agents". Resuming that agent there lets the council go on. An agent that used its own share says "An agent used its share. Raise the limit or finish with what is there." As `window-full-extra-usage`, where bought credits pay, the field reads "New limit in credits".
 
 ### Edge cases
 
@@ -351,7 +351,7 @@ First run: to confirm
 | 4 | Click "Council" | "Council" stands in the message box | 3 s |
 | 5 | Type `QA long` | The words are in the box; above it "Very high cost" and "Usually" with a share of your week | 10 s |
 | 6 | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 7 | Press Return | "QA long" stands once in the transcript and under it "No answer came back, so it is not known yet whether the council started. Asking again…" The message box is empty and "Council" is gone from it | 30 s |
+| 7 | Press Return | "QA long" stands once in the transcript and under it "No answer yet. Asking again…" The message box is empty and "Council" is gone from it | 30 s |
 | 8 | Wait | The same sentence: nothing was given back and no second message appears | 15 s |
 | 9 | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 10 | Wait | **Uses usage.** The page asked again by itself: "Planning" with a clock, once, under the one "QA long" | 45 s |
@@ -370,7 +370,7 @@ First run: to confirm
 | 23 | Set up COUNCIL-ON | "Council" stands in the message box | 5 s |
 | 24 | Type `QA long` | The words are in the box | 2 s |
 | 25 | Press Return | **Uses usage.** "QA long" in the transcript | 1 s |
-| 26 | Click the square ("Stop generation") at once | No question: "If the council has started, it is stopped as soon as it answers." for a moment, then "Council stopped." When "Planning" was there first, the question "Stop this council?" is right: write it down | 60 s |
+| 26 | Click the square ("Stop generation") at once | No question: "If the council started, it stops as soon as it answers." for a moment, then "Council stopped." When "Planning" was there first, the question "Stop this council?" is right: write it down | 60 s |
 
 ### Edge cases
 
@@ -383,8 +383,8 @@ First run: to confirm
 | 31 | Repeated press | Click "Council" | "Council" stands in the message box | 3 s |
 | 32 | Repeated press | Type `QA long` | The words are in the box | 2 s |
 | 33 | Repeated press | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 34 | Repeated press | Press Return | "No answer came back, so it is not known yet whether the council started. Asking again…" | 30 s |
-| 35 | Repeated press | Rapid-click the square ("Stop generation") | "If the council has started, it is stopped as soon as it answers." once, and the arrow is back in the message box | 5 s |
+| 34 | Repeated press | Press Return | "No answer yet. Asking again…" | 30 s |
+| 35 | Repeated press | Rapid-click the square ("Stop generation") | "If the council started, it stops as soon as it answers." once, and the arrow is back in the message box | 5 s |
 | 36 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 37 | Repeated press | Wait | "QA long" and the line under it go without an error: no council had begun, and none begins. Nothing is put back in the message box | 60 s |
 | 38 | Session ends while idle | Not applicable: a session that ends beside a council is in CHAT-COUNCIL-RUN-01. | - | - |
@@ -396,7 +396,7 @@ First run: to confirm
 | 44 | Offline | Click "Council" | "Council" stands in the message box | 3 s |
 | 45 | Offline | Type `QA short` | The words are in the box | 2 s |
 | 46 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 47 | Offline | Press Return | "No answer came back, so it is not known yet whether the council started. Asking again…" | 60 s |
+| 47 | Offline | Press Return | "No answer yet. Asking again…" | 60 s |
 | 48 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 49 | Offline | Wait | **Uses usage.** One council, under the one "QA short" | 45 s |
 | 50 | Refresh | Reload | The council at the stage it is in now, or its answer | 20 s |

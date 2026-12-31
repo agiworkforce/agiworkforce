@@ -485,9 +485,7 @@ describe('Slide actions', () => {
     choose('Delete slide');
     expect(onSave).not.toHaveBeenCalled();
     expect(alert.mock.calls[0]![0]).toBe('Delete slide 2?');
-    expect(alert.mock.calls[0]![1]).toBe(
-      'You can bring it back by restoring the previous version.',
-    );
+    expect(alert.mock.calls[0]![1]).toBe('Restore the previous version to bring it back.');
 
     pressAlertButton('Cancel');
     expect(onSave).not.toHaveBeenCalled();

@@ -42,7 +42,7 @@ export async function runEditorUtility(built: EditorUtilityPrompt): Promise<void
   }
   if (askChat === undefined) {
     vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: The chat view is not available in this window. Reload the window and try again.`,
+      `${PRODUCT_NAMES.code}: the chat view isn't available. Reload the window and try again.`,
     );
     return;
   }
@@ -206,7 +206,7 @@ export const CHANGE_REVIEW_SCOPES: ReadonlyArray<{
   {
     scope: 'branch',
     label: 'This branch against the default branch',
-    description: 'Every commit since the branch left the default branch, and uncommitted edits',
+    description: 'Commits since the branch left the default branch, and uncommitted edits',
   },
 ];
 

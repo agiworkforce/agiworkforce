@@ -187,9 +187,8 @@ export function BridgePairRequests({
               {formatCode(request.code)}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Type this code into the extension to finish pairing. It expires in{' '}
-              {secondsLeft(request.expiresAt, now)}s. If you did not start this, deny it, nothing is
-              installed until the code is entered.
+              Type this code into the extension within {secondsLeft(request.expiresAt, now)} s. If
+              you didn’t start this, deny it.
             </p>
             <button
               type="button"

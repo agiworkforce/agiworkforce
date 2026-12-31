@@ -24,8 +24,7 @@ import {
   type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 
-export const FAST_MODE_USAGE_CREDITS_MESSAGE =
-  'Fast mode is billed to usage credits. Turn on usage credits in Usage.';
+export const FAST_MODE_USAGE_CREDITS_MESSAGE = 'Fast mode uses credits. Turn them on in Usage.';
 
 interface FastModeAccountState {
   account: CloudAccountEpoch;

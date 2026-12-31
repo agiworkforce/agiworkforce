@@ -266,7 +266,7 @@ describe('notification reminders', () => {
     });
 
     expect(screen.getByLabelText('Usage limit resets').props.value).toBe(true);
-    expect(screen.getByText('Could not save usage limit reset alerts. Try again.')).toBeTruthy();
+    expect(screen.getByText("Couldn't save usage limit reset alerts. Try again.")).toBeTruthy();
   });
 
   it('asks for a time, then creates one daily schedule and remembers it on the account', async () => {

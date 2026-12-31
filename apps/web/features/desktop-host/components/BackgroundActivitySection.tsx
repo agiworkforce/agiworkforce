@@ -18,16 +18,13 @@ import {
 } from './DesktopSettingsRow';
 
 const HEADING = 'Running on this Mac';
-const HEADING_HINT =
-  'What Desktop keeps running in the background. Stop any of it here without quitting the app.';
+const HEADING_HINT = 'What Desktop keeps running in the background.';
 const NOTHING_RUNNING = 'Nothing is running in the background.';
 const LOAD_FAILED = 'What is running could not be read from the app.';
 const STOP_FAILED = 'That was not stopped.';
 const STOP_LABEL = 'Stop';
-const LEFT_RUNNING_HINT =
-  'Still running from before the app closed unexpectedly. The app can no longer read or stop it. You can end it in Activity Monitor.';
-const LEFT_UNKNOWN_HINT =
-  'The app closed unexpectedly while this was running and cannot tell whether it has ended. Restarting your Mac ends it.';
+const LEFT_RUNNING_HINT = 'Still running from before the app closed. End it in Activity Monitor.';
+const LEFT_UNKNOWN_HINT = 'The app closed while this was running. Restart your Mac to end it.';
 
 const REMOTE_CONTROL_HINTS: Readonly<Record<Exclude<RemoteControlStatus, 'idle'>, string>> = {
   waiting: 'Waiting for your phone to connect',
@@ -199,7 +196,7 @@ export function BackgroundActivitySection() {
           {activity.browserPaired ? (
             <DesktopSettingsRow
               label="Chrome bridge"
-              hint="Paired with the AGI extension and ready for browser commands you approve. Unpair it under Capabilities."
+              hint="Paired with the AGI extension. Unpair it under Capabilities."
             />
           ) : null}
         </div>

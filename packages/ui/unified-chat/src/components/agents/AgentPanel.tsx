@@ -295,7 +295,7 @@ function MemoryTab({ agentName, memory }: { agentName: string; memory: AgentPane
                       title: t('agent.panel.deleteMemoryTitle', 'Delete this memory?'),
                       description: t(
                         'agent.panel.deleteMemoryDescription',
-                        '{{name}} never uses it again. This cannot be undone.',
+                        "{{name}} never uses it again. This can't be undone.",
                         { name: agentName },
                       ),
                       confirmLabel: t('agent.panel.deleteMemoryConfirm', 'Delete'),
@@ -321,9 +321,9 @@ function MemoryTab({ agentName, memory }: { agentName: string; memory: AgentPane
                 name: agentName,
               }),
               description: plural('agent.panel.deleteAllDescription', count, {
-                one: 'The saved item is deleted and never used again. Your account memory is kept. This cannot be undone.',
+                one: "The saved item is deleted and never used again. Your account memory is kept. This can't be undone.",
                 other:
-                  'All {{count}} saved items are deleted and never used again. Your account memory is kept. This cannot be undone.',
+                  "All {{count}} saved items are deleted and never used again. Your account memory is kept. This can't be undone.",
               }),
               confirmLabel: t('agent.panel.deleteAllConfirm', 'Delete all'),
               destructive: true,

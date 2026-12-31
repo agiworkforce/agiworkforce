@@ -183,8 +183,8 @@ describe('WorkspaceRoles', () => {
     expect(mocks.deleteRole).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Nobody holds Auditor, so no one loses access.');
-    expect(dialog).toHaveTextContent('cannot be restored');
+    expect(dialog).toHaveTextContent('Nobody holds Auditor.');
+    expect(dialog).toHaveTextContent("can't be restored");
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete role' }));
     expect(mocks.deleteRole).toHaveBeenCalledWith({ roleId: 'role-auditor', version: 3 });
   });
@@ -218,7 +218,7 @@ describe('WorkspaceRoles', () => {
 
     const row = screen.getByText('Engineering').closest('li') as HTMLElement;
     expect(row).toHaveTextContent('Managed by Okta.');
-    expect(row).toHaveTextContent('name and members are read-only here');
+    expect(row).toHaveTextContent('. You can only change the roles below.');
     expect(within(row).queryByRole('button', { name: /remove|add member/i })).toBeNull();
   });
 

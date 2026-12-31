@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Tap Delete everything and confirm twice.
 3. The app withdraws sharing with providers, signs out accounts, deletes local tables, files and models.
 4. The app returns to the age gate (onboarding) (storage.tsx:173-176).
-5. If it fails: 'Wipe failed - Could not delete all local data. Try again.' (useEraseDeviceData.ts:31).
+5. If it fails: 'Wipe failed - Couldn't delete all local data. Try again.' (useEraseDeviceData.ts:31).
 
 **What the person sees and gets**
 
@@ -211,10 +211,10 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| No local chats | Alert 'No local chats' - 'There are no chats stored on this device.' | data-controls/index.tsx:365-368 |
+| No local chats | Alert 'No local chats' - 'No chats on this device.' | data-controls/index.tsx:365-368 |
 | Wipe in progress | isWiping flag is set. | useEraseDeviceData.ts:23-24 |
 | Wipe failure | 'Wipe failed' alert; the state flag resets. | useEraseDeviceData.ts:28-31 |
-| Local chat delete failure | 'Could not delete chats - Some chats may still be on this device. Try again.' | data-controls/index.tsx:386-389 |
+| Local chat delete failure | 'Could not delete chats - Some chats may still be here. Try again.' | data-controls/index.tsx:386-389 |
 | Best-effort cleanup fails | Does not block the wipe (test). | apps/mobile/__tests__/local-data-wipe-order.test.ts:300-315 |
 | Persistent deletion fails | Error is propagated and completion not reported. | local-data-wipe-order.test.ts:325 |
 | Cancel | Cancel on either alert does nothing. | useEraseDeviceData.ts:12-14 |

@@ -160,9 +160,9 @@ export const FloatingChat = () => {
 
   const notice =
     privacyMode !== 'local'
-      ? 'Quick chat runs on this device only. Open the main window to chat in Cloud.'
+      ? 'Quick chat runs on this device. Open the main window to use AGI Cloud.'
       : modelState.status === 'missing'
-        ? 'No model is running on this device. Start one from the main window, then try again.'
+        ? 'No local model is running. Start one in the main window, then try again.'
         : modelState.status === 'failed'
           ? modelState.reason
           : null;

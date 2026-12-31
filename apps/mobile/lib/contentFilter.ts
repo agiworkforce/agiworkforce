@@ -25,8 +25,7 @@ export type { ContentFilterResult } from '@agiworkforce/types';
 export type ContentFilterSwitch = 'minor-safe' | 'reduce-sensitive-content';
 
 export const MINOR_SAFE_REFUSAL =
-  "Minor-safe mode is on for this device, so AGI can't help with this request. " +
-  'Settings > Parental Controls explains how this mode works.';
+  "Minor-safe mode is on, so AGI can't help with this. See Settings > Parental Controls.";
 
 /** Refusal shown when an adult has opted in to the stricter safety preference. */
 export const REDUCED_SENSITIVE_CONTENT_REFUSAL =

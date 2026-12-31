@@ -180,7 +180,7 @@ export function PublishedArtifactView({
           result.conversationId
             ? t(
                 'artifactPublish.copySaveUnconfirmed',
-                'A chat was created, but saving this copy could not be confirmed. Check your chats before trying again.',
+                "We couldn't confirm this copy was saved. Check your chats before trying again.",
               )
             : t(
                 'artifactPublish.copyUnconfirmed',
@@ -254,10 +254,7 @@ export function PublishedArtifactView({
           role="alert"
           className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-danger"
         >
-          {t(
-            'artifactPublish.renderFailed',
-            'This artifact could not be rendered. Try again later or return to AGI.',
-          )}
+          {t('artifactPublish.renderFailed', "This artifact couldn't be shown. Try again later.")}
         </div>
       ) : null}
 
@@ -269,7 +266,7 @@ export function PublishedArtifactView({
           <p className="min-w-0 flex-1">
             {t(
               'artifactPublish.runtimeSignIn',
-              "Create an account or sign in to use this app's AI and saved data.",
+              "Sign in or create an account to use this app's AI and saved data.",
             )}
           </p>
           <Button asChild size="sm">

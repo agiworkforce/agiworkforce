@@ -360,7 +360,7 @@ describe('attachment upload failure status', () => {
       Response.json(
         {
           error: {
-            message: 'This file could not be attached because its contents failed a safety check.',
+            message: "This file failed a safety check, so it wasn't attached.",
           },
         },
         { status: 400 },

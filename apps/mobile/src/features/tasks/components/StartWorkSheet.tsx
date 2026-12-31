@@ -235,7 +235,7 @@ export function StartWorkSheet({
             ) : null}
 
             <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 18 }}>
-              The task runs in AGI Cloud and pauses here when it needs your approval.
+              Runs in AGI Cloud and pauses when it needs your approval.
             </Text>
           </ScrollView>
 

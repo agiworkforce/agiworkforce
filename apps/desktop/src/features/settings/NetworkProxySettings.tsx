@@ -51,7 +51,7 @@ function validateProxyUrl(value: string): string | null {
     return 'Only HTTP and HTTPS proxy URLs are supported.';
   }
   if (parsed.username || parsed.password) {
-    return 'Keep credentials out of the URL. Use the encrypted username and password fields.';
+    return "Don't put credentials in the URL. Use the username and password fields.";
   }
   return null;
 }
@@ -198,8 +198,8 @@ export function NetworkProxySettings() {
             <h4 className="font-semibold">LLM network proxy</h4>
           </div>
           <p className="text-xs text-muted-foreground">
-            Applies to Managed Cloud, your-key, and local-model HTTP clients. When disabled, the app
-            follows HTTP_PROXY, HTTPS_PROXY, and NO_PROXY from its environment.
+            For AGI Cloud, your keys and local models. When off, the app uses HTTP_PROXY,
+            HTTPS_PROXY and NO_PROXY.
           </p>
         </div>
         <Switch
@@ -285,9 +285,8 @@ export function NetworkProxySettings() {
             </Button>
           )}
           <p className="text-xs text-muted-foreground">
-            Passwords stay in encrypted native storage and are never returned to this screen. A
-            saved password belongs to the proxy it was saved for: changing the proxy address removes
-            it unless you enter it again.
+            Passwords are stored encrypted and not shown again. Changing the proxy address removes
+            its password.
           </p>
         </div>
 
@@ -304,8 +303,8 @@ export function NetworkProxySettings() {
             spellCheck={false}
           />
           <p className="text-xs text-muted-foreground">
-            Comma-separated hosts, domains, IP addresses, or CIDR ranges. Keep loopback entries for
-            local model runtimes.
+            Hosts, domains, IP addresses or CIDR ranges, separated by commas. Keep the loopback
+            entries for local models.
           </p>
         </div>
 
@@ -325,13 +324,12 @@ export function NetworkProxySettings() {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            PEM only. The CA is an additional trusted root and also applies with environment proxy
-            settings.
+            PEM only. Adds a trusted root certificate, also with proxy settings from the
+            environment.
           </p>
           <p className="text-xs text-muted-foreground">
-            Applying a proxy or a root certificate asks in a system dialog, which shows the proxy
-            host and the certificate file with its SHA-256 fingerprint. A certificate inside this
-            app's own data folder is refused. Turning both off never asks.
+            A system dialog asks before a proxy or root certificate applies. It shows the proxy host
+            and the certificate’s SHA-256 fingerprint.
           </p>
         </div>
       </div>

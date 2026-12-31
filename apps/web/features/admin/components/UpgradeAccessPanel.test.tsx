@@ -124,7 +124,7 @@ describe('UpgradeAccessPanel', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Open paid upgrades to everyone?');
     expect(dialog).toHaveTextContent(
-      'Every signed-in person can start checkout and store purchases immediately',
+      'Everyone signed in can pay and buy now, without a code or waitlist. Real cards are charged. Takes effect in a few minutes, and you can close it again here.',
     );
     expect(writes()).toEqual([]);
 
@@ -163,7 +163,9 @@ describe('UpgradeAccessPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('New upgrades need an access code again');
-    expect(dialog).toHaveTextContent('Existing subscribers are unaffected');
+    expect(dialog).toHaveTextContent(
+      'New upgrades need an access code again, and others see the waitlist.',
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close paid upgrades' }));
 
@@ -212,7 +214,9 @@ describe('UpgradeAccessPanel', () => {
     };
     serve(backend);
     render(<UpgradeAccessPanel />);
-    await screen.findByText(/No access code exists yet/);
+    await screen.findByText(
+      /No access codes\. Nobody can pass the waitlist until you create one\./,
+    );
 
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'founders2026' } });
     fireEvent.change(screen.getByLabelText('Maximum redemptions'), { target: { value: '25' } });
@@ -244,7 +248,9 @@ describe('UpgradeAccessPanel', () => {
       onWrite: (path) => (path === CODES_PATH ? jsonResponse({ code: FOUNDERS }, 201) : undefined),
     });
     render(<UpgradeAccessPanel />);
-    await screen.findByText(/No access code exists yet/);
+    await screen.findByText(
+      /No access codes\. Nobody can pass the waitlist until you create one\./,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Create access code' }));
     fireEvent.click(
@@ -263,7 +269,9 @@ describe('UpgradeAccessPanel', () => {
         jsonResponse({ error: { message: 'That code already exists. Choose another.' } }, 409),
     });
     render(<UpgradeAccessPanel />);
-    await screen.findByText(/No access code exists yet/);
+    await screen.findByText(
+      /No access codes\. Nobody can pass the waitlist until you create one\./,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Create access code' }));
     fireEvent.click(
@@ -288,10 +296,10 @@ describe('UpgradeAccessPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Disable FOUNDERS2026?');
+    expect(dialog).toHaveTextContent('The 7 account(s) that did keep their access.');
     expect(dialog).toHaveTextContent(
-      'The 7 account(s) that already redeemed it keep their upgrade access',
+      "account(s) that did keep their access. It can't be turned back on.",
     );
-    expect(dialog).toHaveTextContent('cannot be switched back on here');
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable code' }));

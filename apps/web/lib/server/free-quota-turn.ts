@@ -980,7 +980,7 @@ export async function serveFreeQuotaTurn(
   } catch (error) {
     logger.error({ error, userId: scoped.userId }, '[free-quota] content safety preference unread');
     return policyRefusal(
-      'Your content safety preference could not be verified. No model request was sent.',
+      "Couldn't check your content safety setting, so nothing was sent.",
       'content_safety_preference_unavailable',
       503,
     );
@@ -1112,14 +1112,14 @@ export async function serveFreeQuotaTurn(
     ]);
     if (personalContext.status === 'project_load_failed') {
       return policyRefusal(
-        'Project context could not be loaded. No unscoped response was generated; retry when project sources are available.',
+        "Couldn't load the project's files, so no answer was written. Try again in a moment.",
         'project_context_load_failed',
         503,
       );
     }
     if (personalContext.status === 'project_unavailable') {
       return policyRefusal(
-        'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.',
+        'This project is archived, deleted or unavailable. Restore it or move this chat out of it.',
         'project_context_unavailable',
         409,
       );

@@ -31,10 +31,8 @@ const MAX_SEARCH_LENGTH = 200;
 const CACHE_KEY_PREFIX = 'github:repositories:v1';
 const CACHE_TTL_SECONDS = 60;
 
-const CODE_UNAVAILABLE_MESSAGE =
-  'Managed Code is not enabled for this deployment, so repositories cannot be listed.';
-const PLAN_UNAVAILABLE_MESSAGE =
-  'Your plan does not include managed Code sessions, so repositories cannot be listed.';
+const CODE_UNAVAILABLE_MESSAGE = "Managed Code isn't available on this deployment.";
+const PLAN_UNAVAILABLE_MESSAGE = "Your plan doesn't include managed Code sessions.";
 
 interface InstallationRow extends Record<string, unknown> {
   installation_id: string | number;

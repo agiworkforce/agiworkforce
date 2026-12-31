@@ -359,7 +359,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this.reveal();
     if (await this._stateManager.attachContext('terminal')) return;
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: no command output has been captured in the active terminal. Run a command in a terminal with shell integration, then try again.`,
+      `${PRODUCT_NAMES.code}: no command output yet. Run a command in a terminal with shell integration, then try again.`,
     );
   }
 

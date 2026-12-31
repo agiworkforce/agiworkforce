@@ -63,7 +63,7 @@ First run: to confirm
 | 20 | Set up SIGN-IN free | The chat page | 60 s |
 | 21 | Click your account button at the bottom of the sidebar | A menu with your address, "Settings" and "Get help" | 5 s |
 | 22 | Click "Settings" | "Help" is on screen | 2 s |
-| 23 | Choose "Help" | "Support conversations" with "Ask the support assistant, or reach a person from the support team. Replies stay in the conversation.", "Message support", "Report an accessibility barrier" and "No support conversations yet." or your conversations. A conversation with no title reads "Support conversation", with "Closed" or "With the assistant" and a dot read aloud "New activity" when there is an unseen reply | 30 s |
+| 23 | Choose "Help" | "Support conversations" with "Ask the assistant or a person from our support team.", "Message support", "Report an accessibility barrier" and "No support conversations yet." or your conversations. A conversation with no title reads "Support conversation", with "Closed" or "With the assistant" and a dot read aloud "New activity" when there is an unseen reply | 30 s |
 | 24 | Look under the conversations | An account that never reported a problem has no part "Problems you reported". An account that has sees it here | 10 s |
 | 25 | Click "Report a bug" | "Share feedback" with "Something is broken" marked | 5 s |
 | 26 | Type `QA reported problem` in "Details" | "Send feedback" is dark | 3 s |
@@ -194,7 +194,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the headset button | "Talk to a person" is offered | 10 s |
-| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off." (signed in only; signed out there is "Your email" with "You are not signed in, so the team needs an address to reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
+| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this and replies here.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Include diagnostics: build, platform, language, time zone, window size and recent errors." (signed in only; signed out there is "Your email" with "You aren't signed in, so add an address where we can reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
 | 3 | Click "Choose a topic (optional)" | "Account access", "Billing", "Refund", "Subscription", "Usage and limits", "Technical problem", "Models", "Integrations", "Privacy", "Accessibility barrier", "Feedback", "Something else" | 3 s |
 | 4 | Choose "Technical problem" | It is shown | 3 s |
 | 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |
@@ -218,7 +218,7 @@ First run: to confirm
 | 23 | Click "Send message" | Your words and one answer | 60 s |
 | 24 | Set up SIGN-IN free in that window | The chat page | 90 s |
 | 25 | Open `http://localhost:3000/support` | The support page | 20 s |
-| 26 | Look at the panel, which opens on your conversation (the headset button opens it if it is closed) | "You started this conversation in this browser before you signed in. Add it to your account to read it and go on with it." with "Add to my account" and "Go to support home". Behind "Go to support home" the same conversation is under "Conversations from this browser while signed out". A panel left open on the conversation in another tab of that window says the same a few seconds after returning to it, with no reload | 20 s |
+| 26 | Look at the panel, which opens on your conversation (the headset button opens it if it is closed) | "You started this conversation before signing in. Add it to your account to continue." with "Add to my account" and "Go to support home". Behind "Go to support home" the same conversation is under "Conversations from this browser while signed out". A panel left open on the conversation in another tab of that window says the same a few seconds after returning to it, with no reload | 20 s |
 | 27 | Click "Add to my account" | A dialog "Add this conversation to your account?" that says it will be attached to the account and cannot be undone from here, with "Add to my account" and "Cancel" | 5 s |
 | 28 | Click "Add to my account" in the dialog | The conversation opens in place with "QA signed out", and is in your list | 20 s |
 | 29 | Look | With more than three conversations the first view shows "See all conversations"; behind it "Your conversations", "New conversation" and, after a long list, "Show older conversations". A conversation opened from an email link says "Opened from an email link: you can read and reply here." with "Sign in to do more"; that needs test mail: BLOCKED | 5 s |

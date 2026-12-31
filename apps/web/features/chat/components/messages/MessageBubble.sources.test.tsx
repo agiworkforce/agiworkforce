@@ -28,8 +28,7 @@ const PENDING_APPROVAL = {
   runId: 'b1050031-36da-489f-ae19-3e0d3f79be43',
   calls: [{ toolCallId: 'sources-approval-call', name: 'web_search' }],
 };
-const PARTIAL_NOTICE =
-  'Waiting for approval. This response is partial; review the tool request to continue.';
+const PARTIAL_NOTICE = 'Waiting for your approval. Review the request to continue.';
 const MEMORIES = {
   count: 14,
   memories: [{ id: 'mem-1', excerpt: 'You are a solo founder of AGI Workforce' }],
@@ -39,7 +38,7 @@ function assistantMessage(metadata: Record<string, unknown>) {
   return {
     id: 'msg-sources',
     role: 'assistant' as const,
-    content: 'Here is the plan.',
+    content: "Here's the plan. Edit any step, then start or cancel it.",
     timestamp: new Date('2026-10-10T12:00:00Z'),
     isStreaming: false,
     sessionId: CONVERSATION_ID,
@@ -173,7 +172,9 @@ describe('MessageBubble paused approval presentation', () => {
       />,
     );
 
-    expect(screen.getByText('Here is the plan.')).toBeInTheDocument();
+    expect(
+      screen.getByText("Here's the plan. Edit any step, then start or cancel it."),
+    ).toBeInTheDocument();
     expect(screen.getByText(PARTIAL_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('Sources so far')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();

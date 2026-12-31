@@ -87,7 +87,7 @@ describe('chats and tasks in the windows', () => {
     const prompt = stopAgentsPrompt({ ...idle, hostedTurns: 2, hostedOnThisComputer: 1 });
     expect(prompt?.detail).toContain('2 chats and tasks still working');
     expect(prompt?.detail).not.toContain('using this computer:');
-    expect(prompt?.message).toContain('every chat and task working in its windows');
+    expect(prompt?.message).toContain('Stops every agent, chat and task working on this computer.');
   });
 });
 

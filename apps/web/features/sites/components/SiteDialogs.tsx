@@ -65,9 +65,7 @@ export function RenameSiteDialog({
         <form onSubmit={(event) => void submit(event)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Rename site</DialogTitle>
-            <DialogDescription>
-              The new name shows on the site and in your list. The link stays the same.
-            </DialogDescription>
+            <DialogDescription>The link stays the same.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <Label htmlFor="rename-site-input">Name</Label>

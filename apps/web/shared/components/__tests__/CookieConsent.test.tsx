@@ -689,7 +689,7 @@ describe('withdrawal when the local write fails', () => {
 
       expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
       await waitFor(() => expect(gaScripts()).toHaveLength(0));
-      expect(screen.getByRole('status').textContent).toContain('could not be saved');
+      expect(screen.getByRole('status').textContent).toContain('couldn’t be saved');
 
       setItem.mockRestore();
       await act(async () => {

@@ -418,7 +418,7 @@ export async function refreshAgentPlan(adapter: CliCapabilityAdapter): Promise<v
 }
 
 const AGENT_SIGNED_OUT_NOTICE =
-  "The agent's sign-in on this computer is no longer valid for this server, so chats cannot run on your plan. Sign in again to continue.";
+  "The agent's sign-in on this computer expired. Sign in again to continue.";
 
 function offerAgentSignIn(): void {
   void vscode.window.showWarningMessage(AGENT_SIGNED_OUT_NOTICE, 'Sign in').then((action) => {
@@ -522,12 +522,12 @@ export function plainSignInFailure(reason: string): string {
 }
 
 const CLI_SIGNED_OUT_NOTICE =
-  'Signed in to AGI Cloud, but the AGI CLI on this computer is still signed out, so the agent cannot run yet.';
+  "Signed in, but the AGI CLI on this computer isn't. Sign it in to run the agent.";
 const CLI_UNREACHABLE_NOTICE =
-  'Signed in to AGI Cloud, but the AGI CLI could not be reached, so the agent cannot run yet.';
+  "Signed in, but the AGI CLI couldn't be reached, so the agent can't run yet.";
 const SIGN_IN_AGENT_ACTION = 'Sign in the agent';
 const CLI_MISSING_NOTICE =
-  'Signed in to AGI Cloud. Install the AGI CLI so the agent can read files and run commands in this workspace.';
+  'Signed in. Install the AGI CLI so the agent can read files and run commands here.';
 const INSTALL_CLI_ACTION = 'Install AGI CLI';
 const INSTALL_CLI_COMMAND = 'agi-workforce.installCli';
 
@@ -572,7 +572,7 @@ async function signInEditorOnly(
 }
 
 const SERVICE_FAULT_NOTICE =
-  'The CLI signed in, but AGI Cloud did not answer when the editor checked the account. Try again in a moment.';
+  "The CLI signed in, but AGI Cloud didn't answer. Try again in a moment.";
 const TRY_AGAIN_ACTION = 'Try again';
 
 /**
@@ -595,7 +595,7 @@ async function confirmAdoptedSession(
     return confirmAdoptedSession(secrets, adapter);
   }
   const action = await vscode.window.showWarningMessage(
-    'The CLI signed in, but the editor could not confirm that session.',
+    "The CLI signed in, but the editor couldn't confirm it.",
     'Sign in to the editor',
   );
   return action === 'Sign in to the editor' ? signInEditorOnly(secrets, adapter) : false;

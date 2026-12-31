@@ -154,21 +154,18 @@ export default function DataControlsScreen() {
   const handleSyncToCloud = () => {
     if (!focused.current || syncOperation.current) return;
     if (!cloudUnlocked || !captureCloudAccountEpoch()) {
-      Alert.alert('AGI Cloud required', 'Sign in to AGI Cloud to copy local chats to the cloud.');
+      Alert.alert('AGI Cloud required', 'Sign in to AGI Cloud to copy your local chats.');
       return;
     }
     if (useChatAppModeStore.getState().appMode !== 'cloud') {
-      Alert.alert(
-        'Chat is set to Local Mode',
-        'Switch chat to AGI Cloud, then return here to review the text-copy summary.',
-      );
+      Alert.alert('Chat is set to Local Mode', 'Switch chat to AGI Cloud, then come back here.');
       return;
     }
     const plan = prepareLocalCloudSync();
     if (plan.messageCount === 0) {
       Alert.alert(
         'No eligible text to copy',
-        'There is no eligible text in the selected local chats. Temporary chats and blank, unfinished or queued messages are excluded.',
+        'No text to copy. Temporary chats and unfinished messages are left out.',
       );
       return;
     }
@@ -188,9 +185,9 @@ export default function DataControlsScreen() {
     let started = false;
     Alert.alert(
       'Sync Local Chats to AGI Cloud?',
-      `Copy ${plan.conversations.length} chats and ${plan.messageCount} text messages to your current AGI Cloud account. Local originals, files and memory stay on this device.\n\n` +
-        `Limited to ${plan.conversationLimit} chats and the last ${plan.messageLimit} completed messages per chat, excluding blanks. Excluded: ${plan.temporaryChatsExcluded} temporary chats, ${plan.emptyChatsExcluded} chats with no eligible text, ${plan.conversationsOmitted} additional chats, and ${plan.messagesOmitted} messages from selected chats (including blank, unfinished or queued messages).\n\n` +
-        'If a copy is interrupted, some text may already be in Cloud. Check Cloud before starting another copy; another copy can create duplicates.',
+      `Copies ${plan.conversations.length} chats (${plan.messageCount} text messages) to your AGI Cloud account. Your local chats, files and memory stay on this device.\n\n` +
+        `At most ${plan.conversationLimit} chats and the last ${plan.messageLimit} messages of each. Not copied: ${plan.temporaryChatsExcluded} temporary chats, ${plan.emptyChatsExcluded} chats without text, ${plan.conversationsOmitted} chats over the limit and ${plan.messagesOmitted} messages.\n\n` +
+        'If the copy stops, check your Cloud chats before you try again, or you may get duplicates.',
       [
         { text: 'Cancel', style: 'cancel', onPress: finish },
         {
@@ -208,18 +205,18 @@ export default function DataControlsScreen() {
                 const incomplete = result.outcomeUnknown || result.errors.length > 0;
                 Alert.alert(
                   incomplete ? 'Copy not fully confirmed' : 'Selected text copied',
-                  `Selected text copied for ${result.conversationsSynced} chats; ${result.messagesSynced} messages acknowledged by Cloud.` +
+                  `${result.conversationsSynced} chats and ${result.messagesSynced} messages copied.` +
                     (incomplete
-                      ? `\n\n${result.errors.slice(0, 3).join('\n')}\n\nSome text may already be in Cloud. Check Cloud before starting another copy; another copy can create duplicates.`
+                      ? `\n\n${result.errors.slice(0, 3).join('\n')}\n\nSome text may already be in Cloud. Check there first, or you may get duplicates.`
                       : '') +
-                    '\n\nLocal originals are unchanged.',
+                    "\n\nYour local chats haven't changed.",
                 );
               })
               .catch(() => {
                 if (!isCurrent()) return;
                 Alert.alert(
                   'Copy outcome unknown',
-                  'Some text may already be in Cloud. Local originals are unchanged. Check Cloud before starting another copy; another copy can create duplicates.',
+                  "Some text may already be in Cloud. Check there first, or you may get duplicates. Your local chats haven't changed.",
                 );
               })
               .finally(finish);
@@ -243,7 +240,7 @@ export default function DataControlsScreen() {
       if (!cloudUnlocked || !useWaitlistStore.getState().cloudUnlocked) {
         Alert.alert(
           'AGI Cloud required',
-          'Sign in to AGI Cloud to archive or delete your cloud chat history.',
+          'Sign in to AGI Cloud to archive or delete your Cloud chats.',
         );
         return;
       }
@@ -311,15 +308,13 @@ export default function DataControlsScreen() {
             (action === 'archive'
               ? `${affectedCount} ${noun} moved to Archived chats.`
               : `${affectedCount} ${noun} deleted.`) +
-              (refreshFailed
-                ? '\n\nThe change was confirmed, but the chat list could not be refreshed. Refresh the list to see the current history.'
-                : ''),
+              (refreshFailed ? '\n\nRefresh the chat list to see the change.' : ''),
           );
         } catch {
           if (!isCurrent()) return;
           Alert.alert(
             action === 'archive' ? 'Archive outcome unknown' : 'Delete outcome unknown',
-            'The change could not be confirmed. Some chats may already have changed. Check your Cloud chat history before starting another bulk action.',
+            "We couldn't confirm this. Check your Cloud chats before trying again.",
           );
         } finally {
           finish();
@@ -328,8 +323,8 @@ export default function DataControlsScreen() {
       Alert.alert(
         action === 'archive' ? 'Archive all chats?' : 'Delete all chats?',
         action === 'archive'
-          ? 'Every AGI Cloud chat moves to Archived chats, where you can restore it.'
-          : 'Deletes every AGI Cloud chat, archived ones too, on all devices; restorable on the web for 30 days.',
+          ? 'Moves every AGI Cloud chat to Archived chats.'
+          : 'Deletes every AGI Cloud chat, archived ones too, on all devices. You can restore them on the web for 30 days.',
         [
           { text: 'Cancel', style: 'cancel', onPress: () => cancel('first') },
           {
@@ -341,8 +336,8 @@ export default function DataControlsScreen() {
               Alert.alert(
                 action === 'archive' ? 'Archive every cloud chat?' : 'Are you absolutely sure?',
                 action === 'archive'
-                  ? 'Your chat list will be empty until you restore chats from Archived chats.'
-                  : 'Your entire AGI Cloud chat history will be deleted.',
+                  ? 'You can restore them from Archived chats.'
+                  : 'All your AGI Cloud chats are deleted.',
                 [
                   { text: 'Cancel', style: 'cancel', onPress: () => cancel('second') },
                   {
@@ -373,12 +368,12 @@ export default function DataControlsScreen() {
     if (useChatAppModeStore.getState().appMode !== 'local') return;
     const count = countLocalChats();
     if (count === 0) {
-      Alert.alert('No local chats', 'There are no chats stored on this device.');
+      Alert.alert('No local chats', 'No chats on this device.');
       return;
     }
     Alert.alert(
       'Delete all local chats?',
-      'Deletes every chat and its messages stored on this device. Memory, settings, projects and downloaded models stay. This cannot be undone.',
+      "Every chat on this device is deleted. Memory, settings, projects and models stay. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -394,10 +389,7 @@ export default function DataControlsScreen() {
                 ),
               )
               .catch(() =>
-                Alert.alert(
-                  'Could not delete chats',
-                  'Some chats may still be on this device. Try again.',
-                ),
+                Alert.alert('Could not delete chats', 'Some chats may still be here. Try again.'),
               );
           },
         },
@@ -430,12 +422,12 @@ export default function DataControlsScreen() {
       </SettingsGroup>
       <SettingsInfo
         title="Model training"
-        body="AGI doesn’t train its own models on your chats; Free-plan providers may unless you opt out in Privacy settings."
+        body="AGI doesn’t train on your chats. Free-plan providers may, unless you opt out in Privacy."
         icon={ShieldCheck}
       />
       <SettingsInfo
         title="Local data"
-        body="Chats, memory, settings and model details, exported on this device."
+        body="Chats, memory, settings and model details on this device."
         icon={Database}
       />
       <SettingsGroup>
@@ -464,7 +456,7 @@ export default function DataControlsScreen() {
         <>
           <SettingsInfo
             title="Local chats"
-            body="Deletes chats on this device only. AGI Cloud is untouched."
+            body="Only on this device. AGI Cloud doesn't change."
             icon={History}
           />
           <SettingsGroup>
@@ -491,11 +483,7 @@ export default function DataControlsScreen() {
       ) : null}
       {appMode === 'cloud' ? (
         <>
-          <SettingsInfo
-            title="Chat history"
-            body="These act only on chats stored in AGI Cloud."
-            icon={History}
-          />
+          <SettingsInfo title="Chat history" body="Only chats in AGI Cloud." icon={History} />
           <SettingsGroup>
             <SettingsRow
               label="Archived chats"
@@ -580,7 +568,7 @@ export default function DataControlsScreen() {
       */}
       <SettingsInfo
         title="Sync to AGI Cloud"
-        body="Copies chat text you select, not temporary chats. Files and memory stay on this device."
+        body="Copies the text of chats you pick. Files and memory stay here."
         icon={Cloud}
       />
       <SettingsGroup>
@@ -615,7 +603,7 @@ export default function DataControlsScreen() {
 
       <SettingsInfo
         title="AGI Cloud account"
-        body="Deleting your Cloud account doesn’t erase data kept only on this device."
+        body="Data kept only on this device stays."
         icon={Cloud}
       />
       <SettingsGroup>

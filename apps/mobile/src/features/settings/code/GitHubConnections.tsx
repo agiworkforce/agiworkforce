@@ -24,7 +24,7 @@ export function disconnectConfirmation(login: string): { title: string; message:
   return {
     title: `Disconnect ${login}?`,
     message:
-      'Cloud sessions can no longer clone or push its repositories. You can connect it again later.',
+      'Cloud sessions can no longer clone or push its repositories. You can connect it again.',
   };
 }
 

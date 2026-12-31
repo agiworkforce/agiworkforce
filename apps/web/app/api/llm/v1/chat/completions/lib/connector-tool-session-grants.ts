@@ -320,8 +320,7 @@ export function planScopedToolApprovals(
     if (decision === 'approved-always' && critical) {
       return {
         ok: false,
-        message:
-          'This tool can move money or delete data that cannot be recovered, so it asks every time and cannot be allowed always.',
+        message: 'This tool can move money or delete data for good, so it always asks.',
       };
     }
     if (decision === 'approved-for-session' && !conversationId) {

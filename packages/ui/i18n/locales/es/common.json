@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Atajos de teclado",
   "navLogOut": "Cerrar sesión",
   "logOutLosesWorkTitle": "¿Cerrar sesión y perder los cambios sin guardar?",
-  "logOutLosesArtifactChanges": "Aún no se ha guardado en tu cuenta: {{titles}}. Al cerrar sesión, estos cambios se borran de este navegador y no se pueden recuperar.",
+  "logOutLosesArtifactChanges": "Aún sin guardar: {{titles}}. Al cerrar sesión, estos cambios se eliminan para siempre.",
   "logOutAnyway": "Cerrar sesión de todos modos",
   "logOutFailed": "No pudimos cerrar tu sesión. Comprueba tu conexión e inténtalo de nuevo.",
   "loggingOut": "Cerrando tu sesión…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} archivos se están subiendo todavía.",
     "helpPagesMatch_one": "{{count}} página coincide.",
     "helpPagesMatch_other": "{{count}} páginas coinciden.",
-    "omittedFiles_one": "Se omitió un archivo que no es de texto: {{files}}. Los skills pueden incluir archivos de texto como referencias y scripts.",
-    "omittedFiles_other": "Se omitieron {{count}} archivos que no son de texto: {{files}}. Los skills pueden incluir archivos de texto como referencias y scripts.",
+    "omittedFiles_one": "Se omitió {{files}}. Los skills solo pueden incluir archivos de texto.",
+    "omittedFiles_other": "Se omitieron {{count}} archivos: {{files}}. Los skills solo pueden incluir archivos de texto.",
     "pluginDependenciesInstalled_one": "Se instaló {{plugin}} y el complemento del que depende: {{names}}.",
     "pluginDependenciesInstalled_other": "Se instaló {{plugin}} y los complementos de los que depende: {{names}}.",
     "projectDuplicatedFiles_one": "Proyecto duplicado con {{count}} archivo.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "¿Descartar los cambios sin guardar?",
-    "description": "Tus cambios no se han guardado. Si sales ahora, se perderán.",
+    "description": "Tus cambios no están guardados. Si sales, se descartan.",
     "discard": "Descartar",
     "keepEditing": "Seguir editando"
   },

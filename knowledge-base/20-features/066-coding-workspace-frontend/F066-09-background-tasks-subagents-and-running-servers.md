@@ -76,7 +76,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Subagents block: open automatically while any task is running, queued or waiting for input (LocalSessionPanel.tsx:176-181); each row shows title and a state label.
 - State labels: Queued, Running, Waiting for input, Interrupted, Done, Stopped, Failed (packages/contracts/local-runtime/src/developer-session.ts:161-169).
-- Paused tasks show 'Interrupted work is kept for review and will not restart on its own.' (LocalSessionPanel.tsx:195-198).
+- Paused tasks show 'Interrupted work is kept and won't restart by itself.' (LocalSessionPanel.tsx:195-198).
 - Running list: command text, 'Running for N min' or 'Started just now', stop square button, 'Preview' button when a URL was seen (LocalRunningCommands.tsx:171-205).
 
 **Journey**

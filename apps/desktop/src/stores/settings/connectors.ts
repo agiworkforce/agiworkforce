@@ -155,7 +155,7 @@ export const useConnectorsStore = create<ConnectorsState>()(
             const providers = await McpClient.listConnectedProviders();
             if (!providers.includes(id)) {
               const message =
-                'Authorization finished, but the MCP connector is not active yet. Refresh MCP Tools or reconnect.';
+                "Signed in, but the connector isn't active yet. Refresh MCP Tools or reconnect.";
               set((state) => ({
                 loading: { ...state.loading, [id]: false },
                 error: { ...state.error, [id]: message },

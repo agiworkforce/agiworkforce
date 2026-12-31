@@ -61,7 +61,7 @@ function NewKeyNotice({ secret, onDismiss }: { secret: string; onDismiss: () => 
         Copy the key now
       </p>
       <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-        It is shown once and cannot be recovered. Send it as a Bearer token.
+        Shown only once. Send it as a Bearer token.
       </p>
       <code
         className="block overflow-x-auto rounded-md border px-3 py-2 text-xs"
@@ -184,8 +184,7 @@ export function WorkspaceApiKeys() {
   const askToRevoke = (apiKey: WorkspaceApiKey) =>
     confirm({
       title: `Revoke "${apiKey.name}"?`,
-      description:
-        'Every integration using this key stops working at once and can no longer read or change anything its scopes allowed. A revoked key cannot be restored; you would issue a new one and update the integration.',
+      description: "Integrations using this key stop working now. A revoked key can't be restored.",
       confirmLabel: 'Revoke key',
       destructive: true,
       onConfirm: () => {
@@ -211,17 +210,15 @@ export function WorkspaceApiKeys() {
           Workspace API keys
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Keys belong to the workspace, keep working after the person who made them leaves, and can
-          do only what their scopes allow: read and export the audit trail, list and manage members
-          and invitations, or read the per-member usage report. A key assigns only the member and
-          viewer roles. The{' '}
+          Keys belong to the workspace and keep working after their creator leaves. Each one can do
+          only what its scopes allow. The{' '}
           <a
             href="/openapi.json"
             style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
           >
             API reference
           </a>{' '}
-          names the scope each endpoint needs.
+          lists them.
         </p>
       </div>
 

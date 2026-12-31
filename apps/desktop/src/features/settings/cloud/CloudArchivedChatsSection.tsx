@@ -97,7 +97,7 @@ export function CloudArchivedChatsSection() {
       {confirmDialog}
       <SectionHeading
         title="Archived chats"
-        description="Cloud conversations you have archived. Restore one to bring it back into your history, or delete it permanently."
+        description="Restore an archived Cloud chat, or delete it for good."
       />
 
       {loading ? <SectionLoading label="Loading archived chats…" /> : null}
@@ -151,7 +151,7 @@ export function CloudArchivedChatsSection() {
                     confirm({
                       title: `Delete “${conversation.title}”?`,
                       description:
-                        'The conversation and its messages are removed from your Cloud account for good. A deleted chat cannot be restored.',
+                        "The conversation and its messages are removed from your Cloud account for good. A deleted chat can't be restored.",
                       confirmLabel: 'Delete chat',
                       destructive: true,
                       onConfirm: () =>

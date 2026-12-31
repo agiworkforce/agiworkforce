@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web: tooltip 'Picks the best model for each message', or 'Stays on <name> for this chat' (ComposerFooter.tsx:205, 213).
-- Web Settings hint 'New chats start with this model.' or 'Your saved default is not on your plan, so new chats use your last model.' (GeneralSection.tsx:386-391).
+- Web Settings hint 'New chats start with this model.' or 'Your saved default isn't on your plan. New chats use your last model.' (GeneralSection.tsx:386-391).
 - Web error toast 'Your default model was not saved. Try again.' and a loading error with Try again (GeneralSection.tsx:407, 432-440; default-model-preference.ts:19).
 - VS Code message 'this chat now uses <name>. New chats still start with <default>' or 'new chats now use <name>' (commandSetup.ts:1372-1378).
 

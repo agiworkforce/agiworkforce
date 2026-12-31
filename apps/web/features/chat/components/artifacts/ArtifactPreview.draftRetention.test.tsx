@@ -220,7 +220,7 @@ describe('ArtifactPreview recovery ownership', () => {
 
       fireEvent.click(screen.getByTestId('artifact-save-source'));
       expect(screen.getByRole('alertdialog')).toHaveTextContent(
-        /changed after you started editing/i,
+        /This artifact changed while you were editing\. Saving makes yours the newest; the other stays in version history\./i,
       );
       expect(stored().content).toBe('saved in another tab');
       fireEvent.click(screen.getByRole('button', { name: confirm ? 'Save my text' : 'Cancel' }));

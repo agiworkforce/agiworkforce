@@ -1885,7 +1885,9 @@ describe('POST and PUT /api/share, the workspace that stores the chat decides', 
       const response = await create({}, workspaceOnly);
 
       expect(response.status).toBe(403);
-      expect(JSON.stringify(await response.json())).toContain('nobody to share this with');
+      expect(JSON.stringify(await response.json())).toContain(
+        "You aren't in a workspace yet, so there's nobody to share with.",
+      );
       expect(sharedSessionWrites()).toEqual([]);
     });
 

@@ -117,11 +117,9 @@ function CommandFormModal({ open, onClose, initial, commands }: CommandFormModal
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit command' : 'New custom command'}</DialogTitle>
           <DialogDescription>
-            Custom commands appear in the slash menu when you type{' '}
-            <code className="rounded-compact bg-muted px-1 text-xs">/</code> in the chat composer.
-            Use <code className="rounded-compact bg-muted px-1 text-xs">{INPUT_TOKEN}</code> in your
-            template to insert what you type after the command; without it, whatever you type is
-            appended to the end.
+            Type <code className="rounded-compact bg-muted px-1 text-xs">/</code> in chat to use it.{' '}
+            <code className="rounded-compact bg-muted px-1 text-xs">{INPUT_TOKEN}</code> stands for
+            the text after the command.
           </DialogDescription>
         </DialogHeader>
 
@@ -237,9 +235,7 @@ function DeleteConfirmDialog({ open, commandName, onConfirm, onCancel }: DeleteC
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Delete /{commandName}?</DialogTitle>
-          <DialogDescription>
-            This custom command will be permanently removed. This cannot be undone.
-          </DialogDescription>
+          <DialogDescription>This command is deleted for good.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onCancel} className="border-border">
@@ -309,7 +305,7 @@ export function CustomCommandsSettings() {
                 </p>
                 {duplicateNames.has(cmd.name) && (
                   <p className="text-xs text-danger">
-                    Another command uses this name. Edit one of them to give it a unique name.
+                    Another command has this name. Choose a different one.
                   </p>
                 )}
                 {cmd.description && (

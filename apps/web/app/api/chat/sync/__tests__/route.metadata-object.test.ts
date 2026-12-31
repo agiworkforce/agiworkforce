@@ -113,7 +113,7 @@ describe('GET /api/chat/sync over a row whose metadata is not an object', () => 
   beforeEach(() => vi.clearAllMocks());
 
   it('delivers every good row and the broken one repaired, instead of failing the page', async () => {
-    const suggestions = ['Try a smaller image', 'Use another style'];
+    const suggestions = ['This image is too large. Use one under 10MB.', 'Use another style'];
     mockQuery
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([

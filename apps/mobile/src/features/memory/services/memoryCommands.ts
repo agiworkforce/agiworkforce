@@ -22,7 +22,7 @@ const MEMORY_STEP_ID = 'memory-command';
 const MEMORY_OFF_MESSAGE = 'Memory is turned off in your settings.';
 const MEMORY_UNAVAILABLE_MESSAGE = 'Memory did not answer, so nothing was changed.';
 const MEMORY_UNKNOWN_OUTCOME_MESSAGE =
-  'Memory did not answer, so it is not known whether anything changed. Check Memory in Settings.';
+  "Memory didn't respond. Check Memory in Settings to see what changed.";
 const NOTHING_FORGOTTEN_MESSAGE = 'Nothing was forgotten.';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHANGED_STATUSES: ReadonlySet<MemoryCommandStatus> = new Set([
@@ -210,9 +210,7 @@ function confirmForget(memories: MemoryCommandMatch[], onForget: () => void, onK
   const one = memories.length === 1;
   Alert.alert(
     one ? 'Forget this memory?' : `Forget ${memories.length} memories?`,
-    `${memories.map((memory) => `“${memory.content}”`).join('\n')}\n\nChats stop using ${
-      one ? 'it' : 'them'
-    }, and ${one ? 'it' : 'they'} cannot be restored.`,
+    `${memories.map((memory) => `“${memory.content}”`).join('\n')}\n\nChats stop using ${one ? 'it' : 'them'}. This can't be undone.`,
     [
       { text: 'Cancel', style: 'cancel', onPress: onKeep },
       { text: 'Forget', style: 'destructive', onPress: onForget },

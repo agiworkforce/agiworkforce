@@ -71,7 +71,9 @@ describe('MessengerClaimable', () => {
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Add to my account' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('attached to the account you are signed in to');
+    expect(dialog).toHaveTextContent(
+      "It moves from this browser to your account, where support can see it. This can't be undone.",
+    );
     expect(calls.some((call) => call.url.endsWith('/claim'))).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Add to my account' }));

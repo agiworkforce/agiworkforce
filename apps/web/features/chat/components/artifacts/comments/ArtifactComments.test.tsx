@@ -197,7 +197,7 @@ describe('artifact comments', () => {
     const thread = await screen.findByTestId('artifact-comment-thread');
     fireEvent.click(within(thread).getByRole('button', { name: 'Delete comment' }));
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
-    expect(dialog).toHaveTextContent('cannot be recovered');
+    expect(dialog).toHaveTextContent('can’t be recovered');
     expect(requests.some((request) => request.method === 'DELETE')).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true));

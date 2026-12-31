@@ -10,7 +10,7 @@ export interface MemoryImportOperation {
 }
 
 export const MEMORY_IMPORT_UNCERTAIN_MESSAGE =
-  'Import could not finish. Some memories may have been saved. Check your memories before trying again.';
+  "Import didn't finish. Some memories may be saved. Check before trying again.";
 
 export function isMemoryImportOperationCurrent(operation: MemoryImportOperation): boolean {
   return (

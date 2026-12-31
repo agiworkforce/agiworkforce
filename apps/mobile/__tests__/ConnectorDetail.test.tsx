@@ -320,7 +320,7 @@ describe('Connector detail', () => {
     const screen = render(<ConnectorDetailScreen connectorId="github" />);
 
     await waitFor(() => expect(screen.getByText('Not responding')).toBeTruthy());
-    expect(screen.getByText(/GitHub has not answered its recent requests/)).toBeTruthy();
+    expect(screen.getByText(/GitHub isn’t responding, so its tools may fail/)).toBeTruthy();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
 
     mockFetchDirectory.mockResolvedValue(directoryWith(githubConnection({ health: 'connected' })));
@@ -383,7 +383,7 @@ describe('Connector detail', () => {
     const button = await waitFor(() => screen.getByLabelText(/^Disconnect /));
     fireEvent.press(button);
     expect(alert.mock.calls.at(-1)?.[1]).toContain(
-      'What a Google connector sent to your chats is removed too and cannot be brought back.',
+      "What a Google connector added to your chats is deleted too. This can't be undone.",
     );
     expect(mockDeleteCustom).not.toHaveBeenCalled();
   });

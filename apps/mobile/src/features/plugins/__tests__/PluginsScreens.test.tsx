@@ -1157,9 +1157,11 @@ describe('mobile plugins', () => {
 
       await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
       expect(alert.mock.calls[0]?.[0]).toBe('Remove Docs kit?');
-      expect(alert.mock.calls[0]?.[1]).toContain('stop loading in your Cloud chats');
       expect(alert.mock.calls[0]?.[1]).toContain(
-        'Connectors it added are disconnected. What a Google connector sent to your chats is removed too and cannot be brought back.',
+        'Its skills and agents stop loading, its settings are deleted and its connectors are disconnected.',
+      );
+      expect(alert.mock.calls[0]?.[1]).toContain(
+        "What a Google connector added to your chats is deleted too. This can't be undone.",
       );
       expect(mockUninstall).not.toHaveBeenCalled();
     });

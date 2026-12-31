@@ -300,7 +300,7 @@ export function AgentConfigSections({
           multiline
           minHeight={160}
           maxLength={AGENT_INSTRUCTIONS_MAX_CHARS}
-          placeholder="How the agent should think, answer and use its tools"
+          placeholder="How the agent should think and answer"
           onChangeText={(instructions) => onChange({ instructions })}
         />
         <TextField
@@ -309,7 +309,7 @@ export function AgentConfigSections({
           editable={!disabled}
           multiline
           maxLength={AGENT_OUTPUT_EXAMPLES_MAX_CHARS}
-          hint="Show the shape of a good answer. The agent follows the format, not the facts."
+          hint="Show what a good answer looks like."
           onChangeText={(outputExamples) => onChange({ outputExamples })}
         />
         <StartersField
@@ -370,7 +370,7 @@ export function AgentConfigSections({
           editable={!disabled}
           keyboardType={numberKeyboard('number-pad')}
           placeholder="No limit"
-          hint="Messages each person can send this agent a day. Resets at midnight UTC."
+          hint="Messages per person per day. Resets at midnight UTC."
           onChangeText={(text) => onChange({ dailyTurnLimit: parseAgentDailyTurnLimit(text) })}
         />
       </SectionCard>

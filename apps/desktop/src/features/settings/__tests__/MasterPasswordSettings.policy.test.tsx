@@ -213,9 +213,13 @@ describe('what a master password protects', () => {
     stubVault({});
     render(<MasterPasswordSettings />);
 
-    const scope = await screen.findByText(/seals your saved provider API keys and nothing else/);
+    const scope = await screen.findByText(
+      /A master password protects only your saved provider API keys\. Connectors, MCP servers and tool permissions keep working while locked\./,
+    );
     expect(scope).toHaveTextContent(MASTER_PASSWORD_SCOPE);
-    expect(scope).toHaveTextContent('tool permissions stay under this device');
+    expect(scope).toHaveTextContent(
+      'A master password protects only your saved provider API keys. Connectors, MCP servers and tool permissions keep working while locked.',
+    );
     expect(screen.queryByText(/connector app credentials are/)).not.toBeInTheDocument();
   });
 });
@@ -232,7 +236,11 @@ describe('saved keys a master password does not protect yet', () => {
     render(<MasterPasswordSettings />);
 
     expect(await screen.findByText('Some saved keys are not protected yet')).toBeInTheDocument();
-    expect(screen.getByText(/can still be used while locked\. Unlock to/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Some keys were saved before you set a master password and still work while locked\. Unlock to re-encrypt them\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Migrate' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Unlock' }).length).toBeGreaterThan(0);
   });
@@ -244,7 +252,7 @@ describe('saved keys a master password does not protect yet', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Migrate' }));
     expect(
       screen.getByText(
-        /connector app credentials, MCP server credentials and tool permissions stay/,
+        /A master password protects only your saved provider API keys\. Connectors, MCP servers and tool permissions keep working while locked\./,
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Re-encrypt keys' }));

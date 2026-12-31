@@ -199,7 +199,7 @@ From reading the code. Not a test result.
 | Accounts load fails | Web: 'The connected account could not be read.'; Mobile: 'Could not be read. Tap to retry.' | ConnectorAccountSummary.tsx:29; mobile ConnectorAccountSummary.tsx:10 |
 | Grant expired | 'Needs reconnecting' on the row. | ConnectorAccountSummary.tsx:31 |
 | Second account authorized | Replaces the first (inferred from the upsert key). | oauth-store.ts:318-330 |
-| Empty call log | 'This connector has not been called yet, so there is nothing to show.' | ConnectorCallLog.tsx:35 |
+| Empty call log | 'Not used yet.' | ConnectorCallLog.tsx:35 |
 | Offline, cancel, timeout | not handled in the code for these unavailable items | searched |
 
 ## 9. Verification

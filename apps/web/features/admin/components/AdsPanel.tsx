@@ -76,8 +76,8 @@ export default function AdsPanel() {
       confirm({
         title: engage ? 'Stop ads for everyone?' : 'Release the ads kill switch?',
         description: engage
-          ? 'Ads stop for everyone within about half a minute, the time the flag cache holds a definition. A card already showing stays until the next message or a page reload, and a hide or report on it is no longer recorded. People who already have ads data keep access to it. Ads stay stopped until you release the switch.'
-          : 'Ads can be served again, within about half a minute, to the accounts the switches and the holdout admit. Nothing changes for an account they do not admit.',
+          ? 'Ads stop for everyone within about 30 seconds. Cards already showing stay until the next message or reload. People can still see their ads data. Ads stay off until you release the switch.'
+          : 'Ads can show again within about 30 seconds to accounts the switches and the holdout allow.',
         confirmLabel: engage ? 'Stop ads' : 'Release',
         destructive: engage,
         onConfirm: async () => {
@@ -143,8 +143,8 @@ export default function AdsPanel() {
               </button>
             </div>
             <p className="text-sm text-muted-foreground">
-              Code allows surfaces {overview.allowlist.surfaces.join(', ')} and plans{' '}
-              {overview.allowlist.plans.join(', ')}; the switches can only narrow that.
+              The code allows {overview.allowlist.surfaces.join(', ')} and plans{' '}
+              {overview.allowlist.plans.join(', ')}. Switches can only narrow that.
             </p>
             <ul className="flex flex-col gap-3">
               {overview.switches.map((entry) => (
@@ -171,7 +171,7 @@ export default function AdsPanel() {
                   </div>
                   {entry.present && entry.rules.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No rule. It serves its default to everyone, and only an override changes that.
+                      No rule. Everyone gets the default unless an override changes it.
                     </p>
                   ) : null}
                   {entry.rules.map((rule) => (

@@ -117,8 +117,7 @@ export function WorkspacePolicyDiagnostics({ organizationId }: { organizationId:
           Explain a member&rsquo;s policy
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          See what one person may use, which rule turned each thing off, and whether a request
-          passes.
+          See what one person can use and why.
         </p>
       </div>
 
@@ -201,8 +200,7 @@ export function WorkspacePolicyDiagnostics({ organizationId }: { organizationId:
           </label>
         </div>
         <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-          A request is checked from where it comes from. Without a country it is refused when the
-          workspace allows only some countries, exactly as a real request with no known location is.
+          Requests without a country are refused if you allow only some countries.
         </p>
         <div>
           <button

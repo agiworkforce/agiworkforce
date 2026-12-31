@@ -15,7 +15,7 @@ export function ProductAnalyticsConsentRow() {
     <AccountConsentRow
       purpose={PRODUCT_ANALYTICS_CONSENT_PURPOSE}
       label={settingsRowName('productAnalytics')}
-      description="Page views and usage events tied to your account. Never your messages, code or files."
+      description="Page views and usage tied to your account. Never your messages, code or files."
       loadingLabel="Loading your product analytics choice"
       unavailableLabel="Your product analytics choice could not be loaded."
       readGranted={readProductAnalyticsConsent}

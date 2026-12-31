@@ -185,7 +185,7 @@ describe('downloadGeneratedFile', () => {
       downloadFailureMessage(refused, 'Download failed'),
       toUserMessage(refused, 'This file could not be opened. Check your connection.'),
     ]) {
-      expect(said).toContain('today’s allowance is used up');
+      expect(said).toContain('Download more after midnight UTC.');
       expect(said).toContain('after midnight UTC');
       expect(said).not.toMatch(/upgrade|a little fast/i);
     }

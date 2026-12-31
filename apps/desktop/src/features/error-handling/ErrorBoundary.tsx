@@ -172,7 +172,7 @@ class ErrorBoundary extends Component<Props, State> {
               {translateUi(
                 'errors',
                 'boundary.desktopMessage',
-                'The application encountered an unexpected error. You can try reloading the page or resetting the view.',
+                'Something went wrong. Reload the page or reset the view.',
               )}
             </p>
 
@@ -300,7 +300,7 @@ export class ChatErrorBoundary extends ErrorBoundary {
             {translateUi(
               'errors',
               'boundary.chatMessage',
-              'The chat interface encountered an error. Your conversation history is safe. Restart the chat to continue.',
+              'Something went wrong. Your chats are safe. Restart the chat to continue.',
             )}
           </p>
           <button

@@ -101,7 +101,11 @@ describe('the browser settings page', () => {
     await screen.findByText('example.com');
     await user.click(screen.getByRole('button', { name: 'Clear browsing data' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/signed out of every site/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        /Cookies, sign-ins and site data in the browser pane are deleted for good\. Your account and Chrome don['’]t change\./,
+      ),
+    ).toBeInTheDocument();
     expect(invokeRuntime).not.toHaveBeenCalledWith('browser_pane_clear_data', expect.anything());
     await user.click(within(dialog).getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(invokeRuntime).toHaveBeenCalledWith('browser_pane_clear_data', {}));

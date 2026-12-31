@@ -72,7 +72,7 @@ First run: to confirm
 | 19 | Error | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
 | 20 | Error | Open `http://localhost:3000/settings/billing` | The plan | 30 s |
 | 21 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 22 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 22 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." with "Try again" | 30 s |
 | 23 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 24 | Offline | Click "Try again" | The same words | 15 s |
 | 25 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -114,7 +114,7 @@ First run: to confirm
 | 6 | Open `http://localhost:3000/pricing` | The Premium card has "Switch to Premium" | 30 s |
 | 7 | Click "Switch to Premium" | The same dialog | 30 s |
 | 8 | Press Escape | The dialog is gone | 5 s |
-| 9 | Open `http://localhost:3000/upgrade/ultra` | In red "You have a plan change scheduled for your renewal, so this plan cannot be upgraded yet. Nothing was charged. Keep your current plan in Settings > Billing, then upgrade."; "Subscribe to Ultra" is greyed | 30 s |
+| 9 | Open `http://localhost:3000/upgrade/ultra` | In red "You have a plan change at your next renewal, so you can't upgrade yet. Nothing was charged. Keep your current plan in Settings > Billing, then upgrade."; "Subscribe to Ultra" is greyed | 30 s |
 | 10 | Click "Go to billing settings" | Settings, Billing | 15 s |
 | 11 | Open `http://localhost:3000/settings/billing` | The scheduled notice is still there | 30 s |
 | 12 | Click "Keep Max" | The notice is gone | 30 s |
@@ -218,7 +218,7 @@ First run: to confirm
 | 39 | Input limits | Open `http://localhost:3000/payment-failure` | "Payment didn’t go through.": a plain page with nothing to type | 20 s |
 | 40 | Empty | Open `http://localhost:3000/settings/billing` | After the end: no notice and no date | 30 s |
 | 41 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 42 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 42 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." with "Try again" | 30 s |
 | 43 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 44 | Offline | Click "Try again" | The same words | 15 s |
 | 45 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -356,7 +356,7 @@ The outcomes are Stripe's (https://docs.stripe.com/testing#evidence, read 2026-1
 | 23 | Error | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 24 | Error | Open `http://localhost:3000/settings/billing` | The plan | 30 s |
 | 25 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 26 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 26 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." with "Try again" | 30 s |
 | 27 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 28 | Offline | Click "Try again" | The same words | 15 s |
 | 29 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -467,7 +467,7 @@ First run: to confirm
 | 15 | Empty | Run `psql "$DATABASE_URL" -c "delete from public.subscriptions where stripe_subscription_id = 'sub_qaOwnPlan'"` | "DELETE 1" | 20 s |
 | 16 | Empty | Reload | Only "Team plan"; "Your own Premium plan" is gone | 45 s |
 | 17 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 18 | Error | Reload | "We couldn’t load your billing account. Your plan has not been changed." with "Try again" | 30 s |
+| 18 | Error | Reload | "We couldn’t load your billing account. Your plan hasn't changed." with "Try again" | 30 s |
 | 19 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 20 | Offline | Click "Try again" | The same words | 15 s |
 | 21 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |

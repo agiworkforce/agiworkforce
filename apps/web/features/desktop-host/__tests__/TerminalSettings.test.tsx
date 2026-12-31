@@ -77,7 +77,11 @@ describe('terminal settings', () => {
   it('states the limits the shell runs under', async () => {
     installHost();
     render(<TerminalSettings />);
-    expect(await screen.findByText(/including no network while they are on/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /The terminal in coding sessions, with the same limits as the agent\. Changes apply to new terminals\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('stays hidden in a shell that does not keep terminal settings', async () => {

@@ -176,8 +176,7 @@ describe('a step the server let go of', () => {
     const late = wait();
     expect(await waitForDeviceSteps(late)).toEqual({
       kind: 'expired',
-      message:
-        'This step waited 15 minutes on this computer without finishing, so it was stopped. Send your message again to go on.',
+      message: 'Stopped after 15 minutes without finishing. Send your message again to go on.',
     });
     expect(named('shell_run')).toEqual([]);
     expect(named('device_step_end').map(({ args }) => args['stepId'])).toEqual(['run-1:call_1']);

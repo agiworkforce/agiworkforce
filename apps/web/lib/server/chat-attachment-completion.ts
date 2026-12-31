@@ -62,8 +62,7 @@ const RELAY_AUTHORIZATION_TTL_MS = 5 * 60 * 1000;
 
 const UNSUPPORTED_CHAT_ATTACHMENT_MESSAGE =
   'Chat supports images, PDFs, Word, Excel, PowerPoint, and text or code files.';
-const SAFETY_CHECK_REFUSAL_MESSAGE =
-  'This file could not be attached because its contents failed a safety check.';
+const SAFETY_CHECK_REFUSAL_MESSAGE = "This file failed a safety check, so it wasn't attached.";
 
 export interface ChatAttachmentCompletionInput {
   db: DatabaseAdapter;

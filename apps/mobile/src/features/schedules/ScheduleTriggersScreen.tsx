@@ -72,7 +72,7 @@ function ConditionsEditor({
     onChange(drafts.map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)));
   return (
     <View style={{ gap: 10 }}>
-      <MetaText>Run only when every condition matches. Leave empty to run on every event.</MetaText>
+      <MetaText>Runs only when every condition matches. Leave empty for every event.</MetaText>
       {drafts.map((draft, index) => (
         <View
           key={draft.key}
@@ -185,10 +185,7 @@ function CopyableSecret({ label, value }: { label: string; value: string }) {
 function CreatedSecrets({ created }: { created: ManagedCloudEventTriggerCreated }) {
   const url = `${API_URL}${created.webhookPath}`;
   return (
-    <SectionCard
-      title="Trigger added"
-      description="Copy these now. The signing secret is shown only once."
-    >
+    <SectionCard title="Trigger added" description="Copy these now. The secret is shown only once.">
       <MetaText>{`Webhook URL: ${url}`}</MetaText>
       <CopyableSecret label="webhook URL" value={url} />
       {created.signingSecret ? (
@@ -324,7 +321,7 @@ function ScheduleTriggers({
     async (trigger: ManagedCloudEventTrigger) => {
       const confirmed = await confirmIrreversible({
         title: `Delete the ${MANAGED_CLOUD_TRIGGER_SOURCE_LABELS[trigger.source]} trigger “${trigger.name}”?`,
-        consequence: `${scheduleName} stops running on these events, and the trigger’s URL, secret and history are deleted for good.`,
+        consequence: `${scheduleName} stops running on these events. The trigger’s URL, secret and history are deleted for good.`,
         actionLabel: 'Delete trigger',
       });
       if (
@@ -359,7 +356,7 @@ function ScheduleTriggers({
       <CloudFeatureGate
         title="Triggers"
         feature="Triggers"
-        description="Event triggers run in AGI Cloud; switching won’t upload your local chats."
+        description="Event triggers run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={onLeave}
         onContinue={access.continueToCloud}
@@ -386,9 +383,7 @@ function ScheduleTriggers({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 12 }}
       >
-        <MetaText>
-          An event from these sources starts this task and is attached to the run.
-        </MetaText>
+        <MetaText>Events from these sources start this task.</MetaText>
         {error ? (
           <ErrorBanner
             message={error}
@@ -445,7 +440,7 @@ function ScheduleTriggers({
               label="Wait before running (seconds)"
               value={debounce}
               keyboardType={numberKeyboard('number-pad')}
-              hint="Events that arrive inside this window start one run, not several."
+              hint="Events within this time start one run."
               onChangeText={(text) =>
                 setDebounce(
                   toAsciiDigits(text)
@@ -468,7 +463,7 @@ function ScheduleTriggers({
             <LoadingRows count={2} />
           )
         ) : triggers.length === 0 && !adding ? (
-          <MetaText>No triggers yet. This schedule runs only on its timer.</MetaText>
+          <MetaText>No triggers yet. This schedule runs on its timer only.</MetaText>
         ) : (
           triggers.map((trigger) => {
             const watchNotice = managedCloudMailboxWatchNotice(trigger);

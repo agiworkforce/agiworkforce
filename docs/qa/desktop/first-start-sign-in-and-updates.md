@@ -105,9 +105,9 @@ First run: to confirm
 | 38 | Error | Click "Reload" | The chat page | 20 s |
 | 39 | Error | Look | BLOCKED: "This page is temporarily unavailable" with "The app will retry automatically. You can also try again now." and "Try again" shows only when the server itself answers a page with an error; the gate lets pages load | 2 s |
 | 40 | Offline | Set up DESK-OFFLINE | The list in the tools reads "Offline" | 3 s |
-| 41 | Offline | Reload | "You're offline", "This device is not connected to the internet. Reconnect and try again.", "Try again" and "Reference: net-106" | 10 s |
+| 41 | Offline | Reload | "You're offline", "You're offline. Reconnect and try again.", "Try again" and "Reference: net-106" | 10 s |
 | 42 | Offline | Set up DESK-ONLINE | The chat comes back by itself | 70 s |
-| 43 | Offline | Look | BLOCKED: "Can't connect to AGI" with "Check your internet connection and any VPN, proxy or firewall, then try again." needs an address on the internet that cannot be looked up | 2 s |
+| 43 | Offline | Look | BLOCKED: "Can't connect to AGI" with "Check your internet connection, VPN, proxy or firewall, then try again." needs an address on the internet that cannot be looked up | 2 s |
 | 44 | Refresh | Reload | The same chat, the same window size | 15 s |
 
 ### Pass
@@ -175,7 +175,7 @@ First run: to confirm
 | 29 | Error | Click "Continue in browser" | The browser asks whether to open the app. Leave the question open | 20 s |
 | 30 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 31 | Error | Click the button in the browser's question that opens the app | The program shows "Sign-in did not finish" with a red sentence, "Continue in your browser", a line about your organization's single sign-on, and "Sign in here instead" | 30 s |
-| 32 | Error | Click "Continue in your browser" | A dialog "Continue in your browser" with "Finish signing in in your browser. Desktop opens again when you are done.", "Open the browser again" and "Cancel sign-in" | 15 s |
+| 32 | Error | Click "Continue in your browser" | A dialog "Continue in your browser" with "Finish signing in in your browser. Desktop then opens again.", "Open the browser again" and "Cancel sign-in" | 15 s |
 | 33 | Error | Click "Cancel sign-in" | The dialog closes. If it stays and reads "Sign-in needs attention", its second button is "Back to sign in" | 10 s |
 | 34 | Error | Click "Sign in here instead" | "Sign in to AGI", the program's own screen | 15 s |
 | 35 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
@@ -389,7 +389,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "New task" | The dialog "New task" | 5 s |
 | 2 | Type `QA unsaved` in the field for the name | The words are there | 2 s |
-| 3 | Press Command Q | A question of the program "Discard unsaved changes?" with "Your changes have not been saved. If you leave now, they will be lost.", "Keep editing" and "Discard" | 5 s |
+| 3 | Press Command Q | A question of the program "Discard unsaved changes?" with "Your changes aren't saved. Leaving discards them.", "Keep editing" and "Discard" | 5 s |
 | 4 | Click "Keep editing" | The dialog "New task" with "QA unsaved" still in it | 3 s |
 | 5 | Choose "Reload" in the menu "View" | The same question | 5 s |
 | 6 | Click "Keep editing" | The words are still there | 3 s |

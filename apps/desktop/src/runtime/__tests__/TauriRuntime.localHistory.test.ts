@@ -128,7 +128,7 @@ describe('TauriRuntime Local history', () => {
     expect(events).toEqual([
       expect.objectContaining({
         type: 'error',
-        error: expect.stringMatching(/cannot read images/),
+        error: expect.stringMatching(/can['’]t read images/),
       }),
     ]);
   });

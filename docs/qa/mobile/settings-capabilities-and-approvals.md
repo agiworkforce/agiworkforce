@@ -39,7 +39,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/capabilities | "Capabilities" with "What AGI can use", "Cloud options also depend on your model and plan." and "Local Mode" reading "Off" with "New chats run on AGI Cloud servers." | 10 s |
+| 1 | Set up PHONE-LINK settings/capabilities | "Capabilities" with "What AGI can use", "Some options depend on your model and plan." and "Local Mode" reading "Off" with "New chats run on AGI Cloud." | 10 s |
 | 2 | Look | Under "On this device": "Memory", "Voice", "Camera and files". Under "Workflows": switches "Artifacts" (on and faded with "Required by code execution"), "Inline visualizations", "Code execution and file creation" and "Deep research", and the rows "Your artifacts" and "Action approvals". Under "AGI Cloud": switches "Web search" and "Image generation" and the row "Tasks". No "Desktop control" | 10 s |
 | 3 | Tap "Memory" | The page "Cloud Memory" | 5 s |
 | 4 | Tap the back arrow ("Go back") | "Capabilities" | 3 s |
@@ -123,7 +123,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK settings/auto-approve | "Action approvals" with "Review before AGI acts", "Applies when AGI uses tools, files, services or a paired desktop." and three choices; "Ask before every action" is marked and has the tag "Recommended" | 15 s |
+| 1 | Set up PHONE-LINK settings/auto-approve | "Action approvals" with "Review before AGI acts", "For tools, files, services and your paired desktop." and three choices; "Ask before every action" is marked and has the tag "Recommended" | 15 s |
 | 2 | Look | The others are "Run read-only actions without asking" and "Run actions without asking"; under them "Safety default" with "Ask before every action is the safest setting, and it is on.", then "Approval history" | 3 s |
 | 3 | Tap "Run read-only actions without asking" | Only this one is marked, and under "Safety default" "Ask before every action is the safest setting. Your account is set to Run read-only actions without asking." | 15 s |
 | 4 | Tap "Run actions without asking" | Only this one is marked. In a workspace that forbids it the choice is faded with "Your workspace does not allow skipping approvals." | 15 s |
@@ -156,13 +156,13 @@ First run: to confirm
 | 26 | Empty | Tap "Ask before every action" | Only this one is marked | 15 s |
 | 27 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
 | 28 | Error | Tap the back arrow ("Go back") | The page before | 3 s |
-| 29 | Error | Set up PHONE-LINK settings/auto-approve | "Approval history could not load. Tap to try again."; "Approval default not in sync" with "Your approval default could not be loaded. Check your connection and retry." and "Retry" may stand above it. Write which | 30 s |
+| 29 | Error | Set up PHONE-LINK settings/auto-approve | "Approval history could not load. Tap to try again."; "Approval default not in sync" with "Couldn't load this setting. Check your connection and try again." and "Retry" may stand above it. Write which | 30 s |
 | 30 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 31 | Error | Tap "Retry", when it is there (read aloud "Retry loading approval default") | "Safety default" is back | 15 s |
 | 32 | Error | Tap "Approval history could not load. Tap to try again." (read aloud "Approval history could not load. Try again") | "No tool approvals yet." | 15 s |
 | 33 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 34 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
-| 35 | Offline | Tap "Run read-only actions without asking" | "Approval default not in sync" with "Your approval default could not be saved. The server may have received the change. Retry to reload it." and "Retry" | 30 s |
+| 35 | Offline | Tap "Run read-only actions without asking" | "Approval default not in sync" with "We couldn't confirm this was saved. Reload to check." and "Retry" | 30 s |
 | 36 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
 | 37 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 38 | Offline | Tap "Retry" | "Ask before every action" is marked: nothing reached the account | 15 s |

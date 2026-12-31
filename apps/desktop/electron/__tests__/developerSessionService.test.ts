@@ -670,7 +670,9 @@ describe('developer session runtime', () => {
       {
         readShellIdentity: async () => ({ signedIn: true, email: 'qa@agiworkforce.com' }),
         approveDeviceCode: async () => {
-          throw new Error('Device sign-in is turned off for this account.');
+          throw new Error(
+            'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
+          );
         },
       },
     );
@@ -681,7 +683,9 @@ describe('developer session runtime', () => {
     const status = await service.readDeveloperRuntimeStatus();
 
     expect(status.available).toBe(true);
-    expect(status.accountSyncError).toBe('Device sign-in is turned off for this account.');
+    expect(status.accountSyncError).toBe(
+      'Device sign-in is off for this account. Turn it on in Settings › Account › Security.',
+    );
     expect((await service.listDeveloperSessions()).groups[0]?.unavailable).toBeUndefined();
   });
 
@@ -1515,7 +1519,9 @@ describe('developer session runtime', () => {
     const rejected = expect(result).rejects.toMatchObject({
       name: 'DeveloperRuntimeUnavailableError',
       message: 'The selected AGI CLI has not trusted this workspace.',
-      hint: expect.stringContaining('review the directory trust prompt'),
+      hint: expect.stringContaining(
+        'Run agi in a terminal and review the folder trust question, then try again.',
+      ),
     });
     await vi.waitFor(() => expect(children[0]?.written[0]?.method).toBe('initialize'));
     children[0]?.stderr.emit(
@@ -1662,7 +1668,7 @@ describe('developer session runtime', () => {
     [
       'Error: Current project is not trusted. Run `agi` interactively and accept the directory trust prompt.',
       'The selected AGI CLI has not trusted this workspace.',
-      'review the directory trust prompt',
+      'Run agi in a terminal and review the folder trust question, then try again.',
     ],
     ['Error: the configuration file is malformed', 'The AGI CLI exited (1)', 'Copy Diagnostics'],
   ])(

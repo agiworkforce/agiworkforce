@@ -180,7 +180,7 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
         open={confirmBypassOpen}
         onOpenChange={setConfirmBypassOpen}
         title="Bypass all tool permissions?"
-        description="Bypass mode can run commands and tools without asking, including actions that modify files or external systems. Use it only for a trusted task and workspace."
+        description="Runs commands and tools without asking, including ones that change files or other systems. Use it only for work you trust."
         confirmText="Enable Bypass"
         cancelText="Keep Asking"
         variant="destructive"

@@ -63,7 +63,7 @@ export function DispatchTaskComposer() {
           <Text className="text-sm font-medium text-white">Start on Desktop</Text>
         </View>
         <Text className="text-sm text-white/40 mb-3">
-          Send a new task to this computer. Desktop privacy and approval rules still apply.
+          Send a task to this computer. Its privacy and approval rules still apply.
         </Text>
 
         <View className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">

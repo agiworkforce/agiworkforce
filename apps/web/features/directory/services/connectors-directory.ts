@@ -106,7 +106,7 @@ const BADGE_TO_KIND: Record<DirectoryBadge, DirectoryBadgeKind> = {
 };
 
 export const CONNECTOR_SHORT_LIST_NOTICE =
-  'This list is short because only connectors we have checked by hand are listed by default. Choose Type, then Community, to see unchecked listings.';
+  'Only connectors we checked by hand are shown. Choose Type, then Community, to see others.';
 
 const CURATED_BADGE: DirectoryBadgeKind = 'first-party';
 const SELF_ADDED_BADGE: DirectoryBadgeKind = 'custom';
@@ -163,7 +163,7 @@ const DESKTOP_AND_CLI_MODE: DirectoryConnectableMode = 'desktop-and-cli';
 const UNAVAILABLE_MODE: DirectoryConnectableMode = 'unavailable';
 const COMING_SOON_MODE: DirectoryConnectableMode = 'coming-soon';
 
-const LOCAL_CONNECTOR_COMING_SOON_NOTICE = `This connector runs on your own computer, so it connects from ${SURFACE_NAMES.desktop} or the ${SURFACE_NAMES.cli} rather than from the browser. Both are ${COMING_SOON_LABEL.toLowerCase()}.`;
+const LOCAL_CONNECTOR_COMING_SOON_NOTICE = `This connector runs on your computer. Connect it from ${SURFACE_NAMES.desktop} or the ${SURFACE_NAMES.cli}. Both are ${COMING_SOON_LABEL.toLowerCase()}.`;
 
 export function presentedConnectableMode(
   mode: DirectoryConnectableMode,

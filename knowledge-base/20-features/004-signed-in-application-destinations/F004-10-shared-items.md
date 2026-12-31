@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Empty texts: 'Nothing is shared yet.' for projects; 'No artifacts are shared yet. Publish one from a chat and choose your workspace.'; 'No conversations are shared yet. Share one from a chat and choose your workspace.'; 'No connectors are shared yet.' (apps/web/features/settings/sections/OrganizationSharingSection.tsx:247).
+- Empty texts: 'Nothing is shared yet.' for projects; 'No shared artifacts yet. Publish one from a chat.'; 'No shared chats yet. Share one from a chat.'; 'No connectors are shared yet.' (apps/web/features/settings/sections/OrganizationSharingSection.tsx:247).
 - Loading text 'Loading organization sharing...' and an error alert 'Organization sharing could not be loaded. Try again.'.
 
 **Settings**

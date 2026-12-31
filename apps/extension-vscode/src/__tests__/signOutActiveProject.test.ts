@@ -124,7 +124,9 @@ describe('sign-out and the applied project (VSCODE-PROJECT-SELECTION-ACCOUNT-ISO
     cliLogout.result = { status: 'ok', value: undefined };
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('could not be reached, so it may still be signed in'),
+      expect.stringContaining(
+        ": couldn't reach the AGI CLI, so it may still be signed in. Run `agi logout` in a terminal.",
+      ),
     );
   });
 

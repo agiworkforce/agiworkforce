@@ -154,7 +154,7 @@ const DETAIL = {
       authorDisplayName: null,
       clientMessageId: null,
       payload: {},
-      body: 'Your request has been submitted successfully.',
+      body: 'Your request has been submitted successfully. A human support specialist will review your case and get back to you within',
       createdAt: '2026-12-13T09:00:01.000Z',
       authorUserId: null,
     },
@@ -253,7 +253,11 @@ describe('SupportDesk', () => {
     expect(within(list).getByText(/Reply due in/)).toBeTruthy();
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(within(thread).getByText('I was charged twice this month')).toBeTruthy();
-    expect(within(thread).getByText('Your request has been submitted successfully.')).toBeTruthy();
+    expect(
+      within(thread).getByText(
+        'Your request has been submitted successfully. A human support specialist will review your case and get back to you within',
+      ),
+    ).toBeTruthy();
   });
 
   it('keeps the public reply and the internal note in separate composers', async () => {

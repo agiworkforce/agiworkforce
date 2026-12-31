@@ -457,7 +457,7 @@ describe('Mobile Skills screen', () => {
     const screen = render(<SkillsScreen />);
 
     expect(await screen.findByText('No managed Skills yet')).toBeTruthy();
-    expect(screen.getByText('Skills added to AGI Cloud appear here for your tasks.')).toBeTruthy();
+    expect(screen.getByText('Skills you add appear here.')).toBeTruthy();
   });
 
   it('centres the Skills title on the screen at semibold weight', async () => {
@@ -506,7 +506,7 @@ describe('Mobile Skills screen', () => {
 
     expect(await screen.findByText('Could not load Skills')).toBeTruthy();
     expect(
-      screen.getByText('Could not load Skills. Check your connection and try again.'),
+      screen.getByText("Couldn't load skills. Check your connection and try again."),
     ).toBeTruthy();
     expect(screen.queryByText('internal upstream token and URL')).toBeNull();
 

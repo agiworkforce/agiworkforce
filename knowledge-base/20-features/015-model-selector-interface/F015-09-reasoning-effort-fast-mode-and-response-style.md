@@ -155,7 +155,7 @@ From reading the code. Not a test result.
 1. A model with six catalogue levels shows six marks on the Web slider; a model with no levels shows no effort control.
 2. On a plan that gates higher levels, those levels are shown locked and the Upgrade button opens the upgrade flow.
 3. A chat's effort override is kept after switching to another chat and a new chat starts from the global default.
-4. Fast control is hidden for a model without a fast tier; on Free it is disabled and explains 'Fast mode is available on paid plans and is billed to usage credits.'
+4. Fast control is hidden for a model without a fast tier; on Free it is disabled and explains 'Fast mode needs a paid plan and uses credits.'
 5. With usage credits off, the Fast switch is disabled with the 'Turn them on in Settings > Billing.' text (Web) or 'Turn on usage credits in Usage.' (Mobile).
 6. A request with speed 'fast' from an ineligible account gets HTTP 403 or 422 with code 'fast_mode_unavailable'.
 7. Choosing 'Brief' on Web prepends the brief instruction to the next request; choosing 'Default' prepends no length text.
@@ -270,7 +270,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in on Free.
   2. Pick a model with a fast tier.
   3. Open the Fast pill.
-  - Expected: Control disabled with 'Fast mode is available on paid plans and is billed to usage credits.'
+  - Expected: Control disabled with 'Fast mode needs a paid plan and uses credits.'
 - **Fast request refusal**
   1. Send a chat request with speed 'fast' from a Free account.
   - Expected: HTTP 403 with code fast_mode_unavailable.

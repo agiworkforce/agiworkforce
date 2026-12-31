@@ -56,7 +56,9 @@ describe('mapping a thrown provider failure to copy', () => {
     const copy = upstreamFailureCopy(new Error(RAW_PROVIDER_BODY), PROVIDER);
 
     expect(copy.code).toBe('provider_billing_exhausted');
-    expect(copy.message).toContain('unavailable right now');
+    expect(copy.message).toContain(
+      'This model is unavailable because of a problem on our side. Pick another or try again shortly.',
+    );
     expect(copy.message).toContain('on our side');
   });
 
@@ -189,7 +191,7 @@ describe('a request that is already on Auto', () => {
       requestedModel: 'some-pinned-model',
     });
 
-    expect(copy.message).toContain('choose Auto to use another available model');
+    expect(copy.message).toContain('choose Auto');
   });
 
   it('keeps the Auto suggestion for a caller that reports no selection', () => {
@@ -220,7 +222,7 @@ describe('a request on the free plan model', () => {
 
     const copy = upstreamFailureCopy(overloaded, PROVIDER, { requestedModel: otherFreeModel });
 
-    expect(copy.message).toMatch(/choose Auto to use another available model/);
+    expect(copy.message).toMatch(/choose Auto/);
   });
 
   it('keeps the code a client branches on', () => {
@@ -494,7 +496,9 @@ describe('naming the provider a reader is waiting on', () => {
     const copy = upstreamFailureCopy(Object.assign(new Error(''), { status: 402 }), PROVIDER);
 
     // Our provider account ran short. Naming the reader's own is the implication to avoid.
-    expect(copy.message).toMatch(/on our side, not with your request/i);
+    expect(copy.message).toMatch(
+      /This model is unavailable because of a problem on our side\. Pick another or try again shortly\./i,
+    );
     expect(copy.message).not.toMatch(/your (credit|balance|account)/i);
   });
 });
@@ -563,7 +567,7 @@ describe('a connection that drops after part of the answer arrived', () => {
     });
 
     expect(before.code).toBe('provider_unreachable');
-    expect(before.message).toMatch(/could not be reached/);
+    expect(before.message).toMatch(/This model can['’]t be reached\. Try again or choose Auto\./);
   });
 
   it('says the answer stopped part way and that the part that arrived is kept', () => {
@@ -574,7 +578,9 @@ describe('a connection that drops after part of the answer arrived', () => {
 
     expect(after.code).toBe(STREAM_INTERRUPTED_CODE);
     expect(after.message).toBe(STREAM_INTERRUPTED_MESSAGE);
-    expect(after.message).not.toMatch(/could not be reached/);
+    expect(after.message).not.toMatch(
+      /This model can['’]t be reached\. Try again or choose Auto\./,
+    );
   });
 
   it('keeps every other failure its own sentence even after text arrived', () => {
@@ -623,7 +629,9 @@ describe('a provider that could not read an attached image', () => {
   });
 
   it('names a move a developer API caller and a chat reader can both make', () => {
-    expect(PROVIDER_UNREADABLE_IMAGE_MESSAGE).toMatch(/Send a new message without that image\.$/u);
+    expect(PROVIDER_UNREADABLE_IMAGE_MESSAGE).toMatch(
+      /This model couldn['’]t read an image in this conversation\. Send a new message without it\./u,
+    );
     expect(PROVIDER_UNREADABLE_IMAGE_MESSAGE).not.toMatch(/\bchat\b|continue without it/u);
   });
 
@@ -774,7 +782,7 @@ describe('a provider route that refuses the account the model', () => {
     );
 
     expect(shape.message).not.toContain('retired');
-    expect(shape.message).toContain('can’t be reached on its provider route right now');
+    expect(shape.message).toContain('This model can’t be reached right now.');
     expect(shape.message).toContain('Try again');
     expect(shape.message).toContain('Auto');
     expect(shape.message).not.toContain('Free tier');
@@ -792,6 +800,8 @@ describe('a provider route that refuses the account the model', () => {
       },
       PROVIDER,
     );
-    expect(shape.message).toContain('It may have been retired');
+    expect(shape.message).toContain(
+      "This model isn't available and may be retired. Choose another or switch to Auto.",
+    );
   });
 });

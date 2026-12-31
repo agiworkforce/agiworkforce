@@ -2834,7 +2834,7 @@ function sendNativeRequest(
         resolve({
           success: false,
           error: options.requireAuthenticatedSession
-            ? 'A secure AGI Desktop connection is required before selected context can leave Chrome.'
+            ? 'Connect AGI Desktop first. Selected text leaves Chrome only through it.'
             : 'Native host did not negotiate an authenticated session',
         });
         return;
@@ -3326,7 +3326,7 @@ async function handleReplayShortcut(
   ) {
     return {
       success: false,
-      error: 'The original site is no longer approved. The shortcut is still saved.',
+      error: 'That site is no longer approved. The shortcut is still saved.',
     } as ExtensionResponse;
   }
   const plan = planShortcutReplay(shortcut);
@@ -3409,7 +3409,7 @@ async function handleReplayShortcut(
   if (!isOriginApprovedForAutomation(replayOrigin, undefined)) {
     return {
       success: false,
-      error: `${new URL(replayOrigin).host} is not approved for browser automation. Approve the site, then run this workflow again.`,
+      error: `${new URL(replayOrigin).host} isn't approved for browser control. Approve it, then run this again.`,
     } as ExtensionResponse;
   }
   if (isRecording(shortcut) && (await shortcutAccount()) !== accountId) {
@@ -4823,8 +4823,7 @@ async function executeScheduledTask(
 // of isAllowlistedSender(). PING and GET_AGI_BRIDGE_URL are not discovery-bypass
 // types: content scripts on arbitrary pages must not receive fingerprinting replies.
 const SITE_NOT_APPROVED_MESSAGE =
-  'This site is not on your AGI approved-sites list. ' +
-  'Open the extension options and use the "Approved sites" section to add this origin, then reload.';
+  "This site isn't approved. Add it under Approved sites in the extension options, then reload.";
 
 let siteAllowlistCache = new Set<string>();
 let adminSitePolicyCache: SitePolicyAdminState = null;
@@ -6456,7 +6455,7 @@ async function handleMessageAsync(
         outcome.kept
           ? {
               success: false,
-              error: 'Desktop has not removed the pairing, so it was kept. Try again.',
+              error: "Desktop hasn't removed the pairing. Try again.",
             }
           : { success: outcome.acknowledged, revocationOwed: outcome.owed }
       ) as ExtensionResponse;
@@ -6594,7 +6593,7 @@ async function handleMessageAsync(
       } catch (error) {
         return {
           success: false,
-          error: `${error instanceof Error ? error.message : 'Native handoff failed.'} The delivery state is unknown; select the context again before retrying.`,
+          error: `${error instanceof Error ? error.message : 'Native handoff failed.'} It may or may not have arrived. Select the text again before retrying.`,
           consumed: true,
         } as ExtensionResponse;
       } finally {
@@ -7064,7 +7063,7 @@ async function handleMessageAsync(
       if (requestedTab && requestedTab.id !== visibleTab.id) {
         return {
           success: false,
-          error: 'The tab is not the one showing in its window, so it cannot be captured.',
+          error: 'Only the tab in front can be captured.',
         } as ExtensionResponse;
       }
 
@@ -7718,7 +7717,7 @@ async function handleMessageAsync(
       if (cuGoal.length > 4096) {
         return {
           success: false,
-          error: 'This task is too long. Keep it to 4096 characters or fewer.',
+          error: 'This task is too long. Keep it to 4096 characters.',
         } as ExtensionResponse;
       }
       if (
@@ -7746,8 +7745,7 @@ async function handleMessageAsync(
       if (activePairedBrowserCommand !== null)
         return {
           success: false,
-          error:
-            'A paired desktop browser action is still running. Wait for it to finish before starting a Chrome task.',
+          error: 'A desktop browser action is still running. Wait for it to finish.',
         } as ExtensionResponse;
 
       const startGeneration = ++computerUseStartGeneration;
@@ -8298,8 +8296,8 @@ async function handleMessageAsync(
           title: `Download ${isolatedQuote(question.name)}${question.host ? ` from ${question.host}` : ''}?`,
           allowLabel: 'Download',
           description: question.code
-            ? 'This file is a program or a script, so it can run code once it is opened. Nothing is saved until you say yes.'
-            : 'A page started this download and nothing asked for it. Nothing is saved until you say yes.',
+            ? "This file is a program or script and can run code when opened. It isn't saved unless you allow it."
+            : "A page started this download by itself. It isn't saved unless you allow it.",
           canAllowForTask: false,
         });
         return new Promise<DownloadReply>((resolve) => {
@@ -10514,8 +10512,7 @@ async function resumeOwnedManagedRun(
       broadcastManagedChatChunk(message.owner, clientInstanceId, id, {
         text: '',
         done: true,
-        error:
-          'Saved browser recovery state could not be verified. No browser action was repeated.',
+        error: "Couldn't check the saved browser state. No action was repeated.",
       });
       return;
     }

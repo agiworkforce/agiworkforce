@@ -66,8 +66,7 @@ async function notifyInvoicePaymentFailed(
     category: 'billing',
     severity: 'error',
     title: 'Your payment did not go through',
-    message:
-      'The card on file was declined for your latest invoice. Update your payment method to keep your plan.',
+    message: 'Your card was declined. Update your payment method to keep your plan.',
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `invoice-payment-failed:${invoice.id}:${invoice.attempt_count ?? 0}`,
   });

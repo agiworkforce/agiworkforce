@@ -144,7 +144,7 @@ First run: to confirm
 | 6 | Tap "Scan QR Code"; BLOCKED | The camera asks for permission; "Request Permission", "Open Settings", "Close", "Close scanner", "Turn on flashlight" and "Turn off flashlight" | 10 s |
 | 7 | Look after a failed pairing; BLOCKED | "Try Again", "Show error details" (word "Details") and "Hide error details", "Scan New QR Code" and "Reconnect" (read "Reconnect to desktop") | 20 s |
 | 8 | Look at "Your computers"; BLOCKED | Rows read by name with ", connected", a kind such as "Computer", "Refresh your computers" and "Close" | 15 s |
-| 9 | Look at the card of the connected computer; BLOCKED | Its name and "Disconnect", which asks first: "This ends the pairing. To connect again, scan a new QR code on the computer." | 10 s |
+| 9 | Look at the card of the connected computer; BLOCKED | Its name and "Disconnect", which asks first: "To connect again, scan a new QR code on the computer." | 10 s |
 | 10 | Look when the connection drops; BLOCKED | "Desktop connection lost." or "Reconnecting automatically." with "Reconnect now" | 30 s |
 | 11 | Look at "Remote control" in settings; BLOCKED | "Connection" with the state ("Connected", "Not connected", "Session expired"), "Open Remote", "Pair a computer", "Reconnect", "Disconnect", "Follow-up behavior" and, on a plan without it, "Remote Control comes with paid plans." with "See plans" | 15 s |
 | 12 | Look at "New Desktop task"; BLOCKED | A field "What should Desktop work on?", "Send" (read "Send task to Desktop", "Sending…") | 10 s |
@@ -155,7 +155,7 @@ First run: to confirm
 | 17 | Look at tool calls and results; BLOCKED | "Tool calls (" a number ")" with "Expand tool call log" and "Collapse tool call log", "Artifacts" with "Show more artifacts" (words: a "+", a number, then "more") and "Show less" (read "Show fewer artifacts"), "File results (" a number ")" with "Expand file results" and "Collapse file results" | 20 s |
 | 18 | Look at one tool result; BLOCKED | A line read with the agent's name, "task result", its state and "Tap to expand" or "Tap to collapse", marked "Done" or "Failed", and "Approve" and "Reject" (read with the tool's name) on a waiting one | 15 s |
 | 19 | Look at a long log; BLOCKED | "Showing 20 of 50 tool calls" with "Show 20 earlier" (read "Showing 20 of 50 tool calls, show 20 earlier") | 15 s |
-| 20 | Tap the red button; BLOCKED | "Emergency Stop" (read "Emergency stop, cancel all running tasks") asks "This will immediately cancel ALL running tasks on the desktop. This cannot be undone." with "Stop Everything" | 10 s |
+| 20 | Tap the red button; BLOCKED | "Emergency Stop" (read "Emergency stop, cancel all running tasks") asks "All running tasks on the desktop are cancelled now. This can't be undone." with "Stop Everything" | 10 s |
 | 21 | Look at one agent's page; BLOCKED | "Go back", "Back to Dashboard", "Refresh agent status", "Reconnect to your computer" (word "Reconnect"), "Pause agent", "Resume agent", "Cancel agent" which asks "Cancel Task" or "Keep Running" | 15 s |
 | 22 | Look at the sessions card; BLOCKED | A field "Describe a task for AGI Code" (read "Task for a new AGI Code session"), "Start session" (read "Start the session", "Starting…") and "This computer's sessions are in" AGI Code | 15 s |
 | 23 | Open a computer's session; BLOCKED | "Go back", "More about this session", "Load earlier messages", "Restore draft", "Jump to latest", "Message this session", and while it works "Stop this turn and send" or "Queue for after this turn"; "Pair with Desktop" and "Reconnect" when not paired | 20 s |

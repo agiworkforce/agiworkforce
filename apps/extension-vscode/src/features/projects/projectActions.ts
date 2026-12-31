@@ -369,7 +369,7 @@ export async function projectEdit(
       title: `${PRODUCT_NAMES.code}, Project default model`,
       ...(current === null
         ? {
-            placeHolder: `Your default model, ${modelDisplayLabel(configured)}, is a Local model, so it is not offered as this project's default.`,
+            placeHolder: `Your default model, ${modelDisplayLabel(configured)}, runs locally, so it can't be this project's default.`,
           }
         : {}),
     },

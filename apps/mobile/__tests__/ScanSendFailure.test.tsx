@@ -114,7 +114,7 @@ it('keeps the scanned image and question when the chat store refuses the send', 
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert).toHaveBeenCalledWith(
       'Send failed',
-      'The scan could not be sent. Check your model and try again.',
+      "Couldn't send the scan. Check your model and try again.",
     );
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Send to AI')).toBeTruthy();

@@ -20,38 +20,46 @@ function assistantMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
 describe('incompleteTurnNoticeMessage', () => {
   it('names the cause for a rate-limited turn', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_rate_limited' } });
-    expect(incompleteTurnNoticeMessage(message)).toMatch(/too many requests/i);
+    expect(incompleteTurnNoticeMessage(message)).toMatch(/This model is busy\. Try again in/i);
   });
 
   it('treats a spent quota window as the same rate-limit cause', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_quota_exhausted' } });
-    expect(incompleteTurnNoticeMessage(message)).toMatch(/too many requests/i);
+    expect(incompleteTurnNoticeMessage(message)).toMatch(/This model is busy\. Try again in/i);
   });
 
   it('names a provider outage distinctly from a rate limit', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_unreachable' } });
     const text = incompleteTurnNoticeMessage(message);
-    expect(text).toMatch(/temporarily unreachable/i);
-    expect(text).not.toMatch(/too many requests/i);
+    expect(text).toMatch(
+      /This model can['’]t be reached right now\. Try again or switch models\./i,
+    );
+    expect(text).not.toMatch(/This model is busy\. Try again in/i);
   });
 
   it('names a deadline or timeout distinctly', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_timeout' } });
-    expect(incompleteTurnNoticeMessage(message)).toMatch(/took too long to respond/i);
+    expect(incompleteTurnNoticeMessage(message)).toMatch(
+      /This model took too long to answer\. Try again or pick a faster one\./i,
+    );
   });
 
   it('names a turn that ran out of time distinctly from a provider timeout', () => {
     const message = assistantMessage({ metadata: { errorCode: 'agent_time_budget_reached' } });
     const text = incompleteTurnNoticeMessage(message);
-    expect(text).toMatch(/needed more time than one run allows/i);
-    expect(text).toMatch(/retry to start it again/i);
+    expect(text).toMatch(/This answer took too long and stopped\. Try again\./i);
+    expect(text).toMatch(/This answer took too long and stopped\. Try again\./i);
     expect(text).not.toBe(INCOMPLETE_TURN_DEFAULT_MESSAGE);
-    expect(text).not.toMatch(/took too long to respond/i);
+    expect(text).not.toMatch(
+      /This model took too long to answer\. Try again or pick a faster one\./i,
+    );
   });
 
   it('names a capability or model restriction distinctly', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_rejected_request' } });
-    expect(incompleteTurnNoticeMessage(message)).toMatch(/could not complete this request/i);
+    expect(incompleteTurnNoticeMessage(message)).toMatch(
+      /This model couldn['’]t answer\. Try again or pick another\./i,
+    );
   });
 
   it('blames no model for a trailing user message with no reply', () => {
@@ -92,17 +100,32 @@ describe('incompleteTurnNoticeMessage', () => {
 
 describe('failures a reader has to tell apart to act on', () => {
   it.each([
-    ['context_length_exceeded', /too long for the selected model/i],
-    ['max_output_tokens_exceeded', /maximum length/i],
-    ['unsupported_attachment', /could not read one of the attachments/i],
-    ['attachment_too_large', /could not read one of the attachments/i],
+    [
+      'context_length_exceeded',
+      /This chat is too long for this model\. Start a new chat, remove attachments or pick a model with more context\./i,
+    ],
+    [
+      'max_output_tokens_exceeded',
+      /The answer reached this model['’]s length limit\. Ask for a shorter answer or split the request\./i,
+    ],
+    [
+      'unsupported_attachment',
+      /This model couldn['’]t read an attachment\. Remove it or pick another model\./i,
+    ],
+    [
+      'attachment_too_large',
+      /This model couldn['’]t read an attachment\. Remove it or pick another model\./i,
+    ],
     ['content_filter', /safety system/i],
     ['content_blocked', /safety system/i],
     ['tool_call_invalid', /tool call/i],
-    ['model_not_available', /not part of your plan/i],
-    ['organization_policy', /workspace administrator/i],
+    ['model_not_available', /This model isn['’]t in your plan\. Choose another\./i],
+    ['organization_policy', /Your workspace admin turned this off\. Ask them if you need it\./i],
     ['session_expired', /session ended/i],
-    ['rolling_five_hour_limit_reached', /usage limit on your account/i],
+    [
+      'rolling_five_hour_limit_reached',
+      /You['’]ve reached a usage limit\. Open Usage to see when it resets\./i,
+    ],
   ])('%s reads as itself, not as the generic notice', (errorCode, expected) => {
     const text = incompleteTurnNoticeMessage(assistantMessage({ metadata: { errorCode } }));
 
@@ -115,7 +138,9 @@ describe('failures a reader has to tell apart to act on', () => {
       assistantMessage({ metadata: { errorCode: 'message_too_long' } }),
     );
 
-    expect(text).toMatch(/this message is too long for the selected model/i);
+    expect(text).toMatch(
+      /This message is too long for this model\. Shorten it, split it or pick a model with more context\./i,
+    );
     expect(text).not.toMatch(/new chat|conversation/i);
   });
 

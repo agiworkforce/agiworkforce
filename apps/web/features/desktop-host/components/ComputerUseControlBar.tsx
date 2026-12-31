@@ -38,7 +38,7 @@ export function ComputerUseControlBar() {
           <p className="text-xs text-muted-foreground">
             {paused
               ? status.pausedBy === 'user-input'
-                ? 'It paused when you moved the pointer or typed. Hand back to let it carry on.'
+                ? 'Paused because you moved the pointer or typed. Hand back to continue.'
                 : 'Hand back to let it carry on.'
               : activeHint}
           </p>

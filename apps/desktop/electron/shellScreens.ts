@@ -40,7 +40,7 @@ export function offlineScreen(errorCode: number): ShellScreen {
     return {
       title: `${PRODUCT_NAMES.desktop}, offline`,
       heading: "You're offline",
-      body: 'This device is not connected to the internet. Reconnect and try again.',
+      body: "You're offline. Reconnect and try again.",
       action: 'Try again',
       reference,
     };
@@ -49,7 +49,7 @@ export function offlineScreen(errorCode: number): ShellScreen {
     return {
       title: `${PRODUCT_NAMES.desktop}, not connected`,
       heading: `Can't connect to ${PRODUCT_COPYRIGHT_NAME}`,
-      body: 'Check your internet connection and any VPN, proxy or firewall, then try again.',
+      body: 'Check your internet connection, VPN, proxy or firewall, then try again.',
       action: 'Try again',
       reference,
     };
@@ -77,7 +77,7 @@ export function crashScreen(reference: string): ShellScreen {
   return {
     title: `${PRODUCT_NAMES.desktop}, stopped`,
     heading: 'This window stopped responding',
-    body: 'It stopped twice in a row, so it was not reloaded again. Anything you had sent is saved to your account, and a message you were still typing is kept on this device. Attachments you had not sent may need adding again.',
+    body: "It stopped twice, so it wasn't reloaded. Sent messages are saved to your account, and your draft is kept on this device. You may need to add attachments again.",
     action: 'Reload',
     reference,
   };

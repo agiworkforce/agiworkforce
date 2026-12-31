@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "Raccourcis clavier",
   "navLogOut": "Se déconnecter",
   "logOutLosesWorkTitle": "Se déconnecter et perdre les modifications non enregistrées ?",
-  "logOutLosesArtifactChanges": "Pas encore enregistré dans votre compte : {{titles}}. La déconnexion efface ces modifications de ce navigateur, et elles ne peuvent pas être récupérées.",
+  "logOutLosesArtifactChanges": "Pas encore enregistré : {{titles}}. La déconnexion supprime définitivement ces modifications.",
   "logOutAnyway": "Se déconnecter quand même",
   "logOutFailed": "Nous n'avons pas pu vous déconnecter. Vérifiez votre connexion et réessayez.",
   "loggingOut": "Déconnexion en cours…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} fichiers sont en cours d'envoi.",
     "helpPagesMatch_one": "{{count}} page correspond.",
     "helpPagesMatch_other": "{{count}} pages correspondent.",
-    "omittedFiles_one": "Un fichier qui n'est pas du texte a été omis : {{files}}. Les skills peuvent regrouper des fichiers texte comme des références et des scripts.",
-    "omittedFiles_other": "{{count}} fichiers qui ne sont pas du texte ont été omis : {{files}}. Les skills peuvent regrouper des fichiers texte comme des références et des scripts.",
+    "omittedFiles_one": "{{files}} a été omis. Les skills ne peuvent contenir que des fichiers texte.",
+    "omittedFiles_other": "{{count}} fichiers omis : {{files}}. Les skills ne peuvent contenir que des fichiers texte.",
     "pluginDependenciesInstalled_one": "A installé {{plugin}} et le plugin dont il dépend : {{names}}.",
     "pluginDependenciesInstalled_other": "A installé {{plugin}} et les plugins dont il dépend : {{names}}.",
     "projectDuplicatedFiles_one": "Projet dupliqué avec {{count}} fichier.",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "Abandonner les modifications non enregistrées ?",
-    "description": "Vos modifications n'ont pas été enregistrées. Si vous partez maintenant, elles seront perdues.",
+    "description": "Vos modifications ne sont pas enregistrées. Quitter les abandonne.",
     "discard": "Abandonner",
     "keepEditing": "Continuer à modifier"
   },

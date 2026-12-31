@@ -92,8 +92,7 @@ async function resolveTopUpCustomer(
   }
 }
 
-const NO_PLAN_MESSAGE =
-  'Top-ups are available on active paid plans. Start or restore your plan first.';
+const NO_PLAN_MESSAGE = 'Top-ups need an active paid plan. Start or restore your plan first.';
 
 /** On Free, or on a plan that has fully ended: credits are bought without a plan. */
 function buysWithoutPlan(billing: BillingOwnerRow | undefined): boolean {

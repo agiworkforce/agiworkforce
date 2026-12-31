@@ -184,7 +184,7 @@ describe('the dirty working tree guard', () => {
   it('names the files at stake and says the loss cannot be undone', () => {
     const { message, detail } = describeDirtyOverwrite(['src/a.ts', 'src/b.ts'], 'agi/fix');
     expect(message).toContain('agi/fix');
-    expect(detail).toContain('cannot be undone');
+    expect(detail).toContain('can discard them for good');
     expect(detail).toContain('src/a.ts');
     expect(detail).toContain('src/b.ts');
   });
@@ -426,7 +426,7 @@ describe('a cloud branch that is already in this workspace', () => {
     expect(at(BRANCH)).toBe(own);
     expect(git(here, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
     expect(said).toBe(
-      `AGI Code: Nothing was changed, because ${BRANCH} has 1 commit here that the cloud does not have.`,
+      `AGI Code: Nothing changed: ${BRANCH} has 1 commit here that the cloud doesn't have.`,
     );
   });
 

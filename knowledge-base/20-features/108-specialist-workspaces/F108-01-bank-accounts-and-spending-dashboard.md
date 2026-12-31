@@ -78,7 +78,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Screens and controls**
 
-- Header 'Finances' and the line 'A read-only view of your banks through Plaid. Nothing here can move money.' (FinanceDashboard.tsx:356-359).
+- Header 'Finances' and the line 'See your banks through Plaid. Nothing here can move money.' (FinanceDashboard.tsx:356-359).
 - Period buttons 'Last 30 days', 'Last 90 days', 'Last 12 months' with aria-pressed (FinanceDashboard.tsx:24-28,370-384).
 - Summary tiles Spending, Income, Accounts (FinanceDashboard.tsx:121-136).
 - Lists: 'Accounts', 'Linked banks', 'Where your money went', 'By month' (shown with 2 or more months), 'Recent transactions' (FinanceDashboard.tsx:139-324,396-401).
@@ -103,7 +103,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - 'Loading your finances' spinner, then the page (FinanceDashboard.tsx:387-391).
 - Not linked: 'Connect a bank account to see your balances and spending here.' with a 'Connect a bank account' link (FinanceDashboard.tsx:100-106).
 - Preparing: 'Your bank is still preparing transactions. Check back in a few minutes.' (FinanceDashboard.tsx:107-110).
-- Needs sign-in: 'Your bank asks you to sign in again before it shares new data.' with 'Reconnect bank accounts' (FinanceDashboard.tsx:111-117).
+- Needs sign-in: 'Sign in to your bank again to get new data.' with 'Reconnect bank accounts' (FinanceDashboard.tsx:111-117).
 - Setup missing: the setup message from the server is shown as a notice (FinanceDashboard.tsx:98-99; apps/web/app/api/finance/overview/route.ts:31-33).
 - Load failure: 'Your finances could not be loaded. Try again in a moment.' (FinanceDashboard.tsx:31).
 - Note 'Totals cover only the most recent transactions in this period.' when truncated (FinanceDashboard.tsx:317-321).

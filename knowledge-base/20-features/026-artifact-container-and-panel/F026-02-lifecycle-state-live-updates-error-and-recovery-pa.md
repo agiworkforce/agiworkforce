@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 | Feature flags | none found |
 | Model compatibility | Any streaming model; live runtime is not tied to a model. |
 | Provider restrictions | none found in these files |
-| Local mode | Streaming view, banner and error panel work in Local mode. The runtime bridge says 'AI and saved data are available once this app is published and opened by a signed-in viewer.' (index.html, RUNTIME_UNAVAILABLE_MESSAGE). Loading React needs internet access to the script host (index.html:207-221). |
+| Local mode | Streaming view, banner and error panel work in Local mode. The runtime bridge says 'AI and saved data work once the app is published and you're signed in.' (index.html, RUNTIME_UNAVAILABLE_MESSAGE). Loading React needs internet access to the script host (index.html:207-221). |
 
 ## 8. States and edge cases
 

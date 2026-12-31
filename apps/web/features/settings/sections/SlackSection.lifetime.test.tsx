@@ -239,7 +239,9 @@ it('keeps an unmatched removal receipt uncertain instead of retrying or reportin
   await act(async () => {
     await fixture.confirmations[0]!.onConfirm();
   });
-  expect(screen.getByRole('alert')).toHaveTextContent('result could not be confirmed');
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    "We couldn't confirm the result. Check Slack before trying again.",
+  );
   expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
   expect(mutations()).toHaveLength(1);
   expect(fetchMock.mock.calls.filter(([url]) => url === '/api/slack')).toHaveLength(1);
@@ -328,7 +330,7 @@ it.each(['link', 'run', 'decision'])('refuses a mismatched %s mutation receipt',
   } else {
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
   }
-  await screen.findByText(/The result could not be confirmed/);
+  await screen.findByText(/We couldn['’]t confirm the result\. Check Slack before trying again\./);
   expect(mutations()).toHaveLength(1);
   expect(screen.queryByText(/Approval accepted/)).not.toBeInTheDocument();
 });

@@ -706,7 +706,7 @@ async function handleNativeMessageRoute(
     sendJson(response, 200, {
       success: false,
       code: NATIVE_PAIRING_REJECTED_CODE,
-      error: `This browser is not paired with ${PRODUCT_NAMES.desktop}. Pair it from Settings, Capabilities.`,
+      error: `This browser isn't paired with ${PRODUCT_NAMES.desktop}. Pair it in Settings, Capabilities.`,
     });
     return;
   }
@@ -716,7 +716,7 @@ async function handleNativeMessageRoute(
     sendJson(response, 200, {
       success: false,
       code: NATIVE_PAIRING_REJECTED_CODE,
-      error: `This browser profile is not the one paired with ${PRODUCT_NAMES.desktop}. Update the extension, then pair this profile again from the extension's settings.`,
+      error: `This browser profile isn't the one paired with ${PRODUCT_NAMES.desktop}. Update the extension, then pair it again.`,
     });
     return;
   }
@@ -738,8 +738,7 @@ async function handleNativeMessageRoute(
   ) {
     sendJson(response, 200, {
       success: false,
-      error:
-        'The desktop and Chrome browser command protocols do not match. Update both before running paired browser work.',
+      error: "AGI Desktop and the extension don't match. Update both.",
     });
     return;
   }

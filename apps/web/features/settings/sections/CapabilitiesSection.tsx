@@ -25,11 +25,11 @@ const TOOL_ACCESS_COPY: Record<ToolAccessMode, { label: string; description: str
   auto: { label: 'Auto', description: 'AGI chooses for you' },
   on_demand: {
     label: 'On demand',
-    description: 'Load tools when needed. More steps, lower accuracy',
+    description: 'Loads tools when needed. Slower, less accurate',
   },
   always: {
     label: 'Always available',
-    description: 'Ready from the start. Fewer messages, better accuracy',
+    description: 'Always ready. Fewer messages, more accurate',
   },
 };
 
@@ -161,7 +161,7 @@ export function CapabilitiesSection() {
             {availableSwitches.includes('inlineVisualizations')
               ? row(
                   'Inline visualizations',
-                  'Show charts and diagrams right in the chat.',
+                  'Show charts and diagrams in the chat.',
                   <Switch
                     aria-label={settingsRowName('inlineVisualizations')}
                     checked={settings.inlineVisualizations}
@@ -180,7 +180,7 @@ export function CapabilitiesSection() {
             {settingsRowName('toolAccess')}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Choose when tools from your connected apps load in a chat.
+            When tools from your connected apps load.
           </p>
           <div
             role="radiogroup"
@@ -226,7 +226,7 @@ export function CapabilitiesSection() {
       <LockdownModePanel />
 
       <p className="text-xs text-muted-foreground">
-        {`Running models on your own provider keys belongs to the ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} Hosted Web and Desktop chat are Cloud only and never store a provider key of yours.`}
+        {`Use your own provider keys in the ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} Web and Desktop chat use Cloud.`}
       </p>
     </div>
   );

@@ -153,7 +153,7 @@ describe('AdsControls delete', () => {
     expect(within(dialog).getByText('Delete your ads data?')).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "This permanently deletes your ad history, hidden ads and hidden topics. You can't undo it.",
+        "Your ad history, hidden ads and hidden topics are deleted for good. This can't be undone.",
       ),
     ).toBeInTheDocument();
     expect(routes.to('/api/ads/controls/data')).toHaveLength(0);

@@ -655,7 +655,7 @@ describe('research loop runtime web_search', () => {
     expect(statuses).toHaveLength(1);
     expect(statuses[0]?.['phase']).toBe('error');
     expect(statuses[0]?.['label']).toBe('No web search was available on this route');
-    expect(raw).toContain('this model was served by a route that had none available');
+    expect(raw).toContain("this model can't search right now");
     expect(raw).not.toContain('"status_phrase":"Searching the web"');
     expect(raw).not.toContain('"x_search_results"');
     expect(raw).toContain('data: [DONE]');

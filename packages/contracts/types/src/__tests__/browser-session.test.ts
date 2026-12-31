@@ -28,14 +28,14 @@ describe('browser session kinds', () => {
   it('declares the cloud session unavailable with a reason', () => {
     const cloud = browserSessionCapability('cloud');
     expect(cloud.available).toBe(false);
-    expect(cloud.unavailableReason).toMatch(/not available yet/);
+    expect(cloud.unavailableReason).toMatch(/isn’t available yet/);
   });
 
   it('refuses a cloud request instead of substituting the user’s own Chrome', () => {
     const resolution = resolveBrowserSession('cloud');
     expect(resolution.ok).toBe(false);
     if (resolution.ok) return;
-    expect(resolution.reason).toMatch(/not available yet/);
+    expect(resolution.reason).toMatch(/isn’t available yet/);
   });
 
   it('resolves the kinds that do exist', () => {

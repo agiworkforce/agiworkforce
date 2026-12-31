@@ -117,8 +117,7 @@ export function RequestLogsPanel({ fetchLogs }: { fetchLogs?: RequestLogFetcher 
       <CardHeader>
         <CardTitle className="text-foreground">Request logs</CardTitle>
         <CardDescription>
-          Every request your API keys made, newest first, with its timeline, tokens, server-side
-          tool use and cost. Prompts and answers are never shown here.
+          Requests from your API keys, newest first. Prompts and answers are never shown here.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -150,9 +149,7 @@ export function RequestLogsPanel({ fetchLogs }: { fetchLogs?: RequestLogFetcher 
             <span className="text-sm text-muted-foreground">Loading requests…</span>
           </div>
         ) : logs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No API requests yet. Requests made with your API keys show up here.
-          </p>
+          <p className="text-sm text-muted-foreground">No API requests yet.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
             {logs.map((log) => {

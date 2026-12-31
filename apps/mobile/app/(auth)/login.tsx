@@ -256,9 +256,7 @@ export default function LoginScreen() {
               {reviewing ? 'Review the Terms for AGI Cloud' : 'AGI Cloud sign-in could not finish'}
             </EntryHeading>
             <EntryBody style={styles.lead}>
-              {reviewing
-                ? `Version dated ${termsVersion}. Your agreement will be recorded with your account.`
-                : termsError}
+              {reviewing ? `Version dated ${termsVersion}. We record your agreement.` : termsError}
             </EntryBody>
             {reviewing && termsError ? (
               <EntryError testID="mobile-terms-changed">{termsError}</EntryError>

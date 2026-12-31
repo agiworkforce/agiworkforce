@@ -92,7 +92,9 @@ describe('the Cloud tab of the Sessions sheet', () => {
       expect.stringContaining('trust this workspace'),
     );
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith(
-      expect.stringContaining('this AGI CLI cannot'),
+      expect.stringContaining(
+        ": this AGI CLI can't open account chats yet. It opened on the web instead.",
+      ),
     );
   });
 });

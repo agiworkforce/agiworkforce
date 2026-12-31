@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: 'Unsaved changes' line and 'All changes saved.' (AgentEditorPage.tsx:337-345).
 - Web: form error under the form when the name is empty or the save fails (AgentEditorPage.tsx:328-332).
-- Web: unsaved-changes dialog 'Your changes to this agent have not been saved. If you leave now, they will be lost.' (AgentEditorPage.tsx:186-191).
+- Web: unsaved-changes dialog 'Your changes to this agent aren't saved. Leaving discards them.' (AgentEditorPage.tsx:186-191).
 - CLI create from words success: 'Created <scope> agent `<name>` at <path>' plus 'The instructions were written by the model, so read the file before you use the agent.' (agents.rs:718-736).
 - CLI failure: 'Could not draft that agent: <error>' and 'For a blank template instead: /agents create <name>' (agents.rs:738-740).
 - CLI field error examples: 'Unknown color ...' and 'maxBudgetUsd takes a positive amount in US dollars, such as 0.50.' (agents.rs:1188-1215).

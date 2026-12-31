@@ -214,9 +214,7 @@ describe('AGI Code settings appearance group', () => {
     const screen = render(<CodeSettingsScreen />);
 
     expect(screen.getByText('Show + and - signs in diffs')).toBeTruthy();
-    expect(
-      screen.getByText('Mark added and removed lines with + and -, as well as color.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Mark added and removed lines with + and -.')).toBeTruthy();
     expect(screen.getByTestId('code-show-diff-signs').props.value).toBe(true);
 
     fireEvent(screen.getByTestId('code-show-diff-signs'), 'valueChange', false);

@@ -145,7 +145,7 @@ function KeepAwakeSetting() {
           <p className="mt-0.5 text-xs text-[var(--chat-text-secondary)]">
             {t(
               'agiWork.scheduled.keepAwakeHint',
-              `Scheduled tasks run only while ${PRODUCT_NAMES.desktop} is open. A run missed while the app was closed or the computer slept runs once when the app opens again, if it was due in the last 7 days.`,
+              `Scheduled tasks run only while ${PRODUCT_NAMES.desktop} is open. A missed run starts once when you open the app again, if it was due in the last 7 days.`,
             )}
           </p>
         </div>

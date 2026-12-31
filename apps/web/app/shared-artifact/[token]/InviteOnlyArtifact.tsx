@@ -17,8 +17,8 @@ export function InviteOnlyArtifact({ token, signedIn }: { token: string; signedI
         </h1>
         <p className="mb-6 text-muted-foreground">
           {signedIn
-            ? 'This was shared with specific people. Ask the person who shared it to invite the email address you signed in with.'
-            : 'This was shared with specific people. Sign in with the email address it was shared with.'}
+            ? 'Shared with specific people. Ask the sender to invite the email you signed in with.'
+            : 'Shared with specific people. Sign in with the invited email.'}
         </p>
         <Link
           href={signedIn ? '/' : webSignInHref(`/shared-artifact/${token}`)}

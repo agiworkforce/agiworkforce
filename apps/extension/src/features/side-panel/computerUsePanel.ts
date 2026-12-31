@@ -856,16 +856,13 @@ export { describeCancellationReason } from '../computer-use/browserTaskResult';
 const RUN_ACTIVITY_TIMEOUT_MS = 90_000;
 const RUN_COMMAND_TIMEOUT_MS = 15_000;
 
-const STOP_REFUSED_MESSAGE =
-  'The run could not be stopped and may still be driving the tab. Close the tab to be certain.';
+const STOP_REFUSED_MESSAGE = "Couldn't stop the task. Close the tab to be certain.";
 const GUIDANCE_REFUSED_MESSAGE = 'The details could not be added. Try again, or use Stop.';
 const GUIDANCE_NOT_APPLIED_MESSAGE = 'The task already finished, so these details weren’t used.';
-const RUN_LOST_MESSAGE =
-  'The background service stopped reporting on this run, so it is no longer being tracked here.';
+const RUN_LOST_MESSAGE = "Lost contact with this task, so it's no longer shown here.";
 const RUN_STATE_UNAVAILABLE_MESSAGE =
-  'Browser task status is unavailable. The task may still be running. Use Stop to try again.';
-const RUN_RECOVERED_MESSAGE =
-  'A browser-control run started before this panel was reopened is still active. Use Stop to end it.';
+  "Couldn't check the browser task. It may still be running. Use Stop to try again.";
+const RUN_RECOVERED_MESSAGE = 'An earlier browser task is still running. Use Stop to end it.';
 
 export type ComputerUseTaskSite =
   { kind: 'none' | 'restricted' } | { kind: 'ready' | 'needs-approval'; origin: string };
@@ -2187,10 +2184,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     wording?: { title?: string; allowLabel?: string },
   ): void {
     if (toolName === 'upload_file' && !upload) {
-      showHandoffBanner(
-        'The file upload request could not be verified, so it was skipped.',
-        'error',
-      );
+      showHandoffBanner("Couldn't check the file request, so it was skipped.", 'error');
       resolve('skip');
       return;
     }

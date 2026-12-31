@@ -329,9 +329,7 @@ describe('UsageSection', () => {
     renderSection();
 
     expect(
-      await screen.findByText(
-        'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.',
-      ),
+      await screen.findByText("Your billing period ended and hasn't renewed. Check Billing."),
     ).toBeTruthy();
     expect(screen.queryByText(/2,000 left|0 of 2,000/)).toBeNull();
   });
@@ -477,9 +475,7 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
 
     expect(await screen.findByText('Credit balances')).toBeTruthy();
     expect(
-      screen.getByText(
-        'Past a plan limit, bonus credits go first, soonest to expire, then bought credits.',
-      ),
+      screen.getByText('Past your plan limit, bonus credits are used first, then bought credits.'),
     ).toBeTruthy();
     expect(screen.getByText('60 credits')).toBeTruthy();
     expect(screen.getByText(/^Next expiry /)).toBeTruthy();
@@ -512,11 +508,7 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
 
     await screen.findByText('Credit balances');
     expect(screen.getAllByText('None')).toHaveLength(2);
-    expect(
-      screen.getByText(
-        'Credits from referrals and promotions show here with the date they expire.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Referral and promotion credits appear here.')).toBeTruthy();
   });
 
   it('admits a balance it could not read rather than reporting none', async () => {
@@ -607,11 +599,7 @@ describe('UsageSection contract-priced plans', () => {
     });
     const onExit = vi.fn();
     renderSection(onExit);
-    expect(
-      await screen.findByText(
-        'Your usage allowances and billing are set by your workspace contract.',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Set by your workspace contract.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'View workspace usage' }).getAttribute('href')).toBe(
       '/workspace/usage',
     );
@@ -908,7 +896,11 @@ describe('UsageSection monthly spend limit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove limit' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/no longer stop at 800 credits a month/)).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        /Credits past your plan limits will no longer stop at 800 a month\./,
+      ),
+    ).toBeTruthy();
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove limit' }));
 
@@ -1001,9 +993,7 @@ describe('UsageSection resets and limit uplifts', () => {
     renderSection();
     const card = await resetsCard();
     expect(within(card).getByTestId('usage-resets-status').textContent).toBe('No resets right now');
-    expect(
-      within(card).getByText(/When you get one, it shows here with its expiry date/),
-    ).toBeTruthy();
+    expect(within(card).getByText(/Your resets appear here with their expiry date\./)).toBeTruthy();
     expect(within(card).queryByRole('button', { name: 'Use reset' })).toBeNull();
   });
 
@@ -1025,7 +1015,7 @@ describe('UsageSection resets and limit uplifts', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Use reset' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Use your reset?')).toBeTruthy();
-    expect(within(dialog).getByText(/cannot be undone/)).toBeTruthy();
+    expect(within(dialog).getByText(/can['’]t be undone/)).toBeTruthy();
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use reset' }));
 
@@ -1059,7 +1049,7 @@ describe('UsageSection resets and limit uplifts', () => {
     const card = await resetsCard();
     const button = within(card).getByRole('button', { name: 'Use reset' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(within(card).getByText(/Use it once you are close to a limit/)).toBeTruthy();
+    expect(within(card).getByText(/Best used close to a limit\. Expires/)).toBeTruthy();
   });
 
   it('says why the server refused the reset', async () => {

@@ -61,11 +61,9 @@ describe('Mobile schedule policy', () => {
     const perDay = firingsPerDay(deployedSweepSchedule());
     expect(CLOUD_SCHEDULE_SWEEP_INTERVAL_MS).toBe(Math.floor((24 * 60 * 60 * 1000) / perDay));
     expect(MOBILE_SCHEDULE_CADENCE_NOTE).toContain(
-      `checked ${describeCloudScheduleSweep().cadence}`,
+      `Checked ${describeCloudScheduleSweep().cadence}`,
     );
-    expect(MOBILE_SCHEDULE_CADENCE_NOTE).toContain(
-      `${describeCloudScheduleSweep().window} Cloud window`,
-    );
+    expect(MOBILE_SCHEDULE_CADENCE_NOTE).toContain(`${describeCloudScheduleSweep().window} window`);
   });
 
   it('renders the deployed sweep in whole units instead of a fractional hour', () => {

@@ -105,7 +105,11 @@ describe('AgentExecutionSettings sandbox runtime availability', () => {
     await waitFor(() => {
       expect(screen.queryByRole('switch', { name: 'Enable terminal sandbox' })).toBeNull();
     });
-    expect(screen.getByText(/not available on Windows/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /There['’]s no sandbox for terminal commands on Windows\. They run with your account['’]s access\./,
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Access policy' })).toBeTruthy();
     expect(screen.queryByLabelText('Runtime executable')).toBeNull();
   });

@@ -54,7 +54,7 @@ function readBillingErrorCode(payload: Record<string, unknown>): string | null {
 async function upgradeGateRedirect(payload: Record<string, unknown>): Promise<string | null> {
   if (readBillingErrorCode(payload) !== 'waitlist_access_required') return null;
   await openExternalUrl(`${WEB_APP_URL}/pricing`);
-  return 'Paid upgrades are opening in stages. AGI pricing is now open in your browser, where you can join the waitlist or enter an access code.';
+  return 'Upgrades open in stages. Join the waitlist or enter an access code on the pricing page in your browser.';
 }
 
 function billingErrorFromPayload(payload: Record<string, unknown>, fallback: string): string {
@@ -338,7 +338,7 @@ export async function applyPlanUpgrade(
       return { kind: 'payment-action-required', paymentUrl };
     }
     throw new Error(
-      'Your card requires additional authentication, but Stripe did not return a hosted payment page. Open Billing to complete the pending payment; your current plan remains active until payment succeeds.',
+      'Your card needs another check. Open Billing to finish the payment. Your current plan stays active until then.',
     );
   }
   if (!response.ok) {

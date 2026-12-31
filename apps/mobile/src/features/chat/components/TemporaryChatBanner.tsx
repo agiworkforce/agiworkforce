@@ -17,8 +17,7 @@ export const TEMPORARY_CHAT_LOCAL_EXPLAINER =
 
 const PERSONALIZED_LABEL = 'Personalized';
 const UNPERSONALIZED_LABEL = 'Unpersonalized';
-const PERSONALIZATION_HINT =
-  'Personalized uses your profile, instructions and response style. Unpersonalized leaves them out.';
+const PERSONALIZATION_HINT = 'Personalized uses your profile, instructions and response style.';
 
 const DATA_USE_ROUTE = '/(app)/settings/cloud-privacy';
 

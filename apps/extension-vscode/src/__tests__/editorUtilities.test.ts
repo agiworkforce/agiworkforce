@@ -248,7 +248,7 @@ describe('routing', () => {
     await runEditorUtility({ ok: true, prompt: 'Explain this' });
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: The chat view is not available in this window. Reload the window and try again.`,
+      `${PRODUCT_NAMES.code}: the chat view isn't available. Reload the window and try again.`,
     );
   });
 });

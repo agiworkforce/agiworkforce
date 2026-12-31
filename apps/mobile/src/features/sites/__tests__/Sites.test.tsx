@@ -255,7 +255,7 @@ describe('published sites on mobile', () => {
     expect(screen.queryByLabelText('Site name')).toBeNull();
     expect(screen.getByText('Sites are available in AGI Cloud')).toBeTruthy();
     expect(
-      screen.getByText('Sites live in AGI Cloud; switching won’t upload your local chats.'),
+      screen.getByText('Sites are in AGI Cloud. Your local chats aren’t uploaded.'),
     ).toBeTruthy();
     expect(screen.queryByText(/Published sites/)).toBeNull();
     expect(mockGet).not.toHaveBeenCalled();
@@ -696,7 +696,7 @@ describe('published sites on mobile', () => {
       expect(alert).toHaveBeenCalledTimes(1);
       expect(alert).toHaveBeenCalledWith(
         title,
-        'The link stops working for everyone, and all shared and personal data visitors saved in this site is permanently erased. The original artifact stays in its chat. The deleted data cannot be recovered.',
+        "The link stops working, and all data visitors saved is erased. The artifact stays in its chat. This can't be undone.",
         [
           { text: 'Cancel', style: 'cancel', onPress: expect.any(Function) },
           { text: action, style: 'destructive', onPress: expect.any(Function) },

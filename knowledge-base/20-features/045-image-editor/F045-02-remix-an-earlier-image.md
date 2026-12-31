@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - On failure the Library row shows the error text (e.g. 'Only an image can be remixed.') (packages/ui/unified-chat/src/components/library/__tests__/LibraryView.test.tsx:1010-1020).
-- Too-large file: 'This file is too large to add from the Library. Download it, then add it from your device.' (library-chat-handoff.ts:21).
+- Too-large file: 'Too large to add from the Library. Upload it from your device.' (library-chat-handoff.ts:21).
 - Mobile with no model: alert 'Image generation is unavailable'.
 - In the panel, the new version replaces the shown image and is announced 'The new version of this image is ready'.
 

@@ -19,7 +19,7 @@ import { fallBackFromTurnedOffProvider } from '@/src/features/model-picker/provi
 export const PROVIDER_CONSENT_TEST_ID_PREFIX = 'settings-provider-consent-';
 
 const SECTION_TITLE = 'China-headquartered providers';
-const SECTION_BODY = 'Each stays off until you turn it on.';
+const SECTION_BODY = 'Off until you turn it on.';
 
 export function ChineseHqProviderConsentGroup() {
   const colors = useThemeColors();
@@ -41,10 +41,7 @@ export function ChineseHqProviderConsentGroup() {
       setChineseHqProviderConsent(providerId, true);
     } catch {
       setReviewingProvider(null);
-      Alert.alert(
-        'Privacy disclosure required',
-        'Complete the privacy disclosure before enabling this provider.',
-      );
+      Alert.alert('Privacy disclosure required', 'Read the privacy notice before turning this on.');
       return;
     }
     setConsent(readChineseHqConsent());

@@ -299,20 +299,24 @@ describe('Web conversation data settings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'Its share links stop working and stay off if you restore it, and pages published from it are deleted for good.',
+      '” moves to Recently deleted for 30 days. Its share links and published pages are deleted for good.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete all archived' }));
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'Their share links stop working and stay off if you restore them, and pages published from them are deleted for good.',
+      'Share links and published pages are deleted for good.',
     );
   });
 
   it('says a restored chat comes back without its share links or published pages', () => {
     render(<DeletedChatsSection />);
 
-    expect(screen.getByText(/without its share links or published pages/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Kept for 30 days\. Restored chats come back without share links or published pages\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('moves every archived chat in the current workspace only after confirmation', async () => {

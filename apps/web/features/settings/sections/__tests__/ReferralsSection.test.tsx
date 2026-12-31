@@ -121,11 +121,7 @@ describe('ReferralsSection', () => {
 
     render(<ReferralsSection />);
 
-    expect(
-      await screen.findByText(
-        'No one has joined with your link yet. Friends who sign up with it appear here.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('No one has joined with your link yet.')).toBeInTheDocument();
   });
 
   it('names every state a referred friend can be in', async () => {

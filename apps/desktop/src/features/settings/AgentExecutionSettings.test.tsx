@@ -43,7 +43,11 @@ describe('AgentExecutionSettings sandbox consent', () => {
     await user.click(await screen.findByRole('option', { name: 'Danger full access' }));
 
     expect(screen.getByRole('alertdialog')).toBeTruthy();
-    expect(screen.getByText(/does not bypass agent approval prompts/i)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /The agent still asks for approval, but a mistaken approval or a prompt injection can lose or expose your data\./i,
+      ),
+    ).toBeTruthy();
     expect(useSettingsStore.getState().executionPreferences.terminalSandbox.policy).toBe(
       'workspace-write',
     );
@@ -99,15 +103,23 @@ describe('agent command sandbox status', () => {
     render(<AgentExecutionSettings />);
 
     expect(screen.getByRole('combobox', { name: 'Access policy' })).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/^Agent commands:/);
+    expect(screen.getByRole('status').textContent).toMatch(
+      /^Agent commands are sandboxed\. They can read files, write only in the chat['’]s folder, and can['’]t reach services on this computer\./,
+    );
   });
 
   it('says plainly when agent commands are not sandboxed', () => {
-    expect(agentCommandSandboxStatus('danger-full-access', false)).toMatch(/not sandboxed/);
-    expect(agentCommandSandboxStatus('workspace-write', true)).toMatch(/not sandboxed on Windows/);
-    expect(agentCommandSandboxStatus('workspace-write', false)).toMatch(
-      /write only inside the chat’s folder/,
+    expect(agentCommandSandboxStatus('danger-full-access', false)).toMatch(
+      /Agent commands aren['’]t sandboxed\. After you approve one, it runs with your full file and network access\./,
     );
-    expect(agentCommandSandboxStatus('read-only', false)).toMatch(/write nothing/);
+    expect(agentCommandSandboxStatus('workspace-write', true)).toMatch(
+      /Agent commands aren['’]t sandboxed on Windows\. Each one asks before it runs\./,
+    );
+    expect(agentCommandSandboxStatus('workspace-write', false)).toMatch(
+      /write only in the chat’s folder/,
+    );
+    expect(agentCommandSandboxStatus('read-only', false)).toMatch(
+      /Agent commands are sandboxed\. They can read files, write only to a private temporary folder, and can['’]t reach services on this computer\./,
+    );
   });
 });

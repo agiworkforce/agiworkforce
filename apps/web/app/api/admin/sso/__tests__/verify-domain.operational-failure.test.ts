@@ -174,6 +174,8 @@ describe('SSO domain verification under backend failure', () => {
     const response = await VERIFY(req('POST'));
 
     expect(response.status).toBe(409);
-    expect((await response.json()).error).toMatch(/already been verified by another organization/);
+    expect((await response.json()).error).toMatch(
+      /" is already verified by another organization\. If it['’]s yours, contact support\./,
+    );
   });
 });

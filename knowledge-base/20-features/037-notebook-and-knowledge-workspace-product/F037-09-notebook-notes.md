@@ -89,7 +89,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Toasts for success and 'Your notes were not saved'.
-- Leaving with unsaved notes shows a discard dialog: 'Your notes have not been saved. If you leave now, they will be lost.' (ProjectNotes.tsx:137-140).
+- Leaving with unsaved notes shows a discard dialog: 'Your notes aren't saved. Leaving discards them.' (ProjectNotes.tsx:137-140).
 - A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29).
 
 **Settings**

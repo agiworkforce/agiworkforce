@@ -69,7 +69,7 @@ export function DesignBriefDialog({
         <DialogHeader>
           <DialogTitle>{heading}</DialogTitle>
           <DialogDescription>
-            The brief is kept with the design, so later changes can be checked against it.
+            Saved with the design to check later changes against.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">

@@ -291,7 +291,9 @@ describe('SkillsPluginsSettings', () => {
 
       const dialog = await screen.findByRole('alertdialog');
       expect(dialog).toHaveTextContent('Remove "Code Review" from Claude Code?');
-      expect(dialog).toHaveTextContent('you have to install it again');
+      expect(dialog).toHaveTextContent(
+        'Uninstalls the plugin from Claude Code, with its skills, agents and tools. To use it again, install it again.',
+      );
       expect(pluginChanges()).toEqual([]);
 
       await userEvent.click(within(dialog).getByRole('button', { name: 'Remove plugin' }));

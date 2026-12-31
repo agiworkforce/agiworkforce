@@ -47,7 +47,7 @@ const WIRE_TO_DB: Readonly<Record<ConnectorToolPermissionLevel, string>> = Objec
 export class CriticalStandingAllowError extends Error {
   constructor(connectorId: string, toolName: string) {
     super(
-      `${connectorId}/${toolName} can move money or delete data that cannot be recovered, so it ` +
+      `${connectorId}/${toolName} can move money or delete data that can't be recovered, so it ` +
         'asks every time and cannot be allowed always.',
     );
     this.name = 'CriticalStandingAllowError';

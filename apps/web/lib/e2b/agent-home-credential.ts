@@ -86,7 +86,7 @@ export async function typeCredentialIntoAgentHome(
   if (target.origin !== new URL(request.origin).origin) {
     return {
       ok: false,
-      message: `The computer now shows ${target.origin ?? 'another page'}, not the page you typed this for. Check it, then try again.`,
+      message: `The computer now shows ${target.origin ?? 'another page'}, not the page you typed this for. Check it and try again.`,
     };
   }
   const path = `/root/.agi-credential-${randomUUID()}`;

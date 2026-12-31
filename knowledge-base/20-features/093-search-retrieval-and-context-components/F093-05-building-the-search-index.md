@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Status text and error messages such as 'Semantic indexing needs managed compute on your plan or workspace; keyword search still works.' (retrieval-index-service.ts:104-117).
+- Status text and error messages such as 'Keyword search only. Search by meaning isn't available on your account right now.' (retrieval-index-service.ts:104-117).
 - 202 response with indexing state and 'dispatched' flag from the reindex route.
 
 **Settings**
@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 | No route or not entitled | Retry in 6 hours. | retrieval-index-service.ts:46,720-722 |
 | Source gone | Document deleted, outcome removed. | retrieval-index-service.ts:690-697 |
 | Newer run took over | This run writes nothing and skips. | retrieval-index-service.ts:741-748 |
-| Chunk write fails | Settled as failed with 'This source could not be indexed. Retry indexing to try again.' | retrieval-index-service.ts:130,754-769 |
+| Chunk write fails | Settled as failed with 'Couldn't prepare this source for search. Retry indexing.' | retrieval-index-service.ts:130,754-769 |
 | Workflow does not start | Warn; the next sweep retries, but only after the 15-minute dispatch hold (DISPATCH_HOLD_MINUTES) set at reservation, not the 10-minute lease. | apps/web/lib/workflows/start-retrieval-index-workflow.ts:43-46; retrieval-index-service.ts:50-51,790-815 |
 | Unchanged text | Settled 'unchanged' with no cost. | retrieval-index-service.ts:700-717 |
 | Lease expiry | A stuck 'indexing' document is picked up again after 10 minutes. | retrieval-index-service.ts:50,478-492,806 |

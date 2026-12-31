@@ -469,7 +469,9 @@ describe('RootLayout app lock reset', () => {
 
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls[0]?.[0]).toBe('Erase AGI data on this device?');
-    expect(alert.mock.calls[0]?.[1]).toMatch(/Local chats, memory, settings and downloaded models/);
+    expect(alert.mock.calls[0]?.[1]).toMatch(
+      /Local chats, memory, settings and models are deleted and you['’]re signed out\. Cloud chats stay in your account\./,
+    );
     expect(mockWipeAllLocalData).not.toHaveBeenCalled();
     expect(mockClearBiometricFlag).not.toHaveBeenCalled();
 
@@ -614,7 +616,9 @@ describe('RootLayout app lock reset', () => {
     await pressReset();
 
     expect(alert.mock.calls[0]?.[0]).toBe('Reset app lock and sign out?');
-    expect(alert.mock.calls[0]?.[1]).toMatch(/local chats stay on this device/);
+    expect(alert.mock.calls[0]?.[1]).toMatch(
+      /This turns off App Lock and signs you out\. Local chats stay on this device\./,
+    );
 
     await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
 

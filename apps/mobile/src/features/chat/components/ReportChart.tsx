@@ -615,7 +615,7 @@ function PieChartView({
       <Text
         style={{ fontSize: typeScale.footnote, color: colors.textSecondary, paddingVertical: 8 }}
       >
-        Nothing to plot. Every value in this chart is zero or less.
+        Nothing to show. Every value is zero or less.
       </Text>
     );
   }

@@ -253,7 +253,7 @@ export const useScheduleStore = create<ScheduleState>()(
           console.warn('Failed to fetch schedules:', error);
           set({
             loadFailed: true,
-            error: 'Could not load scheduled tasks. Check your connection and retry.',
+            error: "Couldn't load scheduled tasks. Check your connection and try again.",
           });
         } finally {
           if (isCloudAccountEpochCurrent(account)) set({ loading: false });
@@ -349,7 +349,7 @@ export const useScheduleStore = create<ScheduleState>()(
               return { schedules };
             });
           }
-          set({ error: 'Could not delete this task. Check your connection and retry.' });
+          set({ error: "Couldn't delete this task. Check your connection and try again." });
           return false;
         }
       },
@@ -363,7 +363,7 @@ export const useScheduleStore = create<ScheduleState>()(
         const newActive = !schedule.isActive;
         if (newActive && !isMobileScheduleRecurrenceSupported(schedule.recurrence)) {
           set({
-            error: 'Choose Once, Daily, Weekly, or Monthly before activating this legacy schedule.',
+            error: 'Choose Once, Daily, Weekly or Monthly first.',
           });
           return;
         }

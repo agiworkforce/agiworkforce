@@ -183,7 +183,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
         {
           error: {
             message:
-              'Your current plan has no paid Stripe subscription to credit. Starting a paid plan requires full-price checkout.',
+              'Your current plan has no payment to credit, so a new plan is charged at full price.',
             type: 'invalid_request_error',
             code: 'checkout_required',
           },
@@ -223,8 +223,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
       {
         error: {
           message:
-            'This plan is scheduled to end and cannot be changed while a cancellation is pending. ' +
-            'No charge was made. Resume the subscription from billing, then change plans.',
+            'This plan is set to end. Nothing was charged. Resume it in billing, then change plans.',
           type: 'invalid_request_error',
           code: PLAN_ENDING_CODE,
           ...(subscriptionEndsAt ? { ends_at: subscriptionEndsAt } : {}),

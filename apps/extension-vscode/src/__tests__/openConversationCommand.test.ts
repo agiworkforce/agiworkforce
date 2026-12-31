@@ -216,7 +216,7 @@ describe('palette entries that a tree row usually fills in', () => {
     await handlers.get('agi-workforce.memory.delete')?.();
 
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      'Sign in to AGI Cloud to change the memory your account shares across clients.',
+      'Sign in to AGI Cloud to change your memory.',
       'Sign in',
     );
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith(

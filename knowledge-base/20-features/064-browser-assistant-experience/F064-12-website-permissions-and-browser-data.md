@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Chrome: denial text from the org policy or 'not approved' wording (sitePolicyDenialMessage, apps/extension/src/features/site-policy/store.ts:91-110).
 - Chrome: 'Access to this site was withdrawn, so the run was stopped...' when approval is removed mid-run (computerUsePanel.ts:820).
-- Desktop confirm text 'Cookies, sign-ins and data that sites saved in the browser pane are deleted and cannot be recovered. You will be signed out of every site you used there. Your account and Chrome are not affected.' (BrowserPaneSettings.tsx:42-43).
+- Desktop confirm text 'Cookies, sign-ins and site data in the browser pane are deleted for good. Your account and Chrome don't change.' (BrowserPaneSettings.tsx:42-43).
 - Desktop status 'Browsing data cleared.' or 'That change could not be saved.'
 
 **Settings**

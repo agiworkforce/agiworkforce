@@ -66,7 +66,7 @@ export default function OperationsControlsPanel() {
   const completeMove = (move: PendingRegionMove) =>
     confirm({
       title: `Mark ${move.name}'s move to ${move.to} complete?`,
-      description: `Do this only after the runbook's copy into ${move.to} is verified; the console cannot check it. The workspace is recorded in ${move.to} from now on and its request is cleared, so moving back needs a new request from the workspace.`,
+      description: `Do this only after the copy into ${move.to} is verified. The workspace is recorded in ${move.to} from now on. Moving back needs a new request.`,
       confirmLabel: 'Mark complete',
       destructive: true,
       onConfirm: () =>
@@ -85,7 +85,7 @@ export default function OperationsControlsPanel() {
     confirm({
       title: `Announce "${release.headline}"?`,
       description:
-        'Every account that turned on product update notifications gets an in-app notice and a push to its phone. A sent push cannot be taken back, and each release can be announced once.',
+        "Sends an in-app notice and a push to every account with product updates on. It can't be taken back, and each release can be announced once.",
       confirmLabel: 'Announce',
       destructive: true,
       onConfirm: () =>

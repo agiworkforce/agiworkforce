@@ -129,7 +129,9 @@ describe('WorkspacePolicySection security controls', () => {
     });
     renderSection();
     expect(screen.getByLabelText('Require multi-factor authentication')).toBeDisabled();
-    expect(screen.getByText(/Could not confirm authenticator setup/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/We couldn['’]t check authenticator setup\. Try again first\./i),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(/members cannot set up an authenticator app yet/i),
     ).not.toBeInTheDocument();
@@ -205,10 +207,12 @@ describe('WorkspacePolicySection security controls', () => {
     mockOverview.mockReturnValue(overview({ policy: policy({ retentionEnforced: false }) }));
     renderSection();
 
-    expect(screen.getByText(/Nothing is deleted until enforced below/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/off\. nothing is deleted\. turning it on starts permanent deletion/i),
+      screen.getByText(
+        /Days since a chat's last activity\. Nothing is deleted until you turn it on below\./i,
+      ),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Off\. Turning it on deletes chats for good\./i)).toBeInTheDocument();
     expect(screen.getByLabelText('Enforce the retention window')).not.toBeChecked();
   });
 
@@ -217,9 +221,11 @@ describe('WorkspacePolicySection security controls', () => {
     renderSection();
 
     expect(
-      screen.getByText(/Each night, chats idle for .+ days are permanently deleted/i),
+      screen.getByText(/days are deleted for good, except under legal hold\./i),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/off\. nothing is deleted\. turning it on/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Off\. Turning it on deletes chats for good\./i),
+    ).not.toBeInTheDocument();
   });
 
   it('toggles zero data retention only', async () => {
@@ -297,10 +303,10 @@ describe('WorkspacePolicySection security controls', () => {
     renderSection();
 
     expect(
-      screen.getByText('Your role can see these but not change them. Ask an owner or admin.'),
+      screen.getByText('View only. Ask an owner or admin to change these.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Anyone whose role includes the audit trail can download it/),
+      screen.getByText(/Roles with audit access can download it as JSONL\. Exports are logged\./),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Only an owner or admin|Owners and admins can/)).toBeNull();
   });
@@ -327,11 +333,7 @@ describe('WorkspacePolicySection with no saved policy', () => {
     expect(screen.getByText(/No policy yet, so nothing is restricted/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Allow Cloud compute')).toBeChecked();
     expect(screen.getByLabelText('Allow memory')).toBeChecked();
-    expect(
-      screen.getByText(
-        'Members may use memory here. Each member turns it on for this workspace in their own settings.',
-      ),
-    ).toBeVisible();
+    expect(screen.getByText('Each member turns memory on in their own settings.')).toBeVisible();
     expect(screen.queryByText(/personal settings/i)).toBeNull();
     expect(screen.getByRole('checkbox', { name: /^Cloud/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^Your own keys/ })).toBeChecked();

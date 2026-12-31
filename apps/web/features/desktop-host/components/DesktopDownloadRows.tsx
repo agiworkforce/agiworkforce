@@ -3,13 +3,12 @@ import { Switch } from '@agiworkforce/ui';
 import { settingsRowName } from '@/features/settings/lib/settings-rows';
 import { DESKTOP_SETTINGS_BUTTON_CLASS, DesktopSettingsRow as Row } from './DesktopSettingsRow';
 
-const ASK_HINT = 'Choose a place for each file you download in this app.';
+const ASK_HINT = 'Choose where to save each file.';
 const FOLDER_LABEL = 'Download folder';
 const DEFAULT_FOLDER = 'Downloads';
 const CHOOSE_FOLDER = 'Choose folder';
 const USE_DEFAULT_FOLDER = 'Use Downloads';
-const PAUSE_HINT =
-  'New versions download later while this Mac uses Low Data Mode or a personal hotspot.';
+const PAUSE_HINT = 'New versions wait while you use Low Data Mode or a hotspot.';
 /** Any value but an empty one opens the app's folder window; the page never names a folder. */
 const OPEN_FOLDER_WINDOW = 'choose';
 

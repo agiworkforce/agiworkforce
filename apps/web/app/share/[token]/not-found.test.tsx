@@ -18,7 +18,9 @@ describe('SharedConversationNotFound', () => {
       within(main).getByRole('heading', { level: 1, name: 'Shared conversation unavailable' }),
     ).toBeVisible();
     expect(
-      within(main).getByText(/expired, been revoked, or been entered incorrectly/i),
+      within(main).getByText(
+        /This link may be expired, removed or mistyped\. Ask the sender for a new one\./i,
+      ),
     ).toBeVisible();
     expect(within(main).getByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/');
   });

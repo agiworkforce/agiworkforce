@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Pressed state on the chosen button (aria-pressed).
-- Error text 'That permission was not saved, so the assistant still follows the level shown here. Try again.' (apps/web/features/connectors/stores/tool-permissions-store.ts:31-32).
+- Error text 'Couldn't save. The level shown still applies. Try again.' (apps/web/features/connectors/stores/tool-permissions-store.ts:31-32).
 - In chat: an approval request for Ask, and for Deny the tool result 'Tool is blocked by this account's connector permissions and was not executed' (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4162-4166).
 - Mobile alerts 'Could not update permission' and 'Could not reset permission' (ConnectorDetailScreen.tsx:523, 547).
 

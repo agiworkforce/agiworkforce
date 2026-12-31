@@ -98,9 +98,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web notices: 'This reply cannot take a message now, so yours sends when it finishes.' (ChatComposerNew.tsx:4470); 'Your message did not reach the running reply. It is still queued.' (ChatComposerNew.tsx:4465).
-- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
-- Web research: 'Your guidance is applied when the current step finishes, and the plan updates to follow it.' (ResearchActivity.tsx:604-612).
-- Mobile: 'Sent. The agent reads your message at its next step.' or errors in an alert text (RunSteerInput.tsx:84-100).
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.'
+- Web research: 'Applied when the current step finishes.' (ResearchActivity.tsx:604-612).
+- Mobile: 'Sent. The agent reads it at its next step.' or errors in an alert text (RunSteerInput.tsx:84-100).
 - Server: 202 on accepted steer; 409 messages such as 'This task already has 10 messages waiting...' (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/steer/route.ts:62-85).
 - CLI: status text 'answering the side question' (tui_app.rs:7636).
 
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 4. Queue a message, then switch to another chat before the reply ends: nothing is sent into the other chat, a notice explains, and the message is still queued when the original chat is opened again.
 5. On a running cloud task with Follow-up behavior set to Steer, an Enter-sent message without attachments shows 'Sent to the running reply' and the agent acts on it at its next step; with an attachment it stays queued.
 6. Press Cmd/Ctrl+Shift+Enter with the setting at Queue: that one message is steered instead.
-7. On mobile, 'Message the agent' on a running task sends text and shows 'Sent. The agent reads your message at its next step.'; on a finished task the control is not shown.
+7. On mobile, 'Message the agent' on a running task sends text and shows 'Sent. The agent reads it at its next step.'; on a finished task the control is not shown.
 8. On the CLI, '/btw <question>' during or between turns returns a 'btw:' answer and the main conversation history is unchanged.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -254,7 +254,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Chat switched while a message is queued (web) | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
+| Chat switched while a message is queued (web) | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is waiting in the chat you left. Open that chat to send it.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
 | Queued send refused or fails (web) | Row stays in the queue; only a successful current send removes it. | ChatComposerNew.tsx:4373-4380 |
 | Stop pressed (CLI) | Queued prompts go back into the composer, nothing is sent. | apps/cli/src/tui/tui_app.rs:8754-8760 |
 | Stop or failed send (mobile) | Declined or failed queued send returns text and attachments to the composer, marked unsent. | ChatInput.tsx:1128-1195 |
@@ -304,7 +304,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile Message the agent**
   1. Open a running cloud task on a phone.
   2. Tap 'Message the agent', type guidance, tap 'Send to the agent'.
-  - Expected: 'Sent. The agent reads your message at its next step.'; the task keeps progress.
+  - Expected: 'Sent. The agent reads it at its next step.'; the task keeps progress.
 - **CLI side question**
   1. Run a CLI chat and send a prompt.
   2. During the turn type '/btw summarise so far' and Enter.

@@ -88,7 +88,7 @@ describe('CompareScreen in Local Mode', () => {
     render(<CompareScreen />);
 
     expect(screen.getByTestId('cloud-sync-blocked-banner')).toBeTruthy();
-    expect(screen.getByText(/Model comparison runs on AGI Cloud/)).toBeTruthy();
+    expect(screen.getByText(/Comparing models needs AGI Cloud\. Nothing was sent\./)).toBeTruthy();
     expect(screen.queryByLabelText('Send comparison prompt')).toBeNull();
     expect(screen.queryByLabelText(/^Select model A/)).toBeNull();
   });
@@ -169,6 +169,8 @@ describe('CompareScreen egress refusal copy', () => {
     fireEvent.press(screen.getByLabelText('Send comparison prompt'));
 
     expect(screen.queryByText(new RegExp(GUARD_MESSAGE_FRAGMENT))).toBeNull();
-    expect(screen.getAllByText(/Model comparison runs on AGI Cloud/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Comparing models needs AGI Cloud\. Nothing was sent\./).length,
+    ).toBeGreaterThan(0);
   });
 });

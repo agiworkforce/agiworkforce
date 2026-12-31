@@ -771,7 +771,7 @@ describe('useChatStream', () => {
       const assistantSaves = serve(
         `${frame({
           x_stream_error: {
-            message: 'The free provider could not complete this answer.',
+            message: "This answer couldn't be finished. Try again or pick another free model.",
             code: 'free_model_stream_failed',
             retryable: false,
           },
@@ -901,7 +901,7 @@ describe('useChatStream', () => {
           JSON.stringify({
             error: {
               code: 'free_trial_token_budget_reached',
-              message: 'You have reached the current free usage limit.',
+              message: "You've reached your free usage limit.",
               resets_at: resetsAt,
             },
           }),
@@ -934,7 +934,7 @@ describe('useChatStream', () => {
     'blames the account for a refused Free message only when its own limit is spent (%s)',
     async (reason, own) => {
       const message = own
-        ? 'You have reached the current free usage limit.'
+        ? "You've reached your free usage limit."
         : "Free cloud usage has reached today's shared limit and is paused. Upgrade to keep going.";
       const resetsAt = '2099-01-01T00:00:00.000Z';
       vi.mocked(fetch).mockResolvedValueOnce(
@@ -4145,11 +4145,14 @@ describe('useChatStream', () => {
       );
       let send: Promise<boolean> | undefined;
       act(() => {
-        send = result.current.sendMessage('Start a new turn', {
-          conversationId: RECOVERED_CONVERSATION_ID,
-          assistantMessageId,
-          workMode: 'agiwork',
-        });
+        send = result.current.sendMessage(
+          "This turn can't continue under your current privacy settings. Start a new one.",
+          {
+            conversationId: RECOVERED_CONVERSATION_ID,
+            assistantMessageId,
+            workMode: 'agiwork',
+          },
+        );
       });
       await vi.waitFor(() =>
         expect(

@@ -79,7 +79,7 @@ describe('SecureStorageUnavailable', () => {
       <SecureStorageUnavailable onRetry={onRetry} />,
     );
 
-    expect(getByText(/Nothing has been deleted/)).toBeTruthy();
+    expect(getByText(/Nothing was deleted\. Unlock this device and try again\./)).toBeTruthy();
     expect(queryByText(/Exception|Error|\.swift/)).toBeNull();
     fireEvent.press(getByTestId('secure-storage-retry'));
     expect(onRetry).toHaveBeenCalledTimes(1);

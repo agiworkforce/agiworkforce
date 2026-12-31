@@ -829,7 +829,7 @@ export function LibraryView({
             confirm({
               title: `Create a public link to ${libraryItemDisplayName(item)}?`,
               description:
-                'Anyone with the link can open this artifact without signing in, including anyone they forward it to. You can withdraw the link later, but a copy someone already saved stays with them.',
+                'Anyone with the link can open this without signing in. You can remove the link later, but not copies people saved.',
               confirmLabel: 'Create link',
               onConfirm: () => runHostAction(item, 'Share', () => shareArtifact(item)),
             })
@@ -857,8 +857,7 @@ export function LibraryView({
     (item: LibraryItem) =>
       confirm({
         title: `Delete ${libraryItemDisplayName(item)}?`,
-        description:
-          'It moves to Recently deleted, where it stays restorable for 30 days before it is removed for good.',
+        description: 'It moves to Recently deleted for 30 days.',
         confirmLabel: 'Delete',
         destructive: true,
         onConfirm: () => runMutation(item.id, 'Delete', () => transport.deleteItem(item.id)),
@@ -870,8 +869,7 @@ export function LibraryView({
     (item: LibraryItem) =>
       confirm({
         title: `Permanently delete ${libraryItemDisplayName(item)}?`,
-        description:
-          'The stored bytes are erased now. Nothing restores this file, and anything linking to it stops resolving.',
+        description: "This file is deleted now and can't be restored. Links to it stop working.",
         confirmLabel: 'Delete permanently',
         destructive: true,
         onConfirm: () =>

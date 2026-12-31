@@ -37,10 +37,10 @@ export function ImageTranscriptRecoveryNotice({
       }
       detail={
         isPromptFailure
-          ? "AGI couldn't save your prompt, so no credits were used and no image provider was called."
+          ? "Your prompt couldn't be saved. No credits were used."
           : isGenerationFailure
-            ? 'Retry saves the failure state and its wait time to this chat without calling an image provider.'
-            : 'The image is safe in Library. Retry saves this same image to the chat without generating or charging again.'
+            ? 'Retry saves this to the chat without making an image.'
+            : 'The image is safe in your Library. Retry adds it to the chat at no charge.'
       }
       actions={[
         {

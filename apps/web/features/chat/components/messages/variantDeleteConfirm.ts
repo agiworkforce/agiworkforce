@@ -51,7 +51,7 @@ export function variantDeleteConfirm(options: {
   const copy = VERSION_COPY[options.role];
   return {
     title: copy.title,
-    description: `${deleted(copy.subject, options.followerCount)}. ${surviving(copy.siblings, options.siblingCount)}. This cannot be undone.`,
+    description: `${deleted(copy.subject, options.followerCount)}. ${surviving(copy.siblings, options.siblingCount)}. This can't be undone.`,
     confirmLabel: copy.confirmLabel,
   } satisfies DestructiveConfirmCopy;
 }

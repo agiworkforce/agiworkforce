@@ -77,7 +77,7 @@ export function CloudSafetySection() {
     <div className="flex flex-col gap-5" data-testid="cloud-safety">
       <SectionHeading
         title="Safety"
-        description="Choose additional safeguards for Managed Cloud prompts. This setting belongs to your Cloud account and applies on every surface."
+        description="Extra protection for AGI Cloud chats, on every app."
       />
 
       {loading ? <SectionLoading label="Loading your safety settings…" /> : null}
@@ -89,9 +89,8 @@ export function CloudSafetySection() {
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground">Reduce sensitive content</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Block clearly explicit or harmful how-to prompts before they reach a Managed Cloud
-                model. Educational, medical, journalistic, and support-seeking discussion remains
-                available.
+                Blocks explicit or harmful how-to prompts. Educational, medical, journalistic and
+                support topics still work.
               </p>
             </div>
             <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -106,9 +105,7 @@ export function CloudSafetySection() {
             </label>
           </div>
           <p className="border-t border-border/60 p-5 text-xs leading-5 text-muted-foreground">
-            This changes prompt admission for Managed Cloud only. It does not monitor conversations,
-            notify another person, or replace emergency services, and it does not apply to Local
-            Mode, which never leaves this device.
+            For AGI Cloud only. It doesn’t alert anyone or replace emergency services.
           </p>
         </div>
       ) : null}

@@ -137,9 +137,8 @@ const RECORDING_PARTLY_ATTACHED_TOAST =
   'Some screenshots were not attached. They are still in your recording.';
 const RECORDING_NOT_ATTACHED_TOAST =
   'No screenshots were attached. They are still in your recording.';
-const ATTACH_RETENTION_NOTE = `Saved to your Library until you delete them. Deleted files can be restored for ${RESOURCE_RECOVERY_WINDOW_DAYS} days.`;
-const TEMPORARY_ATTACH_RETENTION_NOTE =
-  'Kept out of your Library and deleted with this temporary chat.';
+const ATTACH_RETENTION_NOTE = `Saved to your Library. Deleted files can be restored for ${RESOURCE_RECOVERY_WINDOW_DAYS} days.`;
+const TEMPORARY_ATTACH_RETENTION_NOTE = 'Not saved to your Library. Deleted with this chat.';
 const ROW_LABEL_LIBRARY = 'Add from library';
 const ROW_LABEL_IMAGE = 'Create image';
 const ROW_LABEL_VIDEO = 'Create video';
@@ -162,8 +161,7 @@ const ROW_LABEL_CLIPBOARD_BUSY = 'Reading clipboard…';
 const ROW_LABEL_LOCAL_COMMAND = 'Run a local command';
 const ROW_LABEL_BROWSER = 'Use the browser';
 const ROW_LABEL_DEVICE_STEPS = 'Use this computer';
-const DEVICE_STEPS_TITLE =
-  'Lets AGI use your approved folders, apps and browser here. Off keeps the chat in the cloud.';
+const DEVICE_STEPS_TITLE = 'Lets AGI use your approved folders, apps and browser.';
 const ROW_LABEL_SKILLS = 'Skills';
 const ROW_LABEL_CONNECTORS = 'Connectors';
 

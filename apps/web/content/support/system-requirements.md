@@ -21,8 +21,8 @@ AGI names four browsers: Chrome, Edge, Firefox and Safari, each in a current
 version. We publish no minimum version number, because the page checks features
 and not versions. When a page loads, it looks for a small set of modern
 JavaScript features. A browser that lacks one shows this notice at the top of
-the page: "This browser is too old to run AGI. Open it in a current version of
-Chrome, Edge, Firefox or Safari."
+the page: "This browser is too old for AGI. Use a current version of Chrome, Edge,
+Firefox or Safari."
 
 A browser with JavaScript turned off shows a notice that asks you to turn it on.
 

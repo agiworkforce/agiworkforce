@@ -28,8 +28,8 @@ async function invokeNative<T>(command: string, args?: Record<string, unknown>):
 
 function bodyShowsCurrentCapabilityReason(bodyText: string): boolean {
   return (
-    bodyText.includes('not verified for Tasks') ||
-    bodyText.includes('not verified for agentic planning')
+    bodyText.includes("can't run Tasks yet. Choose another model. Project chat still works.") ||
+    bodyText.includes("can't run Tasks yet. Project chat still works.")
   );
 }
 

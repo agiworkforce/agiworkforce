@@ -251,7 +251,9 @@ describe('UpgradeOrderPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('plan change scheduled');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You have a plan change scheduled for your renewal. Keep your current plan in Settings > Billing, then upgrade.',
+    );
     expect(screen.getByRole('link', { name: 'Go to billing settings' })).toHaveAttribute(
       'href',
       '/settings/billing',
@@ -695,7 +697,7 @@ describe('UpgradeOrderPanel', () => {
       await screen.findByRole('region', { name: 'premium upgrade waitlist' });
       expect(screen.queryByText(/auto renew/i)).toBeNull();
       expect(screen.queryByText(/tax is calculated at checkout/i)).toBeNull();
-      expect(screen.queryByText(/you will then be charged/i)).toBeNull();
+      expect(screen.queryByText(/\/month \+ tax until you cancel\. Cancel before/i)).toBeNull();
     });
 
     it('holds back a referral trial it cannot start until upgrade access arrives', async () => {
@@ -713,7 +715,7 @@ describe('UpgradeOrderPanel', () => {
       expect(await within(order).findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByText(/free trial/i)).toBeNull();
       expect(screen.queryByText(/due today/i)).toBeNull();
-      expect(screen.queryByText(/you will then be charged/i)).toBeNull();
+      expect(screen.queryByText(/\/month \+ tax until you cancel\. Cancel before/i)).toBeNull();
       expect(screen.queryByText(/auto renew/i)).toBeNull();
     });
 
@@ -842,7 +844,7 @@ describe('UpgradeOrderPanel', () => {
 
       const order = screen.getByRole('region', { name: 'Order details' });
       expect(within(order).getByRole('alert')).toHaveTextContent(
-        'Your session expired before we could read your plan. Nothing has been charged.',
+        'Your session expired. Nothing was charged.',
       );
       expect(within(order).getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
         'href',

@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web ratio menu lists only ratios the model supports (imageGenerationOptions.ts:73-106).
-- Mobile note: 'Makes a new image in that shape from the same description.' (ImageChangeSheet.tsx:22).
+- Mobile note: 'Makes a new image in that shape.' (ImageChangeSheet.tsx:22).
 
 **Journey**
 
@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Role status 'Generating a new version of this image', then 'The new version of this image is ready'.
 - Error line: 'This browser cannot prepare the image for reframing.' or 'Could not prepare this image for reframing. Try again.' (ImageGenerationCard.tsx:481-491).
-- Model that cannot edit: hint 'Describing a change generates a new image from the updated description. The image above is not modified.' (ImageGenerationCard.tsx:733).
+- Model that cannot edit: hint 'Describe a change to make a new image. This one stays as it is.' (ImageGenerationCard.tsx:733).
 
 **Settings**
 

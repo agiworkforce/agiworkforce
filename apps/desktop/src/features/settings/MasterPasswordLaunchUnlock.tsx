@@ -69,8 +69,8 @@ export function MasterPasswordLaunchUnlock() {
         <DialogHeader>
           <DialogTitle>Unlock your saved keys</DialogTitle>
           <DialogDescription>
-            {MASTER_PASSWORD_SCOPE} Until you unlock, chats that use your own keys cannot send.
-            Local models and your account are not affected.
+            {MASTER_PASSWORD_SCOPE} Until you unlock, chats on your own keys can’t send. Local
+            models and your account still work.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">

@@ -170,7 +170,7 @@ First run: to confirm
 | 22 | Click "Unarchive" | "No archived projects."; the button "Active projects" is still there | 10 s |
 | 23 | Click "Active projects" | Both cards, "QA Beta" first, because it changed last; no "Archived" button | 5 s |
 | 24 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
-| 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”, and its scheduled tasks are paused. This cannot be undone.", "Cancel" and "Delete" | 3 s |
+| 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and people it's shared with lose access. Its chats move to “All Chats” and its scheduled tasks pause. This can't be undone.", "Cancel" and "Delete" | 3 s |
 | 26 | Click "Cancel" | The dialog closes and the card stays | 3 s |
 | 27 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
 | 28 | Click "Delete" | The dialog "Delete "QA Alpha"?" | 3 s |
@@ -245,7 +245,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the three dots on "QA Edit" | The list with "Edit details", in sight without scrolling | 3 s |
-| 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows "0 / 10,000" | 5 s |
+| 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows grey "e.g. "Respond in Spanish. Keep answers short."" and "0 / 10,000" | 5 s |
 | 3 | Scroll down inside the window | "Default model", "New chats start with" ("Run code", "Research", "Skill"), "Personalization", "Memory", each with its boxes, then "Files" | 5 s |
 | 4 | Scroll up inside the window | "Project name" again | 5 s |
 | 5 | Click the box "Project name" | The cursor is in it | 2 s |
@@ -271,7 +271,7 @@ First run: to confirm
 | 25 | Click "Edit details" | The window "Project settings" | 5 s |
 | 26 | Click the box "Project name" | The cursor is in it | 2 s |
 | 27 | Type `x` | The name gains an "x" | 3 s |
-| 28 | Click the x at the top right of the window | A dialog "Discard unsaved changes?" with "Your changes to this project have not been saved. If you leave now, they will be lost.", "Keep editing" and "Discard" | 3 s |
+| 28 | Click the x at the top right of the window | A dialog "Discard unsaved changes?" with "Your changes to this project aren't saved. Leaving discards them.", "Keep editing" and "Discard" | 3 s |
 | 29 | Click "Keep editing" | The window stays with the "x" in the name | 3 s |
 | 30 | Press Escape | The same dialog "Discard unsaved changes?" | 3 s |
 | 31 | Click "Discard" | Both close; the card name has no "x" | 3 s |

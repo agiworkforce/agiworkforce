@@ -612,7 +612,11 @@ describe('CloudRuntime', () => {
       await vi.waitFor(() => {
         expect(
           events.some(
-            (e) => e.type === 'error' && e.error.includes('could not save the Cloud reply'),
+            (e) =>
+              e.type === 'error' &&
+              e.error.includes(
+                "Couldn't save this reply on this device. It won't be here when you open the chat again.",
+              ),
           ),
         ).toBe(true);
       });
@@ -1913,18 +1917,18 @@ describe('what a reader is told when this machine cannot record a failure', () =
     await runtime.sendMessage('conv_save_failure', 'Hi');
     await vi.waitFor(() =>
       expect(
-        events.some((event) => event.type === 'error' && /could not save/.test(event.error)),
+        events.some((event) => event.type === 'error' && /couldn['’]t save/i.test(event.error)),
       ).toBe(true),
     );
 
     const saveFailures = events
-      .filter((event) => event.type === 'error' && /could not save/.test(event.error))
+      .filter((event) => event.type === 'error' && /couldn['’]t save/i.test(event.error))
       .map((event) => (event.type === 'error' ? event.error : ''));
     expect(saveFailures).toContain(
-      'This device could not save the Cloud reply. The answer above is on screen but will not be here when you reopen this conversation.',
+      "Couldn't save this reply on this device. It won't be here when you open the chat again.",
     );
     expect(saveFailures).toContain(
-      'The Cloud task failed, and this device could not save that result. Reopening this conversation may not show the failed turn. Try again.',
+      "The task failed, and this device couldn't save that. Try again.",
     );
     for (const event of events) {
       if (event.type !== 'error') continue;

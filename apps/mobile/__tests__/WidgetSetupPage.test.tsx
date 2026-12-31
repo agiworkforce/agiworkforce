@@ -70,9 +70,7 @@ describe('Quick Access screen, describes only real integrations', () => {
       expect(getByText(label)).toBeTruthy();
     }
 
-    expect(
-      getByText('Hear an answer without opening the app, once Ask from Siri is on'),
-    ).toBeTruthy();
+    expect(getByText('Hear answers without opening the app. Needs Ask from Siri')).toBeTruthy();
     expect(queryByText(/Dictate a question, review it in chat/)).toBeNull();
 
     expect(getByText('Share Sheet')).toBeTruthy();
@@ -83,7 +81,9 @@ describe('Quick Access screen, describes only real integrations', () => {
     expect(queryByText(/not yet available on iOS/)).toBeNull();
 
     expect(getByText('Home Screen Widget')).toBeTruthy();
-    expect(getByText(/Open AGI Mobile to Control Center/)).toBeTruthy();
+    expect(
+      getByText(/and choose AGI Mobile\. It also works in Control Center and on the Lock Screen\./),
+    ).toBeTruthy();
     expect(queryByText('App Shortcuts')).toBeNull();
     expect(queryByText(/Long-press/)).toBeNull();
   });

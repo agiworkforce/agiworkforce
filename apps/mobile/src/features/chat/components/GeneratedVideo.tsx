@@ -187,7 +187,7 @@ function GeneratedVideoOwner({
         >
           <AlertCircle size={14} color={colors.agentError} />
           <Text style={{ flex: 1, fontSize: typeScale.caption, color: colors.agentError }}>
-            The video could not play. Retry, or Save to open it in another app.
+            Couldn’t play the video. Try again, or save it to open in another app.
           </Text>
         </View>
       ) : null}

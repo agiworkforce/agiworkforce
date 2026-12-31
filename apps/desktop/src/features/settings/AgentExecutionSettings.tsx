@@ -35,14 +35,14 @@ export function agentCommandSandboxStatus(
   onWindows: boolean,
 ): string {
   if (policy === 'danger-full-access') {
-    return 'Agent commands: not sandboxed. They run with your account’s full file and network access after you approve each one.';
+    return "Agent commands aren't sandboxed. After you approve one, it runs with your full file and network access.";
   }
   if (onWindows) {
-    return 'Agent commands: not sandboxed on Windows, which has no OS sandbox here. Each command still asks before it runs.';
+    return "Agent commands aren't sandboxed on Windows. Each one asks before it runs.";
   }
   return policy === 'read-only'
-    ? 'Agent commands: sandboxed. They can read files but write nothing outside a private temporary folder, and cannot reach services on this computer.'
-    : 'Agent commands: sandboxed. They can read anywhere but write only inside the chat’s folder, and cannot reach services on this computer.';
+    ? "Agent commands are sandboxed. They can read files, write only to a private temporary folder, and can't reach services on this computer."
+    : "Agent commands are sandboxed. They can read files, write only in the chat’s folder, and can't reach services on this computer.";
 }
 
 interface TerminalSandboxAvailability {
@@ -232,11 +232,10 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
 
   const SANDBOX_POLICY_DESCRIPTIONS: Record<TerminalSandboxPolicy, string> = {
     'danger-full-access':
-      'No OS-level process sandbox. Separately approved commands run with the app’s normal filesystem and network access.',
+      'No sandbox. Commands you approve run with the app’s normal file and network access.',
     'read-only':
       'Workspace becomes read-only. Network stays blocked unless you explicitly allow domains.',
-    'workspace-write':
-      'Matches CLI-style workspace write access: the current workspace can write, and network is allowlisted.',
+    'workspace-write': 'Can write in the current workspace and reach only allowed domains.',
   };
 
   const allowedDomainsText = useMemo(
@@ -254,7 +253,7 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
         placeholder="srt"
       />
       <p className="text-xs text-muted-foreground">
-        Use `srt` when it is on `PATH`, or provide an absolute path to the binary.
+        Use `srt` if it’s on your `PATH`, or enter the full path to it.
       </p>
     </div>
   );
@@ -330,8 +329,7 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
           <div className="flex items-start gap-2 rounded-md border border-warning-fill/30 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text">
             <span className="mt-0.5">!</span>
             <span>
-              Auto-approve allows the agent to proceed without confirmation. Only use this in
-              trusted, low-risk workflows.
+              Lets the agent act without asking you. Use it only for low-risk work you trust.
             </span>
           </div>
         )}
@@ -342,7 +340,7 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
         <div>
           <h4 className="font-semibold text-sm">Stream Inactivity Timeout</h4>
           <p className="text-xs text-muted-foreground mt-0.5">
-            If no new tokens arrive within this window, the stream watchdog triggers recovery.
+            If nothing arrives within this time, the reply is restarted.
           </p>
         </div>
 
@@ -367,8 +365,7 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
             <span>120s (lenient)</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Shorter values recover faster from stalled streams but may interrupt legitimate slow
-            responses. The default of 30s works well for most models.
+            Shorter restarts a stuck reply sooner but can cut off slow ones. 30s suits most models.
           </p>
         </div>
       </div>
@@ -379,14 +376,12 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
             <h4 className="font-semibold text-sm">Terminal Sandbox</h4>
             <p className="text-xs text-muted-foreground">
               {sandboxRuntimeSupported
-                ? 'Wrap terminal commands in an OS-level sandbox. This follows the CLI model and can use `srt` for workspace-write or read-only execution.'
-                : 'The sandbox runtime for terminal commands is not available on Windows. Commands you run from the terminal panel run with your account’s access.'}
+                ? 'Runs terminal commands in a sandbox: write only in the workspace, or read only.'
+                : "There's no sandbox for terminal commands on Windows. They run with your account’s access."}
             </p>
             {sandboxRuntimeSupported && (
               <p className="text-xs text-muted-foreground">
-                Turning the sandbox off, choosing full access, changing the runtime or its
-                executable, or allowing another domain is confirmed in a system dialog when you
-                save. If you decline there, nothing is saved.
+                Loosening the sandbox asks you to confirm in a system dialog when you save.
               </p>
             )}
           </div>
@@ -482,8 +477,8 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
           <div className="space-y-4">
             {sandboxRuntimeMissing && runtimeExecutableField}
             <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-              Commands you run from the terminal panel use no sandbox runtime until this is enabled.
-              Agent commands follow the access policy above.
+              Terminal commands have no sandbox until you turn this on. Agent commands follow the
+              access policy above.
             </div>
           </div>
         )}
@@ -499,19 +494,17 @@ export function AgentExecutionSettings({ onSettingsChange }: AgentExecutionSetti
           <AlertDialogHeader>
             <AlertDialogTitle>Run terminal commands without an OS sandbox?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the workspace filesystem and network-domain restrictions enforced by the
-              terminal sandbox.
+              Removes the file and network limits of the terminal sandbox.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>
-              Separately approved commands will run with the app&apos;s normal OS account access.
-              They may read or modify files outside the workspace and contact network destinations
-              that are not in your allowlist.
+              Commands you approve run with your normal account access. They can change files
+              outside the workspace and reach any website.
             </p>
             <p>
-              This does not bypass agent approval prompts or expand OS permissions, but prompt
-              injection or a mistaken approval can cause data loss or expose sensitive data.
+              The agent still asks for approval, but a mistaken approval or a prompt injection can
+              lose or expose your data.
             </p>
           </div>
           <AlertDialogFooter>

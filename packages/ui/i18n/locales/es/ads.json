@@ -70,7 +70,7 @@
     "delete": {
       "action": "Eliminar datos de anuncios",
       "confirmTitle": "¿Eliminar tus datos de anuncios?",
-      "confirmBody": "Se eliminarán de forma permanente tu historial de anuncios, los anuncios ocultos y los temas ocultos. No se puede deshacer.",
+      "confirmBody": "Tu historial de anuncios, los anuncios ocultos y los temas ocultos se eliminan para siempre. No se puede deshacer.",
       "confirmAction": "Eliminar datos de anuncios",
       "done": "Se eliminaron tus datos de anuncios."
     },

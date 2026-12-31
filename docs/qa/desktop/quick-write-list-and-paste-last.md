@@ -47,7 +47,7 @@ First run: to confirm
 | 6 | Click in the empty line under the text in TextEdit | The cursor blinks there | 2 s |
 | 7 | Hold Right Command for 3 seconds while you say "test" | "Tidied by the model." is typed | 20 s |
 | 8 | Set up QW-SETTINGS | The row "Keep a list of requests" | 10 s |
-| 9 | Click "Manage" beside "Keep a list of requests" (read aloud "Manage the list of requests") | A dialog "Quick Write requests" with "This list is kept on this computer only, encrypted. It is not in your account’s data export.", "Export", "Delete all" and three entries, the newest first | 10 s |
+| 9 | Click "Manage" beside "Keep a list of requests" (read aloud "Manage the list of requests") | A dialog "Quick Write requests" with "Kept on this computer only, encrypted. Not in your data export.", "Export", "Delete all" and three entries, the newest first | 10 s |
 | 10 | Look at the three entries | Each with its time and "Document", "Copy" and "Delete". The newest: "You said" with "What is five plus six?" and "Result" with "Tidied by the model." The next: "You asked", "Selected text" with "Monday", and "Result" with "Friday" | 5 s |
 | 11 | Click "Copy" of the newest (read aloud "Copy the result: What is five plus six?" and its time) | "Copied." at the top | 5 s |
 | 12 | Press Command V in TextEdit | "Tidied by the model." | 5 s |
@@ -56,7 +56,7 @@ First run: to confirm
 | 15 | Click "Export" | The Mac's window again | 5 s |
 | 16 | Click "Save" | "Exported. The file is not encrypted." | 10 s |
 | 17 | Run `cat ~/Downloads/quick-write.json` | The three entries with their words, and nothing of another account | 3 s |
-| 18 | Click "Delete" of the newest (read aloud "Delete: What is five plus six?" and its time) | "Delete this request?" with "It is deleted from this computer and cannot be recovered. Text already in your apps stays.", "Cancel" and "Delete" | 5 s |
+| 18 | Click "Delete" of the newest (read aloud "Delete: What is five plus six?" and its time) | "Delete this request?" with "It's deleted from this computer for good. Text already in your apps stays.", "Cancel" and "Delete" | 5 s |
 | 19 | Click "Cancel" | Three entries | 3 s |
 | 20 | Click "Delete" of the newest | The question | 3 s |
 | 21 | Click "Delete" in the question | "Deleted." and two entries. The text in TextEdit is still there | 5 s |
@@ -64,7 +64,7 @@ First run: to confirm
 | 23 | Click the switch "Keep a list of requests" | It is off | 3 s |
 | 24 | Set up QW-ASK `QA echo <result use="insert">Not saved.</result>` over TextEdit | The text is typed | 20 s |
 | 25 | Set up QW-LIST | The two old entries and nothing of "Not saved.": turning it off adds nothing and deletes nothing | 10 s |
-| 26 | Click "Delete all" | "Delete the whole list?" with "Every saved request is deleted from this computer and cannot be recovered. Text already in your apps stays.", "Cancel" and "Delete all" | 5 s |
+| 26 | Click "Delete all" | "Delete the whole list?" with "All saved requests are deleted from this computer for good. Text already in your apps stays.", "Cancel" and "Delete all" | 5 s |
 | 27 | Click "Delete all" in the question | "The list was deleted." and "Nothing yet. What you dictate and ask for shows here.", without "Export" and "Delete all" | 5 s |
 | 28 | Press Escape | The dialog is gone | 2 s |
 | 29 | Click the switch "Keep a list of requests" | It is on | 3 s |
@@ -140,7 +140,7 @@ First run: to confirm
 | 2 | Choose "Paste Last Quick Write" in the AGI symbol | A notification "Nothing to paste yet" with "Dictate something with Quick Write first." | 5 s |
 | 3 | Hold Right Command for 3 seconds while you say "test" | "What is five plus six?" is typed | 20 s |
 | 4 | Choose "Paste Last Quick Write" in the AGI symbol | The same sentence again at the cursor, with a space between the two | 5 s |
-| 5 | Set up DESK-SETTINGS "General" | "Paste last Quick Write shortcut" on "No shortcut", with "Put the last text you dictated or asked for in again, wherever the cursor is." | 10 s |
+| 5 | Set up DESK-SETTINGS "General" | "Paste last Quick Write shortcut" on "No shortcut", with "Inserts your last text again at the cursor." | 10 s |
 | 6 | Choose ⌃⌘V in the list "Paste last Quick Write shortcut" | The list shows it. ⌥⇧P and ⌥⇧I are the other two | 3 s |
 | 7 | Click in the document of TextEdit | The cursor blinks there | 2 s |
 | 8 | Press Control Command V | The sentence once more | 5 s |

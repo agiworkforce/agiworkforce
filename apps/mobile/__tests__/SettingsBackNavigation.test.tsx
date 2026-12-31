@@ -148,10 +148,8 @@ describe('settings sub-screen back navigation', () => {
   it('reaches Permissions and Voice from Capabilities, so their parent is not fixed', () => {
     const { getByLabelText } = render(<CapabilitiesScreen />);
 
-    fireEvent.press(
-      getByLabelText('Camera and files. Review camera, microphone, photo, and file access'),
-    );
-    fireEvent.press(getByLabelText('Voice. Adjust local voice input and speech output'));
+    fireEvent.press(getByLabelText('Camera and files. Camera, microphone, photo and file access'));
+    fireEvent.press(getByLabelText('Voice. Voice input and speech'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/permissions');
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/voice');

@@ -33,7 +33,7 @@ export function CoworkTab({ onManagePairing }: CoworkTabProps) {
           <h2 className="text-h2">Cowork</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Control whether a paired phone can start new agent tasks on this Desktop.
+          Let a paired phone start agent tasks on this Desktop.
         </p>
       </header>
 
@@ -51,9 +51,8 @@ export function CoworkTab({ onManagePairing }: CoworkTabProps) {
                 Dispatch
               </h3>
               <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Accept new tasks from your paired {PRODUCT_NAMES.mobile} app. Tasks run on this
-                computer with the same privacy boundary, tool approvals, and audit trail as tasks
-                started here.
+                Accept tasks from your paired {PRODUCT_NAMES.mobile} app. They run on this computer
+                with the same privacy and approvals as tasks you start here.
               </p>
             </div>
           </div>
@@ -96,9 +95,8 @@ export function CoworkTab({ onManagePairing }: CoworkTabProps) {
         <div className="space-y-1">
           <h3 className="text-h5">Local execution authority</h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Pairing is not enough to start work: Dispatch must also be enabled here. Turning it off
-            rejects new remote tasks; tasks already running remain visible and can still be
-            cancelled safely.
+            Pairing alone doesn’t let a phone start work; this must be on too. Turning it off
+            refuses new tasks. Running ones continue, and you can still cancel them.
           </p>
         </div>
       </div>

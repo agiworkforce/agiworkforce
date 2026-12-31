@@ -166,10 +166,7 @@ export default function MemoryScreen() {
         })
         .catch(() => {
           apply(previous);
-          Alert.alert(
-            'Not saved',
-            'This memory setting could not be saved to your account. Check your connection and try again.',
-          );
+          Alert.alert('Not saved', "Couldn't save. Check your connection and try again.");
         });
     },
     [],
@@ -391,14 +388,14 @@ export default function MemoryScreen() {
     Alert.alert(
       'Reset memory?',
       currentIsCloud
-        ? `This permanently deletes every memory ${
+        ? `Every memory ${
             workspaceName
               ? `for the ${workspaceName} workspace`
               : workspaceName === null
                 ? 'in your personal AGI Cloud memory'
                 : 'in this AGI Cloud memory'
-          }, on every device. Your chats are not deleted. This cannot be undone.`
-        : 'This permanently deletes every memory saved on this device. Your chats are not deleted. This cannot be undone.',
+          } is deleted on all your devices. Your chats stay. This can't be undone.`
+        : "Every memory on this device is deleted. Your chats stay. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -614,7 +611,7 @@ export default function MemoryScreen() {
       {!memoryEnabled ? (
         <View className="mx-4 mb-2 flex-row items-center gap-3">
           <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.caption }}>
-            Memory is off, so new memories can't be added or imported.
+            Turn on Memory to add or import memories.
           </Text>
           <Pressable
             onPress={() => setMemoryEnabled(true)}
@@ -886,7 +883,7 @@ function EmptyState({
             ? 'Pin a memory to keep it at the top'
             : memoryEnabled
               ? 'Add notes manually or import from another app.'
-              : 'Turn on Memory to add notes or import from another app.'}
+              : 'Turn on Memory to add or import notes.'}
       </Text>
     </View>
   );

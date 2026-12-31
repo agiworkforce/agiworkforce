@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Page title '<title> - AGI' for live public shares, otherwise 'Shared Session - AGI'; search engines are told not to index (page.tsx:80-98).
-- Not-found text 'This link may have expired, been revoked, or been entered incorrectly. Ask the sender for a new link.' (ExpiredShareBanner.tsx:14-17).
+- Not-found text 'This link may be expired, removed or mistyped. Ask the sender for a new one.' (ExpiredShareBanner.tsx:14-17).
 
 **Settings**
 

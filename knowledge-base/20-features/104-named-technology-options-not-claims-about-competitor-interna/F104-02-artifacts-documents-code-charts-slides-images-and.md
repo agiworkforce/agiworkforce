@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Download menu items: 'Download as Markdown', 'Download as PDF', 'Download as Word (.docx)' (ArtifactPreview.tsx:2390-2411).
 - Slides: arrow, Home and End keys move between slides (PresentationArtifact.tsx:30-55).
 - Image mask dialog: title 'Select the area to change', buttons 'Cancel' and 'Use this area' (ImageMaskDialog.tsx:~105-130).
-- Image edit card text: 'Describing a change edits the image above. Select an area to focus the change on part of it, or pick a new shape to extend it.' (ImageGenerationCard.tsx:~729).
+- Image edit card text: 'Describe a change, select an area, or pick a new shape.' (ImageGenerationCard.tsx:~729).
 
 **Journey**
 

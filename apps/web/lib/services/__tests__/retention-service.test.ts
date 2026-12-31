@@ -394,7 +394,7 @@ describe('sweepOrganizationRetention', () => {
     );
 
     expect(deletes).toHaveLength(RETENTION_SWEEP_MAX_BATCHES);
-    expect(isSwept(result) && result.error).toMatch(/More remain past the cutoff/i);
+    expect(isSwept(result) && result.error).toMatch(/The rest are deleted on the next run\./i);
   });
 
   it('bounds each statement so one delete cannot pin the connection', async () => {

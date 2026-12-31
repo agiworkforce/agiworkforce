@@ -240,7 +240,7 @@ export function MessengerConversation({
 
   const toolbar = linkMode ? (
     <span className={styles['handledBy']}>
-      Opened from an email link: you can read and reply here.{' '}
+      Opened from an email link.{' '}
       <a className={styles['textButton']} href={supportSignInHref(conversationId)}>
         Sign in to do more
       </a>

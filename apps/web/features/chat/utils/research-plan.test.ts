@@ -166,10 +166,10 @@ describe('replaying research from an older card', () => {
   it('asks first and names what is lost only when later messages exist', () => {
     expect(researchReplayConfirmation(messages, 'a2')).toBeNull();
     expect(researchReplayConfirmation(messages, 'a1')?.description).toBe(
-      'This removes the 2 messages after it in this chat. They cannot be recovered.',
+      "This removes the 2 messages after it in this chat. They can't be recovered.",
     );
     expect(researchReplayConfirmation(messages.slice(0, 3), 'a1')?.description).toBe(
-      'This removes the message after it in this chat. It cannot be recovered.',
+      "This removes the message after it in this chat. It can't be recovered.",
     );
   });
 });

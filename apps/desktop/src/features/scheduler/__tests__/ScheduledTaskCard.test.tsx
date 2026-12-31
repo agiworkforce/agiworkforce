@@ -43,8 +43,10 @@ describe('deleting a scheduled task from its card', () => {
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete scheduled task?');
-    expect(dialog).toHaveTextContent('"Morning summary" stops running on its schedule');
-    expect(dialog).toHaveTextContent('This cannot be undone.');
+    expect(dialog).toHaveTextContent(
+      'Delete scheduled task?"Morning summary" stops running, and its prompt, schedule and last result are deleted.',
+    );
+    expect(dialog).toHaveTextContent("This can't be undone.");
     expect(deleteTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

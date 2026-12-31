@@ -80,9 +80,12 @@ test.describe('GDPR privacy controls', () => {
       dialog.getByRole('heading', { name: 'Cloud account data', exact: true }),
     ).toBeVisible();
     await expect(
-      dialog.getByText('They never export or delete Local chats, device files, or provider keys.', {
-        exact: false,
-      }),
+      dialog.getByText(
+        'For your AGI Cloud account only. Local chats, files on this device and provider keys aren’t affected.',
+        {
+          exact: false,
+        },
+      ),
     ).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Export Cloud data' })).toBeEnabled();
     await expect(dialog.getByRole('heading', { name: 'Account and deletion' })).toBeVisible();

@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Button text 'Copied' or 'Copy failed'; screen reader label 'Code copied' or 'Copying code failed'.
 - A saved file named from the language.
-- Mobile: alert 'Download failed' with 'Could not save this code as a file. Try again.'
+- Mobile: alert 'Download failed' with 'Couldn't save this code. Try again.'
 - CLI: system message 'Copied last code block to clipboard (N lines).' or the code itself when no clipboard (tui_app.rs:5935-5944).
 
 **Settings**

@@ -126,7 +126,7 @@ describe('AccountSection · delete account with a pending refund request (D-2026
     const dialog = await openDelete();
     await waitFor(() => expect(dialog).toHaveTextContent(PENDING_REFUND_DELETION_NOTICE));
     expect(PENDING_REFUND_DELETION_NOTICE).toBe(
-      'Your pending refund request will be closed and can no longer be reviewed after your account is deleted.',
+      'Your pending refund request is closed when your account is deleted.',
     );
   });
 

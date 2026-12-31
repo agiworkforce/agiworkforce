@@ -110,7 +110,7 @@ export function BrowserPanel() {
           <p className="mx-auto max-w-[320px] px-4 pt-24 text-center text-[14px] text-[var(--chat-text-muted)]">
             {t(
               'sidePanel.browserEmpty',
-              'Enter an address above. AGI asks you before it opens a site you have not allowed.',
+              'Enter an address above. AGI asks before opening new sites.',
             )}
           </p>
         ) : null}

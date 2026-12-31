@@ -91,7 +91,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Success toast or alert; list row disappears; mobile returns to the Sites list.
-- Failure messages: 'Could not confirm whether the artifact was unpublished. Reload the list to check.' and 'Could not unpublish'.
+- Failure messages: 'We couldn't confirm it was unpublished. Reload the list.' and 'Could not unpublish'.
 - CLI prints 'Unpublished artifact <id>. Its share link no longer resolves.'
 
 **Settings**
@@ -220,7 +220,7 @@ From reading the code. Not a test result.
 | Cancel | CLI prints 'Left the artifact published.'; web and mobile do nothing. | lib.rs:4037-4040 |
 | Busy | Buttons show 'Unpublishing…' and disable while running. | PublishedArtifactsSection.tsx:644; PublishedArtifactControls.tsx:222 |
 | Not found | Server returns 404 'Published artifact not found'; mobile site screen shows 'This site is not available'. | token route.ts:74-76; SiteDetailScreen.tsx:252-254 |
-| Uncertain | 'Could not confirm whether the artifact was unpublished. Reload the list to check.' | PublishedArtifactsSection.tsx:288 |
+| Uncertain | 'We couldn't confirm it was unpublished. Reload the list.' | PublishedArtifactsSection.tsx:288 |
 | Retry | Retrying after a confirmed delete returns 404; harmless. | token route.ts:74-76 [inferred] |
 | Offline | not handled in the code beyond error messages. | searched the listed files |
 | Accessibility | Dialogs come from the shared useConfirmAction; mobile uses native alerts. | PublishedArtifactsSection.tsx:85-100; PublishedArtifactControls.tsx:117-124 |

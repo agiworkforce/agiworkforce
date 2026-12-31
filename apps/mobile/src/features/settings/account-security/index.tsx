@@ -334,7 +334,7 @@ export default function AccountSecurityScreen() {
                   if (!active()) return;
                   Alert.alert(
                     'Could not confirm device sign-out',
-                    'The server may have received the request. The device list will be refreshed.',
+                    "We couldn't confirm this. Refreshing your devices.",
                   );
                   await loadSessions();
                 } finally {
@@ -412,21 +412,17 @@ export default function AccountSecurityScreen() {
       await loadSessions();
     };
 
-    Alert.alert(
-      'Log out of all devices?',
-      'Every signed-in device, including this one, is signed out. You will need to sign in again.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log out everywhere',
-          style: 'destructive',
-          onPress: () => {
-            if (!current()) return;
-            void revokeEverySession();
-          },
+    Alert.alert('Log out of all devices?', 'Every device, including this one, is signed out now.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log out everywhere',
+        style: 'destructive',
+        onPress: () => {
+          if (!current()) return;
+          void revokeEverySession();
         },
-      ],
-    );
+      },
+    ]);
   }, [clerkUserId, loadSessions, signOut, t, withStepUp]);
 
   const openOwnedWebPage = useCallback(
@@ -461,10 +457,7 @@ export default function AccountSecurityScreen() {
           });
           if (!current()) return;
           setPasswordAccount(null);
-          Alert.alert(
-            'Password changed',
-            'Your account password has been updated and your other sessions were signed out.',
-          );
+          Alert.alert('Password changed', 'Password updated. Your other devices were signed out.');
           if (current() && clerkUser?.id === account.ownerId)
             await clerkUser.reload().catch(() => undefined);
         } catch (changeError) {
@@ -831,10 +824,7 @@ export default function AccountSecurityScreen() {
                 />
               ))}
               {sessions.currentSessionKnown ? null : (
-                <SettingsRow
-                  label="This device could not be matched to a listed session"
-                  icon={Smartphone}
-                />
+                <SettingsRow label="This device isn't in the list of sessions" icon={Smartphone} />
               )}
             </>
           )}

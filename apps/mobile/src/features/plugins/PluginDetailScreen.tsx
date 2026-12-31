@@ -268,7 +268,7 @@ export function PluginDetailScreen() {
       const acknowledged = pluginPermissionsToAcknowledge(state.versions, toVersion);
       const confirmed = await confirmIrreversible({
         title: `Switch to version ${toVersion}?`,
-        consequence: `${describe(acknowledged)} The plugin stays on this version for your account until you choose another.`,
+        consequence: `${describe(acknowledged)} Your account stays on this version until you choose another.`,
         actionLabel: 'Switch',
       });
       if (!confirmed) return;
@@ -300,7 +300,7 @@ export function PluginDetailScreen() {
       <CloudFeatureGate
         title="Plugin"
         feature="Plugins"
-        description="Plugins install into AGI Cloud; switching won’t upload your local chats."
+        description="Plugins run in AGI Cloud. Your local chats aren’t uploaded."
         signedIn={access.signedIn}
         onBack={goBack}
         onContinue={access.continueToCloud}
@@ -360,7 +360,7 @@ export function PluginDetailScreen() {
               <>
                 <ToggleRow
                   label="Turned on"
-                  description="Its skills and agents load in your Cloud chats while this is on."
+                  description="Loads its skills and agents in your Cloud chats."
                   value={installation.enabled}
                   disabled={working}
                   onValueChange={toggleEnabled}
@@ -411,7 +411,7 @@ export function PluginDetailScreen() {
               />
             ) : null}
             {includes.skills.length + includes.agents.length + includes.mcpServers.length === 0 ? (
-              <MetaText>This plugin ships no skills the Cloud app can load.</MetaText>
+              <MetaText>This plugin has no skills for Cloud chats.</MetaText>
             ) : null}
           </SectionCard>
 

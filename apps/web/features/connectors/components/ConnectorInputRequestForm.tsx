@@ -32,11 +32,11 @@ const NOT_SET_OPTION = 'Not set';
 const LINK_OPENED_COPY = 'Finish in the new tab, then continue here.';
 const OPEN_LINK_FIRST_COPY = 'Open the link to continue.';
 const PUNYCODE_WARNING =
-  'This address uses characters that can imitate another site. Check the domain before you open it.';
+  'This address has letters that can imitate another site. Check it before you open it.';
 const UNOPENABLE_LINK_COPY = 'This link can’t be opened from here.';
 const UNSUPPORTED_COPY = 'This request can’t be answered here.';
 const EXPIRED_COPY = 'This request is no longer active.';
-const SENT_COPY = 'Sent. The reply continues once every request in it is answered.';
+const SENT_COPY = 'Sent. The reply continues once every question is answered.';
 const FOR_TOOL_PREFIX = 'For';
 const HEADING_SUFFIX = 'needs your input';
 

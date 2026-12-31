@@ -61,19 +61,16 @@ const NO_SHORTCUT_LABEL = 'No shortcut';
 const STARTUP_HINT = `Start ${PRODUCT_NAMES.desktop} when you log in to this computer.`;
 const MENU_BAR_HINT = `Show ${PRODUCT_NAMES.desktop} in the menu bar.`;
 const STORAGE_LABEL = 'Storage';
-const STORAGE_HINT =
-  'Coding sessions, worktrees, logs and caches on this computer. Your chats are in your account.';
+const STORAGE_HINT = 'Coding sessions, worktrees, logs and caches on this computer.';
 const STORAGE_MANAGE = 'Manage storage';
 const VOICE_WITH_QUICK_WRITE_HINT =
-  'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.';
+  'Press to speak, press again to stop. With Quick Write on, it works in other apps too.';
 const KEEP_AWAKE_HINT =
-  'Stops idle sleep while an agent runs; the display can still turn off and closing the lid still sleeps.';
-const COMPLETION_ALERTS_HINT =
-  'Show a notification when a coding session on this computer finishes or stops.';
-const APPROVAL_ALERTS_HINT =
-  'Show a notification when a coding session on this computer needs your approval.';
+  'Keeps the computer awake while an agent runs. Closing the lid still sleeps.';
+const COMPLETION_ALERTS_HINT = 'When a coding session finishes or stops.';
+const APPROVAL_ALERTS_HINT = 'When a coding session needs your approval.';
 const CLI_PATH_LABEL = `${PRODUCT_NAMES.cli} path`;
-const CLI_PATH_HINT = `Leave empty to use the ${PRODUCT_NAMES.cli} bundled with the app, or the agi on this computer’s PATH.`;
+const CLI_PATH_HINT = `Leave empty to use the ${PRODUCT_NAMES.cli} in the app.`;
 const CLI_PATH_PLACEHOLDER = 'agi';
 const CLI_MISSING = `Not found on this computer. Install the ${PRODUCT_NAMES.cli} to run coding sessions here.`;
 const CLI_RESOLVING = `Looking for the ${PRODUCT_NAMES.cli}…`;
@@ -101,27 +98,27 @@ const SHORTCUT_ROWS: Record<HostShortcutKey, { row: SettingsRowId; hint: string 
   },
   newChat: {
     row: 'newChatShortcut',
-    hint: 'Open the main window on a new chat from anywhere on your desktop.',
+    hint: 'Opens a new chat from anywhere.',
   },
   screenshot: {
     row: 'screenshotShortcut',
-    hint: 'Capture the whole display your pointer is on and attach it to the conversation.',
+    hint: 'Attaches a picture of your whole screen.',
   },
   windowShot: {
     row: 'windowShortcut',
-    hint: 'Capture the window you are working in, not the whole screen, straight into a conversation.',
+    hint: "Attaches a picture of the window you're in.",
   },
   voice: {
     row: 'voiceShortcut',
-    hint: 'Press it to start speaking to AGI from anywhere on your desktop, and again to stop.',
+    hint: 'Press to speak from anywhere, press again to stop.',
   },
   voiceNewChat: {
     row: 'voiceNewChatShortcut',
-    hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
+    hint: 'Opens a new chat to speak your message.',
   },
   pasteLast: {
     row: 'pasteLastShortcut',
-    hint: 'Put the last text you dictated or asked for in again, wherever the cursor is.',
+    hint: 'Inserts your last text again at the cursor.',
   },
   stop: {
     row: 'stopAgentsShortcut',
@@ -138,7 +135,7 @@ const NOTIFY_MODE_LABELS: Record<HostAgentNotificationMode, string> = {
 const NOTIFY_KIND_ROWS: Record<HostAgentNotificationKind, { label: string; hint: string }> = {
   approval: {
     label: 'Approval requests',
-    hint: 'An agent is waiting for you to allow or deny a step.',
+    hint: 'An agent needs you to allow or deny a step.',
   },
   question: {
     label: 'Questions',

@@ -188,7 +188,7 @@ describe('FloatingChat', () => {
     render(<FloatingChat />);
 
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'No model is running on this device.',
+      'No local model is running. Start one in the main window, then try again.',
     );
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).disabled).toBe(true);
 
@@ -224,7 +224,7 @@ describe('FloatingChat', () => {
     render(<FloatingChat />);
 
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Quick chat runs on this device only.',
+      'Quick chat runs on this device. Open the main window to use AGI Cloud.',
     );
     expect(host.invoke).not.toHaveBeenCalledWith('llm_get_available_models');
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).disabled).toBe(true);

@@ -225,7 +225,9 @@ describe('UpgradeWelcome', () => {
       const { unmount } = renderTimedOut();
       planChange.resyncPaidPlan.mockRejectedValue(new Error('fetch failed: ECONNREFUSED'));
       fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
-      await screen.findByText(/could not be checked just now/);
+      await screen.findByText(
+        /Couldn['’]t check your payment\. Nothing changed\. Try again in a minute\./,
+      );
       expect(screen.queryByText(/ECONNREFUSED/)).toBeNull();
       expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
       unmount();

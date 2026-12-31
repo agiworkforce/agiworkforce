@@ -283,7 +283,7 @@ function captureHarness(blocked: string[] = []) {
     PAGE_CONTEXT_EMPTY_REASON: 'This page had no readable text to attach.',
     PAGE_CONTEXT_BLOCKED_REASON: 'This page cannot be read.',
     PAGE_CONTEXT_CHANGED_REASON: 'The page changed while it was being read.',
-    PAGE_CONTEXT_LOADING_REASON: 'This page is still loading. Wait for it to finish and try again.',
+    PAGE_CONTEXT_LOADING_REASON: "This page is still loading. Try again when it's done.",
     describePageContextFailure: (message: string) => message,
     isRestrictedPageUrl,
     activePageQuery: async () => ({ active: true, currentWindow: true }),

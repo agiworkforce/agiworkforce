@@ -89,7 +89,7 @@ describe('streamCompareAnswer', () => {
     respondWith('data: not json\n\n', 'data: [DONE]\n\n');
     await expect(run()).rejects.toMatchObject({
       name: 'CompareAnswerError',
-      message: 'This answer arrived in a form the page could not read. Try again.',
+      message: "This answer couldn't be read. Try again.",
     });
   });
 

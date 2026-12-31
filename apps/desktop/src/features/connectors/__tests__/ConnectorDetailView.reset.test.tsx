@@ -27,8 +27,7 @@ const tools = [
   { name: 'delete_mail', description: 'Delete a message', destructive: true },
 ];
 
-const UNREADABLE_LINE =
-  /Your saved connector choices could not be read, so every connector is blocked until\s+this is fixed\./;
+const UNREADABLE_LINE = /Couldn['’]t read your connector choices, so every connector is blocked\./;
 
 function unreadable(unlockMayFix = false) {
   return {
@@ -113,9 +112,15 @@ describe('a connector permissions store that cannot be read', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(store.reset).not.toHaveBeenCalled();
-    expect(dialog).toHaveTextContent('All saved allow and block choices, for every connector');
-    expect(dialog).toHaveTextContent('Each connector tool then asks before it runs');
-    expect(dialog).toHaveTextContent('The old file is kept beside the new one under a new name');
+    expect(dialog).toHaveTextContent(
+      'Clears your allow and block choices for every connector. Tools ask before they run, and tools that change or delete data stay blocked until you allow them.',
+    );
+    expect(dialog).toHaveTextContent(
+      'Clears your allow and block choices for every connector. Tools ask before they run, and tools that change or delete data stay blocked until you allow them.',
+    );
+    expect(dialog).toHaveTextContent(
+      'Clears your allow and block choices for every connector. Tools ask before they run, and tools that change or delete data stay blocked until you allow them.',
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset connector permissions' }));
 

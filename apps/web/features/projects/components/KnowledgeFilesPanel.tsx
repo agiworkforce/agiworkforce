@@ -499,7 +499,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
                   confirm({
                     title: `Remove ${file.fileName}?`,
                     description:
-                      'The file is deleted from this project\u2019s knowledge and the assistant stops using it. This cannot be undone, the file would have to be uploaded again.',
+                      "The file is deleted and the assistant stops using it. This can't be undone.",
                     confirmLabel: 'Remove file',
                     onConfirm: () => handleDelete(file),
                   });

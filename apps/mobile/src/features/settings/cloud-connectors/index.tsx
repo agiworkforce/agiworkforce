@@ -73,7 +73,7 @@ import {
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const BANK_LINK_LABEL = 'Link a bank account';
-const BANK_LINK_HINT = 'Read-only US bank balances and transactions via Plaid. Can’t move money.';
+const BANK_LINK_HINT = 'See US bank balances and transactions via Plaid. Can’t move money.';
 
 const ALL_FILTER = 'All';
 const CONNECTED_FILTER = 'Connected';
@@ -274,7 +274,7 @@ function connectorHealthNoticeOutcome(notice: ConnectorHealthNotice): ConnectorO
   });
 }
 
-export const EXPIRED_SIGN_IN_NOTICE = 'Its sign-in expired. Reconnect it to use it in chats again.';
+export const EXPIRED_SIGN_IN_NOTICE = 'Sign-in expired. Reconnect to use it.';
 
 function connectorHealthNoticeBody(
   notice: ConnectorHealthNotice,
@@ -769,7 +769,7 @@ export default function CloudConnectorsScreen({
           if (!opened) {
             Alert.alert(
               'Could not open authorization',
-              'No browser was available to complete the authorization. Nothing changed.',
+              "Couldn't open a browser. Nothing changed.",
             );
             return;
           }
@@ -873,7 +873,7 @@ export default function CloudConnectorsScreen({
       <SettingsScreenShell title="Connectors" backHref={backHref}>
         <SettingsInfo
           title="Connect your tools to AGI Cloud"
-          body="Open a connector to see what it can do before you connect it."
+          body="Open a connector to see what it can do."
           icon={Plug}
         />
 
@@ -902,7 +902,7 @@ export default function CloudConnectorsScreen({
         {FEATURES.connectors && !isCloudModeActive && (
           <CloudSyncBlockedBanner
             onSwitchToCloud={() => setAppMode('cloud')}
-            message="Switch to AGI Cloud to connect your apps and choose what they may do."
+            message="Switch to AGI Cloud to connect your apps."
           />
         )}
 

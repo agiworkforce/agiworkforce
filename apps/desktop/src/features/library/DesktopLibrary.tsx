@@ -239,8 +239,7 @@ function AuthenticatedDesktopLibrary({
                   <div>
                     <h3 className="text-h4 text-[var(--chat-text-primary)]">Preview unavailable</h3>
                     <p className="mt-1 max-w-md text-sm text-[var(--chat-text-muted)]">
-                      This file type cannot be previewed safely here. Use the card’s Download action
-                      to open it in a compatible application.
+                      This file can’t be previewed here. Download it to open it in another app.
                     </p>
                   </div>
                 </div>
@@ -327,8 +326,8 @@ export function DesktopLibrary({ onStartChat, initialQuery }: DesktopLibraryProp
           Sign in to see your Library
         </p>
         <p className="mx-auto max-w-md text-sm text-[var(--chat-text-muted)]">
-          Files generated in your conversations are stored in AGI Cloud. Local-only sessions keep
-          their files on this device and are not cataloged here.
+          Files from your Cloud chats. Files from Local chats stay on this device and aren’t listed
+          here.
         </p>
       </div>
     );

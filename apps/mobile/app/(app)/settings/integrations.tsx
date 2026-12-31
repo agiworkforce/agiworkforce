@@ -111,7 +111,7 @@ export default function IntegrationsScreen() {
       if (!enabled) {
         Alert.alert(
           'Revoke Calendar Access',
-          'To revoke calendar access, go to your device Settings and disable calendar permissions for this app.',
+          'To stop sharing your calendar, turn it off for this app in Settings.',
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Open Settings', onPress: openSystemSettings },
@@ -121,14 +121,10 @@ export default function IntegrationsScreen() {
       }
 
       if (calendarStatus === 'denied') {
-        Alert.alert(
-          'Calendar Access Denied',
-          'Calendar access was previously denied. Please enable it in your device Settings.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Open Settings', onPress: openSystemSettings },
-          ],
-        );
+        Alert.alert('Calendar Access Denied', 'Calendar access is off. Turn it on in Settings.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: openSystemSettings },
+        ]);
         return;
       }
 
@@ -155,7 +151,7 @@ export default function IntegrationsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text className="text-sm leading-5 mt-2" style={{ color: colors.textMuted }}>
-          Device features AGI can use, shared only when you start a chat.
+          Shared only when you start a chat.
         </Text>
 
         <View>

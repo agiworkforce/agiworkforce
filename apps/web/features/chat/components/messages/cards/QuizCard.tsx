@@ -45,7 +45,7 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
           {score === total
             ? 'Every answer right.'
             : score >= total / 2
-              ? 'Good work. Review the ones you missed and try again.'
+              ? 'Good work. Review the ones you missed.'
               : 'Worth another pass. The explanations show what each question was after.'}
         </p>
         <button

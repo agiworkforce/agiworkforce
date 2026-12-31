@@ -85,7 +85,7 @@ export default function SupportTicketQueuePanel() {
         <EmptyState
           className="py-6"
           title="No open support cases"
-          description="A case appears here when a customer asks for a person from the support team."
+          description="Cases appear here when a customer asks for a person."
         />
       ) : (
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">

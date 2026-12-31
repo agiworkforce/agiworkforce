@@ -31,7 +31,7 @@ export function artifactWorkLostOnLogOut(): string | null {
   return translateUi(
     'common',
     'logOutLosesArtifactChanges',
-    'Not saved to your account yet: {{titles}}. Logging out erases these changes from this browser, and they cannot be brought back.',
+    'Not saved yet: {{titles}}. Logging out deletes these changes for good.',
     { titles: list },
   );
 }

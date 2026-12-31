@@ -194,10 +194,16 @@ describe('options data-handling disclosure', () => {
       'retention',
     ]);
     expect(text).toContain('every http and https page');
-    expect(text).toContain('Chrome debugger permission');
+    expect(text).toContain(
+      'Browser control uses Chrome’s debugger. It is attached only while a task you approved runs, and Chrome shows a banner.',
+    );
     expect(text).toContain('reads only your AGI sign-in');
-    expect(text).toContain('never sets a cookie');
-    expect(text).toContain('copied to your AGI account');
+    expect(text).toContain(
+      'AGI reads only your agiworkforce.com sign-in, so you are signed in here too. It never sets cookies or reads them from other sites.',
+    );
+    expect(text).toContain(
+      'Chats on AGI Managed Cloud are copied to your account, so they appear on the web and in the mobile app. Turn this off to keep them in this browser only. AGI Cloud still answers them, and keeps a working record of answers that use a web tool or Deep Research for up to three days.',
+    );
   });
 
   it('names the Free plan model the catalog serves, not a free-model router', () => {
@@ -208,7 +214,9 @@ describe('options data-handling disclosure', () => {
 
     expect(training.body).toContain(freeModel.name);
     expect(training.body).toContain(getProviderDisplayLabel(freeModel.provider));
-    expect(training.body).toContain('a provider AGI chooses');
+    expect(training.body).toContain(
+      '. During a free model promotion, a chat on the promoted model goes to that model’s provider. Each reply shows the model that answered. To avoid providers that may train on chats, turn on Only use models that don’t train on your chats in your account’s privacy settings.',
+    );
     expect(training.body).toContain('free model promotion');
     expect(training.body).toContain('Each reply shows the model that answered.');
     expect(training.body).not.toContain('providers’ free models');
@@ -219,10 +227,12 @@ describe('options data-handling disclosure', () => {
 
     expect(pageInjection.body).toContain('read and change all your data on all websites');
     expect(pageInjection.body).toContain(`${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} characters`);
-    expect(pageInjection.body).toContain('redacted');
+    expect(pageInjection.body).toContain(
+      'looks like a key, token, card number or password is removed',
+    );
     // A page goes with every message on an allowed site until the person stops
     // it, so "only when you ask" is not true of the default.
-    expect(pageInjection.body).toContain('goes with each message you send');
+    expect(pageInjection.body).toContain('goes with each message');
     expect(pageInjection.body).toContain('Share the open page by default');
     expect(pageInjection.body).not.toMatch(/only when you ask/);
     expect(readSource('src/side_panel.ts')).toMatch(/^let pageSharingEnabled = true;$/mu);
@@ -238,20 +248,24 @@ describe('options data-handling disclosure', () => {
     const fieldRules = readSource('src/features/content/elementReader.ts');
 
     expect(observation).toContain('Current form state:');
-    expect(pageInjection.body).toContain('what is currently in its visible form fields');
+    expect(pageInjection.body).toContain(
+      'the visible text and what is in visible form fields, even if you haven’t sent it',
+    );
 
     for (const [token, words] of [
       ['password', 'password'],
-      ['cvv', 'payment card'],
+      ['cvv', 'card'],
       ['otp', 'one-time code'],
       ['pin', 'PIN'],
-      ['ssn', 'Social Security number'],
+      ['ssn', 'Social Security'],
     ] as const) {
       expect(fieldRules).toContain(`'${token}'`);
       expect(pageInjection.body).toContain(words);
     }
     expect(observation).toContain("'[Protected field]'");
-    expect(pageInjection.body).toContain('blanked where they appear in the page text');
+    expect(pageInjection.body).toContain(
+      'Fields it recognizes as password, card, one-time code, PIN or Social Security fields are left out',
+    );
   });
 
   it('stores the decline the sync gate reads', async () => {

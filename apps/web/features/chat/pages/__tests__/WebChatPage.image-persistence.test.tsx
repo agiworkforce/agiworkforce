@@ -1454,7 +1454,7 @@ describe('WebChatPage paid image transcript recovery', () => {
     ]);
     expect(await screen.findByText('Image request was not sent')).toBeVisible();
     expect(
-      screen.getByText(/no credits were used and no image provider was called/i),
+      screen.getByText(/Your prompt couldn['’]t be saved\. No credits were used\./i),
     ).toBeVisible();
     expect(mocks.generateImage).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -151,7 +151,7 @@ describe('GET /api/connectors/oauth/start for a directory record', () => {
     mocks.begin.mockResolvedValue({
       status: 'error',
       reason: 'registration-rejected',
-      message: 'The provider refused to register this application.',
+      message: 'The provider refused to register this app. It may need its own OAuth client.',
     });
 
     const redirect = await GET(request(`?connectorId=${ENCODED_ID}`));
@@ -164,7 +164,7 @@ describe('GET /api/connectors/oauth/start for a directory record', () => {
     expect(json.status).toBe(502);
     await expect(json.json()).resolves.toMatchObject({
       status: 'registration_rejected',
-      message: 'Cowork24 refused to register this app, so it cannot be connected here.',
+      message: 'Cowork24 refused to register AGI, so it can’t be connected here.',
       connectorName: 'Cowork24',
       documentationUrl: 'https://cowork24.ch/docs/mcp',
     });

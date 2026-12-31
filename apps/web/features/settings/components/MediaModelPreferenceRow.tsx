@@ -32,12 +32,12 @@ const COPY: Readonly<
 > = {
   image: {
     row: 'imageModel',
-    hint: 'Used when you ask any model for an image. Picking a model for one image overrides it.',
+    hint: 'Used when you ask for an image.',
     field: 'image_model',
   },
   video: {
     row: 'videoModel',
-    hint: 'Used when you ask any model for a video. Picking a model for one video overrides it.',
+    hint: 'Used when you ask for a video.',
     field: 'video_model',
   },
 };

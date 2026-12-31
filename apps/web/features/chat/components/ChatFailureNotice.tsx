@@ -53,10 +53,7 @@ export function ChatFailureNotice({ error, onRetry, homeHref = '/chat' }: ChatFa
       ? reloadCopy.title
       : t('chatFailure.title', 'Chat could not be displayed');
   const description = offline
-    ? t(
-        'chatFailure.offlineDescription',
-        "This conversation can't load while you're offline. Your messages are saved. Reconnect and try again.",
-      )
+    ? t('chatFailure.offlineDescription', "You're offline. Reconnect to load this chat.")
     : needsReload
       ? `${reloadCopy.message} ${reloadCopy.suggestion}`
       : network
@@ -65,10 +62,7 @@ export function ChatFailureNotice({ error, onRetry, homeHref = '/chat' }: ChatFa
             '{{network}} Your messages are saved. Try again or open a different conversation.',
             { network },
           )
-        : t(
-            'chatFailure.description',
-            "This conversation didn't display. Your messages are saved. Try again or open a different conversation.",
-          );
+        : t('chatFailure.description', "This chat couldn't be shown. Your messages are saved.");
 
   return (
     <div

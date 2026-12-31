@@ -21,9 +21,8 @@ import {
 const OPEN_LABEL = 'Manage';
 const OPEN_ARIA = 'Manage answers about reading windows';
 const TITLE = 'Reading windows';
-const DESCRIPTION =
-  'What you answered when Quick Write asked to read a window. Remove an answer and it asks again.';
-const NEVER_NOTE = 'Reading windows is set to Never, so these answers are not used.';
+const DESCRIPTION = 'Remove an answer and Quick Write asks again.';
+const NEVER_NOTE = "Reading windows is set to Never, so these aren't used.";
 const EMPTY = 'None yet. Quick Write asks the first time it needs each app or site.';
 const REMOVE_LABEL = 'Remove';
 const NEVER_LABEL = 'Change to Never';

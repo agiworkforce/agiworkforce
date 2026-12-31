@@ -10,7 +10,7 @@ jest.mock('lucide-react-native', () => {
   return new Proxy({}, { get: () => icon });
 });
 
-const LONG_LABEL = 'Only use models that do not train on your chats';
+const LONG_LABEL = 'Only use models that don’t train on your chats';
 const LONG_DESCRIPTION = 'A description long enough to need several lines at the largest text size';
 
 function renderRow(scale: number | null, description?: string) {

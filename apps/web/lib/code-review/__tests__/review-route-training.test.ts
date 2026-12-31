@@ -175,7 +175,7 @@ describe('automated code review honours the provider-training opt-out', () => {
       expect(modelKeepsInputsOutOfTraining(model as string)).toBe(true);
     }
     expect(reviewSummaryBody(outcome)).toContain(
-      'The review model set for this installation was not used',
+      "This review used Auto. The model chosen for this installation may train on your code, and your privacy setting doesn't allow that.",
     );
   });
 

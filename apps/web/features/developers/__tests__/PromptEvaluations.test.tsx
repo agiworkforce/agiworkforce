@@ -245,7 +245,9 @@ describe('PromptEvaluations', () => {
       />,
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Delete case 1' }));
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('cannot be recovered');
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+      'Removed from future runs for good. Past results keep their output.',
+    );
     expect(api.removeCase).not.toHaveBeenCalled();
   });
 });

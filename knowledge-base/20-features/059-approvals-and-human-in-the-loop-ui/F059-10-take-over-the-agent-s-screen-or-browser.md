@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Desktop hint 'It paused when you moved the pointer or typed. Hand back to let it carry on.' (ComputerUseControlBar.tsx:34-40).
+- Desktop hint 'Paused because you moved the pointer or typed. Hand back to continue.' (ComputerUseControlBar.tsx:34-40).
 - Desktop notification 'AGI paused: You used the mouse or keyboard, so it stopped where it was...' (computerUseSession.ts:252-256).
 - Chrome text 'The page was not handed back within 15 minutes, so the task ended and AGI let go of the tab.' (computerUsePanel.ts:825).
 - Chrome errors 'AGI could not hand you the page. Use Stop to end the run.' (computerUsePanel.ts:1350).

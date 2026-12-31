@@ -12,7 +12,7 @@ export default function AgeSettingsScreen() {
       <SettingsInfo
         testID="age-setting-summary"
         title={value}
-        body={`${ACCOUNT_AGE_REQUIREMENT_NOTICE} AGI keeps only whether you meet the age, not your age. Erasing AGI’s data on this device in Storage clears it.`}
+        body={`${ACCOUNT_AGE_REQUIREMENT_NOTICE} AGI saves only whether you're old enough, not your age. Erasing AGI’s data on this device clears it.`}
         icon={Cake}
       />
     </SettingsScreenShell>

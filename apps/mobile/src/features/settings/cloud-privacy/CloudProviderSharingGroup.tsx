@@ -30,11 +30,11 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
 export const CLOUD_PROVIDER_SHARING_TEST_ID = 'settings-cloud-provider-sharing';
-export const CLOUD_PROVIDER_SHARING_CAPTION = 'AGI Cloud needs this. Off keeps Local Mode.';
-export const STANDING_CLOUD_WORK_NOT_STOPPED = `Some tasks could not be paused, so pause them in ${COMPANY_SITE_NAME} on the web.`;
+export const CLOUD_PROVIDER_SHARING_CAPTION = 'Needed for AGI Cloud. When off, you use Local Mode.';
+export const STANDING_CLOUD_WORK_NOT_STOPPED = `Couldn't pause some tasks, so pause them in ${COMPANY_SITE_NAME} on the web.`;
 export const ASK_FROM_SIRI_STILL_ON = `Ask from Siri is still on, so turn it off in ${SECURITY_LOGIN_SCREEN_TITLE}.`;
 export const STANDING_CLOUD_WORK_AND_ASK_FROM_SIRI_NOT_STOPPED = `Some tasks and Ask from Siri are still on, so turn them off on the web and in ${SECURITY_LOGIN_SCREEN_TITLE}.`;
-export const SHARING_NOT_TURNED_OFF = 'Sharing with AI providers is still on, so try again.';
+export const SHARING_NOT_TURNED_OFF = "Couldn't turn off sharing. Try again.";
 
 function counted(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;

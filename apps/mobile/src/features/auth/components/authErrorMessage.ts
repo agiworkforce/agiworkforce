@@ -7,8 +7,7 @@ export function suspensionAppealUrl(): string {
   return webContentPageUrl('/appeal');
 }
 
-export const ACCOUNT_SUSPENDED_MESSAGE =
-  'This account is suspended. You can appeal if you think this is a mistake.';
+export const ACCOUNT_SUSPENDED_MESSAGE = 'This account is suspended. You can appeal.';
 
 export function isNativeAppleCancellation(error: unknown): boolean {
   return (

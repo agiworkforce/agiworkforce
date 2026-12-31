@@ -32,8 +32,7 @@ export function CloudPluginsSection() {
       <div className="rounded-lg border border-border bg-card/40 p-5">
         <p className="text-sm text-foreground">Plugins open in your browser</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          Installing, updating and removing plugins for your Cloud account happens in your AGI
-          Workforce account on the web.
+          Manage plugins for your Cloud account on the web.
         </p>
         {error ? (
           <p role="alert" className="mt-3 text-xs text-destructive">
@@ -46,8 +45,7 @@ export function CloudPluginsSection() {
       </div>
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Local Mode extensions are managed in Local settings and are never installed, listed, or
-        enabled from your Cloud account.
+        Local mode extensions are in Local settings.
       </p>
     </div>
   );

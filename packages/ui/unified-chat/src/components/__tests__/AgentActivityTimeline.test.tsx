@@ -1199,8 +1199,7 @@ describe('AgentActivityTimeline failure row', () => {
   });
 
   it('shows a turn-level reason alone, never the label of the step that was running', () => {
-    const timeBudgetReason =
-      'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.';
+    const timeBudgetReason = 'This answer took too long and stopped. Try again.';
     const run = activity({
       status: 'failed',
       completedAtMs: 3_000,

@@ -56,7 +56,7 @@ export function getDesktopSubscriptionOwnerPolicy(
         sourceLabel: 'Apple',
         description: terminal
           ? 'Your Apple-managed subscription has ended. You can start a new web subscription.'
-          : 'This subscription is managed by Apple. Change or cancel it where it was purchased.',
+          : 'You bought this subscription through Apple. Change or cancel it there.',
         canOpenStripePortal: false,
         canStartStripePlanChange: terminal,
         stripeActionBlockedReason: terminal
@@ -68,13 +68,13 @@ export function getDesktopSubscriptionOwnerPolicy(
         source,
         sourceLabel: 'Google Play',
         description: terminal
-          ? 'Your Google Play-managed subscription has ended. You can start a new web subscription.'
-          : 'This subscription is managed by Google Play. Change or cancel it where it was purchased.',
+          ? 'Your Google Play subscription ended. You can start a new one on the web.'
+          : 'You bought this subscription through Google Play. Change or cancel it there.',
         canOpenStripePortal: false,
         canStartStripePlanChange: terminal,
         stripeActionBlockedReason: terminal
           ? null
-          : 'This subscription is managed by Google Play. Change it where it was purchased.',
+          : 'You bought this subscription through Google Play. Change it there.',
       };
     case 'manual':
       return {
@@ -82,12 +82,12 @@ export function getDesktopSubscriptionOwnerPolicy(
         sourceLabel: 'Your organization',
         description: terminal
           ? 'Your organization-managed subscription has ended. You can start a new web subscription.'
-          : 'This subscription is managed by your organization. Contact an administrator to change it.',
+          : 'Your organization manages this subscription. Ask an administrator to change it.',
         canOpenStripePortal: false,
         canStartStripePlanChange: terminal,
         stripeActionBlockedReason: terminal
           ? null
-          : 'This subscription is managed by your organization. Contact an administrator to change it.',
+          : 'Your organization manages this subscription. Ask an administrator to change it.',
       };
     case 'none':
       return {
@@ -95,25 +95,25 @@ export function getDesktopSubscriptionOwnerPolicy(
         sourceLabel: 'No billing provider',
         description: terminal
           ? 'No paid subscription is active. You can compare plans at any time.'
-          : 'The active subscription has no verified billing owner. Refresh your account before changing plans.',
+          : "Couldn't confirm who bills this subscription. Refresh your account before you change plans.",
         canOpenStripePortal: false,
         canStartStripePlanChange: terminal,
         stripeActionBlockedReason: terminal
           ? null
-          : 'Your subscription record is still active but has no verified billing owner. Refresh your account before changing plans.',
+          : "Couldn't confirm who bills this subscription. Refresh your account before you change plans.",
       };
     case 'unknown':
       return {
         source,
         sourceLabel: 'Another platform',
         description: terminal
-          ? 'No active billing owner was reported. You can start a new web subscription.'
-          : 'This subscription is managed on another platform. Change it where it was purchased.',
+          ? 'You have no active subscription. You can start a new one on the web.'
+          : 'You bought this subscription on another platform. Change it there.',
         canOpenStripePortal: false,
         canStartStripePlanChange: terminal,
         stripeActionBlockedReason: terminal
           ? null
-          : 'This subscription is managed on another platform. Change it where it was purchased.',
+          : 'You bought this subscription on another platform. Change it there.',
       };
   }
 }

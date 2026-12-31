@@ -71,9 +71,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web row menu: 'Delete' (normal view); 'Restore' and 'Delete permanently' (trash view) (LibraryView.tsx:1781-1879).
-- Web confirm for Delete: title 'Delete <name>?', text 'It moves to Recently deleted, where it stays restorable for 30 days before it is removed for good.' (LibraryView.tsx:731-742).
-- Web confirm for permanent: 'Permanently delete <name>?' 'The stored bytes are erased now. Nothing restores this file, and anything linking to it stops resolving.' (744-755).
-- Mobile: alert 'Delete from Library?' with text 'moves to deleted items'; header 'Recently deleted. Erased after 30 days. Long press to restore.'; action menu Restore and Delete permanently; alert 'Delete permanently?' '...erased now instead of after 30 days. This cannot be undone.' (index.tsx:556-605, 879).
+- Web confirm for Delete: title 'Delete <name>?', text 'It moves to Recently deleted for 30 days.' (LibraryView.tsx:731-742).
+- Web confirm for permanent: 'Permanently delete <name>?' 'This file is deleted now and can't be restored. Links to it stop working.' (744-755).
+- Mobile: alert 'Delete from Library?' with text 'moves to deleted items'; header 'Erased after 30 days. Long press to restore.'; action menu Restore and Delete permanently; alert 'Delete permanently?' '...erased now instead of after 30 days. This cannot be undone.' (index.tsx:556-605, 879).
 
 **Journey**
 

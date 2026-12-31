@@ -115,11 +115,11 @@ export function ContextDetailsSheet({
                 >
                   {budget.runsOnDevice
                     ? budget.status === 'compact'
-                      ? 'This chat is at the on-device limit. Start a new chat for complete answers.'
-                      : 'Close to the on-device limit. A new chat keeps answers complete.'
+                      ? 'This chat reached the on-device limit. Start a new one.'
+                      : 'Close to the on-device limit. Start a new chat for complete answers.'
                     : budget.status === 'compact'
-                      ? 'Oldest messages are summarized to fit. A new chat keeps answers complete.'
-                      : 'This chat is close to the point where the oldest messages get summarized.'}
+                      ? 'Oldest messages are summarized to fit. Start a new chat for complete answers.'
+                      : 'The oldest messages will soon be summarized.'}
                 </Text>
               ) : null}
             </View>

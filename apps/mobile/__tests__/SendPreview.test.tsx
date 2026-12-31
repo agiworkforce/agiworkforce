@@ -74,7 +74,7 @@ describe('Mobile SendPreview', () => {
     );
     expect(getByText('Sign in for AGI Cloud')).toBeTruthy();
     expect(getByTestId('send-preview-panel').props.children).toMatch(
-      /Sign in to use AGI Cloud chat/,
+      /Sign in to use AGI Cloud\. Local Mode works without an account\./,
     );
     expect(queryByText(/byok/i)).toBeNull();
   });

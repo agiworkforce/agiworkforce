@@ -90,7 +90,7 @@ While you edit a row it starts with "Editing:". If the answer ends then, nothing
 | 46 | Refresh | Press Return | Lines appear | 5 s |
 | 47 | Refresh | Type `QA echo parked` | "Send update" shows | 2 s |
 | 48 | Refresh | Press Return | A row "Queued: QA echo parked" | 2 s |
-| 49 | Refresh | Click another chat in the sidebar | No row here, and "A queued message is still waiting in the chat you left. It is not sent until you open that chat again." Back in the first chat the row is there | 5 s |
+| 49 | Refresh | Click another chat in the sidebar | No row here, and "A queued message is waiting in the chat you left. Open that chat to send it." Back in the first chat the row is there | 5 s |
 
 ### Pass
 
@@ -172,7 +172,7 @@ The sentence may not come when a tab learned of the other change before you type
 | 43 | Session ends while idle | Press Return | Lines appear | 5 s |
 | 44 | Session ends while idle | Type `QA echo waiting` | "Send update" shows | 2 s |
 | 45 | Session ends while idle | Press Return | A row "Queued: QA echo waiting" | 2 s |
-| 46 | Session ends while idle | Click chat B | "A queued message is still waiting in the chat you left. It is not sent until you open that chat again." | 5 s |
+| 46 | Session ends while idle | Click chat B | "A queued message is waiting in the chat you left. Open that chat to send it." | 5 s |
 | 47 | Session ends while idle | Type `Idle draft` | The words stand in the field | 2 s |
 | 48 | Session ends while idle | Set up MAKE-PAGE | A framed page "Test page" in a third chat | 20 s |
 | 49 | Session ends while idle | Click "Open in panel" | The panel beside the chat | 5 s |
@@ -196,7 +196,7 @@ The sentence may not come when a tab learned of the other change before you type
 | 67 | Input limits | Press Command V | A card with "That paste was long, so it was attached as Pasted text.txt", not a filled box | 10 s |
 | 68 | Input limits | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 69 | Input limits | Click "Create image" | A chip "Image" with an x stands under the box | 3 s |
-| 70 | Input limits | Press Command V | "This paste has 100,001 characters, more than the 100,000 a message can hold, so it was kept out of the message." and "Image mode cannot take it as a file. Leave image mode to attach it.", or "Attach as a file". Write which | 10 s |
+| 70 | Input limits | Press Command V | "This paste has 100,001 characters, more than the 100,000 a message can hold, so it was kept out of the message." and "Leave image mode to attach it as a file.", or "Attach as a file". Write which | 10 s |
 | 71 | Input limits | Click the x ("Discard this paste") | The warning is gone | 2 s |
 | 72 | Input limits | Click the chip "Image" | Image mode is off and the chip is gone | 2 s |
 | 73 | Input limits | Click the x on the card | The card is gone | 2 s |

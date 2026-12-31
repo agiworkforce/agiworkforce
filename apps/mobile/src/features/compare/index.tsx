@@ -78,9 +78,7 @@ const initialStreamState = (): CompareStreamState => ({
 const COMPARE_ATTACHMENTS_UNSUPPORTED =
   'Compare sends prompt text only. Remove the attachment, or run this prompt in a chat to include it.';
 
-const LOCAL_MODE_COMPARE_NOTICE =
-  'Model comparison runs on AGI Cloud, so it is unavailable while chat is in Local Mode. ' +
-  'Nothing was sent from this device. Switch to AGI Cloud to compare two models.';
+const LOCAL_MODE_COMPARE_NOTICE = 'Comparing models needs AGI Cloud. Nothing was sent.';
 
 const STOPPED_ANSWER_NOTE = 'Stopped before this answer finished.';
 
@@ -89,8 +87,7 @@ function stopUnfinishedAnswer(state: CompareStreamState): CompareStreamState {
   return { ...state, isQueued: false, isStreaming: false, isDone: true, isStopped: true };
 }
 
-const ONE_ANSWER_AT_A_TIME_NOTE =
-  'Your plan runs one answer at a time, so the second waits for the first.';
+const ONE_ANSWER_AT_A_TIME_NOTE = 'Your plan runs one answer at a time.';
 
 function runsOneAnswerAtATime(tier: string): boolean {
   const limit = getPlanMaxConcurrentTurns(tier);
@@ -438,7 +435,7 @@ export default function CompareScreen() {
               Compare two models
             </Text>
             <Text className="text-white/50 text-center text-sm leading-5 mt-3">
-              Your current plan has fewer than two models available for comparison.
+              Your plan doesn’t have two models to compare.
             </Text>
             <PressableBox
               onPress={handleBack}
@@ -482,8 +479,8 @@ export default function CompareScreen() {
                 <View className="flex-1 items-center justify-center py-16 px-8">
                   <Text className="text-fg-muted text-center text-sm leading-5">
                     {oneAnswerAtATime
-                      ? 'Type a prompt below to compare two models. Your plan runs one answer at a time, so the second starts when the first finishes.'
-                      : 'Type a prompt below to send to both models simultaneously and compare the responses.'}
+                      ? 'Enter a prompt to compare two models, one after the other.'
+                      : 'Enter a prompt to compare two models.'}
                   </Text>
                 </View>
               )}

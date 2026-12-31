@@ -779,7 +779,7 @@ export function useShareConversation(
       } catch {
         if (!request.dismissed && viewIsCurrent(request.view)) {
           setError(
-            'The revocation request succeeded, but the remaining links could not be checked. Close and reopen this dialog to check again.',
+            "Revoked, but the remaining links couldn't be checked. Reopen this to check again.",
           );
         }
       }

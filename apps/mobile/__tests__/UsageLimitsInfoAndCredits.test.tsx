@@ -260,9 +260,7 @@ describe('usage credits card', () => {
 
     await waitFor(() => expect(screen.getByText('Current balance')).toBeTruthy());
     expect(screen.getByText('1,250.50 credits')).toBeTruthy();
-    expect(
-      screen.getByText('Keep going past your plan limits by spending credits you already hold.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Use your credits when you reach a plan limit.')).toBeTruthy();
     expect(screen.queryByText(/\$\d/)).toBeNull();
     expect(screen.queryByText(/buy|purchase|top-up|upgrade/i)).toBeNull();
   });
@@ -347,7 +345,9 @@ describe('usage credits card', () => {
   });
 
   it('points a fast mode block at Usage, not at the web', () => {
-    expect(FAST_MODE_USAGE_CREDITS_MESSAGE).toContain('Turn on usage credits in Usage.');
+    expect(FAST_MODE_USAGE_CREDITS_MESSAGE).toContain(
+      'Fast mode uses credits. Turn them on in Usage.',
+    );
     expect(FAST_MODE_USAGE_CREDITS_MESSAGE).not.toMatch(/web|billing/i);
   });
 });

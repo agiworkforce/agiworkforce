@@ -195,8 +195,7 @@ export function WorkspaceSpendLimit() {
           Monthly spend limit
         </h2>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          A calendar-month ceiling, matched to the invoice period rather than a rolling window so it
-          ties to something finance can reconcile.
+          A limit per calendar month, like your invoices.
         </p>
       </div>
 
@@ -289,9 +288,7 @@ export function WorkspaceSpendLimit() {
               color: 'var(--settings-destructive-text)',
             }}
           >
-            Saving this starts refusing members&rsquo; Cloud turns once the cap is reached. Work
-            already running is unaffected; new turns are declined until the cap is raised or the
-            month rolls over.
+            Members’ new Cloud turns are refused once the cap is reached. Work in progress finishes.
           </div>
         ) : null}
 
@@ -317,8 +314,7 @@ export function WorkspaceSpendLimit() {
               onClick={() =>
                 confirm({
                   title: 'Remove the workspace spend limit?',
-                  description:
-                    'Spending is no longer capped. Members can run turns without the limit refusing them, and the workspace can exceed the budget you set.',
+                  description: 'Spending is no longer capped and can go over your budget.',
                   confirmLabel: 'Remove limit',
                   onConfirm: () => remove.mutate(),
                 })

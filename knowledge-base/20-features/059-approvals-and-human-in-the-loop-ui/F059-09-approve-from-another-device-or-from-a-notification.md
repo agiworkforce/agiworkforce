@@ -98,7 +98,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Mobile: notification settings route; the Tasks screen shows 'Approval alerts are off. Paused tasks wait silently while the app is closed.' when off (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73).
+- Mobile: notification settings route; the Tasks screen shows 'Approval alerts are off. Paused tasks wait without telling you.' when off (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:73).
 - Desktop notification preferences by kind and per-kind mute (apps/desktop/electron/agentNotifications.ts:29-40).
 
 ## 3. Current implementation

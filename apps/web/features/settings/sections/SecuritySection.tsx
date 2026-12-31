@@ -193,7 +193,7 @@ function SessionsPanel() {
             <SettingName id="activeSessions" />
           </span>
           <span style={{ ...sessionHintStyle, display: 'block' }}>
-            Review every signed-in device in Account and revoke any you do not recognize.
+            Remove any device you don’t recognize.
           </span>
         </span>
         <ChevronRight size={16} aria-hidden="true" color="var(--text-3)" />
@@ -343,7 +343,7 @@ export function SecuritySection({
           role="alert"
           style={{ margin: 0, fontSize: 13, color: 'var(--settings-destructive-text)' }}
         >
-          Your saved session timeout could not be loaded, so the value below is the default.
+          Your timeout couldn’t be loaded. Showing the default.
         </p>
       ) : null}
 
@@ -391,16 +391,13 @@ export function SecuritySection({
           Current account boundary
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          SMS MFA is not available, and no device skips the sign-in checks. Hardware security keys
-          work with Advanced Account Security. Devices you linked, such as the CLI, VS Code, the
-          Chrome extension or the desktop app, are listed in Account settings under Linked devices,
-          where you can unlink each one. Passkeys sign you in.{' '}
+          Sign-in codes by SMS aren&apos;t available. Security keys need Advanced Account Security.{' '}
           {!authenticatorStatus
-            ? 'Authenticator app and backup code availability has not been confirmed.'
+            ? 'We couldn’t check authenticator app availability.'
             : authenticatorStatus.enrollmentAvailable
-              ? 'Authenticator app codes (TOTP) with recovery backup codes are the supported second factor.'
-              : 'Authenticator app codes (TOTP) and backup codes are temporarily unavailable.'}{' '}
-          To review or revoke a single session, use Account settings.
+              ? 'Works with authenticator apps (TOTP) and backup codes.'
+              : 'Authenticator apps and backup codes are temporarily unavailable.'}{' '}
+          Manage sessions and linked devices in Account.
         </p>
       </section>
 
@@ -424,8 +421,7 @@ export function SecuritySection({
           Trusted contact not configured
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          AGI does not monitor conversations to notify another person. No contact receives
-          conversation content or automatic safety alerts.
+          AGI doesn’t monitor chats to alert someone else.
         </p>
       </section>
     </div>

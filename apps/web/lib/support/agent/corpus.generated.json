@@ -2435,7 +2435,7 @@
           "ordinal": 0,
           "heading": "What is stored where",
           "headingPath": "Privacy controls in Settings › What is stored where",
-          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit. At rest, the disk of our server is encrypted, and\nCloudflare encrypts the files it stores for us. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
+          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit. At rest, the disk of our server is encrypted, and\nCloudflare encrypts the files it stores for us. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that don’t train on your chats** in Settings, Privacy."
         },
         {
           "id": "privacy-controls#1",
@@ -2911,7 +2911,7 @@
           "ordinal": 4,
           "heading": "If sign-up does not complete",
           "headingPath": "Create an account and send your first message › If sign-up does not complete",
-          "text": "- A password or code screen after **Continue**, when you meant to create an\n  account, means the address has an account already. Log in with it, or press\n  **Edit** beside the address to use another one.\n- A refused password keeps you on the password screen with the reason under the\n  field. A password refused as too weak also lists suggestions for a stronger\n  one.\n- A sign-up that needs a detail the screen cannot collect ends with a message\n  that starts \"This sign-up also needs\" and tells you to contact support. Email\n  {{CONTACT.email}} to finish creating the account."
+          "text": "- A password or code screen after **Continue**, when you meant to create an\n  account, means the address has an account already. Log in with it, or press\n  **Edit** beside the address to use another one.\n- A refused password keeps you on the password screen with the reason under the\n  field. A password refused as too weak also lists suggestions for a stronger\n  one.\n- A sign-up that needs a detail the screen cannot collect ends with a message\n  that starts \"We can't collect\" and tells you to contact support. Email\n  {{CONTACT.email}} to finish creating the account."
         }
       ]
     },
@@ -3063,7 +3063,7 @@
           "ordinal": 1,
           "heading": "Supported browsers",
           "headingPath": "System requirements and supported browsers › Supported browsers",
-          "text": "AGI names four browsers: Chrome, Edge, Firefox and Safari, each in a current\nversion. We publish no minimum version number, because the page checks features\nand not versions. When a page loads, it looks for a small set of modern\nJavaScript features. A browser that lacks one shows this notice at the top of\nthe page: \"This browser is too old to run AGI. Open it in a current version of\nChrome, Edge, Firefox or Safari.\"\n\nA browser with JavaScript turned off shows a notice that asks you to turn it on.\n\nOther browsers built on the same engines may work. We neither name them nor\ntest them."
+          "text": "AGI names four browsers: Chrome, Edge, Firefox and Safari, each in a current\nversion. We publish no minimum version number, because the page checks features\nand not versions. When a page loads, it looks for a small set of modern\nJavaScript features. A browser that lacks one shows this notice at the top of\nthe page: \"This browser is too old for AGI. Use a current version of Chrome, Edge,\nFirefox or Safari.\"\n\nA browser with JavaScript turned off shows a notice that asks you to turn it on.\n\nOther browsers built on the same engines may work. We neither name them nor\ntest them."
         },
         {
           "id": "system-requirements#2",
@@ -3162,7 +3162,7 @@
           "ordinal": 3,
           "heading": "What you cannot do with one",
           "headingPath": "Temporary chats › What you cannot do with one",
-          "text": "A temporary chat cannot be shared. The share control refuses with \"A temporary\nchat cannot be shared. Turn off temporary chat to keep it, then share it.\" Turn\nthe control off first, which starts saving the conversation, and then share it.\n\nA temporary chat cannot be part of a project, so the composer does not offer\n**Temporary chat** inside one. A chat with a model on this device is always\ntemporary, so it cannot be started inside a project. A chat you start inside a\nproject is always saved to it, and when new chats would otherwise start\ntemporary the composer says \"Temporary chat isn't available in projects. This\nchat will be saved to the project.\""
+          "text": "A temporary chat cannot be shared. The share control refuses with \"A temporary\nchat cannot be shared. Turn off temporary chat to keep it, then share it.\" Turn\nthe control off first, which starts saving the conversation, and then share it.\n\nA temporary chat cannot be part of a project, so the composer does not offer\n**Temporary chat** inside one. A chat with a model on this device is always\ntemporary, so it cannot be started inside a project. A chat you start inside a\nproject is always saved to it, and when new chats would otherwise start\ntemporary the composer says \"Temporary chat isn't available in projects. This chat is saved to the project.\""
         }
       ]
     },
@@ -3301,7 +3301,7 @@
           "ordinal": 4,
           "heading": "A message will not send",
           "headingPath": "Troubleshooting: when something does not work › A message will not send",
-          "text": "- \"Your previous message was still starting, so this one is back here. Send it\n  again.\" Send it once more; nothing was lost.\n- \"Your queued message was not sent: you switched chats before the reply\n  finished.\" It was saved as a draft in the original chat. Its attachments were\n  not kept, so re-attach them.\n- A plan-limited refusal names the plan, not a fault. Where Settings shows a usage\n  meter, check it for the current allowance and reset time."
+          "text": "- \"Your last message was still starting. Send this one again.\" Send it once more; nothing was lost.\n- \"Your queued message was not sent: you switched chats before the reply\n  finished.\" It was saved as a draft in the original chat. Its attachments were\n  not kept, so re-attach them.\n- A plan-limited refusal names the plan, not a fault. Where Settings shows a usage\n  meter, check it for the current allowance and reset time."
         },
         {
           "id": "troubleshooting#5",
@@ -3455,7 +3455,7 @@
           "ordinal": 3,
           "heading": "Keeping going past a limit",
           "headingPath": "Usage limits, credits and top-ups › Keeping going past a limit",
-          "text": "Settings, Billing carries **Keep going after a usage limit**: \"Spend your\ncredits when a usage limit stops you.\" With no balance it says \"Buy credits\nabove to use this\", because the switch has nothing to spend. Turning it on means\nmanaged usage continues out of credits once the plan allowance is exhausted\nrather than stopping."
+          "text": "Settings, Billing carries **Keep going after a usage limit**: \"Use credits\nwhen you reach a limit.\" With no balance it says \"Buy some above first\",\nbecause the switch has nothing to spend. Turning it on means\nmanaged usage continues out of credits once the plan allowance is exhausted\nrather than stopping."
         },
         {
           "id": "usage-and-credits#4",

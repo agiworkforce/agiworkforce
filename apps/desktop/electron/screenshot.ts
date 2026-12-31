@@ -45,7 +45,7 @@ function warnIfScreenCaptureBlocked(): boolean {
     type: 'info',
     title: 'Screen recording permission needed',
     message: `${PRODUCT_NAMES.desktop} needs permission to capture your screen.`,
-    detail: `Open System Settings > Privacy & Security > Screen & System Audio Recording and enable ${PRODUCT_NAMES.desktop}, then relaunch the app. macOS only applies the change after a relaunch.`,
+    detail: `Turn on ${PRODUCT_NAMES.desktop} in System Settings > Privacy & Security > Screen & System Audio Recording, then reopen the app.`,
     buttons: ['OK'],
   });
   return true;

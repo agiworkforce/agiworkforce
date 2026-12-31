@@ -175,7 +175,9 @@ describe('GAP-007 archived-chat recovery', () => {
     expect(mocks.deleteConversation).not.toHaveBeenCalled();
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent('Archived chat');
-    expect(confirmation).toHaveTextContent('permanently removed');
+    expect(confirmation).toHaveTextContent(
+      "” and all its messages are deleted. This can't be undone.",
+    );
     await user.click(within(confirmation).getByRole('button', { name: 'Delete chat' }));
     expect(mocks.deleteConversation).toHaveBeenCalledWith('archived-chat');
   });

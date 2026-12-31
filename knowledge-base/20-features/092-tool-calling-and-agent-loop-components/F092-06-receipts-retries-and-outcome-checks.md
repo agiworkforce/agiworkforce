@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Empty list text: 'This connector has not been called yet, so there is nothing to show.' (ConnectorCallLog.tsx:33).
+- Empty list text: 'Not used yet.' (ConnectorCallLog.tsx:33).
 - GitHub unknown outcome messages: 'It is safe to try again.' or 'Check ... before trying again, so it is not posted twice.' (user-connector-tools.ts:436-451).
 - Idempotent replay messages: 'already ran for this step and was not run again', 'outcome is unknown' (tool-idempotency.ts:60-82).
 

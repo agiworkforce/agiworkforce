@@ -68,17 +68,13 @@ export default function ContentTakedownPanel() {
     if (!target) return;
     const recordedReason = reason.trim();
     if (!recordedReason) {
-      setError(
-        'A reason is required; it is written to the audit log with your account and the time.',
-      );
+      setError('Enter a reason. It goes to the audit log.');
       return;
     }
     confirmDestructive({
       title: `Unpublish this ${KIND_LABEL[target.kind].toLowerCase()}?`,
       description:
-        `The public link stops resolving for everyone who holds it and the published copy is deleted rather than hidden, ` +
-        `so nothing in this console can restore it; only the owner can publish again. Their own conversation and files are untouched. ` +
-        `Your account, this reason and the time are written to the audit log.`,
+        'The public link stops working and the published copy is deleted for good. Only the owner can publish it again. Their chat and files stay. Your reason goes to the audit log.',
       confirmLabel: 'Unpublish',
       destructive: true,
       onConfirm: async () => {
@@ -110,9 +106,7 @@ export default function ContentTakedownPanel() {
           Public content takedown
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Operator-side revocation for a rights-holder notice or a policy removal. A public
-          copyright notice records an allegation and removes nothing; this is the only path that
-          unpublishes, and every use is audited.
+          Unpublish content for a rights-holder notice or policy reason. Every use is audited.
         </p>
       </div>
 
@@ -191,8 +185,7 @@ export default function ContentTakedownPanel() {
           <p role="status" className="mt-4 border-t border-border pt-4 text-sm">
             Unpublished {KIND_LABEL[result.kind].toLowerCase()}{' '}
             <span className="font-medium">{result.title}</span>, owned by{' '}
-            <span className="font-mono text-sm">{result.ownerId}</span>. The removal, your account
-            and the reason are in the audit log.
+            <span className="font-mono text-sm">{result.ownerId}</span>. Recorded in the audit log.
           </p>
         ) : null}
       </div>

@@ -449,7 +449,7 @@ describe('UNRUN source-only Sites list lifetime fixtures', () => {
     const empty = render(<SitesScreen />);
     await screen.findByText('Nothing published');
     expect(
-      screen.getByText('Tap + to build a site, or publish an artifact from a Cloud chat.'),
+      screen.getByText('Tap + to build a site, or publish an artifact from a chat.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/sites on this page|older sites|No older sites/i)).toBeNull();
     empty.unmount();

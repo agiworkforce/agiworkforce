@@ -240,7 +240,7 @@ export function PresentationDeckView({
           case 'delete':
             Alert.alert(
               `Delete slide ${index + 1}?`,
-              'You can bring it back by restoring the previous version.',
+              'Restore the previous version to bring it back.',
               [
                 { text: 'Cancel', style: 'cancel' },
                 {

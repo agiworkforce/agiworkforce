@@ -105,11 +105,11 @@ describe('an answer a council writes', () => {
     expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();
     act(() => changeCouncilStart(id, { unanswered: true }));
     expect(screen.getByTestId('council-starting')).toHaveTextContent(
-      'it is not known yet whether the council started',
+      'No answer yet. Asking again…',
     );
     act(() => changeCouncilStart(id, { stopped: true }));
     expect(screen.getByTestId('council-starting')).toHaveTextContent(
-      'it is stopped as soon as it answers',
+      'If the council started, it stops as soon as it answers.',
     );
     act(() => endCouncilStart(id));
     expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();

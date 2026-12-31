@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Headline like '<Topic> led your past 30 days' and a body that says patterns are described without scoring (reflect-service.ts:258-261).
 - Empty recap: 'No conversation activity yet' (reflect-service.ts:196-199).
 - Memory off: web 'Memory is off' with 'Open Personalization settings'; mobile 'Turn on memory to see your patterns here.' and 'Open memory settings' (ReflectSection.tsx:137-146; reflect.tsx:262-272).
-- Error: web 'Reflect could not load' with 'Try again'; mobile 'Reflect could not load. Check your connection and try again.' with Retry (ReflectSection.tsx:152-158; reflect.tsx:94).
+- Error: web 'Reflect could not load' with 'Try again'; mobile 'Couldn't load Reflect. Check your connection and try again.' with Retry (ReflectSection.tsx:152-158; reflect.tsx:94).
 
 **Settings**
 

@@ -263,7 +263,7 @@
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "{provider} is taking too many requests right now. Try again in a moment, or switch model."
+    "text": "{provider} is busy. Try again in a moment or switch models."
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",

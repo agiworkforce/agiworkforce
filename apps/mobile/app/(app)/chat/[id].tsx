@@ -283,7 +283,7 @@ const PLAN_WAIT_STATUS = 'Loading your plan…';
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const PROMPT_COMPOSER_FOCUS_FRAMES = 30;
 const EMPTY_CHAT_MESSAGES: ChatMessage[] = [];
-const MESSAGE_LOAD_FAILED = 'Messages could not be loaded. Check your connection and retry.';
+const MESSAGE_LOAD_FAILED = "Couldn't load messages. Check your connection and try again.";
 
 interface ConversationUiActionScope {
   conversationId: string;
@@ -987,22 +987,19 @@ export default function ChatScreen() {
           if (attachments?.length) {
             Alert.alert(
               'Connect to send attachments',
-              'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
+              "You're offline. Reconnect to send attachments. Your message is saved here.",
             );
             return false;
           }
           if (conversation?.temporary) {
             Alert.alert(
               'Connect to send in a temporary chat',
-              'Send this message after reconnecting. Your draft is still in the composer.',
+              'Reconnect to send this. Your draft is saved here.',
             );
             return false;
           }
           if (!clerkUserId) {
-            Alert.alert(
-              'Sign in to queue this message',
-              'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
-            );
+            Alert.alert('Sign in to queue this message', 'Sign in to queue AGI Cloud messages.');
             return false;
           }
           let entry;
@@ -1019,18 +1016,18 @@ export default function ChatScreen() {
               if (error.reason === 'queue-full') {
                 Alert.alert(
                   'Offline queue is full',
-                  'Your message is still in the composer. Try again after some queued messages have gone through.',
+                  'Too many messages are queued. Try again after some are sent.',
                 );
               } else {
                 Alert.alert(
                   'Could not save the message offline',
-                  'Your message is still in the composer. Reconnect and try again.',
+                  "You're offline. Reconnect and try again. Your message is saved here.",
                 );
               }
             } else {
               Alert.alert(
                 'Account changed',
-                'This Cloud message was not queued because the active account changed. Please try again.',
+                "Your account changed, so this message wasn't queued. Try again.",
               );
             }
             return false;
@@ -1667,19 +1664,15 @@ export default function ChatScreen() {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (!scope.isCurrent()) return [];
         if (status !== 'granted') {
-          Alert.alert(
-            'Camera Access',
-            'Camera permission is required to take photos. Allow it in Settings to attach a photo.',
-            [
-              { text: 'Not now', style: 'cancel' },
-              {
-                text: 'Open Settings',
-                onPress: () => {
-                  if (scope.isCurrent()) void Linking.openSettings();
-                },
+          Alert.alert('Camera Access', 'Allow the camera in Settings to take photos.', [
+            { text: 'Not now', style: 'cancel' },
+            {
+              text: 'Open Settings',
+              onPress: () => {
+                if (scope.isCurrent()) void Linking.openSettings();
               },
-            ],
-          );
+            },
+          ]);
           return [];
         }
         const assets = await captureImageAssetsFromCamera({ onPicked });
@@ -1708,7 +1701,7 @@ export default function ChatScreen() {
         return [];
       },
       () => {
-        Alert.alert('Paste image', 'The image on the clipboard could not be pasted. Try again.');
+        Alert.alert('Paste image', "Couldn't paste the image. Try again.");
       },
     );
   }, [activeAttachTarget, conversationExecutionMode]);
@@ -2309,14 +2302,14 @@ export default function ChatScreen() {
       if (!message.model) {
         Alert.alert(
           'This image cannot be edited',
-          'The model that made it is not recorded with it. Describe the change in a new message instead.',
+          "We don't know which model made it. Describe the change in a new message.",
         );
         return null;
       }
       if (!serverEditsImages(message.model, imageEditModelIds)) {
         Alert.alert(
           'This image cannot be edited',
-          'The model that made it does not edit images. Describe the change in a new message instead.',
+          "This model can't edit images. Describe the change in a new message.",
         );
         return null;
       }
@@ -2366,7 +2359,7 @@ export default function ChatScreen() {
       if (conversation?.temporary) {
         Alert.alert(
           'Save this chat to share it?',
-          'Saving moves it into your history like any other chat.',
+          'Saves it to your history like any other chat.',
           [
             { text: 'Cancel', style: 'cancel' },
             {
@@ -2377,7 +2370,7 @@ export default function ChatScreen() {
                   .getState()
                   .keepTemporaryConversation(id)
                   .then(() =>
-                    Alert.alert('Chat saved', 'It is in your history. You can share it now.'),
+                    Alert.alert('Chat saved', 'Saved to your history. You can share it now.'),
                   )
                   .catch((error: unknown) => {
                     Alert.alert(
@@ -2782,7 +2775,7 @@ export default function ChatScreen() {
                   textAlign: 'center',
                 }}
               >
-                It may have been deleted, or it belongs to a different account.
+                It may be deleted or belong to another account.
               </Text>
               <Button title="New chat" variant="secondary" onPress={handleNewChat} />
             </View>
@@ -2908,7 +2901,7 @@ export default function ChatScreen() {
               }}
             >
               {inFlightTurn === 'running'
-                ? 'Still answering. The reply appears here when it is ready.'
+                ? 'Still answering. The reply appears here when ready.'
                 : inFlightTurn === 'waiting'
                   ? IN_FLIGHT_TURN_WAITING_MESSAGE
                   : IN_FLIGHT_TURN_STALLED_MESSAGE}

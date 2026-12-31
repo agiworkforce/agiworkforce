@@ -104,7 +104,7 @@ function makeSections(input: {
           label: 'Local Mode',
           description: localModeActive
             ? 'Private chat runs on this device.'
-            : 'New chats run on AGI Cloud servers.',
+            : 'New chats run on AGI Cloud.',
           value: localModeActive ? 'Active' : 'Off',
         },
         {
@@ -122,7 +122,7 @@ function makeSections(input: {
           icon: Mic,
           tone: 'device',
           label: 'Voice',
-          description: 'Adjust local voice input and speech output.',
+          description: 'Voice input and speech.',
           href: '/(app)/settings/voice',
         },
         {
@@ -130,7 +130,7 @@ function makeSections(input: {
           icon: Camera,
           tone: 'device',
           label: 'Camera and files',
-          description: 'Review camera, microphone, photo, and file access.',
+          description: 'Camera, microphone, photo and file access.',
           href: '/(app)/settings/permissions',
         },
       ],
@@ -145,7 +145,7 @@ function makeSections(input: {
                 icon: Layout,
                 tone: 'cloud' as const,
                 label: 'Artifacts',
-                description: 'Create apps, documents and diagrams that open full screen.',
+                description: 'Create apps, documents and diagrams.',
                 accountSwitch: 'artifacts' as const,
               },
             ]
@@ -157,7 +157,7 @@ function makeSections(input: {
                 icon: BarChart3,
                 tone: 'cloud' as const,
                 label: 'Inline visualizations',
-                description: 'Show charts and diagrams right in the chat.',
+                description: 'Show charts and diagrams in the chat.',
                 accountSwitch: 'inlineVisualizations' as const,
               },
             ]
@@ -167,7 +167,7 @@ function makeSections(input: {
           icon: FolderOpen,
           tone: 'local',
           label: 'Your artifacts',
-          description: 'Open generated previews and files from chat.',
+          description: 'Open previews and files from chat.',
           href: '/(app)/artifacts',
         },
         {
@@ -176,8 +176,8 @@ function makeSections(input: {
           tone: 'cloud',
           label: 'Code execution and file creation',
           description: FEATURES.codeExecution
-            ? 'Run code in a sandbox and create documents, sheets, slides and PDFs.'
-            : 'Code execution is not available in this mobile release.',
+            ? 'Run code and create documents, sheets, slides and PDFs.'
+            : 'Not available in this version.',
           value: FEATURES.codeExecution ? (localModeActive ? 'Cloud only' : cloudValue) : 'Off',
           ...(FEATURES.codeExecution && !localModeActive
             ? { toggle: 'codeExecution' as const }
@@ -189,8 +189,8 @@ function makeSections(input: {
           tone: 'cloud',
           label: 'Deep research',
           description: FEATURES.research
-            ? 'Multi-step research with citations in Cloud chats.'
-            : 'Deep research is not available in this mobile release.',
+            ? 'Research with sources in Cloud chats.'
+            : 'Not available in this version.',
           value: FEATURES.research ? cloudValue : 'Off',
           ...(FEATURES.research ? { toggle: 'research' as const } : {}),
         },
@@ -199,7 +199,7 @@ function makeSections(input: {
           icon: ShieldCheck,
           tone: 'review',
           label: 'Action approvals',
-          description: 'Choose how AGI asks before tool actions.',
+          description: 'When AGI asks before it acts.',
           value: approvalSummary,
           href: '/(app)/settings/auto-approve',
         },
@@ -214,8 +214,8 @@ function makeSections(input: {
           tone: 'cloud',
           label: 'Web search',
           description: FEATURES.webSearch
-            ? 'Let Cloud models search the web for current information.'
-            : 'Web search is not available in this mobile release.',
+            ? 'Lets Cloud models search the web.'
+            : 'Not available in this version.',
           value: FEATURES.webSearch ? cloudValue : 'Off',
           ...(FEATURES.webSearch ? { toggle: 'webSearch' as const } : {}),
         },
@@ -224,7 +224,7 @@ function makeSections(input: {
           icon: RefreshCw,
           tone: 'cloud',
           label: 'Tasks',
-          description: 'How work in AGI Cloud keeps going after you close the app.',
+          description: 'How AGI Cloud works after you close the app.',
           onPress: openContinuityIntro,
         },
         {
@@ -233,8 +233,8 @@ function makeSections(input: {
           tone: 'cloud',
           label: 'Image generation',
           description: FEATURES.imageGen
-            ? 'Allow eligible Cloud chats to create generated images.'
-            : 'Image generation is not available in this mobile release.',
+            ? 'Lets Cloud chats create images.'
+            : 'Not available in this version.',
           value: FEATURES.imageGen ? cloudValue : 'Off',
           ...(FEATURES.imageGen ? { toggle: 'imageGen' as const } : {}),
         },
@@ -339,7 +339,7 @@ export default function CapabilitiesScreen() {
     <SettingsScreenShell title="Capabilities">
       <SettingsInfo
         title="What AGI can use"
-        body="Cloud options also depend on your model and plan."
+        body="Some options depend on your model and plan."
         icon={ShieldCheck}
       />
 

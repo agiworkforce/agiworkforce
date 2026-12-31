@@ -2053,7 +2053,7 @@ function buildPage(): void {
       deleteProfileBtn.textContent = 'Click again to delete';
       deleteProfileBtn.setAttribute('aria-describedby', saveStatus.id);
       saveStatus.textContent =
-        'Click again to erase every saved profile field from this device. It cannot be recovered.';
+        "Click again to erase every saved profile field from this device. It can't be recovered.";
       saveStatus.className = 'opt-save-status';
       deleteProfileConfirmTimer = setTimeout(() => {
         resetDeleteProfileConfirm();

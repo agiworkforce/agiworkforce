@@ -187,7 +187,7 @@ export async function handleAccountDeletionCancellation(
     logger.warn({ userId }, 'Account deletion cancellation refused: grace window has closed');
     return NextResponse.json(
       {
-        error: `The cancellation window has closed. This does not confirm that erasure is complete. Contact ${CONTACT_EMAIL} if you believe this is wrong.`,
+        error: `It's too late to cancel. The deletion may not be finished yet. Contact ${CONTACT_EMAIL} if this is wrong.`,
         cancelled: false,
         reason: 'grace_window_expired',
       },

@@ -212,8 +212,7 @@ export function linkPromptMessage(url: string): SlackOutgoingMessage {
 
 export function linkedMessage(settingsUrl: string): SlackOutgoingMessage {
   const text =
-    'Your Slack account is now connected to AGI. Send me a message here, or mention ' +
-    'me in a channel I have been added to, and I will answer in the thread.';
+    'Your Slack account is connected to AGI. Message me here, or mention me in a channel I’m in.';
   return {
     text,
     blocks: [
@@ -241,10 +240,8 @@ export function approvalMessage(
   const lines = shown.map((call) => `• ${escapeMrkdwn(call.summary || call.name)}`);
   if (toolCalls.length > shown.length) lines.push(`• and ${toolCalls.length - shown.length} more`);
   const text = approval
-    ? `This ${subject} needs your approval before it can continue. Approve or deny it here, or ` +
-      'review it in AGI; nothing runs until you decide.'
-    : `This ${subject} needs your approval before it can continue. Review it in AGI on ` +
-      'the web or desktop app; nothing runs until you decide.';
+    ? `This ${subject} needs your approval. Approve or deny it here or in AGI.`
+    : `This ${subject} needs your approval. Review it in AGI on the web or desktop.`;
   return {
     text,
     blocks: [

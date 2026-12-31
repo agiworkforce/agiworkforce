@@ -34,7 +34,7 @@ export function assertOwnerProtection(input: OwnerProtectionInput): void {
   }
   if (input.ownerCount <= 1) {
     throw createError.conflict(
-      'Assign another owner before removing or changing the last owner. A workspace without an owner cannot be recovered.',
+      "Assign another owner before removing or changing the last owner. A workspace without an owner can't be recovered.",
     );
   }
 }

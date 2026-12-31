@@ -30,10 +30,10 @@ export const GOOGLE_USER_DATA_ARTIFACT_NO_MODEL_MESSAGE =
   "This app can't run right now. Try again later.";
 
 export const GOOGLE_USER_DATA_SLACK_RESUME_MESSAGE =
-  'This answer used data from your Google account, and its model does not keep that data out of training, so it cannot continue. Ask again in Slack.';
+  "This answer used data from your Google account, but its model may train on it, so it can't continue. Ask again in Slack.";
 
 export const GOOGLE_USER_DATA_SCAN_WITHHELD_MESSAGE =
-  'This file came from your Google account and has scanned pages. No model that keeps Google data out of training can read them right now, so their text was not extracted. The file is still in the project.';
+  "Couldn't read the scanned pages of this Google file: no model that keeps Google data out of training can do it right now. The file is still in the project.";
 
 export function connectorIdsReachGoogleUserData(connectorIds: readonly string[]): boolean {
   return connectorIds.some(isGoogleUserDataConnector);

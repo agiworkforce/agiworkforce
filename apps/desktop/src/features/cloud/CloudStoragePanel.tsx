@@ -225,7 +225,7 @@ export function CloudStoragePanel() {
   const handleDelete = async (path: string) => {
     const confirmed = await confirm({
       title: 'Delete item?',
-      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      description: "This item is deleted for good. This can't be undone.",
       confirmText: 'Delete',
       variant: 'destructive',
     });
@@ -240,7 +240,7 @@ export function CloudStoragePanel() {
     const providerLabel = PROVIDER_LABELS[provider];
     confirmAction({
       title: `Disconnect ${name}?`,
-      description: `${PRODUCT_BRAND} forgets the sign-in for this ${providerLabel} account. Its files stop being listed here, and uploads, downloads and share links for it stop working until you authorize it again. Nothing in ${providerLabel} is deleted.`,
+      description: `${PRODUCT_BRAND} forgets the sign-in for this ${providerLabel} account, and its files no longer appear here. Nothing in ${providerLabel} is deleted.`,
       confirmLabel: 'Disconnect',
       destructive: true,
       onConfirm: async () => {

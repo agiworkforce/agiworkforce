@@ -110,7 +110,9 @@ describe('appeal authorship', () => {
     // The owner of the address may not be who wrote it.
     const [receipt] = vi.mocked(sendCustomerTicketEmail).mock.calls[0] as [{ body: string }];
     expect(receipt.body).not.toMatch(/your appeal/i);
-    expect(receipt.body).toMatch(/somebody who was not signed in/);
+    expect(receipt.body).toMatch(
+      /We received an appeal for this account from someone who wasn['’]t signed in\. A person will review it and reply here\./,
+    );
   });
 
   it('stores a signed-in appeal as the owner wrote it, with no unverified line', async () => {

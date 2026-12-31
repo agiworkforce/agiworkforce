@@ -68,7 +68,7 @@ export function ContextWarningChip({
               }}
               numberOfLines={1}
             >
-              Chat is getting long. Start a fresh chat for faster responses.
+              This chat is getting long. A new one is faster.
             </Text>
           </Pressable>
 

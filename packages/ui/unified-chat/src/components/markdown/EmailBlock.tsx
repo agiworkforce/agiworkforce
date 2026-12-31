@@ -379,14 +379,14 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
     : maybeSent
       ? t(
           'richBlock.sendMaybeSent',
-          'This email may already have been sent. Check your Sent folder before sending it again.',
+          'This email may already be sent. Check your Sent folder first.',
         )
       : sendState === 'failed'
         ? t('richBlock.sendFailed', 'The email was not sent. Your draft is kept here; try again.')
         : sendState === 'needs-reconnect'
           ? t(
               'richBlock.sendNeedsReconnect',
-              'The email was not sent: {{connector}} needs to be connected again before it can send. Your draft is kept here.',
+              'Not sent. Reconnect {{connector}} and try again. Your draft is saved here.',
               {
                 connector:
                   capability?.state === 'send'
@@ -448,13 +448,13 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
           : mailNotice === 'failed'
             ? t(
                 'richBlock.mailCopyFailed',
-                'This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.',
+                "This message is too long for your mail app and couldn't be copied. Try again.",
               )
             : copyState === 'failed'
               ? copyLabel
               : t(
                   'richBlock.bodyCopiedForMail',
-                  'This message is too long for a mail link, so it was copied. Paste it into the new email.',
+                  'Too long for a mail link, so it was copied. Paste it into your email.',
                 )}
     </p>
   ) : null;

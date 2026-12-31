@@ -161,15 +161,14 @@ function approvalFailure(status: number, body: string): NativeSignInExchangeErro
   if (status >= 500) {
     return new NativeSignInExchangeError(
       'server_error',
-      `AGI Cloud could not complete sign-in because its account service failed (HTTP ${status}). ` +
-        'This is a service fault, not a rejection of your account. Please try again shortly.',
+      `Sign-in failed because of a problem on our side (HTTP ${status}). Try again shortly.`,
       status,
     );
   }
   if (status === 401) {
     return new NativeSignInExchangeError(
       'unexpected',
-      'AGI Cloud did not accept the sign-in session for this device. Sign in again.',
+      "AGI Cloud didn't accept this sign-in. Sign in again.",
       status,
     );
   }
@@ -291,7 +290,7 @@ export async function exchangeClerkSessionForCloudCredential(
     console.error('[sign-in] device authorization request failed', error);
     throw new NativeSignInExchangeError(
       'network',
-      'Could not reach AGI Cloud to start sign-in. Check your internet connection and try again.',
+      "Couldn't reach AGI Cloud. Check your connection and try again.",
     );
   }
 
@@ -333,7 +332,7 @@ export async function exchangeClerkSessionForCloudCredential(
   throw new NativeSignInExchangeError(
     'unexpected',
     lastPending
-      ? 'AGI Cloud approved this device but did not issue a session in time. Try again.'
+      ? 'Sign-in took too long. Try again.'
       : 'AGI Cloud did not issue a session for this device.',
   );
 }

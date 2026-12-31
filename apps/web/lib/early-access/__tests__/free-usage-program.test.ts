@@ -142,7 +142,9 @@ describe('Free usage program configuration', () => {
         free_reason: 'capacity_busy',
         retry_at: '2026-12-20T10:00:10.000Z',
       });
-      expect(body.message).toMatch(/^No free capacity right now\. Try again shortly/);
+      expect(body.message).toMatch(
+        /^Free models are full right now\. Try again shortly, or use your own provider key\./,
+      );
       expect(body).not.toHaveProperty('resets_at');
     } finally {
       vi.useRealTimers();

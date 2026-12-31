@@ -124,7 +124,7 @@ describe('AccountSection delete account while a paid plan is live', () => {
     expect(trigger).toHaveAttribute('aria-describedby', 'delete-account-hint');
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
       new RegExp(
-        `Deleting stops your ${PREMIUM_LABEL} plan renewing and ends it at erasure, not .+\\. Unused time is not refunded\\.`,
+        `Your ${PREMIUM_LABEL} plan stops renewing and ends when your account is deleted, not .+\\. Unused time isn['’]t refunded\\.`,
       ),
     );
     expect(screen.queryByRole('link', { name: 'Billing' })).toBeNull();
@@ -141,7 +141,7 @@ describe('AccountSection delete account while a paid plan is live', () => {
 
       await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());
       expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
-        `Deleting does not cancel your ${PREMIUM_LABEL} plan. ${storeName} keeps charging until you cancel it there.`,
+        `Deleting doesn't cancel your ${PREMIUM_LABEL} plan. ${storeName} keeps charging until you cancel it there.`,
       );
       expect(screen.getByRole('link', { name: 'cancel it there' })).toHaveAttribute(
         'href',
@@ -157,7 +157,7 @@ describe('AccountSection delete account while a paid plan is live', () => {
     await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
       new RegExp(
-        `Deleting ends your cancelled ${PREMIUM_LABEL} plan at erasure, not .+\\. Unused time is not refunded\\.`,
+        `Your cancelled ${PREMIUM_LABEL} plan ends when your account is deleted, not .+\\. Unused time isn['’]t refunded\\.`,
       ),
     );
   });

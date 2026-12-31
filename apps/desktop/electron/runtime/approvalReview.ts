@@ -377,9 +377,7 @@ export function approvalConfirmation(
     ROUTINE_KINDS.has(request.kind)
       ? (ALWAYS_CONFIRMED_HERE.get(request.kind) ?? null)
       : (KIND_FACTS.get(request.kind) ?? UNLISTED_KIND_FACT),
-    request.reversible === false
-      ? 'It cannot be undone: what it changes, deletes or sends stays that way.'
-      : null,
+    request.reversible === false ? "This can't be undone." : null,
     request.reversible === null ? 'The AGI CLI did not say whether this can be undone.' : null,
     forSession
       ? 'Allowing it for the session lets the agent do this again, and run commands that start the same way, without asking, until its runtime for this folder stops.'

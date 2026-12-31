@@ -237,7 +237,9 @@ describe('email blocks', () => {
     });
 
     expect(writeText).toHaveBeenCalledWith(longBody);
-    expect(within(card).getByRole('status').textContent).toContain('too long for a mail link');
+    expect(within(card).getByRole('status').textContent).toContain(
+      'Too long for a mail link, so it was copied. Paste it into your email.',
+    );
   });
 
   it('does not open the mail app when copying a long body fails, and says to try again', async () => {

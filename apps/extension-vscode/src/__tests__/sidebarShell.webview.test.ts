@@ -357,7 +357,14 @@ describe('the sessions sheet', () => {
         source: 'local',
         rows: [
           { id: 'a', title: 'Release chat', age: '1m ago', source: 'local', sourceLabel: 'CLI' },
-          { id: 'b', title: 'Other chat', age: '2m ago', source: 'local', sourceLabel: 'CLI' },
+          {
+            id: 'b',
+            title:
+              'AGI follows these in this chat only, on top of your account and project instructions.',
+            age: '2m ago',
+            source: 'local',
+            sourceLabel: 'CLI',
+          },
         ],
         groups: [],
       },

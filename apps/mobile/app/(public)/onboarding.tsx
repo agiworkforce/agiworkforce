@@ -59,7 +59,7 @@ import {
 } from '@/src/features/model-picker/installStore';
 import { getSelectableModelById } from '@/src/features/model-picker/service';
 
-const DOWNLOAD_FAILED_MESSAGE = 'Download failed. You can try again or continue without the model.';
+const DOWNLOAD_FAILED_MESSAGE = 'Download failed. Try again or continue without the model.';
 // A device that never answers what it can run still gets the download page instead of a dead button.
 const DEVICE_CHECK_MAX_MS = 3000;
 
@@ -474,7 +474,7 @@ function WelcomeStep({
       />
       <EntryNote testID="hero-local-note" style={styles.choiceNote}>
         {modelUnavailable
-          ? 'You can look around, but no AI model runs on this device.'
+          ? "This device can't run an AI model, but you can look around."
           : 'No account needed. Chats stay here, encrypted.'}
       </EntryNote>
 
@@ -507,9 +507,7 @@ function ModelStep({
         {needsDownload ? 'Download a model' : 'Your model is ready'}
       </EntryHeading>
       <EntryBody style={styles.lead}>
-        {needsDownload
-          ? 'Chats on this device need one model stored here. You download it once.'
-          : 'It is already on this device, so there is nothing to download.'}
+        {needsDownload ? 'Download one model to chat on this device.' : 'Already on this device.'}
       </EntryBody>
 
       <View style={[styles.model, { borderColor: colors.lineStrong }]}>
@@ -601,7 +599,7 @@ function DownloadStep({
         <EntryError testID="download-error">{error}</EntryError>
       ) : (
         <EntryBody testID="download-reassurance" style={styles.lead}>
-          It stays on this device. The download goes on if you leave this page.
+          The download continues if you leave this page.
         </EntryBody>
       )}
 

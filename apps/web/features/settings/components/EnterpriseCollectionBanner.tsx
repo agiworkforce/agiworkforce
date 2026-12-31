@@ -63,7 +63,7 @@ function adminCopy(collectionState: CollectionState): string {
 }
 
 const MEMBER_READ_ONLY_COPY =
-  'This workspace is temporarily read-only because of an unpaid invoice. Contact your workspace owner to restore access.';
+  'This workspace is read-only because of an unpaid invoice. Contact your workspace owner.';
 
 export function EnterpriseCollectionBanner() {
   const [data, setData] = useState<OrganizationCollectionResponse | null>(null);

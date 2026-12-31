@@ -65,7 +65,7 @@ export function useLocalDataExport() {
           'Export failed',
           error instanceof LocalExportAuthorityError
             ? error.userMessage
-            : 'Could not prepare your local data export. Try again.',
+            : "Couldn't prepare your export. Try again.",
         );
       }
     } finally {

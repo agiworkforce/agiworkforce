@@ -192,7 +192,7 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
         }
         Alert.alert(
           id ? 'Could not move chat to project' : 'Could not remove chat from project',
-          'The change has been undone. Check your connection and try again.',
+          'Change undone. Check your connection and try again.',
         );
       });
     },

@@ -4,4 +4,4 @@
 // more generous than the entry plan until the plan numbers are revised
 // (D-2026-12-02-05).
 export const PAID_UPGRADE_ACCESS_NOTE =
-  'Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+  "Paid plans add more models and features. If upgrades aren't open to you yet, join the waitlist or use an access code on the pricing page.";

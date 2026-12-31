@@ -393,7 +393,7 @@
   "labels": [
    {
     "file": "apps/web/app/api/checkout/route.ts",
-    "text": "This account already has an active subscription with our payment provider. Open Billing to manage it, or contact support if your plan is not showing yet."
+    "text": "This account already has a subscription. Open Billing to manage it, or contact support if your plan isn't showing."
    }
   ],
   "needs": "an account that already has an active paid subscription",

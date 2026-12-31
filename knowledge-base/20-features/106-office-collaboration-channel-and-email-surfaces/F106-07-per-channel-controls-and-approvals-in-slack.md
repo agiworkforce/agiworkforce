@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Channel off: private message 'AGI is turned off in this channel by the person who added it to Slack. You can still message it directly.' (apps/web/lib/slack/slack-assistant.ts:61-62)
 - Refusals on click: 'This request is no longer waiting for approval.', 'Only the person who asked can approve this...', 'This approval card is out of date. Review the current request in AGI.' (slack-interactions.ts:117,88-89,86)
 - An in-app notification 'A Slack task|answer is waiting for your approval' (slack-assistant.ts:193-204)
-- Error text in the editor: 'Channel settings could not be loaded.' and 'The result could not be confirmed. Check Slack before trying this action again.' (SlackChannelPolicies.tsx:51,206-208)
+- Error text in the editor: 'Channel settings could not be loaded.' and 'We couldn't confirm the result. Check Slack before trying again.' (SlackChannelPolicies.tsx:51,206-208)
 
 **Settings**
 

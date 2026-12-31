@@ -23,10 +23,10 @@ export function readScheduleNoticeReason(
 }
 
 export const SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT =
-  'used its credit cap and is paused. Raise the cap to run it again.';
+  'used its credit cap and is paused. Raise the cap to continue.';
 
 export const SCHEDULE_EVENTS_DURING_APPROVAL_TEXT =
-  "New events still start runs. To stop them, turn off the task's triggers.";
+  "New events still start runs. Turn off the task's triggers to stop them.";
 
 export function scheduleSkipReasonText(reason: ScheduleNoticeReason | undefined): string {
   if (reason === 'plan_schedule_limit') {

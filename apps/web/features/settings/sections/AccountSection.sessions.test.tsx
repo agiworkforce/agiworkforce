@@ -113,7 +113,9 @@ describe('AccountSection active sessions', () => {
 
     expect(await screen.findByText(/Showing 2 of 2500 sessions\./)).toBeInTheDocument();
     expect(
-      screen.getByText(/Log out of all devices.*to end the ones not listed here/),
+      screen.getByText(
+        /To end sessions not listed here, use “Log out of all devices” in Security\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('Mobile Safari 19')).toBeInTheDocument();
   });

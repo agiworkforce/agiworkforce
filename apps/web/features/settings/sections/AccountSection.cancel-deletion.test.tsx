@@ -110,10 +110,8 @@ describe('AccountSection · cancel pending deletion (real hooks)', () => {
     expect(await screen.findByTestId('pending-deletion-title')).toBeInTheDocument();
     expect(screen.queryByTestId('delete-account-trigger')).not.toBeInTheDocument();
     expect(screen.getByTestId('cancel-deletion-trigger')).toBeInTheDocument();
-    expect(screen.getByText(/Cancellation deadline:/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Erasure is processed after the deadline and may take longer/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Deletion starts after that\./)).toBeInTheDocument();
+    expect(screen.getByText(/Deletion starts after that\./)).toBeInTheDocument();
   });
 
   it('shows the pending state without a cancel control once the grace window has closed', async () => {
@@ -128,11 +126,7 @@ describe('AccountSection · cancel pending deletion (real hooks)', () => {
     renderAccountSection();
 
     expect(await screen.findByTestId('pending-deletion-title')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /cancellation window has closed\. Erasure is processed after the deadline and may take longer\./i,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/The cancellation window has closed\./i)).toBeInTheDocument();
     expect(screen.queryByTestId('cancel-deletion-trigger')).not.toBeInTheDocument();
     expect(screen.queryByTestId('delete-account-trigger')).not.toBeInTheDocument();
   });
@@ -180,8 +174,7 @@ describe('AccountSection · cancel pending deletion (real hooks)', () => {
         if (url === '/api/user/delete-account/cancel-schedule' && init?.method === 'PUT') {
           return jsonResponse(
             {
-              error:
-                'The cancellation window has closed. This does not confirm that erasure is complete.',
+              error: "It's too late to cancel. The deletion may not be finished yet. Contact",
               cancelled: false,
               reason: 'grace_window_expired',
             },
@@ -199,7 +192,7 @@ describe('AccountSection · cancel pending deletion (real hooks)', () => {
 
     expect(
       await screen.findByText(
-        /cancellation window has closed\. This does not confirm that erasure is complete/i,
+        /It['’]s too late to cancel\. The deletion may not be finished yet\. Contact/i,
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId('pending-deletion-title')).toBeInTheDocument();

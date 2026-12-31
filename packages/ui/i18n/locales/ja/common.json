@@ -95,7 +95,7 @@
   "navKeyboardShortcuts": "キーボードショートカット",
   "navLogOut": "ログアウト",
   "logOutLosesWorkTitle": "ログアウトして未保存の変更を失いますか？",
-  "logOutLosesArtifactChanges": "まだアカウントに保存されていません: {{titles}}。ログアウトすると、これらの変更はこのブラウザから消去され、元に戻せません。",
+  "logOutLosesArtifactChanges": "未保存: {{titles}}。ログアウトすると、これらの変更は完全に削除されます。",
   "logOutAnyway": "それでもログアウト",
   "logOutFailed": "ログアウトできませんでした。接続を確認して、もう一度お試しください。",
   "loggingOut": "ログアウトしています…",
@@ -166,8 +166,8 @@
     "filesUploading_other": "{{count}} 件のファイルをアップロード中です。",
     "helpPagesMatch_one": "{{count}} 件のページが一致しました。",
     "helpPagesMatch_other": "{{count}} 件のページが一致しました。",
-    "omittedFiles_one": "テキストではないファイルを1件除外しました: {{files}}。スキルは参照やスクリプトなどのテキストファイルをまとめられます。",
-    "omittedFiles_other": "テキストではない {{count}} 件のファイルを除外しました: {{files}}。スキルは参照やスクリプトなどのテキストファイルをまとめられます。",
+    "omittedFiles_one": "{{files}} を除外しました。スキルに含められるのはテキストファイルのみです。",
+    "omittedFiles_other": "{{count}} 件のファイルを除外しました: {{files}}。スキルに含められるのはテキストファイルのみです。",
     "pluginDependenciesInstalled_one": "{{plugin}}と、その依存先のプラグインをインストールしました: {{names}}。",
     "pluginDependenciesInstalled_other": "{{plugin}}と、その依存先のプラグインをインストールしました: {{names}}。",
     "projectDuplicatedFiles_one": "{{count}} 件のファイルとともにプロジェクトを複製しました。",
@@ -202,7 +202,7 @@
   },
   "unsavedChanges": {
     "title": "保存されていない変更を破棄しますか？",
-    "description": "変更は保存されていません。今移動すると失われます。",
+    "description": "変更は保存されていません。移動すると破棄されます。",
     "discard": "破棄",
     "keepEditing": "編集を続ける"
   },

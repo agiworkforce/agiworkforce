@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and Desktop sources: project picker beside the composer, '@' mention popover (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2857-2872), plus menu rows 'Add photos & files', 'Add from library', 'Connectors', 'Add working folder', 'Attach from local folder' (ComposerPlusMenu.tsx:147-163).
-- Desktop place: plus menu toggle 'Use this computer', hint 'Lets AGI use your approved folders, apps and browser here. Off keeps the chat in the cloud.' Shown only inside the desktop shell (ComposerPlusMenu.tsx:180-182, 1288-1297; ChatComposerNew.tsx:6019, 6033-6036).
+- Desktop place: plus menu toggle 'Use this computer', hint 'Lets AGI use your approved folders, apps and browser.' Shown only inside the desktop shell (ComposerPlusMenu.tsx:180-182, 1288-1297; ChatComposerNew.tsx:6019, 6033-6036).
 - Web and Desktop model and effort: model picker in the composer footer (apps/web/features/chat/components/Composer/ComposerFooter.tsx around 1615-1640); effort chosen with the thinking controls. Effort control labels: not traced.
 - Mobile: the model picker and the project choice of the chat.
 - Chrome: the model menu with its effort badge.

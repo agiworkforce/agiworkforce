@@ -9,7 +9,7 @@ import { inPhrase } from '@shared/utils/format';
 
 export const LEAVE_STUDY_MODE_DESCRIPTION =
   'Turns off tutoring for this chat. The chat and its messages stay.';
-export const STUDY_MODE_OFF_NOTE = 'Study mode is off. This chat and its messages stay.';
+export const STUDY_MODE_OFF_NOTE = 'Study mode is off. This chat stays.';
 
 const ACTION_CLASS =
   'ms-auto inline-flex h-7 shrink-0 touch-manipulation items-center rounded-md px-2 text-[13px] font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:none)]:h-11';

@@ -532,7 +532,7 @@ const DesktopShell = () => {
             error,
           );
           toast.error(
-            'Folder permissions from the previous chat could not be cleared. Restart AGI before running another local tool.',
+            "Couldn't clear the last chat's folder permissions. Restart AGI before you run a local tool.",
           );
         });
       },
@@ -954,7 +954,7 @@ const DesktopShell = () => {
         const modelStore = useChatModelStore.getState();
         const message =
           currentMode === 'local'
-            ? 'No verified local model or model on your key is reachable. Start a local runtime or configure a provider in Settings.'
+            ? 'No model is available. Start a local model or add a provider key in Settings.'
             : 'The managed model catalog is unavailable. Retry after the connection recovers.';
         modelStore.failModelCatalogLoad(message, clearForBoundaryChange);
         setModelCatalogError(message);
@@ -1748,10 +1748,7 @@ const DesktopShell = () => {
             <div className="border-b border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-4 py-2 flex items-center justify-between text-sm text-[var(--chat-warning-fg)]">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4" />
-                <span>
-                  Cloud account details could not be refreshed. Some plan information may be
-                  unavailable.
-                </span>
+                <span>Couldn’t refresh your account. Some plan details may be missing.</span>
               </div>
               <button
                 type="button"

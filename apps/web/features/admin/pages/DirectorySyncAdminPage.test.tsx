@@ -378,8 +378,10 @@ describe('DirectorySyncAdminPage', () => {
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('Memberships removed: 201');
-      expect(alert.textContent).toContain('Credential cleanup attempted for: 200');
-      expect(alert.textContent).toContain('Some credential cleanup could not be confirmed');
+      expect(alert.textContent).toContain('Credentials cleaned up: 200');
+      expect(alert.textContent).toContain(
+        'Some cleanup couldn’t be confirmed. Check workspace settings for remaining sessions and keys.',
+      );
       expect(alert.textContent).not.toContain('live sessions and keys');
       await waitFor(() => expect(screen.queryByText(/Okta production/)).toBeNull());
       expect(screen.getByRole('alert')).toBeTruthy();
@@ -413,7 +415,9 @@ describe('DirectorySyncAdminPage', () => {
       );
 
       const alert = await screen.findByRole('alert');
-      expect(alert.textContent).toContain('cleanup report could not be read');
+      expect(alert.textContent).toContain(
+        'Connection removed, but the cleanup report couldn’t be read. Check workspace settings for members it added.',
+      );
       expect(alert.textContent).not.toContain('No cleanup problems');
     });
 

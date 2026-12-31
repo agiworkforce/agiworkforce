@@ -22,13 +22,12 @@ const NO_TOOL_PARAMETERS_COPY = 'This tool takes no parameters.';
 function itemHint(item: { name: string; title?: string; description?: string }): string {
   return item.description ?? item.title ?? item.name;
 }
-const NO_CAPABILITIES_COPY =
-  'This connector answered but offers no tools, resources or prompts yet. Nothing from it can be used in a conversation until it publishes some.';
+const NO_CAPABILITIES_COPY = 'This connector has no tools, resources or prompts yet.';
 const PARTIAL_DISCOVERY_PREFIX = 'Unavailable during discovery:';
 const LEGACY_HANDSHAKE_COPY =
-  'This server does not answer the stateless discovery request, so it is connected with the older initialize handshake. Everything it offers still works.';
+  'This server uses an older connection method. Everything still works.';
 const SSE_TRANSPORT_COPY =
-  'This server uses the deprecated HTTP+SSE transport. It keeps working, but the server should move to Streamable HTTP.';
+  'This server uses an outdated connection method (HTTP+SSE). It still works.';
 const TRANSPORT_LABELS: Record<NonNullable<ConnectorCapabilityCatalog['transport']>, string> = {
   stdio: 'Local process',
   sse: 'HTTP+SSE',
@@ -389,7 +388,7 @@ export function ConnectorCapabilitiesPanel({
       ) : null}
       {catalog.resources.length > 0 || catalog.prompts.length > 0 ? (
         <p className="text-caption text-muted-foreground">
-          Select a resource or prompt to attach it to your next chat turn.
+          Pick a resource or prompt for your next message.
         </p>
       ) : null}
       <CompatibilityDetails catalog={catalog} />

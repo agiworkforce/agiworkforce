@@ -349,8 +349,8 @@ export function FileTree({ rootPath, onFileSelect, selectedFile, className }: Fi
     const confirmed = await confirm({
       title: `Delete ${isDirectory ? 'folder' : 'file'}?`,
       description: isDirectory
-        ? `Are you sure you want to delete "${itemName}" and all of its contents? This action cannot be undone.`
-        : `Are you sure you want to delete "${itemName}"? This action cannot be undone.`,
+        ? `"${itemName}" and everything in it are deleted. This can't be undone.`
+        : `"${itemName}" is deleted. This can't be undone.`,
       confirmText: 'Delete',
       variant: 'destructive',
     });

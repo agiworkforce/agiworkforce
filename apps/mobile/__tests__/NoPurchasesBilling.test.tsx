@@ -270,9 +270,7 @@ describe('a build that sells nothing', () => {
     const screen = render(<CloudBillingScreen />);
 
     expect(
-      await screen.findByText(
-        'We couldn’t read your plan just now. Your subscription has not changed.',
-      ),
+      await screen.findByText("We couldn’t load your plan. Your subscription hasn't changed."),
     ).toBeTruthy();
     expect(screen.getByText('Not confirmed')).toBeTruthy();
     expect(screen.queryByText(/Free/)).toBeNull();
@@ -301,7 +299,7 @@ describe('a build that sells nothing', () => {
     const screen = render(<PlansScreen />);
 
     expect(screen.queryByText('Free')).toBeNull();
-    expect(screen.getByText(/couldn’t read your plan just now/)).toBeTruthy();
+    expect(screen.getByText(/Couldn’t load your plan/)).toBeTruthy();
   });
 
   it('lists only the plan the account holds', () => {
@@ -379,10 +377,7 @@ describe('a build that sells nothing', () => {
       'Deep Research is available on Premium, Max, Ultra, Team, and Enterprise plans. Upgrade your plan to use it.',
     ],
     ['model_access', 'It isn’t included in your plan.'],
-    [
-      'token_cap',
-      'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
-    ],
+    ['token_cap', 'Paid upgrades open in stages. Join the waitlist or enter an access code.'],
   ] as const)(
     'shows no reason line that only repeats the sheet or sells a plan (%s)',
     (feature, reason) => {

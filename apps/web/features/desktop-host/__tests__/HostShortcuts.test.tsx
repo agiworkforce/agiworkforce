@@ -90,7 +90,7 @@ describe('useHostShortcuts', () => {
     render(<Harness />);
 
     expect((await screen.findByTestId(CODE_AGENT_MODE_CYCLE_ROW.id)).textContent).toBe(
-      'In a coding session, switch permissions between Ask, Auto and Plan ⌘⇧M',
+      'Switch permissions between Ask, Auto and Plan ⌘⇧M',
     );
   });
 

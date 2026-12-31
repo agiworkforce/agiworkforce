@@ -381,8 +381,8 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
   const expired = (advice = 'Send your message again to go on.'): DeviceWaitEnd => ({
     kind: 'expired',
     message: here
-      ? `This step waited ${DEVICE_STEP_TTL_MINUTES} minutes on this computer without finishing, so it was stopped. ${advice}`
-      : `${first.deviceName} did not carry this step out within ${DEVICE_STEP_TTL_MINUTES} minutes, so it was stopped. Open ${PRODUCT_NAMES.desktop} there and send your message again.`,
+      ? `Stopped after ${DEVICE_STEP_TTL_MINUTES} minutes without finishing. ${advice}`
+      : `${first.deviceName} didn't finish within ${DEVICE_STEP_TTL_MINUTES} minutes. Open ${PRODUCT_NAMES.desktop} there and send your message again.`,
   });
 
   const watch = async (): Promise<DeviceWaitEnd> => {

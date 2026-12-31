@@ -114,10 +114,7 @@ export default function PrivacyRequestsPanel() {
     confirmDestructive({
       title: `Erase every record held against ${contactEmail}?`,
       description:
-        `Rows the waitlist, the consent ledger and the data rights log hold against this address are deleted outright, ` +
-        `so any consent history and request trail for it is gone and cannot be restored from this console. ` +
-        `Rows bound to a signed-up account are not touched here and are reported back for account deletion instead. ` +
-        `Your account, this reason and the time are written to the audit log.`,
+        'Deletes this address from the waitlist, consent records and data rights log for good. Data of a signed-up account stays; delete that account instead. Your reason goes to the audit log.',
       confirmLabel: 'Erase subject',
       destructive: true,
       onConfirm: async () => {
@@ -158,11 +155,8 @@ export default function PrivacyRequestsPanel() {
           Data rights requests
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every request still open, oldest first within each window of 100. A request that does not
-          record where the person is runs on the shorter of the two clocks, one month from receipt,
-          so no queue position depends on assuming the longer one. A signed-in subject deletes their
-          own account data from settings; this queue is what someone with no account, or a request
-          that needs a human, arrives through.
+          Open requests, oldest first, up to 100 each. Requests without a known location get the
+          shorter deadline of one month. Signed-in people delete their data in settings.
         </p>
       </div>
 
@@ -179,9 +173,8 @@ export default function PrivacyRequestsPanel() {
         </div>
       ) : requests.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No request is open. Rows appear here when someone submits an access, correction, erasure,
-          consent withdrawal, nomination or grievance request, and leave once it is resolved or
-          rejected.
+          No open requests. Access, correction, erasure, consent, nomination and grievance requests
+          appear here.
         </p>
       ) : (
         <div className={TABLE_WRAP_CLASS}>
@@ -258,9 +251,8 @@ export default function PrivacyRequestsPanel() {
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Erase a subject with no account</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Clears the waitlist, consent ledger and data rights rows held against one address. Rows
-          that belong to a signed-up account are reported rather than deleted, because those belong
-          to account deletion where the account owner is authenticated.
+          Deletes one address from the waitlist, consent records and data rights log. Data of a
+          signed-up account is reported, not deleted.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -300,8 +292,8 @@ export default function PrivacyRequestsPanel() {
           <div className="mt-4 border-t border-border pt-4">
             <p role="status" className="text-sm">
               {report.complete
-                ? `Erased ${formatCount(report.deleted)} row(s). ${formatCount(report.accountBound)} row(s) belong to an account and were left for account deletion.`
-                : `Partly erased: ${formatCount(report.deleted)} row(s) removed, and at least one table refused. The request is not finished; see the table below.`}
+                ? `Erased ${formatCount(report.deleted)} row(s). ${formatCount(report.accountBound)} belong to an account and were left for account deletion.`
+                : `Partly erased: ${formatCount(report.deleted)} row(s) removed, but a table refused. See below. The request isn't finished.`}
             </p>
             <div className={`mt-3 ${TABLE_WRAP_CLASS}`}>
               <table className="w-full min-w-[560px] text-sm">

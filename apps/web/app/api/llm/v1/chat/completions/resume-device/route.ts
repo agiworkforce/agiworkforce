@@ -28,7 +28,7 @@ export { toolResultResumeOptions as OPTIONS } from '@/app/api/llm/v1/chat/comple
 export const maxDuration = 300;
 
 const SECRET_IN_RESULT_MESSAGE =
-  'This device result was blocked because it appears to contain a secret, such as an API key or access token.';
+  'This result looks like it has an API key or token in it, so it was blocked.';
 function jsonError(message: string, status: number, code = 'device_step_invalid'): NextResponse {
   return toolResultResumeError(message, status, code);
 }

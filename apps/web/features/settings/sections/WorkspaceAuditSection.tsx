@@ -208,8 +208,7 @@ export function WorkspaceAuditSection() {
             </h3>
           </div>
           <p style={{ margin: 'var(--space-2) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
-            Administrative and identity events for this workspace. Append-only, entries cannot be
-            edited or removed, including by an owner. Exporting is itself recorded here.
+            Admin and sign-in events. No one can edit or delete them. Exports are recorded too.
           </p>
         </div>
         <a
@@ -297,7 +296,7 @@ export function WorkspaceAuditSection() {
           <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
             {filtered
               ? 'Choose other filters or clear them.'
-              : 'Administrative actions, policy changes, membership, identity, appear here as they happen.'}
+              : 'Admin actions and policy, member and sign-in changes appear here.'}
           </div>
         </div>
       ) : (
@@ -375,7 +374,7 @@ export function WorkspaceAuditSection() {
         <div
           style={{ padding: 'var(--space-3) var(--space-5)', fontSize: 12, color: 'var(--text-3)' }}
         >
-          Showing the most recent {events.length}. Export to get every matching event.
+          Showing the latest {events.length}. Export to get all of them.
         </div>
       ) : null}
     </section>

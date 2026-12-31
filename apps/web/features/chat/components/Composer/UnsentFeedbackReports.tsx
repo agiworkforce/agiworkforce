@@ -57,11 +57,11 @@ export function SavedFeedbackNotice({
             ? t('feedbackReport.notSentTitle')
             : because === 'offline'
               ? "Saved. It will be sent when you're back online."
-              : 'Saved. AGI could not take it just now, so it will be sent again soon.'}
+              : 'Saved. It will be sent again soon.'}
       </p>
       {kept && screenshotLost ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Your screenshot was too large to keep here and will not be sent with it.
+          Your screenshot was too large and won’t be sent.
         </p>
       ) : null}
       <UnsentFeedbackReports />
@@ -160,8 +160,7 @@ export function UnsentFeedbackReports() {
                   </details>
                   {reason === 'refused' ? (
                     <p className="mt-1 text-danger">
-                      AGI did not accept this one. Copy what you need, then delete it or send it
-                      again.
+                      This report couldn’t be sent. Copy what you need, then delete it or try again.
                     </p>
                   ) : null}
                 </div>
@@ -173,8 +172,7 @@ export function UnsentFeedbackReports() {
                   onClick={() =>
                     confirm({
                       title: 'Delete this unsent feedback?',
-                      description:
-                        'It has not reached AGI. What you wrote is removed from this browser and cannot be recovered.',
+                      description: "It hasn't been sent. Deleting it can't be undone.",
                       confirmLabel: 'Delete',
                       onConfirm: () => removeUnsentReport(report.report_id),
                     })

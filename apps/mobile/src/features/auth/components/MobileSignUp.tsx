@@ -356,7 +356,7 @@ export function MobileSignUp({
         <>
           <EntryBody style={styles.lead}>
             {codeDeliveryFailed
-              ? `We couldn't send a code to ${verificationEmail}. Try sending a new code.`
+              ? `Couldn't send a code to ${verificationEmail}. Try again.`
               : `Enter the code sent to ${verificationEmail}.`}
           </EntryBody>
           {codeDeliveryFailed ? null : (

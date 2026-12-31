@@ -420,7 +420,7 @@ describe('a project turn whose context cannot be decided', () => {
     expect((await result.response.json()).error).toMatchObject({
       code: 'project_context_load_failed',
       message:
-        'Project context could not be loaded. No unscoped response was generated; retry when project sources are available.',
+        "Couldn't load the project's files, so no answer was written. Try again in a moment.",
     });
   });
 

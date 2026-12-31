@@ -13,7 +13,7 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { toUserMessage } from '@/services/userMessage';
 
-export const STUDY_MODE_OFF_NOTE = 'Study mode is off. This chat and its messages stay.';
+export const STUDY_MODE_OFF_NOTE = 'Study mode is off. This chat stays.';
 
 export function StudyModeBanner({ conversationId }: { conversationId: string }) {
   const colors = useThemeColors();

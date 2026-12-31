@@ -227,8 +227,8 @@ export function researchReplayConfirmation(
     title: 'Run this research again here?',
     description:
       later === 1
-        ? 'This removes the message after it in this chat. It cannot be recovered.'
-        : `This removes the ${later} messages after it in this chat. They cannot be recovered.`,
+        ? "This removes the message after it in this chat. It can't be recovered."
+        : `This removes the ${later} messages after it in this chat. They can't be recovered.`,
     confirmLabel: 'Remove and run',
   };
 }

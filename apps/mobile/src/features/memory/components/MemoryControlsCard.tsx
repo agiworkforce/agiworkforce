@@ -30,7 +30,7 @@ export interface MemoryControlsCardProps {
 
 export const DELETION_WARNING_MESSAGE = "Deletion didn't finish. Some memories may still be saved.";
 
-const SENSITIVE_TOPICS_DESCRIPTION = `Let AGI remember your ${SENSITIVE_MEMORY_SUBJECTS} from chats, not only when you say "Remember that" or add them yourself.`;
+const SENSITIVE_TOPICS_DESCRIPTION = `Let AGI remember your ${SENSITIVE_MEMORY_SUBJECTS} from chats without being asked.`;
 
 export function MemoryControlsCard({
   isCloud,
@@ -63,8 +63,8 @@ export function MemoryControlsCard({
           label="Memory"
           description={
             isCloud
-              ? 'Remember details from your Cloud chats to use later.'
-              : 'Remember details from chats on this device to use later.'
+              ? 'Remember details from your Cloud chats.'
+              : 'Remember details from chats on this device.'
           }
           icon={Brain}
           value={memoryEnabled}
@@ -75,7 +75,7 @@ export function MemoryControlsCard({
           description={
             isCloud
               ? 'Search your other Cloud chats when answering.'
-              : 'Search your other chats on this device when answering.'
+              : 'Use your other chats on this device in answers.'
           }
           icon={MessageSquareText}
           value={referencePastChats}
@@ -163,11 +163,11 @@ export function MemoryControlsCard({
       >
         {memoryEnabled
           ? isCloud
-            ? 'Cloud memories are stored on your AGI account and sync across devices.'
-            : 'Memories stay on this device and are never uploaded.'
+            ? 'Saved to your account and synced across devices.'
+            : 'Kept on this device. Never uploaded.'
           : isCloud
-            ? 'Memory is off. Existing entries stay on your account until you delete them.'
-            : 'Memory is off. Existing entries stay on this device until you delete them.'}
+            ? 'Memory is off. Saved memories stay in your account until you delete them.'
+            : 'Memory is off. Saved memories stay on this device until you delete them.'}
       </Text>
       <View style={{ marginTop: -8, marginBottom: 8 }}>
         <HelpArticleLink docId="memory" label="How memory works" />

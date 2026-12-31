@@ -76,7 +76,7 @@ const WHAT_CHANGES = [
 ] as const;
 
 const LOSS_WARNING =
-  'If you lose every passkey, security key and recovery key, you can lose access to your account for good. AGI support cannot turn this off, add a sign-in method or restore access for you.';
+  "If you lose every passkey, security key and recovery key, you lose this account for good. AGI support can't restore it.";
 
 function formatWhen(value: string): string {
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -149,8 +149,7 @@ function AddCredentialForm({
   if (!canUseWebAuthn()) {
     return (
       <p className="text-sm text-muted-foreground">
-        This browser cannot create passkeys or use security keys. Open Settings in a browser that
-        can.
+        This browser doesn’t support passkeys or security keys. Open Settings in another browser.
       </p>
     );
   }
@@ -288,8 +287,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
     (credential: AccountSecurityCredential) => {
       confirm({
         title: `Remove ${credential.name}?`,
-        description:
-          'It will no longer be able to confirm a sign-in to your account. You can add it again later.',
+        description: 'It will no longer sign you in. You can add it again later.',
         confirmLabel: 'Remove',
         destructive: true,
         onConfirm: () =>
@@ -411,8 +409,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
   const handleCancelRecovery = useCallback(() => {
     confirm({
       title: 'Cancel account recovery?',
-      description:
-        'The waiting recovery stops, and the recovery key used to start it will not work again.',
+      description: "Recovery stops, and the recovery key you used won't work again.",
       confirmLabel: 'Cancel recovery',
       destructive: true,
       onConfirm: () =>
@@ -427,7 +424,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
     confirm({
       title: 'Turn off Advanced Account Security?',
       description:
-        'Password sign-in, email codes and email account recovery work again, sign-in alert emails follow your notification settings, and your recovery keys are removed. Your passkeys and security keys stay on your account. You will be asked to confirm with one of them.',
+        "Password, email code and email recovery work again. Your recovery keys are deleted; your passkeys and security keys stay. You'll confirm with one of them.",
       confirmLabel: 'Turn off',
       destructive: true,
       onConfirm: () =>
@@ -459,8 +456,8 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
         </CardTitle>
         <CardDescription className="text-xs">
           {status?.state === 'enrolled'
-            ? `On since ${formatWhen(status.enrolledAt)}. Every sign-in needs one of your passkeys or security keys.`
-            : 'For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.'}
+            ? `On since ${formatWhen(status.enrolledAt)}. Sign-in needs a passkey or security key.`
+            : 'Sign-in needs a passkey or security key, and recovery is stricter.'}
         </CardDescription>
       </CardHeader>
 
@@ -486,8 +483,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
         {status?.state === 'verification_required' ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Confirm with one of your passkeys or security keys to manage Advanced Account Security
-              on this device.
+              Confirm with a passkey or security key to make changes.
             </p>
             <Button type="button" disabled={busy} onClick={() => void handleVerify()}>
               {busy ? <Spinner size="sm" /> : null}
@@ -520,8 +516,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Add at least {MINIMUM_METHODS} passkeys or security keys, including one that works
-                across devices, such as a passkey synced by your password manager or a hardware
-                security key.
+                on other devices.
               </p>
             </div>
             <CredentialList credentials={credentials} busy={busy} onRemove={handleRemove} />
@@ -568,9 +563,8 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
                 Step 2 of 3: Save your recovery keys
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                If you lose your passkeys and security keys, a recovery key starts account recovery.
-                For your security, the account unlocks {HOLD_HOURS} hours after a valid key is
-                entered, and we email you when that happens.
+                If you lose your passkeys and security keys, a recovery key unlocks your account
+                after {HOLD_HOURS} hours. We email you when it’s used.
               </p>
             </div>
             <RecoveryKeysSheet
@@ -619,9 +613,8 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
                 Step 3 of 3: Confirm it is you
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                We emailed a {CODE_LENGTH}-digit code to {setup.sentTo}. It expires at{' '}
-                {formatWhen(setup.expiresAt)}. Enter it, then confirm with one of the passkeys or
-                security keys you added.
+                Enter the {CODE_LENGTH}-digit code we sent to {setup.sentTo}, then confirm with a
+                passkey or security key. It expires at {formatWhen(setup.expiresAt)}.
               </p>
             </div>
             <Input
@@ -680,10 +673,9 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
               <Alert variant="destructive">
                 <AlertDescription>
                   <span className="block">
-                    Account recovery is waiting. A recovery key was entered on{' '}
-                    {formatWhen(status.recovery.startedAt)}, and the account unlocks for whoever
-                    entered it on {formatWhen(status.recovery.unlocksAt)}. If this was not you,
-                    cancel it now.
+                    Someone used a recovery key on {formatWhen(status.recovery.startedAt)}. They get
+                    into this account on {formatWhen(status.recovery.unlocksAt)}. If it wasn&apos;t
+                    you, cancel now.
                   </span>
                   <Button
                     type="button"
@@ -754,8 +746,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-muted-foreground">
                     {status.recoveryKeysRemaining} of {ACCOUNT_SECURITY_POLICY.recoveryKeyCount}{' '}
-                    recovery keys unused. Replace them if you lost them or think someone else has
-                    them.
+                    recovery keys left. Replace them if they’re lost or someone else has them.
                   </p>
                   <Button
                     type="button"

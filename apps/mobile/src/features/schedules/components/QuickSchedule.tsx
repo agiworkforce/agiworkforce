@@ -416,7 +416,7 @@ export function QuickSchedule({
       };
       const created = await createSchedule(scheduleInput);
       if (!created) {
-        setError('Cloud sign-in changed. Sign in again and retry this task.');
+        setError('Your account changed. Sign in again and retry.');
         return;
       }
       handleClose();

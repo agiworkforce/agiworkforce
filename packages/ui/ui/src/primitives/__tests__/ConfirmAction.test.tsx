@@ -20,7 +20,7 @@ function Harness({
       <button
         type="button"
         onClick={() => {
-          confirm({ title: 'Remove it?', description: 'This cannot be undone.', onConfirm });
+          confirm({ title: 'Remove it?', description: "This can't be undone.", onConfirm });
           if (stealFocus) thief.current?.focus();
         }}
       >

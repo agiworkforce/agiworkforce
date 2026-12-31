@@ -7248,7 +7248,7 @@ Used in: `app/ProductRuntimeProviders.tsx`.
 
 Shown on: 96 pages (65 account, 26 chat, 5 public).
 
-Built from: `SettingsModalContext`, `WaitingWindowShownContext`, `WebSettingsModal`.
+Built from: `SettingsModalContext`, `WaitingWindowShownContext`, `WebSettingsModal`; the hook `useAccountChanges`.
 
 Described in: [overview.md](../../../docs/architecture/web-frontend/overview.md).
 

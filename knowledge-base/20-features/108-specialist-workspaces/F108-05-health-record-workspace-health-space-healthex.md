@@ -74,10 +74,10 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Landing page headed 'Health' with 'Health stays out of your other chats, and only uses models that keep chats out of training.' (HealthSpaceLanding.tsx:75-81).
+- Landing page headed 'Health' with 'Health stays out of your other chats and only uses models that don't train on them.' (HealthSpaceLanding.tsx:75-81).
 - 'Opening Health' spinner; 'Try again' on error (HealthSpaceLanding.tsx:82-102).
 - On success the landing page redirects to the project page /chat/projects/{id} (HealthSpaceLanding.tsx:62).
-- Health project page note 'Health stays out of your other chats, and only uses models that keep chats out of training.' and link 'Connect health records' (projects/[id]/page.tsx:1043-1065); the Share menu item is hidden for it (page.tsx:619).
+- Health project page note 'Health stays out of your other chats and only uses models that don't train on them.' and link 'Connect health records' (projects/[id]/page.tsx:1043-1065); the Share menu item is hidden for it (page.tsx:619).
 
 **Journey**
 

@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Count line such as 'N connectors', or an indexing variant while the directory is still being built (apps/web/features/directory/constants.ts:219; apps/web/features/directory/services/connectors-directory.ts:448-455).
-- Short-list notice: 'This list is short because only connectors we have checked by hand are listed by default. Choose Type, then Community, to see unchecked listings.' (apps/web/features/directory/services/connectors-directory.ts:104-105)
+- Short-list notice: 'Only connectors we checked by hand are shown. Choose Type, then Community, to see others.' (apps/web/features/directory/services/connectors-directory.ts:104-105)
 - Empty copy 'No connectors match this search.' and 'Nothing matches these filters.' (packages/ui/ui/src/directory/constants.ts:66,83).
 - Mobile: 'Could not load connectors. Retry.' and 'Could not load the connector directory. Retry.' (index.tsx:477,614); 'The directory is still being indexed. Try again shortly.' (index.tsx:410).
 

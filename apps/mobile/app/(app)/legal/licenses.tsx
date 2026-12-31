@@ -56,8 +56,7 @@ export default function LicensesScreen() {
           }}
           accessibilityLabel={`AGI Mobile is built with ${OSS_PACKAGES.length} open source packages. Their licenses and copyright notices are reproduced below.`}
         >
-          AGI Mobile is built with open source software. Each package below is listed with its
-          copyright notice and the license it ships under.
+          The open source software in AGI Mobile, with its licenses.{' '}
           {generatedAt ? ` Generated ${generatedAt} from the installed dependencies.` : ''}
         </Text>
       </View>
@@ -113,8 +112,7 @@ export default function LicensesScreen() {
             </Text>
           ) : (
             <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 18 }}>
-              These packages bundle no license file. The license id above is the one they declare in
-              their package manifest.
+              These packages include no license file. The license shown is the one they declare.
             </Text>
           )}
         </View>

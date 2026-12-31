@@ -199,12 +199,12 @@ describe('chat participant model authority resolution', () => {
     [
       'the configured id is absent from discovery',
       vi.fn().mockResolvedValue({ models: [{ id: 'another-model', provider: 'ollama' as const }] }),
-      'neither a selectable catalog model nor a CLI-discovered local model',
+      "The chosen model isn't available. Run `agi models scan`, then pick one in",
     ],
     [
       'local discovery fails',
       vi.fn().mockRejectedValue(new Error('CLI unavailable')),
-      'could not verify the configured local model',
+      "Couldn't check the local model. Check the AGI CLI path in Settings, run `agi models scan`, then pick a model.",
     ],
   ])('fails closed when %s', async (_case, listLocalModels, expectedMessage) => {
     await expect(
@@ -402,12 +402,12 @@ describe('chat participant approval lifecycle', () => {
     [
       'is absent from CLI discovery',
       vi.fn().mockResolvedValue({ models: [] }),
-      'neither a selectable catalog model nor a CLI-discovered local model',
+      "The chosen model isn't available. Run `agi models scan`, then pick one in",
     ],
     [
       'cannot be verified because CLI discovery fails',
       vi.fn().mockRejectedValue(new Error('CLI unavailable')),
-      'could not verify the configured local model',
+      "Couldn't check the local model. Check the AGI CLI path in Settings, run `agi models scan`, then pick a model.",
     ],
   ])(
     'does not start or resume a thread when the configured local model %s',
@@ -2494,17 +2494,22 @@ describe('participant turns with the editor and the agent on different accounts'
     });
 
     expect(turn.shownBeforeTheReply).not.toContain('Your account');
-    expect(turn.shown).toContain('Your account does not show this chat');
+    expect(turn.shown).toContain(
+      "This chat isn't in your account. It was deleted or belongs to another account.",
+    );
   });
 
   it.each([
     [undefined, undefined],
-    [{ kind: 'not_shown' }, 'Your account does not show this chat'],
+    [
+      { kind: 'not_shown' },
+      "This chat isn't in your account. It was deleted or belongs to another account.",
+    ],
     [
       { kind: 'not_in_project', projectId: 'project-a' },
-      'Your account does not keep this chat in "Roadmap"',
+      'This chat isn\'t in "Roadmap" in your account',
     ],
-    [{ kind: 'not_saved', projectId: 'project-a' }, 'This chat could not be saved to your account'],
+    [{ kind: 'not_saved', projectId: 'project-a' }, "Couldn't save this chat to your account"],
     [
       { kind: 'project_unavailable', projectId: 'project-a' },
       '"Roadmap" is archived, deleted or not in your account',
@@ -2538,7 +2543,9 @@ describe('participant turns with the editor and the agent on different accounts'
     expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
-    expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
+    expect(turn.shownBeforeTheReply).not.toContain(
+      '"Roadmap" isn\'t used until your account is confirmed.',
+    );
   });
 
   it('carries none of the three before the agent could be asked, and says the project waits', async () => {
@@ -2548,7 +2555,7 @@ describe('participant turns with the editor and the agent on different accounts'
     expect(turn.text).not.toContain('Confidential roadmap.');
     expect(turn.text).not.toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).toContain(
-      '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
+      '"Roadmap" isn\'t used until your account is confirmed.',
     );
   });
 
@@ -2564,7 +2571,7 @@ describe('participant turns with the editor and the agent on different accounts'
       expect(turn.text).not.toContain('Prefers tabs over spaces');
       expect(turn.text).toContain('Implement the CLI command');
       expect(turn.shownBeforeTheReply).toContain(
-        '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.',
+        'it belongs to a@example.com, but chats run as b@example.com.',
       );
     },
   );
@@ -2683,7 +2690,9 @@ describe('a chat participant turn that ran out of steps', () => {
     expect(participantFollowups(finished.result)).not.toContainEqual({ prompt: 'Continue' });
 
     const tooLong = await ask('Fix the tests', 'ask', { code: 'output_limit_reached' });
-    expect(tooLong.said).toContain('maximum length');
+    expect(tooLong.said).toContain(
+      "The answer reached this model's length limit. Ask for a shorter answer or split the request.",
+    );
     expect(participantFollowups(tooLong.result)).not.toContainEqual({ prompt: 'Continue' });
   });
 

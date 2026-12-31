@@ -86,7 +86,7 @@ describe('shared device authorization client', () => {
       expect(result.kind).toBe('rejected');
       const message = result.kind === 'rejected' ? result.message : '';
       expect(message).toContain(`HTTP ${status}`);
-      expect(message).toMatch(/service fault, not a rejection of your account/i);
+      expect(message).toMatch(/problem on our side/i);
       expect(message).not.toMatch(/rejected the device sign-in request/i);
     },
   );

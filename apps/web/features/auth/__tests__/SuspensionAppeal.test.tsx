@@ -79,7 +79,9 @@ describe('an appeal whose session has ended', () => {
     expect(screen.getByLabelText(REASON_LABEL)).toHaveValue('It was not me.');
     await user.click(screen.getByRole('button', { name: 'Submit appeal' }));
 
-    const received = await screen.findByText(/your appeal is recorded/);
+    const received = await screen.findByText(
+      /If the address has a suspended account, we got your appeal\. Sign in again to read replies\./,
+    );
     expect(received).toHaveTextContent('Sign in again to read replies.');
     expect(received).not.toHaveTextContent(EMAIL_PROMISE);
     expect(submitted.at(-1)).toEqual({ message: 'It was not me.', email: 'owner@example.com' });
@@ -108,7 +110,9 @@ describe('an appeal whose session has ended', () => {
     await user.type(screen.getByLabelText(REASON_LABEL), 'It was not me.');
     await user.click(screen.getByRole('button', { name: 'Submit appeal' }));
 
-    expect(await screen.findByText(/your appeal is recorded/)).toBeVisible();
+    expect(
+      await screen.findByText(/If the address has a suspended account, we got your appeal\./),
+    ).toBeVisible();
     expect(submitted).toHaveLength(2);
   });
 });
@@ -142,7 +146,9 @@ describe('what a signed-out appeal is told once it is sent', () => {
     await appealFromThePage();
 
     const received = await screen.findByRole('status');
-    expect(received).toHaveTextContent('If that address belongs to a suspended account');
+    expect(received).toHaveTextContent(
+      'If the address has a suspended account, we got your appeal.',
+    );
     expect(received).not.toHaveTextContent(EMAIL_PROMISE);
     expect(screen.getByRole('link', { name: CONTACT_EMAIL })).toBeVisible();
   });
@@ -151,7 +157,9 @@ describe('what a signed-out appeal is told once it is sent', () => {
     vi.stubEnv('RESEND_API_KEY', 'test-key');
     await appealFromThePage();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('is on its way there');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "If the address has a suspended account, we got your appeal. We'll reply there.",
+    );
   });
 
   it('does not say it is recorded during an incident, and keeps the words', async () => {
@@ -159,9 +167,13 @@ describe('what a signed-out appeal is told once it is sent', () => {
     await appealFromThePage();
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('your appeal may not have been recorded');
+    expect(alert).toHaveTextContent('Your appeal may not have been saved. Write to');
     expect(alert).toHaveTextContent(CONTACT_EMAIL);
     expect(screen.getByLabelText(REASON_LABEL)).toHaveValue('It was not me.');
-    expect(screen.queryByText(/your appeal is recorded/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /If the address has a suspended account, we got your appeal\. Sign in again to read replies\./,
+      ),
+    ).toBeNull();
   });
 });

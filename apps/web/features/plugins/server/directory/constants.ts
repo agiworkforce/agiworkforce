@@ -105,25 +105,20 @@ export const PLUGIN_SORTS = [PLUGIN_SORT_INSTALLS, PLUGIN_SORT_NAME] as const;
 export const PLUGIN_CAPABILITY_MCP = 'mcp';
 export const PLUGIN_CAPABILITY_SHELL = 'shell';
 
-export const RUNTIME_NOTE_COWORK_ONLY =
-  'This plugin is listed for Cowork only, and no install source is published for it.';
+export const RUNTIME_NOTE_COWORK_ONLY = 'This plugin works in Cowork only.';
 export const RUNTIME_NOTE_SOURCE_UNKNOWN =
-  'This plugin is not listed in a marketplace manifest we can read, so install it from the CLI with the command shown.';
+  'This plugin installs from the CLI only. Use the command shown.';
 export const RUNTIME_NOTE_NOT_INSPECTED =
-  'This plugin has not been inspected yet, so install it from the CLI.';
-export const RUNTIME_NOTE_HOOKS =
-  'This plugin runs CLI hooks the web app cannot execute, so install it from the CLI.';
-export const RUNTIME_NOTE_LSP =
-  'This plugin starts a language server the web app cannot run, so install it from the CLI.';
-export const RUNTIME_NOTE_STDIO_MCP =
-  'This plugin starts a local MCP server process the web app cannot run, so install it from the CLI.';
-export const RUNTIME_NOTE_NO_SKILLS =
-  'This plugin ships only agents for the CLI and no skills or commands the web app can load, so install it from the CLI.';
+  "We haven't checked this plugin yet. Install it from the CLI.";
+export const RUNTIME_NOTE_HOOKS = 'This plugin works in the CLI only. Install it there.';
+export const RUNTIME_NOTE_LSP = 'This plugin works in the CLI only. Install it there.';
+export const RUNTIME_NOTE_STDIO_MCP = 'This plugin works in the CLI only. Install it there.';
+export const RUNTIME_NOTE_NO_SKILLS = 'This plugin works in the CLI only. Install it there.';
 
 export const INSTALL_SKILLS_UNAVAILABLE_MESSAGE =
-  'None of this plugin skills could be fetched from its repository right now, so it was not installed.';
+  "This plugin's skills couldn't be downloaded. Try again later.";
 export const INSTALL_MANIFEST_UNAVAILABLE_MESSAGE =
-  "This plugin's manifest could not be read from its repository right now, so it was not installed.";
+  "This plugin couldn't be read from its repository. Try again later.";
 export const INSTALL_BUILTIN_MESSAGE =
   'This plugin is a built-in pack; install it through the plugin installations route.';
 export const INSTALL_UNKNOWN_MESSAGE = 'This plugin is not in the directory.';
@@ -166,15 +161,15 @@ export const UPLOAD_EMPTY_MESSAGE = 'The zip archive is empty.';
 export const UPLOAD_TOO_MANY_MEMBERS_MESSAGE = `The zip archive holds more than ${PLUGIN_UPLOAD_MAX_MEMBERS} files.`;
 export const UPLOAD_EXPANDS_TOO_FAR_MESSAGE = `The zip archive expands to more than ${formatBytes(PLUGIN_UPLOAD_MAX_TOTAL_BYTES, 0)}.`;
 export const UPLOAD_NO_SKILLS_MESSAGE =
-  'This plugin has no skill or command the web app can run, so there is nothing to install. A plugin needs at least one skills/<name>/SKILL.md or commands/<name>.md.';
+  'This plugin has nothing the web app can run. It needs at least one skills/<name>/SKILL.md or commands/<name>.md.';
 export const SKILL_UPLOAD_UNREADABLE_MESSAGE = 'Attach a SKILL.md file, or a zip holding one.';
 export const SKILL_UPLOAD_NOT_UTF8_MESSAGE = 'That file is not valid UTF-8 text.';
 export const UPLOAD_NO_SKILL_FILE_MESSAGE =
-  'The zip holds no SKILL.md. A skill is a SKILL.md with a name and a description in its frontmatter.';
+  'The zip has no SKILL.md. A skill needs one with a name and a description.';
 export const UPLOAD_MANY_SKILL_FILES_MESSAGE =
-  'The zip holds more than one SKILL.md. Upload one skill here, or upload the whole thing as a plugin.';
+  'The zip has more than one SKILL.md. Upload one skill, or upload it as a plugin.';
 export const UPLOAD_NO_PLUGIN_MESSAGE =
-  'No plugin was found in the zip. It needs a .claude-plugin/plugin.json, a .claude-plugin/marketplace.json, or a skills directory.';
+  'The zip has no plugin. It needs a .claude-plugin/plugin.json, a .claude-plugin/marketplace.json or a skills directory.';
 
 export function uploadUnsafePathMessage(path: string): string {
   return `"${path}" is not a safe path inside the archive.`;

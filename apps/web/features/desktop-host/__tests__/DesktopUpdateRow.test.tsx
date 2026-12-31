@@ -281,7 +281,9 @@ describe('DesktopUpdateRow', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('An update is downloading.');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Downloading an update. We’ll tell you when it’s ready.',
+      );
     });
     expect(screen.queryByRole('button', { name: 'Download installer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Relaunch to update' })).toBeNull();
@@ -309,7 +311,9 @@ describe('DesktopUpdateRow', () => {
     const { unmount } = render(<DesktopUpdateRow />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
-    expect(screen.getByRole('status')).toHaveTextContent('An update is downloading.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Downloading an update. We’ll tell you when it’s ready.',
+    );
     expect(emit).toBeDefined();
     act(() => emit?.({ kind: 'update-ready', version: '1.3.0' }));
     expect(screen.getByRole('status')).toHaveTextContent('Version 1.3.0 is ready.');

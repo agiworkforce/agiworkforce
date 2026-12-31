@@ -70,8 +70,7 @@ export function isManagedAgentTerminalEvent(value: Uint8Array): boolean {
 const EMPTY_TURN_FAILURE_CODE = 'empty_response';
 /** The class a provider block was always settled under (`classifyEmptyTurn`). */
 const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
-const EMPTY_TURN_FAILURE_MESSAGE =
-  'The model returned no answer for this message. Try again, or choose another model.';
+const EMPTY_TURN_FAILURE_MESSAGE = 'No answer came back. Try again or pick another model.';
 
 export function containsManagedAgentReportedFailure(value: Uint8Array): boolean {
   const text = new TextDecoder().decode(value);

@@ -183,7 +183,7 @@
    },
    {
     "file": "apps/mobile/src/features/compare/index.tsx",
-    "text": "Your plan runs one answer at a time, so the second waits for the first."
+    "text": "Your plan runs one answer at a time."
    },
    {
     "file": "apps/mobile/src/features/compare/index.tsx",

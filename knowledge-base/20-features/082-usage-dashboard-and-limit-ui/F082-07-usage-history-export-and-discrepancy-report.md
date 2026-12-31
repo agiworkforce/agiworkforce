@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Loading notice 'Loading usage history'; empty text 'No settled usage in this period.'; error text 'Could not load your usage history.' with a Retry button (UsageSection.tsx:1081, 1122, 1125; RetryNotice at line 276).
 - CSV file named usage-<from date>-to-<to date>.csv (apps/web/app/api/usage/export/route.ts:85).
-- After filing: 'Report filed as ...' plus 'Support can see it now. Replies and status updates appear under Help.' (UsageSection.tsx, filed branch of DiscrepancyReportForm).
+- After filing: 'Report filed as ...' plus 'Support can see it now. Replies appear in Help.' (UsageSection.tsx, filed branch of DiscrepancyReportForm).
 - Validation text 'Describe what looks wrong so support knows what to check.' (UsageSection.tsx:923).
 
 **Settings**

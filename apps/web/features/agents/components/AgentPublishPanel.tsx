@@ -113,7 +113,7 @@ export function AgentPublishPanel({
     confirm({
       title: `Restore version ${version.version}?`,
       description:
-        'Your working copy is replaced with this version, including its instructions, tools and limits. Edits you have not published are lost. People you share with keep using the published version until you publish again.',
+        'This version replaces your working copy, and unpublished edits are lost. Others keep the published version until you publish again.',
       confirmLabel: 'Restore version',
       destructive: true,
       onConfirm: async () => {

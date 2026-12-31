@@ -28,8 +28,8 @@ import { useElectronHost } from '../lib/host';
 
 const START_LABEL = 'Continue in your browser';
 const REOPEN_LABEL = 'Open the browser again';
-const START_HINT = 'Sign in with your browser, and Desktop finishes signing you in here.';
-const WAITING_HINT = 'Finish signing in in your browser. Desktop opens again when you are done.';
+const START_HINT = 'Sign in with your browser to continue here.';
+const WAITING_HINT = 'Finish signing in in your browser. Desktop then opens again.';
 
 export function DesktopBrowserSignIn() {
   const host = useElectronHost();

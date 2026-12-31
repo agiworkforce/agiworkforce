@@ -350,7 +350,7 @@ describe('ChatsListScreen recent searches and recent chats', () => {
     const [title, message, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
     expect(title).toBe('Clear recent searches?');
     expect(message).toBe(
-      'Your recent searches in this mode will be removed from this device. This cannot be undone.',
+      "Recent searches in this mode are deleted from this device. This can't be undone.",
     );
     expect(buttons.map((button: { text: string }) => button.text)).toEqual(['Cancel', 'Clear']);
     expect(readRecentSearches(LOCAL)).toEqual(['budget']);

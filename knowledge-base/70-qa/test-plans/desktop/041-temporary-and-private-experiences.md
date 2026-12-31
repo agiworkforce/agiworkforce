@@ -88,7 +88,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** History, model training and data retention each have their own clearly separate control or statement.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/PrivacySection.tsx:743 (quoted code not found in the file now); apps/web/features/settings/sections/PrivacySection.tsx:481 (quoted code not found in the file now); apps/web/features/settings/sections/PrivacySection.tsx:519
-- **Where to find it:** Settings > Privacy: Start new chats as temporary, Only use models that do not train on your chats, How we protect your data (labels found in the code)
+- **Where to find it:** Settings > Privacy: Start new chats as temporary, Only use models that don’t train on your chats, How we protect your data (labels found in the code)
 
 ## S41.19 Privacy-setting education.
 
@@ -100,4 +100,4 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For each feature the product says where the data is processed (on device, AGI cloud, a named provider).
 - **Code:** done. Evidence present: apps/web/features/settings/sections/PrivacySection.tsx:117; apps/web/features/settings/sections/PrivacySection.tsx:526
-- **Where to find it:** Settings > Privacy > Where each feature processes your data (labels found in the code)
+- **Where to find it:** Settings > Privacy > Where your data goes (labels found in the code)

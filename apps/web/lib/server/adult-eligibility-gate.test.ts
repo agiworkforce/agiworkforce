@@ -78,7 +78,7 @@ describe('the server answer to "may this account use Cloud"', () => {
     expect(await gate()).toEqual({
       status: 503,
       code: ADULT_ELIGIBILITY_UNAVAILABLE_CODE,
-      message: 'Your account could not be checked just now. Try again in a moment.',
+      message: "Couldn't check your account. Try again in a moment.",
       reviewUrl: null,
     });
     expect(mocks.failure).toHaveBeenCalledWith('database', 'adult_eligibility_unreadable');
@@ -153,7 +153,7 @@ describe('the gate in front of Cloud compute', () => {
     expect(response?.status).toBe(503);
     expect(await response?.json()).toEqual({
       error: {
-        message: 'Your account could not be checked just now. Try again in a moment.',
+        message: "Couldn't check your account. Try again in a moment.",
         type: 'server_error',
         code: ADULT_ELIGIBILITY_UNAVAILABLE_CODE,
       },

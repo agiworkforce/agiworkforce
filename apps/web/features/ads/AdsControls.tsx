@@ -87,7 +87,7 @@ export function AdsControls({ initial, adsOn }: AdsControlsProps) {
       description: translateUi(
         'ads',
         'controls.delete.confirmBody',
-        "This permanently deletes your ad history, hidden ads and hidden topics. You can't undo it.",
+        "Your ad history, hidden ads and hidden topics are deleted for good. This can't be undone.",
       ),
       confirmLabel: translateUi('ads', 'controls.delete.confirmAction', 'Delete ads data'),
       cancelLabel: translateUi('ads', 'cancel', 'Cancel'),

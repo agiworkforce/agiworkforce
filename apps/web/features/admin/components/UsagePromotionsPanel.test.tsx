@@ -83,7 +83,9 @@ describe('UsagePromotionsPanel', () => {
     expect(stepUp.sendWithStepUp).not.toHaveBeenCalled();
     expect(lastConfirm().title).toBe('Save changes to code-week?');
     expect(lastConfirm().description).toContain('up to 200,000 credits');
-    expect(lastConfirm().description).toContain('does not take back what was already granted');
+    expect(lastConfirm().description).toContain(
+      "credits of usage at our cost. Turning it off later doesn't take back what was given.",
+    );
   });
 
   it('saves with a proof bound to the promotion once confirmed, at the version it was loaded', async () => {
@@ -180,11 +182,15 @@ describe('UsagePromotionsPanel master switch', () => {
     render(<UsagePromotionsPanel />);
     const card = await screen.findByTestId('usage-promotions-switch');
     expect(card).toHaveTextContent('Off');
-    expect(card).toHaveTextContent('no banked reset can be used');
+    expect(card).toHaveTextContent(
+      'Off: no banked reset or uplift works, even for an active promotion.',
+    );
 
     fireEvent.click(within(card).getByRole('button', { name: 'Turn promotions on' }));
     expect(stepUp.sendWithStepUp).not.toHaveBeenCalled();
-    expect(lastConfirm().description).toMatch(/banked for them/);
+    expect(lastConfirm().description).toMatch(
+      /Accounts can use their banked resets, and uplifts raise their limits, up to each promotion['’]s ceiling\. Applies from the next request\./,
+    );
 
     await lastConfirm().onConfirm();
     expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(

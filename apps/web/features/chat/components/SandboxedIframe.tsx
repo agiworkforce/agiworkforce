@@ -50,7 +50,7 @@ export const ARTIFACT_RENDER_FAILURE_MESSAGE =
   'The preview could not start. Review the source or try again.';
 
 const RUNTIME_UNAVAILABLE_MESSAGE =
-  'AI and saved data are available once this app is published and opened by a signed-in viewer.';
+  "AI and saved data work once the app is published and you're signed in.";
 const RUNTIME_REQUEST_UNSUPPORTED_MESSAGE = 'This app sent a request the page cannot run.';
 const RUNTIME_REQUEST_FAILED_MESSAGE = 'The request failed. Try again.';
 
@@ -496,10 +496,7 @@ export function SandboxedIframe({
           data-testid="artifact-scripts-blocked"
           className="border-b border-border bg-background px-3 py-2 text-base text-foreground"
         >
-          <span>
-            This artifact&rsquo;s scripts cannot run here, so what you see below is its layout only
-            - controls will not calculate or update. Open its source to read what it does.
-          </span>
+          <span>Scripts can’t run here, so this shows the layout only.</span>
         </div>
       ) : null}
       <iframe

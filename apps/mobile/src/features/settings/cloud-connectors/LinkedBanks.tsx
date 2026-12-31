@@ -62,7 +62,7 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
     const name = item.institutionName ?? 'this bank';
     Alert.alert(
       `Remove ${name}?`,
-      'Its accounts stop appearing in chats and the finance view, and the link is removed at Plaid.',
+      'Its accounts leave chats and the finance view, and the link is removed at Plaid.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -142,8 +142,8 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
             ) : (
               <Text style={{ color: colors.textMuted, fontSize: typeScale.footnote }}>
                 {item.status === 'reconnect'
-                  ? 'The bank asks you to sign in again before it shares its accounts.'
-                  : 'The bank did not answer, so its accounts could not be listed.'}
+                  ? 'Sign in to the bank again to see its accounts.'
+                  : "The bank didn't respond. Try again later."}
               </Text>
             )}
           </View>
@@ -165,7 +165,7 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
         </Text>
       </Pressable>
       <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
-        Accounts you switch off stay linked but are left out of chats.
+        Accounts you switch off aren’t used in chats.
       </Text>
     </View>
   );

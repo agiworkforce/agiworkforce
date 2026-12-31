@@ -157,9 +157,13 @@ describe('ProjectSettingsDialog memory scoping', () => {
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: /instructions/i }));
 
-    const scopeNote = await screen.findByText(/saved for this device, not for this project/i);
+    const scopeNote = await screen.findByText(
+      /Memories belong to this device, not this project, and are shared with your other chats\. Review them in Settings → Memory\./i,
+    );
     expect(scopeNote).toBeInTheDocument();
-    expect(scopeNote.textContent).toMatch(/memories from outside chats/i);
+    expect(scopeNote.textContent).toMatch(
+      /Memories belong to this device, not this project, and are shared with your other chats\. Review them in Settings → Memory\./i,
+    );
   });
 });
 

@@ -112,8 +112,7 @@ function select(candidate: Owner, next: ToolApprovalPolicy): void {
             : confirmed,
         status: 'error',
         canRetry: true,
-        error:
-          'Your approval default could not be saved. The server may have received the change. Retry to reload it.',
+        error: "We couldn't confirm this was saved. Reload to check.",
       });
     },
   );
@@ -198,7 +197,7 @@ function load(candidate: Owner): void {
         ...snapshot,
         status: 'error',
         canRetry: true,
-        error: 'Your approval default could not be loaded. Check your connection and retry.',
+        error: "Couldn't load this setting. Check your connection and try again.",
       });
     },
   );

@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - While streaming the card says 'Available when the reply finishes.'; in a temporary chat it says 'Buttons that send a message work in saved chats.' (InteractiveCardBlock.tsx:60-61).
 - A failed submit is stored on the message and shown as a red alert on the card (InteractiveCardBlock.tsx:95-102; ClarifyCard.tsx:219-224).
 - Expired question card: 'These questions are no longer answerable: ...' with a reason (ClarifyCard.tsx:100-112).
-- Mobile failure text: 'Couldn't send that answer, the questions are still waiting for you.' (apps/mobile ClarifyCard.tsx:28-29).
+- Mobile failure text: 'Couldn't send that answer. Try again.' (apps/mobile ClarifyCard.tsx:28-29).
 
 **Settings**
 

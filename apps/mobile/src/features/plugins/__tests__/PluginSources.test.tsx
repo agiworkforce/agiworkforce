@@ -256,7 +256,9 @@ describe('plugin sources on mobile', () => {
       const { findByText, getByText, queryByLabelText } = render(<PluginSourcesScreen />);
 
       expect(await findByText('No plugin sources yet')).toBeTruthy();
-      expect(getByText(/A plugin source is where plugins come from/)).toBeTruthy();
+      expect(
+        getByText(/Add a source, such as your workspace or a marketplace, to get plugins\./),
+      ).toBeTruthy();
       expect(queryByLabelText('Loading')).toBeNull();
     });
 

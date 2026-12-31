@@ -13,7 +13,7 @@ export function frameSourcesAtPointExpression(x: number, y: number): string {
 }
 
 export const BLOCKED_FRAME_MESSAGE =
-  'A site you blocked is shown inside this page, so AGI does not capture it or act there.';
+  "This page shows a site you blocked, so AGI doesn't capture it or act there.";
 
 /** The first source on a blocked host, or null. */
 export async function blockedFrameAmong(sources: readonly unknown[]): Promise<string | null> {
@@ -87,7 +87,7 @@ export interface FrameAddresses {
 }
 
 export const FRAMES_UNCHECKED_MESSAGE =
-  'The frames on this page could not be checked, and you have blocked sites, so AGI does not capture it or act there.';
+  "AGI couldn't check this page for sites you blocked, so it doesn't capture it or act there.";
 
 /** How long a tab's frames are given to answer: a frame that never loads must not hold the step. */
 const FRAME_PROBE_TIMEOUT_MS = 1500;
