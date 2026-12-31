@@ -35,6 +35,7 @@ const cloudModules = [
   'quick-write',
   'managed-cloud-projects-client',
   'conversations',
+  'reflect-activity',
   'conversation-title',
   'conversation-copy-title',
   'message-metadata-projection',

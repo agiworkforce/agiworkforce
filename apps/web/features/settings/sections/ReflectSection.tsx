@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { AgiMark, Button, translateUiPlural } from '@agiworkforce/ui';
-import { type ManagedCloudReflectRange } from '@agiworkforce/cloud-contracts';
+import {
+  bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
+  type ManagedCloudReflectActivityBucket,
+  type ManagedCloudReflectRange,
+} from '@agiworkforce/cloud-contracts';
 import { RefreshCw } from 'lucide-react';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { useReflectRecap } from '../hooks/use-reflect-recap';
@@ -21,11 +26,18 @@ function browserTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-function formatDate(dateKey: string | null): string {
+function formatDate(dateKey: string | null, year?: 'numeric'): string {
   if (!dateKey) return 'None';
   const date = new Date(`${dateKey}T12:00:00`);
   if (!Number.isFinite(date.getTime())) return dateKey;
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year }).format(date);
+}
+
+function formatBucket(bucket: ManagedCloudReflectActivityBucket, year?: 'numeric'): string {
+  const start = formatDate(bucket.startDate, year);
+  return bucket.startDate === bucket.endDate
+    ? start
+    : `${start} to ${formatDate(bucket.endDate, year)}`;
 }
 
 function describeOngoingWork(item: {
@@ -77,8 +89,17 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
     () => (recap?.topics ?? []).slice().sort((left, right) => right.percentage - left.percentage),
     [recap],
   );
-  const visibleActivity = recap?.dailyActivity.slice(-60) ?? [];
-  const maxDailyCount = Math.max(1, ...visibleActivity.map((day) => day.conversationCount));
+  const activity = useMemo(
+    () => (recap ? bucketManagedCloudReflectActivity(recap, timezone) : []),
+    [recap, timezone],
+  );
+  const dailyActivity = recap?.dailyActivity ?? [];
+  const maxDailyCount = Math.max(1, ...dailyActivity.map((day) => day.conversationCount));
+  const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
+  const firstDate = activity[0]?.startDate ?? null;
+  const lastDate = activity[activity.length - 1]?.endDate ?? null;
+  const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
 
   return (
     <div className="space-y-8">
@@ -215,29 +236,41 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
                 of these bars was silently dropped by assistive tech. The chart
                 is one image with a summary; the per-day figures stay reachable
                 as text rather than as sixty separate announcements. */}
-            <div
-              role="img"
-              aria-label={`Conversation activity across ${visibleActivity.length} active days, peaking at ${maxDailyCount} conversations in a day`}
-              className="flex h-28 items-end gap-1 rounded-lg border border-border p-3"
-            >
-              {visibleActivity.map((day) => (
-                <div
-                  key={day.date}
-                  aria-hidden="true"
-                  title={`${formatDate(day.date)}: ${day.conversationCount}`}
-                  className="min-w-1 max-w-6 flex-1 rounded-t-compact bg-primary/70"
-                  style={{
-                    height: `${Math.max(8, (day.conversationCount / maxDailyCount) * 100)}%`,
-                  }}
-                />
-              ))}
+            <div>
+              <div
+                role="img"
+                aria-label={`Conversation activity across ${dailyActivity.length} active ${dailyActivity.length === 1 ? 'day' : 'days'}, peaking at ${maxDailyCount} conversations in a day${weekly ? ', one bar per week' : ''}`}
+                className="flex h-28 items-end justify-between gap-0.5 rounded-lg border border-border p-3 sm:gap-1"
+              >
+                {activity.map((bucket) => (
+                  <div
+                    key={bucket.startDate}
+                    aria-hidden="true"
+                    title={`${formatBucket(bucket, chartYear)}: ${bucket.conversationCount}`}
+                    className="min-w-0.5 max-w-6 flex-1 rounded-t-compact bg-primary/70"
+                    style={{
+                      height:
+                        bucket.conversationCount === 0
+                          ? 0
+                          : `${Math.max(8, (bucket.conversationCount / maxBucketCount) * 100)}%`,
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+                <span>{formatDate(firstDate, chartYear)}</span>
+                {weekly && <span>Chats per week</span>}
+                <span>{formatDate(lastDate, chartYear)}</span>
+              </div>
             </div>
             <ul className="sr-only">
-              {visibleActivity.map((day) => (
-                <li key={day.date}>
-                  {formatDate(day.date)}: {day.conversationCount} conversations
-                </li>
-              ))}
+              {activity
+                .filter((bucket) => bucket.conversationCount > 0)
+                .map((bucket) => (
+                  <li key={bucket.startDate}>
+                    {formatBucket(bucket, chartYear)}: {bucket.conversationCount} conversations
+                  </li>
+                ))}
             </ul>
           </section>
 

@@ -10278,7 +10278,7 @@
    "type": "feature",
    "title": "Compare models side by side",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-09-compare-models-side-by-side.md",
-   "words": 2807,
+   "words": 2832,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12028,7 +12028,7 @@
    "type": "feature",
    "title": "Personal recap and scheduled-run context",
    "path": "20-features/094-memory-and-personalization-components/F094-09-personal-recap-and-scheduled-run-context.md",
-   "words": 3509,
+   "words": 3518,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

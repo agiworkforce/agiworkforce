@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { Screen } from 'react-native-screens';
 
 let cameraProps: Record<string, unknown> = {};
 
@@ -16,6 +17,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 
@@ -67,6 +69,12 @@ describe('camera torch and facing', () => {
   beforeEach(() => {
     cameraProps = {};
     jest.clearAllMocks();
+  });
+
+  it('asks for light status bar text over the dark camera', () => {
+    const screen = render(<CameraScreen />);
+
+    expect(screen.UNSAFE_getByType(Screen).props.statusBarStyle).toBe('light');
   });
 
   it('drives the continuous torch, not the per-shot flash', () => {

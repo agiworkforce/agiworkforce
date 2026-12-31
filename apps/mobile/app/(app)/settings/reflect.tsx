@@ -16,6 +16,11 @@ import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthI
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { CloudAccountRequired, CloudSyncBlockedBanner } from '@/src/features/settings/Common';
 import {
+  bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
+} from '@agiworkforce/cloud-contracts';
+import { getDeviceTimeZone } from '@/src/platform/deviceTimeZone';
+import {
   REFLECT_RANGES,
   ReflectMemoryRequiredError,
   fetchReflectRecap,
@@ -53,11 +58,11 @@ function describeOngoingWork(item: ReflectRecapOngoingWork): string {
     .join(' · ');
 }
 
-function formatDate(dateKey: string | null): string {
+function formatDate(dateKey: string | null, year?: 'numeric'): string {
   if (!dateKey) return ', ';
   const date = new Date(`${dateKey}T12:00:00`);
   if (!Number.isFinite(date.getTime())) return dateKey;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year });
 }
 
 function formatHour(hour: number | null): string {
@@ -156,10 +161,14 @@ export default function ReflectScreen() {
   }
 
   const recap = state.kind === 'ready' ? state.recap : null;
-  const maxDailyCount = Math.max(
-    1,
-    ...(recap?.dailyActivity.map((day) => day.conversationCount) ?? []),
-  );
+  const activity = recap
+    ? bucketManagedCloudReflectActivity(recap, getDeviceTimeZone() ?? 'UTC')
+    : [];
+  const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
+  const firstDate = activity[0]?.startDate ?? null;
+  const lastDate = activity[activity.length - 1]?.endDate ?? null;
+  const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: c.surfaceBase }}>
@@ -388,7 +397,7 @@ export default function ReflectScreen() {
                 </Text>
                 <View
                   accessible
-                  accessibilityLabel={`Conversation activity across ${recap.dailyActivity.length} active days`}
+                  accessibilityLabel={`Conversation activity across ${recap.dailyActivity.length} active ${recap.dailyActivity.length === 1 ? 'day' : 'days'}${weekly ? ', one bar per week' : ''}`}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'flex-end',
@@ -402,18 +411,37 @@ export default function ReflectScreen() {
                     paddingVertical: 10,
                   }}
                 >
-                  {recap.dailyActivity.slice(-60).map((day) => (
+                  {activity.map((bucket) => (
                     <View
-                      key={day.date}
-                      style={{
-                        flex: 1,
-                        minHeight: 3,
-                        height: `${Math.max(6, (day.conversationCount / maxDailyCount) * 100)}%`,
-                        borderRadius: 2,
-                        backgroundColor: c.teal,
-                      }}
+                      key={bucket.startDate}
+                      style={
+                        bucket.conversationCount === 0
+                          ? { flex: 1, height: 0 }
+                          : {
+                              flex: 1,
+                              minHeight: 3,
+                              height: `${Math.max(6, (bucket.conversationCount / maxBucketCount) * 100)}%`,
+                              borderRadius: 2,
+                              backgroundColor: c.teal,
+                            }
+                      }
                     />
                   ))}
+                </View>
+                <View
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}
+                >
+                  <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
+                    {formatDate(firstDate, chartYear)}
+                  </Text>
+                  {weekly && (
+                    <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
+                      Chats per week
+                    </Text>
+                  )}
+                  <Text style={{ fontSize: typeScale.caption, color: c.textMuted }}>
+                    {formatDate(lastDate, chartYear)}
+                  </Text>
                 </View>
               </View>
             )}

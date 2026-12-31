@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Reflect: range choices 'Past 30 days', 'Past 3 months', 'Past 6 months', 'Past year' (web, desktop); '30 days', '3 months', '6 months', '1 year' (mobile) (ReflectSection.tsx:12-17; apps/mobile/src/features/reflect/service.ts:16-21).
-- Reflect shows a headline, stats (total chats, active days, most active day, peak hour), a daily activity chart, topics with percentages, four notes and 'ongoing work' (reflect-service.ts:127-275).
+- Reflect shows a headline, stats (total chats, active days, most active day, peak hour), an activity chart over the whole period (days, or weeks for longer ranges), topics with percentages, four notes and 'ongoing work' (reflect-service.ts:127-275).
 - Schedule sources checkboxes: 'Project instructions and files' (only when the schedule has a project), 'Saved memories' (helper 'Read only while memory is on in Settings.'), 'The web', 'Recent chats' (helper 'Your chats from the last 24 hours. Read only while Search past chats is on in Settings.') (ScheduleAccessFields.tsx:30-60).
 
 **Journey**

@@ -1,4 +1,5 @@
 import { Modal } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { render, fireEvent, screen, within } from '@testing-library/react-native';
 import { AppLockOverlay } from '../src/features/auth/components/AppLockOverlay';
 import { SecureStorageUnavailable } from '../src/features/auth/components/SecureStorageUnavailable';
@@ -19,6 +20,11 @@ describe('AppLockOverlay', () => {
     expect(style.bottom).toBe(0);
     expect(style.backgroundColor).toBeTruthy();
     expect(overlay.props.accessibilityViewIsModal).toBe(true);
+  });
+
+  it("asks for status bar text in the lock's own theme, whatever page is behind it", () => {
+    const { UNSAFE_getByType } = render(<AppLockOverlay onUnlock={jest.fn()} />);
+    expect(UNSAFE_getByType(StatusBar).props.style).toBe('dark');
   });
 
   it('runs the unlock action from the button', () => {

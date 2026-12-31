@@ -114,7 +114,7 @@ describe('full-screen routes beside the permanent sidebar', () => {
   );
 
   it.each([402, 820])(
-    'leaves every route as it was at %ipt, where the drawer overlays',
+    'overlays the drawer at %ipt, but not by a swipe over an always dark page',
     (width) => {
       layoutAt(width);
 
@@ -124,9 +124,12 @@ describe('full-screen routes beside the permanent sidebar', () => {
           drawerType: 'front',
         });
       }
-      expect(focusedOptions('voice').swipeEnabled).toBe(false);
-      expect(focusedOptions('scan').swipeEnabled).toBe(true);
-      expect(focusedOptions('camera').swipeEnabled).toBe(true);
+      for (const name of ['voice', 'scan', 'camera']) {
+        expect({ name, swipeEnabled: focusedOptions(name).swipeEnabled }).toEqual({
+          name,
+          swipeEnabled: false,
+        });
+      }
       expect(focusedOptions('chat/[id]').swipeEnabled).toBe(true);
     },
   );

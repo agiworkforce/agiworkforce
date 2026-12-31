@@ -17,6 +17,7 @@ import { X, Zap, ZapOff, Send, RotateCcw, ScanText, Copy, SwitchCamera } from 'l
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/Text';
+import { DarkPageStatusBar } from '@/src/ui/DarkPageStatusBar';
 import { CameraAccessPage } from '@/src/features/image/components/CameraAccessPage';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -278,6 +279,7 @@ export default function ScanScreen() {
   if (phase === 'processing' && capturedUri) {
     return (
       <View style={styles.flex}>
+        <DarkPageStatusBar />
         <Image source={{ uri: capturedUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
         <View style={styles.processingOverlay}>
           <LoadingIndicator size="large" />
@@ -290,6 +292,7 @@ export default function ScanScreen() {
   if (phase === 'preview' && capturedUri) {
     return (
       <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.flex}>
+        <DarkPageStatusBar />
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={keyboard.behavior}
@@ -397,6 +400,7 @@ export default function ScanScreen() {
 
   return (
     <View style={styles.flex}>
+      <DarkPageStatusBar />
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill}

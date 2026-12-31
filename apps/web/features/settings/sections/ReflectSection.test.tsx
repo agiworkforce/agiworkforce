@@ -225,23 +225,48 @@ describe('ReflectSection activity chart accessibility', () => {
     }
   });
 
-  it('announces a peak taken only from the days the chart draws', async () => {
-    const days = Array.from({ length: 60 }, (_, index) => ({
-      date: new Date(Date.UTC(2026, 4, 1 + index)).toISOString().slice(0, 10),
-      conversationCount: 1,
-    }));
+  it('draws every day of the period and names only the days with chats', async () => {
+    render(<ReflectSection />);
+
+    const chart = await screen.findByRole('img', { name: /conversation activity across/i });
+    const bars = Array.from(chart.querySelectorAll<HTMLElement>('div'));
+    expect(bars).toHaveLength(31);
+    expect(bars.filter((bar) => bar.style.height !== '0px')).toHaveLength(2);
+    expect(screen.getByText('Jun 18')).toBeInTheDocument();
+    expect(screen.getByText('Jul 18')).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('listitem').filter((item) => item.textContent?.includes('conversations')),
+    ).toHaveLength(2);
+  });
+
+  it('draws a year as weeks and still announces the peak of a single day', async () => {
     vi.mocked(fetch).mockImplementation(() =>
       response({
         ...recap,
-        dailyActivity: [{ date: '2026-04-01', conversationCount: 100 }, ...days],
+        period: {
+          start: '2025-07-18T18:00:00.000Z',
+          end: '2026-07-18T18:00:00.000Z',
+          label: 'Past year',
+        },
+        dailyActivity: [
+          { date: '2025-08-01', conversationCount: 100 },
+          ...Array.from({ length: 70 }, (_, index) => ({
+            date: new Date(Date.UTC(2026, 4, 1 + index)).toISOString().slice(0, 10),
+            conversationCount: 1,
+          })),
+        ],
       }),
     );
     render(<ReflectSection />);
 
     const chart = await screen.findByRole('img', { name: /conversation activity across/i });
     expect(chart).toHaveAccessibleName(
-      'Conversation activity across 60 active days, peaking at 1 conversations in a day',
+      'Conversation activity across 71 active days, peaking at 100 conversations in a day, one bar per week',
     );
+    expect(chart.querySelectorAll('div')).toHaveLength(53);
+    expect(screen.getByText('Chats per week')).toBeInTheDocument();
+    expect(screen.getByText('Jul 18, 2025')).toBeInTheDocument();
+    expect(screen.getByText('Jul 18, 2026')).toBeInTheDocument();
   });
 
   it('announces the peak of a recap with fewer days than the chart limit', async () => {

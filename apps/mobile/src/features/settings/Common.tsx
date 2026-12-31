@@ -224,16 +224,16 @@ export function CloudSyncBlockedBanner({
       testID="cloud-sync-blocked-banner"
       style={{
         borderRadius: cardRadius,
-        backgroundColor: colors.dangerSurface,
+        backgroundColor: colors.surfaceElevated,
         borderWidth: 1,
-        borderColor: colors.dangerBorder,
+        borderColor: colors.border,
         padding: 14,
         marginBottom: 24,
         gap: 10,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <CloudOff size={18} color={colors.agentError} />
+        <CloudOff size={18} color={colors.textSecondary} />
         <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead, fontWeight: '700' }}>
           Chat is set to Local Mode
         </Text>

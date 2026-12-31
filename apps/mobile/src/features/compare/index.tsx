@@ -34,7 +34,7 @@ import {
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useTierStore } from '@/src/features/billing/store';
-import { CloudSyncBlockedBanner } from '@/src/features/settings/Common';
+import { CloudFeatureGate } from '@/src/shared/components/cloud-screen';
 import { EgressBlockedError } from '@/lib/egressGuard';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/ReportFlagButton';
@@ -377,6 +377,22 @@ export default function CompareScreen() {
     [modelA, modelB, resetComparison],
   );
 
+  // Local Mode: state the boundary and stop. Rendering the pickers and composer
+  // here would invite a send that guardedFetch refuses, and the panes would then
+  // show the guard's internal message.
+  if (!isCloudMode) {
+    return (
+      <CloudFeatureGate
+        title="Compare Models"
+        feature="Model comparisons"
+        description="Model comparisons run in AGI Cloud. Your local chats aren’t uploaded."
+        signedIn={cloudUnlocked}
+        onBack={handleBack}
+        onContinue={handleSwitchToCloud}
+      />
+    );
+  }
+
   return (
     <SafeAreaView
       className="flex-1"
@@ -415,21 +431,7 @@ export default function CompareScreen() {
           </Text>
         </View>
 
-        {/* Local Mode: state the boundary and stop. Rendering the pickers and
-            composer here would invite a send that guardedFetch refuses, and the
-            panes would then show the guard's internal message. */}
-        {!isCloudMode ? (
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{ padding: 16 }}
-            showsVerticalScrollIndicator={false}
-          >
-            <CloudSyncBlockedBanner
-              onSwitchToCloud={handleSwitchToCloud}
-              message={LOCAL_MODE_COMPARE_NOTICE}
-            />
-          </ScrollView>
-        ) : !availableModels ? (
+        {!availableModels ? (
           <View className="flex-1 items-center justify-center px-8">
             <Text className="text-white text-center text-base font-semibold">
               Compare two models
@@ -503,7 +505,7 @@ export default function CompareScreen() {
       </KeyboardAvoidingView>
 
       {/* Rendered outside KeyboardAvoidingView so they overlay correctly */}
-      {isCloudMode && availableModels ? (
+      {availableModels ? (
         <>
           <ModelPickerSheet
             sheetRef={modelPickerARef}

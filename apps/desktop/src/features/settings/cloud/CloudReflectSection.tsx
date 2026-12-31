@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  ManagedCloudReflectRange,
-  ManagedCloudReflectRecap,
+import {
+  bucketManagedCloudReflectActivity,
+  isWeeklyReflectActivity,
+  type ManagedCloudReflectActivityBucket,
+  type ManagedCloudReflectRange,
+  type ManagedCloudReflectRecap,
 } from '@agiworkforce/cloud-contracts';
 
 import {
@@ -22,11 +25,18 @@ function browserTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-function formatDateKey(dateKey: string | null): string {
+function formatDateKey(dateKey: string | null, year?: 'numeric'): string {
   if (!dateKey) return ', ';
   const date = new Date(`${dateKey}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateKey;
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year }).format(date);
+}
+
+function formatBucket(bucket: ManagedCloudReflectActivityBucket, year?: 'numeric'): string {
+  const start = formatDateKey(bucket.startDate, year);
+  return bucket.startDate === bucket.endDate
+    ? start
+    : `${start} to ${formatDateKey(bucket.endDate, year)}`;
 }
 
 function formatHour(hour: number | null): string {
@@ -74,10 +84,15 @@ export function CloudReflectSection() {
     };
   }, [load, range]);
 
-  const maxDailyCount = Math.max(
-    1,
-    ...(recap?.dailyActivity.map((day) => day.conversationCount) ?? []),
+  const activity = useMemo(
+    () => (recap ? bucketManagedCloudReflectActivity(recap, timezone) : []),
+    [recap, timezone],
   );
+  const maxBucketCount = Math.max(1, ...activity.map((bucket) => bucket.conversationCount));
+  const weekly = isWeeklyReflectActivity(activity);
+  const firstDate = activity[0]?.startDate ?? null;
+  const lastDate = activity[activity.length - 1]?.endDate ?? null;
+  const chartYear = firstDate?.slice(0, 4) === lastDate?.slice(0, 4) ? undefined : 'numeric';
 
   return (
     <div className="flex flex-col gap-6" data-testid="cloud-reflect">
@@ -155,21 +170,41 @@ export function CloudReflectSection() {
             ))}
           </div>
 
-          <div
-            className="flex h-24 items-end gap-1 rounded-lg border border-border bg-card/40 p-3"
-            aria-label="Conversation activity by active day"
-          >
-            {recap.dailyActivity.slice(-60).map((day) => (
-              <div
-                key={day.date}
-                title={`${formatDateKey(day.date)}: ${day.conversationCount}`}
-                aria-label={`${day.date}: ${day.conversationCount} conversations`}
-                className="min-w-[2px] flex-1 rounded-t bg-primary/70"
-                style={{
-                  height: `${Math.max(8, (day.conversationCount / maxDailyCount) * 100)}%`,
-                }}
-              />
-            ))}
+          <div>
+            <div
+              role="img"
+              aria-label={`Conversation activity across ${recap.dailyActivity.length} active ${recap.dailyActivity.length === 1 ? 'day' : 'days'}${weekly ? ', one bar per week' : ''}`}
+              className="flex h-24 items-end gap-0.5 rounded-lg border border-border bg-card/40 p-3 sm:gap-1"
+            >
+              {activity.map((bucket) => (
+                <div
+                  key={bucket.startDate}
+                  aria-hidden="true"
+                  title={`${formatBucket(bucket, chartYear)}: ${bucket.conversationCount}`}
+                  className="min-w-0.5 flex-1 rounded-t bg-primary/70"
+                  style={{
+                    height:
+                      bucket.conversationCount === 0
+                        ? 0
+                        : `${Math.max(8, (bucket.conversationCount / maxBucketCount) * 100)}%`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+              <span>{formatDateKey(firstDate, chartYear)}</span>
+              {weekly && <span>Chats per week</span>}
+              <span>{formatDateKey(lastDate, chartYear)}</span>
+            </div>
+            <ul className="sr-only">
+              {activity
+                .filter((bucket) => bucket.conversationCount > 0)
+                .map((bucket) => (
+                  <li key={bucket.startDate}>
+                    {formatBucket(bucket, chartYear)}: {bucket.conversationCount} conversations
+                  </li>
+                ))}
+            </ul>
           </div>
 
           {recap.topics.length > 0 ? (

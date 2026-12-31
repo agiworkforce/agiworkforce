@@ -292,6 +292,29 @@ describe('CloudReflectSection', () => {
     expect(mocks.fetchCloudReflectRecap).toHaveBeenCalledWith('30d', expect.any(String));
   });
 
+  it('draws one active day among all the days of the period', async () => {
+    mocks.fetchCloudReflectRecap.mockResolvedValue({
+      ...recap,
+      period: {
+        ...recap.period,
+        start: '2026-07-01T12:00:00.000Z',
+        end: '2026-07-31T12:00:00.000Z',
+      },
+    });
+
+    render(<CloudReflectSection />);
+
+    const chart = await screen.findByRole('img', {
+      name: 'Conversation activity across 1 active day',
+    });
+    const bars = Array.from(chart.querySelectorAll<HTMLElement>('div'));
+    expect(bars).toHaveLength(31);
+    expect(bars.filter((bar) => bar.style.height !== '0px')).toHaveLength(1);
+    expect(screen.getByText('Jul 1')).toBeTruthy();
+    expect(screen.getByText('Jul 31')).toBeTruthy();
+    expect(screen.getByText('Jul 4: 3 conversations')).toBeTruthy();
+  });
+
   it('explains that memory is off rather than showing a failure', async () => {
     mocks.fetchCloudReflectRecap.mockRejectedValue(new CloudReflectMemoryRequiredError());
 

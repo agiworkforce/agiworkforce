@@ -18,6 +18,7 @@ import {
   FlashlightOff,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
+import { DarkPageStatusBar } from '@/src/ui/DarkPageStatusBar';
 import { CameraAccessPage } from '@/src/features/image/components/CameraAccessPage';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -222,6 +223,7 @@ export default function CameraScreen() {
   if (capturedUri) {
     return (
       <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.flex}>
+        <DarkPageStatusBar />
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={keyboard.behavior}
@@ -282,6 +284,7 @@ export default function CameraScreen() {
 
   return (
     <View style={styles.flex}>
+      <DarkPageStatusBar />
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill}

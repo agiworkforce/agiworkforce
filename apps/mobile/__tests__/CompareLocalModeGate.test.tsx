@@ -84,11 +84,12 @@ describe('CompareScreen in Local Mode', () => {
     useChatAppModeStore.setState({ appMode: 'local' });
   });
 
-  it('renders the boundary notice instead of the comparison surface', () => {
+  it('renders the calm Cloud-only page instead of the comparison surface', () => {
     render(<CompareScreen />);
 
-    expect(screen.getByTestId('cloud-sync-blocked-banner')).toBeTruthy();
-    expect(screen.getByText(/Comparing models needs AGI Cloud\. Nothing was sent\./)).toBeTruthy();
+    expect(screen.getByText('Model comparisons are available in AGI Cloud')).toBeTruthy();
+    expect(screen.getByText(/Your local chats aren’t uploaded\./)).toBeTruthy();
+    expect(screen.queryByTestId('cloud-sync-blocked-banner')).toBeNull();
     expect(screen.queryByLabelText('Send comparison prompt')).toBeNull();
     expect(screen.queryByLabelText(/^Select model A/)).toBeNull();
   });
@@ -105,7 +106,7 @@ describe('CompareScreen in Local Mode', () => {
     useWaitlistStore.setState({ cloudUnlocked: false });
     render(<CompareScreen />);
 
-    fireEvent.press(screen.getByLabelText('Switch to AGI Cloud'));
+    fireEvent.press(screen.getByLabelText('Sign in to AGI Cloud'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/(auth)/login',
       params: { postAuthIntent: 'cloud-compare' },

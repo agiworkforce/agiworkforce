@@ -113,6 +113,49 @@ describe('Reflect insights', () => {
   });
 });
 
+describe('Reflect activity chart', () => {
+  const day = (dateKey: string) =>
+    new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
+
+  it('draws one active day as one bar among the days of the whole period', async () => {
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValue({
+      range: '30d',
+      generatedAt: '2026-12-30T12:00:00.000Z',
+      period: {
+        start: '2026-11-30T12:00:00.000Z',
+        end: '2026-12-30T12:00:00.000Z',
+        label: 'Past 30 days',
+      },
+      summary: { headline: 'A quiet month', body: 'One busy day.' },
+      stats: { totalConversations: 5, activeDays: 1, mostActiveDay: null, peakHour: null },
+      dailyActivity: [{ date: '2026-12-15', conversationCount: 5 }],
+      topics: [],
+      insights: [],
+      sampled: false,
+      sampledConversationCount: 5,
+    } satisfies ReflectRecap);
+    const screen = render(<ReflectScreen />);
+
+    const chart = await screen.findByLabelText('Conversation activity across 1 active day');
+    const heights = React.Children.toArray(chart.props.children).map(
+      (bar) =>
+        StyleSheet.flatten((bar as React.ReactElement<{ style: object }>).props.style) as {
+          height: number | string;
+          backgroundColor?: string;
+        },
+    );
+    expect(heights).toHaveLength(31);
+    expect(heights.filter((bar) => bar.height === '100%')).toHaveLength(1);
+    expect(heights.filter((bar) => bar.height === 0 && !bar.backgroundColor)).toHaveLength(30);
+    expect(screen.getByText(day('2026-11-30'))).toBeTruthy();
+    expect(screen.getByText(day('2026-12-30'))).toBeTruthy();
+  });
+});
+
 describe('Reflect request lifetime', () => {
   let calls: Call[];
 
