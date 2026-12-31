@@ -231,17 +231,6 @@ export interface ManagedImageGenerationInput {
   maxAttempts?: number;
 }
 
-/** The console's picture model when the workspace allows it; the key is checked where it is chosen. */
-async function consoleImageModel(
-  input: Pick<ManagedImageGenerationInput, 'modelPolicyRefusal'>,
-): Promise<string | null> {
-  const modelId = await chosenMediaModel('image');
-  const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
-  if (!modelId || !provider) return null;
-  const refusal = await input.modelPolicyRefusal({ provider: String(provider), modelId });
-  return refusal ? null : modelId;
-}
-
 export async function generateManagedImage(
   input: ManagedImageGenerationInput,
 ): Promise<NextResponse> {
@@ -1168,4 +1157,15 @@ export async function generateManagedImage(
       },
     },
   );
+}
+
+/** The console's picture model when the workspace allows it; the key is checked where it is chosen. */
+async function consoleImageModel(
+  input: Pick<ManagedImageGenerationInput, 'modelPolicyRefusal'>,
+): Promise<string | null> {
+  const modelId = await chosenMediaModel('image');
+  const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
+  if (!modelId || !provider) return null;
+  const refusal = await input.modelPolicyRefusal({ provider: String(provider), modelId });
+  return refusal ? null : modelId;
 }
