@@ -94,6 +94,10 @@ function fixture() {
       "export const admins = `select organization_id, role\n from organization_members\n where user_id = $1 and role in ('owner', 'admin') and status = 'active'\n order by joined_at asc`;\n",
     'apps/web/app/api/settings/organization/route.ts':
       "export const owned = `select organization_id from public.organization_members\n where user_id = $1 and role = 'owner'\n order by joined_at asc\n limit 1`;\n",
+    'apps/web/lib/server/sso/sso-access.ts':
+      "export const administered = `select organization_id, role from organization_members where user_id = $1 and status = 'active'`;\n",
+    'apps/web/app/api/admin/sso/route.ts':
+      "export const listed = `select organization_id from organization_members where user_id = $1 and role in ('owner', 'admin') and status = 'active'`;\n",
     'apps/web/app/api/user/export/route.ts':
       'export const exported = `select organization_id, role, provisioning_source, provisioned_at, joined_at\n from organization_members where user_id = $1`;\n',
   };
@@ -133,7 +137,7 @@ test('passes when every membership statement names its workspace', () => {
   assert.equal(status, 0, output);
   assert.match(
     output,
-    new RegExp(`12 statement\\(s\\) over ${MEMBERSHIP_TABLES.length} membership table\\(s\\)`),
+    new RegExp(`14 statement\\(s\\) over ${MEMBERSHIP_TABLES.length} membership table\\(s\\)`),
   );
 });
 

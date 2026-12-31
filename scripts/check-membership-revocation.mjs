@@ -18,6 +18,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { stripComments } from './lib/module-graph.mjs';
+import { sourceLiterals, sqlLiterals } from './lib/source-sql-literals.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -73,13 +74,7 @@ function read(repoRoot, relativePath) {
 }
 
 function statementsIn(source) {
-  const statements = [];
-  const template = /`([^`]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[\s\S]*?)`/gi;
-  let match;
-  while ((match = template.exec(source))) {
-    if (/^\s*(?:with|select|insert|update|delete)\b/i.test(match[1])) statements.push(match[1]);
-  }
-  return statements;
+  return sqlLiterals(source).map((statement) => statement.sql);
 }
 
 const REVOKES_NOW = /\brevoked_at\s*=\s*(?:coalesce\(\s*revoked_at\s*,\s*)?now\(\)/i;
@@ -127,9 +122,9 @@ function reachableStatementSource(source, name, seen = new Set()) {
     reached += reachableStatementSource(source, match[1], seen);
   }
   const constants = new Map();
+  const literals = new Map(sourceLiterals(source).map(({ text, index }) => [index, text]));
   for (const match of source.matchAll(MODULE_CONSTANT)) {
-    const start = match.index + match[0].length;
-    constants.set(match[1], `\`${source.slice(start, source.indexOf('`', start))}\``);
+    constants.set(match[1], `\`${literals.get(match.index + match[0].length - 1) ?? ''}\``);
   }
   for (const [constant, template] of constants) {
     if (new RegExp(`\\b${constant}\\b`).test(reached)) reached += `\n${template}`;

@@ -1023,6 +1023,24 @@ test('a SQL fragment kept in a constant is judged where it is spliced', () => {
   assert.match(unscoped.stderr, /no owner constraint/);
 });
 
+test('a use site with a template nested in it is judged whole', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': [
+      "import { getNeonDb } from './db';",
+      'const SHARE_SELECT = `select id from shared_sessions where true`;',
+      'export async function listShares(value: string, mine: boolean) {',
+      '  return getNeonDb().query(',
+      "    `${SHARE_SELECT} and ${mine ? 'owner_id = $1' : `token = $1`}`,",
+      '    [value],',
+      '  );',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /no owner constraint/);
+});
+
 test('a device installation read by its account_id owner column is owner-constrained', () => {
   const result = runOnSandbox({
     [`${NEON}/0001_installations.sql`]: `create table if not exists public.device_installations (

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { readTableColumns } from '../check-resource-metadata.mjs';
 import { expandProjectReadScope } from './project-scope-sql.mjs';
+import { sqlLiterals } from './source-sql-literals.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -89,24 +90,6 @@ export function projectScopedTables(repoRoot = REPO_ROOT) {
 
 function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1 ');
-}
-
-export function extractStatements(source) {
-  const statements = [];
-  const patterns = [
-    /`([^`]*?(?:from|into|update|join)\s+(?:public\s*\.\s*)?[a-z_]+[\s\S]*?)`/gi,
-    /'([^'\n]*?(?:from|into|update|join)\s+(?:public\s*\.\s*)?[a-z_]+[^'\n]*?)'/gi,
-    /"([^"\n]*?(?:from|into|update|join)\s+(?:public\s*\.\s*)?[a-z_]+[^"\n]*?)"/gi,
-  ];
-  for (const pattern of patterns) {
-    let match;
-    while ((match = pattern.exec(source))) {
-      if (/^\s*(?:with|select|insert|update|delete)\b/i.test(match[1])) {
-        statements.push({ sql: match[1], index: match.index });
-      }
-    }
-  }
-  return statements.sort((left, right) => left.index - right.index);
 }
 
 function tablesRead(sql, scoped) {
@@ -306,7 +289,7 @@ export function findUnscopedProjectReads(repoRoot = REPO_ROOT, files = productio
     } catch {
       continue;
     }
-    let statements = extractStatements(source);
+    let statements = sqlLiterals(source, relative);
     if (statements.some((statement) => statement.sql.includes('${'))) {
       const fragments = spliceableFragments(source, repoRoot);
       statements = statements.map((statement) => ({

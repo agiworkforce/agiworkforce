@@ -9,7 +9,6 @@ import {
   findUnloadedProjectRenders,
   findUnscopedProjectReads,
   projectScopedTables,
-  extractStatements,
 } from './lib/project-context-boundary.mjs';
 import { renderers, run, uncheckedLoads } from './check-project-context-boundary.mjs';
 import { expandProjectReadScope, PROJECT_READ_SCOPE_OWNER } from './lib/project-scope-sql.mjs';
@@ -210,17 +209,6 @@ test('ignores tests and fixtures', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test('extractStatements keeps only SQL, in source order', () => {
-  const statements = extractStatements(
-    'const a = `select 1 from user_projects where id = $1`;\n' +
-      'const b = `not sql at all`;\n' +
-      'const c = `select 2 from project_knowledge_files where project_id = $1`;',
-  );
-  assert.equal(statements.length, 2);
-  assert.match(statements[0].sql, /user_projects/);
-  assert.match(statements[1].sql, /project_knowledge_files/);
 });
 
 test('fails when a project prompt is rendered without the scoped loader', () => {

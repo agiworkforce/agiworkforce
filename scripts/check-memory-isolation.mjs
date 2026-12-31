@@ -5,6 +5,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 import { sqlConstrainsColumn, sqlPredicateRegions } from './lib/project-context-boundary.mjs';
+import { sourceLiterals } from './lib/source-sql-literals.mjs';
 
 export const MEMORY_TABLE = 'user_memories';
 
@@ -65,31 +66,8 @@ function listFiles(directory) {
   return out;
 }
 
-/**
- * Template literals are the only way this repository writes SQL, so the
- * backtick spans are the statements. Nesting never occurs inside one.
- */
-export function extractSqlLiterals(source) {
-  const literals = [];
-  let index = 0;
-  while (index < source.length) {
-    const start = source.indexOf('`', index);
-    if (start === -1) break;
-    let cursor = start + 1;
-    while (cursor < source.length) {
-      const character = source[cursor];
-      if (character === '\\') {
-        cursor += 2;
-        continue;
-      }
-      if (character === '`') break;
-      cursor += 1;
-    }
-    if (cursor >= source.length) break;
-    literals.push(source.slice(start + 1, cursor));
-    index = cursor + 1;
-  }
-  return literals;
+export function extractSqlLiterals(source, fileName) {
+  return sourceLiterals(source, fileName).map((literal) => literal.text);
 }
 
 export function isMemoryStatement(statement) {
@@ -121,7 +99,7 @@ export function auditStatement(statement, { requestScoped }) {
 export function auditSource(relativePath, source) {
   const failures = [];
   const requestScoped = REQUEST_SCOPED_ROOTS.some((root) => relativePath.startsWith(root));
-  for (const statement of extractSqlLiterals(source)) {
+  for (const statement of extractSqlLiterals(source, relativePath)) {
     if (!isMemoryStatement(statement)) continue;
     for (const problem of auditStatement(statement, { requestScoped })) {
       failures.push(`${relativePath}: ${problem}\n    ${statement.trim().slice(0, 160)}`);

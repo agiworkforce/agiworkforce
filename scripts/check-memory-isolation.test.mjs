@@ -82,6 +82,14 @@ test('leaves an account-wide export alone, and still demands the account predica
   assert.equal(auditSource('apps/web/app/api/user/export/route.ts', UNSCOPED_ACCOUNT).length, 1);
 });
 
+test('a stray backtick in a comment hides no statement', () => {
+  const source = `// the \` mark\n${UNSCOPED_ACCOUNT}`;
+  assert.match(
+    auditSource('apps/web/lib/services/x.ts', source).join('\n'),
+    /no user_id predicate/,
+  );
+});
+
 test('accepts an insert that names user_id among the columns it writes', () => {
   const insert = 'const q = `insert into user_memories (user_id, content) select $1, $2`;';
   assert.deepEqual(auditStatement(extractSqlLiterals(insert)[0], { requestScoped: true }), []);

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+import { sourceLiterals } from './lib/source-sql-literals.mjs';
+
 const repoRoot = process.cwd();
 const MANIFEST_PATH = path.join(
   repoRoot,
@@ -375,15 +377,14 @@ function checkRevokedGrantsExcluded(files, findings) {
   for (const file of files) {
     const relative = path.relative(repoRoot, file);
     const source = fs.readFileSync(file, 'utf8');
-    for (const match of source.matchAll(
-      /`([^`]*\bfrom\s+public\.connector_oauth_grants\b[^`]*)`/g,
-    )) {
-      const statement = match[1];
+    if (!source.includes('connector_oauth_grants')) continue;
+    for (const { text: statement, index } of sourceLiterals(source, relative)) {
+      if (!/\bfrom\s+public\.connector_oauth_grants\b/.test(statement)) continue;
       if (!/^\s*select/i.test(statement.trim())) continue;
       if (/revoked_at\s+is\s+null/i.test(statement)) continue;
       findings.push({
         rule: 'revoked-grant',
-        detail: `${relative}:${lineOf(source, match.index)} reads connector_oauth_grants without excluding revoked rows`,
+        detail: `${relative}:${lineOf(source, index)} reads connector_oauth_grants without excluding revoked rows`,
       });
     }
   }
