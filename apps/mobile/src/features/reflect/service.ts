@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { ApiHttpError, api } from '@/services/api';
+import { getDeviceTimeZone } from '@/src/platform/deviceTimeZone';
 
 export type ReflectRange = ManagedCloudReflectRange;
 export type ReflectRecap = ManagedCloudReflectRecap;
@@ -24,14 +25,6 @@ export class ReflectMemoryRequiredError extends Error {
   }
 }
 
-function deviceTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
-
 function isMemoryRequired(error: unknown): boolean {
   return error instanceof ApiHttpError && error.status === 409 && error.code === 'memory_required';
 }
@@ -40,7 +33,7 @@ export async function fetchReflectRecap(
   range: ReflectRange,
   signal?: AbortSignal,
 ): Promise<ReflectRecap> {
-  const query = new URLSearchParams({ range, timezone: deviceTimezone() });
+  const query = new URLSearchParams({ range, timezone: getDeviceTimeZone() ?? 'UTC' });
   try {
     return ManagedCloudReflectRecapSchema.parse(
       await api.get<unknown>(

@@ -30,6 +30,7 @@ export * from './project-memory-edit';
 export * from './quick-write';
 export * from './managed-cloud-projects-client';
 export * from './conversations';
+export * from './reflect-activity';
 export * from './conversation-title';
 export * from './conversation-copy-title';
 export * from './message-metadata-projection';
