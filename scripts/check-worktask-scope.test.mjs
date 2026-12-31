@@ -64,6 +64,21 @@ export async function GET(request) {
   assert.match(result.output, /cloud_agent_runs/);
 });
 
+test('a stray backtick in a comment hides no statement', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/run.ts': SCOPED,
+      'apps/web/lib/services/read.ts': [
+        '// the ` mark',
+        'export function read(db, id) {',
+        '  return db.query(`select * from public.cloud_agent_runs where id = $1`, [id]);',
+        '}',
+      ].join('\n'),
+    }),
+  );
+  assert.equal(result.code, 1);
+});
+
 test('fails an insert that never records whose run it is', () => {
   const result = run(
     fixture({

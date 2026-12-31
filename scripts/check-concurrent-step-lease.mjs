@@ -4,6 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { sourceLiterals } from './lib/source-sql-literals.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
 const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : repoRoot;
@@ -70,8 +72,7 @@ for (const file of sourceFiles()) {
   const source = fs.readFileSync(path.join(scanRoot, file), 'utf8');
   if (!source.includes(OPERATIONS_TABLE)) continue;
 
-  for (const match of source.matchAll(/`([^`]*)`/g)) {
-    const sql = match[1];
+  for (const { text: sql, index } of sourceLiterals(source, file)) {
     if (!sql.includes(OPERATIONS_TABLE)) continue;
     const trimmed = sql.trim();
 
@@ -93,7 +94,7 @@ for (const file of sourceFiles()) {
     if (LEASE_PREDICATE.test(sql)) continue;
     const whereAt = sql.toLowerCase().indexOf('where');
     if (whereAt >= 0 && SETTLEMENT_PREDICATE.test(sql.slice(whereAt))) continue;
-    if (issuedUnderRowLock(source, match.index ?? 0)) continue;
+    if (issuedUnderRowLock(source, index)) continue;
     findings.push(`${file}: advances a step without the lease it holds: ${excerpt(sql)}`);
   }
 }

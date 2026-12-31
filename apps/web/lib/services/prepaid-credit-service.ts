@@ -190,6 +190,7 @@ export async function setUsageCreditsEnabled(
           set overage_enabled = $2, updated_at = now()
          from free_subscription
         where subscription_row.id = free_subscription.id
+          and subscription_row.user_id = $1
      )
      update public.profiles
         set usage_credits_enabled = $2, updated_at = now()

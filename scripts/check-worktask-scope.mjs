@@ -5,6 +5,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { sqlConstrainsColumn, sqlUnscopedRelations } from './lib/project-context-boundary.mjs';
+import { sourceLiterals } from './lib/source-sql-literals.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
@@ -71,10 +72,9 @@ function sourceFiles() {
   return out.sort();
 }
 
-function statements(source) {
+function statements(source, file) {
   const found = [];
-  for (const match of source.matchAll(/`([^`]*)`/g)) {
-    const sql = match[1];
+  for (const { text: sql } of sourceLiterals(source, file)) {
     if (!WORK_TABLES.some((table) => sql.includes(`public.${table}`))) continue;
     if (!STATEMENT.test(sql)) continue;
     found.push(sql);
@@ -102,7 +102,7 @@ let scanned = 0;
 
 for (const file of sourceFiles()) {
   const source = fs.readFileSync(path.join(scanRoot, file), 'utf8');
-  for (const sql of statements(source)) {
+  for (const sql of statements(source, file)) {
     scanned += 1;
     if (isScoped(sql)) continue;
     const excerpt = sql.replace(/\s+/g, ' ').trim().slice(0, 140);

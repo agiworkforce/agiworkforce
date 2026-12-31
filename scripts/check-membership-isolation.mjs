@@ -19,6 +19,7 @@ import ts from 'typescript';
 
 import { awaitsRevocationAfter, revokedExitSite } from './check-membership-exit-revocation.mjs';
 import { stripComments } from './lib/module-graph.mjs';
+import { sqlLiterals } from './lib/source-sql-literals.mjs';
 import {
   sqlConstrainsColumn,
   sqlPredicateCalls,
@@ -96,6 +97,20 @@ export const CROSS_WORKSPACE_STATEMENTS = [
     match: /^select 1 as member from public\.organization_members where user_id = \$1 limit 1$/,
     reason:
       'the caller-scoped self-membership existence probe decides whether a failed seat lookup must throw; it reads no member data and must consider every workspace the authenticated user belongs to',
+  },
+  {
+    file: 'apps/web/lib/server/sso/sso-access.ts',
+    match:
+      /^select organization_id, role from organization_members where user_id = \$1 and status = 'active'$/,
+    reason:
+      'the SSO gate asks whether the signed-in account administers any workspace with enterprise sign-on, so it reads all of that account’s own memberships; authorizeSSORequest passes the authenticated user, and every connection change then proves the role in its own workspace with requireOrgRole',
+  },
+  {
+    file: 'apps/web/app/api/admin/sso/route.ts',
+    match:
+      /^select organization_id from organization_members where user_id = \$1 and role in \('owner', 'admin'\) and status = 'active'$/,
+    reason:
+      'the connection list without a named workspace covers the ones the authenticated caller owns or administers, so it reads that account’s own memberships; the connections are then read by those ids only',
   },
   {
     file: 'apps/web/lib/services/organization-invitation-service.ts',
@@ -182,23 +197,6 @@ function walk(directory, files = []) {
     files.push(full);
   }
   return files;
-}
-
-function extractStatements(source) {
-  const statements = [];
-  const patterns = [
-    /`([^`]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[\s\S]*?)`/gi,
-    /'([^'\n]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[^'\n]*?)'/gi,
-  ];
-  for (const pattern of patterns) {
-    let match;
-    while ((match = pattern.exec(source))) {
-      if (/^\s*(?:with|select|insert|update|delete)\b/i.test(match[1])) {
-        statements.push(match[1]);
-      }
-    }
-  }
-  return statements;
 }
 
 function resolvesTo(specifier, fromFile, targetFile) {
@@ -303,7 +301,7 @@ function main() {
       const fileRelative = relative(file);
       const source = stripComments(fs.readFileSync(file, 'utf8'));
       if (!tablePattern.test(source)) continue;
-      for (const statement of extractStatements(source)) {
+      for (const { sql: statement } of sqlLiterals(source, fileRelative)) {
         if (!tablePattern.test(statement)) continue;
         scanned += 1;
         if (ENDS_MEMBERSHIP.test(statement)) {

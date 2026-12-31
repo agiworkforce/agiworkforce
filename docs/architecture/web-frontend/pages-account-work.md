@@ -207,8 +207,6 @@ computer is online, sends a task by text or voice, and follows it. Disconnecting
 
 - **A project is starred in one place and pinned in the other.** The cards say "Star project" and "Starred first", the project's own menu says
   "Pin project", and the list at the left has a group "Pinned". It is one value (`starred`). Seen.
-- **Title case remains in the task form and its history**: "When It May Run, And What Happens If It Fails", "Retries After A Failed Run", "What Each
-  Run Can Use", "Load More Runs". [product-copy.md](../../standards/product-copy.md) asks for sentence case. Seen and Read.
 - **The task form is translated in part.** Its labels and choices follow the chosen language; its help texts, checks and errors are English
   (`WEB-SETTINGS-ENGLISH-TEXT-LANG-01`). Read.
 - **A connector's maker reads as the service itself**: "Connector by Gmail", and "First-party" in the directory for services of other companies.

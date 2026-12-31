@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { stripComments } from './lib/module-graph.mjs';
 import { USER_OWNED_TABLES } from './lib/db-isolation-tables.mjs';
 import { expandProjectReadScope } from './lib/project-scope-sql.mjs';
+import { sourceLiterals, sqlLiterals } from './lib/source-sql-literals.mjs';
 import {
   maskSqlText,
   sqlConstrainsColumn,
@@ -372,16 +373,52 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'erased with the account. The read is bound to the account by user_id, its only caller is ' +
       'account-erasure.ts, and the successor comes from the workspace each project is shared in',
   },
+  {
+    match: /lib\/services\/cloud-agent-run-service\.ts$/,
+    functions: [
+      'appendCloudAgentEvents',
+      'appendCloudAgentEventsWithinTransaction',
+      'transitionCloudAgentRun',
+      'saveCloudAgentApprovalCheckpoint',
+      'saveCloudAgentInputCheckpoint',
+    ],
+    reason:
+      'journalling and state writes on one run, each keyed by its primary key and owner, so no other ' +
+      "account's run can answer. They are not bound to the active workspace: an executor finishes " +
+      'the run it holds, some on the owner connection, where no workspace is active and such a ' +
+      "predicate would refuse every workspace's run. The user routes that archive, restore or " +
+      'cancel pass a row-security handle bound to the active workspace',
+  },
+  {
+    match: /lib\/agents\/agent-thread-cards\.ts$/,
+    functions: ['postAgentThreadCard'],
+    reason:
+      "reads the workspace of the person's own agent thread (`id` and `user_id` bind it, the id " +
+      'from getOrCreateAgentThread) and binds every later statement to it; the workspace is the ' +
+      'answer, so it cannot be a predicate',
+  },
+  {
+    match: /lib\/services\/retrieval-search-service\.ts$/,
+    functions: ['readIndexedSourceText'],
+    tables: ['web_artifacts', 'web_conversations'],
+    reason:
+      "the rows returned are chunks of the caller's own documents in the admitted workspace, or " +
+      "of the chat's file scope, both bound inside the statement; the chat and health space joins " +
+      'only take rows away, so a workspace predicate on them would let a deleted or temporary ' +
+      "origin, or another health space's file, through",
+  },
 ];
 
 // An entry with `functions` covers only statements inside those functions; the same file's
 // other statements stay policed. An entry without it covers the whole file, which is how the
-// older entries above are written.
-function workspaceScopeExempt(relativePath, where = null) {
+// older entries above are written. With `tables`, only those relations go without a workspace;
+// the others in the same statement must still name one.
+function workspaceScopeExempt(relativePath, where, table) {
   return WORKSPACE_SCOPE_ALLOWLIST.some(
     (entry) =>
       entry.match.test(relativePath) &&
-      (!entry.functions || (where !== null && entry.functions.includes(where))),
+      (!entry.functions || (where !== null && entry.functions.includes(where))) &&
+      (!entry.tables || entry.tables.includes(table)),
   );
 }
 
@@ -392,7 +429,7 @@ function workspaceScopeExempt(relativePath, where = null) {
  * workspace-scope backlog; each one is a real leak until it reaches zero.
  */
 const WORKSPACE_SCOPE_BASELINE = new Map([
-  ['apps/web/lib/services/cloud-agent-run-service.ts', 25],
+  ['apps/web/lib/services/cloud-agent-run-service.ts', 21],
   ['apps/web/lib/connectors/mcp-custom-connections.ts', 5],
   ['apps/web/lib/user-connector-tools.ts', 4],
   ['apps/web/lib/server/video-generation-transcript.ts', 3],
@@ -2304,6 +2341,64 @@ const ALLOWLIST = [
       'each its reminder; there is no request subject, and the settlement stamp is written by subscription ' +
       'id',
   },
+  {
+    match: /lib\/jobs\/job-service\.ts$/,
+    tables: ['organizations'],
+    functions: ['enqueueJob'],
+    reason:
+      'the insert reads one column, data_region, of the organization the job is being filed under ' +
+      '($4), writes it onto that job row and never returns it. Callers pass no id a request named ' +
+      'unchecked: the workspace deletion routes prove the owner first, the voice route passes the ' +
+      'admitted workspace, and the crons, job handlers, trigger, schedule, image and connector ' +
+      'task callers pass the id of the stored row or workspace they are working on',
+  },
+  {
+    match: /lib\/server\/organization-encryption-keys\.ts$/,
+    tables: ['organizations'],
+    functions: ['withOrganizationKeyFence'],
+    reason:
+      'a row lock on one workspace, keyed by `id = $1`, which for organizations IS the tenant; ' +
+      'nothing of the row is returned. The settings key and rewrap routes pass the workspace ' +
+      'requireKeyManagement or requireKeyOwner admitted, and upsertAuditDestination passes the ' +
+      'membership its route proved with requireTeamAdminAccess',
+  },
+  {
+    match: /lib\/services\/billing-refund-service\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readRefundPolicyChangedAt'],
+    reason:
+      'reads when a platform refund-policy setting last changed, from the settings audit record ' +
+      'staff wrote: the setting keys are constants, there is no account to constrain by, and only ' +
+      'the date is returned, to the public refund policy page',
+  },
+  {
+    match: /lib\/services\/entitlement-resolution\.ts$/,
+    tables: ['test_accounts'],
+    functions: ['loadOverrideIndex'],
+    reason:
+      'the per-instance cache of which accounts hold a live test plan override, across all ' +
+      'accounts by design. Its only caller, readTestAccountPlanOverride, asks whether the account ' +
+      'it is resolving is in the set and then reads that account by user_id; no id leaves the module',
+  },
+  {
+    match: /lib\/services\/plugin-installation-service\.ts$/,
+    tables: ['plugin_installations'],
+    functions: ['countPluginInstallations'],
+    reason:
+      'install counts for the public plugin catalogue, across every account by definition: the ' +
+      'statement returns a plugin id and a number per plugin, never a user id or row, and its only ' +
+      'caller is the directory catalogue',
+  },
+  {
+    match: /lib\/services\/credit-purchase-service\.ts$/,
+    tables: ['credit_transactions'],
+    functions: ['purchasedUsd'],
+    reason:
+      'one purchase total, read by user_id or by card_hash. The card read spans accounts by ' +
+      'design, the limit on one card used by many accounts: only purchaseWaitsToSettle asks it, ' +
+      'from the signed Stripe webhook with the hash of the card that paid, and it returns sums ' +
+      'that decide whether credits wait, never a row or an account',
+  },
 ];
 
 const CROSS_TENANT_TABLES = new Map([
@@ -2370,23 +2465,6 @@ function walk(dir, out = []) {
     }
   }
   return out;
-}
-
-function extractStatements(source) {
-  const statements = [];
-  const patterns = [
-    /`([^`]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[\s\S]*?)`/gi,
-    /'([^'\n]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[^'\n]*?)'/gi,
-    /"([^"\n]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[^"\n]*?)"/gi,
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(source))) {
-      if (/^\s*(?:with|select|insert|update|delete)\b/i.test(m[1]))
-        statements.push({ sql: m[1], index: m.index });
-    }
-  }
-  return statements;
 }
 
 const NOT_A_DECLARATION = new Set([
@@ -2558,25 +2636,25 @@ function opensABody(source, open) {
  * judged at each place it is spliced, with the rest of that statement, rather
  * than alone. A constant nothing splices is judged as written.
  */
-function withFragmentsAtUseSites(source) {
+function withFragmentsAtUseSites(source, fileName) {
   const entries = [];
-  for (const statement of extractStatements(source)) {
+  for (const statement of sqlLiterals(source, fileName)) {
     const declared = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*$/.exec(
       source.slice(Math.max(0, statement.index - 200), statement.index),
     );
     const name = declared?.[1];
-    const uses = name
-      ? [...source.matchAll(new RegExp(`\`([^\`]*\\$\\{\\s*${name}\\s*\\}[^\`]*)\``, 'g'))]
+    const splice = name ? new RegExp(`\\$\\{\\s*${name}\\s*\\}`) : null;
+    const uses = splice
+      ? sourceLiterals(source, fileName).filter(
+          ({ text, index }) => source[index] === '`' && splice.test(text),
+        )
       : [];
     if (uses.length === 0) {
       entries.push(statement);
       continue;
     }
     for (const use of uses) {
-      entries.push({
-        sql: use[1].replace(new RegExp(`\\$\\{\\s*${name}\\s*\\}`), statement.sql),
-        index: use.index,
-      });
+      entries.push({ sql: use.text.replace(splice, () => statement.sql), index: use.index });
     }
   }
   return entries;
@@ -2670,7 +2748,7 @@ for (const file of files) {
   if (exemptions.some((a) => !a.tables)) continue;
   const decls = declarationIndex(maskLiterals(source));
 
-  for (const { sql: sourceSql, index } of withFragmentsAtUseSites(source)) {
+  for (const { sql: sourceSql, index } of withFragmentsAtUseSites(source, rel)) {
     const sql = expandProjectReadScope(sourceSql, source, rel, root);
     const where = enclosingDeclaration(decls, index);
     const exemptTables = new Set(
@@ -2684,11 +2762,12 @@ for (const file of files) {
     for (const t of tables) policedByTable.set(t, (policedByTable.get(t) ?? 0) + 1);
     const lower = sql.toLowerCase();
 
-    const workspaceTables = tables.filter((t) => WORKSPACE_SCOPED_TABLES.has(t));
+    const workspaceTables = tables.filter(
+      (t) => WORKSPACE_SCOPED_TABLES.has(t) && !workspaceScopeExempt(rel, where, t),
+    );
     if (
       sqlUnscopedRelations(sql, workspaceTables, constrainsByWorkspace).length > 0 &&
-      !carriesWorkspacePredicateHelper(sql, source, rel) &&
-      !workspaceScopeExempt(rel, where)
+      !carriesWorkspacePredicateHelper(sql, source, rel)
     ) {
       workspaceScoped += 1;
       workspaceCounts.set(rel, (workspaceCounts.get(rel) ?? 0) + 1);

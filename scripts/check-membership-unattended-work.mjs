@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { stripComments } from './lib/module-graph.mjs';
+import { sqlLiterals } from './lib/source-sql-literals.mjs';
 import { sqlConstrainsColumn, sqlPredicateRegions } from './lib/project-context-boundary.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -163,14 +164,10 @@ function sourceFiles(repoRoot, roots) {
   return found;
 }
 
-function statementsIn(source) {
-  const statements = [];
-  const template = /`([^`]*?(?:from|into|update|join)\s+(?:public\.)?[a-z_]+[\s\S]*?)`/gi;
-  let match;
-  while ((match = template.exec(source))) {
-    if (/^\s*(?:with|select|update)\b/i.test(match[1])) statements.push(match[1]);
-  }
-  return statements;
+function statementsIn(source, fileName) {
+  return sqlLiterals(source, fileName)
+    .map((statement) => statement.sql)
+    .filter((sql) => /^\s*(?:with|select|update)\b/i.test(sql));
 }
 
 function lineOf(source, statement) {
@@ -225,7 +222,7 @@ export function checkMembershipUnattendedWork(repoRoot = REPO_ROOT, options = {}
   for (const relativePath of sourceFiles(repoRoot, options.roots ?? SCAN_DIRS)) {
     const source = stripComments(read(repoRoot, relativePath) ?? '');
     if (!tablePattern.test(source)) continue;
-    for (const raw of statementsIn(source)) {
+    for (const raw of statementsIn(source, relativePath)) {
       const statement = withModuleConstants(raw, source);
       const named = tablePattern.exec(statement);
       if (!named) continue;

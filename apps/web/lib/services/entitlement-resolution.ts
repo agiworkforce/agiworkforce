@@ -632,12 +632,6 @@ function postgresCode(error: unknown): string | null {
 // the registry clears it on that instance; another instance sees the change
 // within the lifetime below, and an override is never served past its own
 // database-clock expiry because the exact read re-checks it.
-const OVERRIDE_INDEX_SQL = `
-  select entry.user_id
-    from public.test_accounts entry
-   where entry.removed_at is null
-     and entry.plan_override is not null
-     and entry.override_expires_at > now()`;
 const OVERRIDE_INDEX_TTL_MS = 15_000;
 const OVERRIDE_INDEX_FAILURE_TTL_MS = 5_000;
 
@@ -653,7 +647,13 @@ async function loadOverrideIndex(): Promise<ReadonlySet<string>> {
   if (overrideIndex && overrideIndex.expiresAt > Date.now()) return overrideIndex.ids;
   overrideIndexLoad ??= (async () => {
     try {
-      const rows = await getNeonDb().query<{ user_id: string }>(OVERRIDE_INDEX_SQL);
+      const rows = await getNeonDb().query<{ user_id: string }>(
+        `select entry.user_id
+           from public.test_accounts entry
+          where entry.removed_at is null
+            and entry.plan_override is not null
+            and entry.override_expires_at > now()`,
+      );
       const ids = new Set(rows.map((row) => row.user_id));
       overrideIndex = { ids, expiresAt: Date.now() + OVERRIDE_INDEX_TTL_MS };
       return ids;

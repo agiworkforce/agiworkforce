@@ -13,6 +13,7 @@ import {
   unwrapExpression,
   walkNodes,
 } from './lib/comment-scan.mjs';
+import { sourceLiterals } from './lib/source-sql-literals.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
@@ -147,8 +148,7 @@ for (const file of sourceFiles()) {
   // a write of 'running' is a second worker starting a step nobody leased.
   const code = codeOnly(sourceFile);
   if (!code.includes(OPERATIONS_TABLE)) continue;
-  for (const sqlMatch of code.matchAll(/`([^`]*)`/g)) {
-    const sql = sqlMatch[1];
+  for (const { text: sql } of sourceLiterals(code, file)) {
     if (!sql.includes(OPERATIONS_TABLE)) continue;
     if (!/\bstatus\s*=\s*'running'/.test(sql)) continue;
     if (

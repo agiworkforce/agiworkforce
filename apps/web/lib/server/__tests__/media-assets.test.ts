@@ -163,7 +163,7 @@ describe('getMediaAssetByContentHash', () => {
 
     const [sql, params] = query.mock.calls[0]!;
     expect(String(sql).replace(/\s+/g, ' ')).toContain(
-      'and temporary_chat = case when $5::uuid is null then $4::boolean else exists ( select 1 from public.web_conversations c where c.id = $5::uuid and coalesce(c.is_temporary, false) ) end',
+      'and temporary_chat = case when $5::uuid is null then $4::boolean else exists ( select 1 from public.web_conversations c where c.id = $5::uuid and c.user_id = $1 and c.organization_id is not distinct from $3::uuid and coalesce(c.is_temporary, false) ) end',
     );
     expect(params).toEqual(['user-1', SHA, null, true, null]);
   });

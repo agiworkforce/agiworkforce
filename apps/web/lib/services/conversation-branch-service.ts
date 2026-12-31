@@ -410,6 +410,8 @@ export async function forkConversation(
                   select 1
                     from public.web_conversations as source
                    where source.id = $1
+                     and source.user_id = $4
+                     and source.organization_id is not distinct from public.current_app_org_id()
                      and source.deleted_at is null
                      and source.active_leaf_message_id is not null
                 ) as has_variants
@@ -476,7 +478,7 @@ export async function forkConversation(
          from messages_to_copy as source
          join inserted_messages as inserted
            on inserted.id = source.target_message_id`,
-      [input.sourceConversationId, input.messageId, target.id],
+      [input.sourceConversationId, input.messageId, target.id, userId],
     );
 
     await tx.execute(

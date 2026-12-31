@@ -56,7 +56,8 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     shortLabel: 'Ask first',
     label: 'Ask before every action',
     hint: 'Approve every action before it runs.',
-    description: 'Every connector, plugin and tool action waits for your approval, reads included.',
+    description:
+      'Every action waits for your approval, reads included, unless you already allowed the tool.',
   },
   {
     policy: 'auto_approve_read_only',
@@ -64,7 +65,7 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     label: 'Run read-only actions without asking',
     hint: 'Reads and searches run on their own. Changes ask first.',
     description:
-      'Reads, searches, page fetches and sandbox code run on their own. Writes, sends, purchases, credential changes, actions on your machine and unknown tools still ask.',
+      'Reads, searches, page fetches and sandbox code run on their own. Everything else asks first, unless you already allowed the tool.',
   },
   {
     policy: 'autonomous',
@@ -72,7 +73,7 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     label: 'Run actions without asking',
     hint: 'Runs on its own; asks before sends, app changes and payments.',
     description:
-      "Reads, searches, page fetches, sandbox code and changes inside AGI run without waiting. Sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that can't be recovered still ask. Always allow and Allow in this chat let a tool run; workspace blocks and your Ask or Deny choices win.",
+      'Most actions run on their own. Sends, changes in your connected apps and unknown tools ask first, unless you already allowed the tool. Spending and permanent deletes always ask.',
   },
 ];
 

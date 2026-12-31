@@ -411,7 +411,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | "Run now" pressed again after its answer was lost: "No new run started, because your earlier Run now already ran. Press Run now again to start another." above the list | The network must fail after the run started and before its answer. BLOCKED |
 | "Connect one", "Reading your connectors…", "Try again" under "Connectors" | Connectors are not released; the form only says "Connectors for scheduled runs are coming soon." BLOCKED |
 | "Load more tasks", "Loading more…", "Try again" under the list | Needs more than 50 schedules on one account. BLOCKED |
-| "Load More Runs", "Loading More…", "Retry Loading More Runs", "Show more results" | Needs more than 20 runs on the account. BLOCKED |
+| "Load more runs", "Loading more…", "Retry", "Show more results" | Needs more than 20 runs on the account. BLOCKED |
 | The grey blocks of a loading run history | They show only while the history is read, which is too short to judge without a slow connection of your own |
 | "Loading…" on "Show more results" | Shows only while the next page of results loads, which needs more than 20 runs. BLOCKED |
 | The tabs "Completed" and "Expired" | They appear only when a one-time run has happened or an end date has passed, and nothing starts timed runs here. BLOCKED |
