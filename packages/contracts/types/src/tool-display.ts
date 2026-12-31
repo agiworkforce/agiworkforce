@@ -315,6 +315,7 @@ const TOOL_NAMES_BY_STEP_KIND: Record<Exclude<ToolStepKind, 'tool'>, readonly st
     'edit',
     'multiedit',
     'applypatch',
+    'apply_patch',
     'notebook_edit',
     'edit_file',
     'file_edit',
@@ -367,7 +368,7 @@ interface StepPhrase {
 const same = (words: string): StepPhrase => ({ one: words, many: () => words });
 
 const TIMELINE_PHRASES: Readonly<Record<ToolStepKind, StepPhrase>> = {
-  command: { one: 'Ran 1 command', many: (count) => `Ran ${count} commands` },
+  command: { one: 'ran a command', many: (count) => `ran ${count} commands` },
   code: same('ran code'),
   'file-create': { one: 'created a file', many: (count) => `created ${count} files` },
   'file-edit': { one: 'edited a file', many: (count) => `edited ${count} files` },
@@ -397,9 +398,6 @@ export function summarizeToolTimeline(entries: ToolTimelineEntry[]): string {
   const parts = [...counts].map(([kind, count]) =>
     count === 1 ? TIMELINE_PHRASES[kind].one : TIMELINE_PHRASES[kind].many(count),
   );
-  if (counts.size === 1 && counts.has('tool')) {
-    const [only = ''] = parts;
-    return only.charAt(0).toUpperCase() + only.slice(1);
-  }
-  return parts.join(', ');
+  const summary = parts.join(', ');
+  return summary.charAt(0).toUpperCase() + summary.slice(1);
 }
