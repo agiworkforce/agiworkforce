@@ -238,7 +238,8 @@ async function consoleImageModel(
   const modelId = await chosenMediaModel('image');
   const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
   if (!modelId || !provider) return null;
-  return (await input.modelPolicyRefusal({ provider, modelId })) ? null : modelId;
+  const refusal = await input.modelPolicyRefusal({ provider: String(provider), modelId });
+  return refusal ? null : modelId;
 }
 
 export async function generateManagedImage(
