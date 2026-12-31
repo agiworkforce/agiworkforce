@@ -174,3 +174,20 @@ describe('image edit support', () => {
     }
   });
 });
+
+describe('the order of the answer', () => {
+  it('names the leading model of each kind first and keeps every other one', () => {
+    const plain = resolveMediaModelAvailability().models;
+    const last = plain.filter((model) => model.kind === 'video').at(-1)!.model_id;
+
+    const led = resolveMediaModelAvailability({}, { video: last }).models;
+
+    expect(led.find((model) => model.kind === 'video')?.model_id).toBe(last);
+    expect(led.map((model) => model.model_id).sort()).toEqual(
+      plain.map((model) => model.model_id).sort(),
+    );
+    expect(led.filter((model) => model.kind === 'image')).toEqual(
+      plain.filter((model) => model.kind === 'image'),
+    );
+  });
+});

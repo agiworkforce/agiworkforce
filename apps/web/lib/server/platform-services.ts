@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { isAutoModeModelId } from '@agiworkforce/types';
-import { preferredSlotsForFamily, type RoutingTaskType } from '@agiworkforce/routing';
+import {
+  preferredSlotsForFamily,
+  routesAsFreePlan,
+  type RoutingTaskType,
+} from '@agiworkforce/routing';
 
 import {
   SERVICE_AUTOMATIC,
@@ -14,7 +18,6 @@ import {
   type ServiceMedia,
 } from '@/features/admin/lib/platform-service-options';
 import { peekSetting, readSetting } from '@/lib/server/settings-registry';
-import { isFreePlanTier } from '@/lib/services/free-trial-service';
 import { webSearchMode, type WebSearchMode } from '@/lib/web-search/web-search-modes';
 
 /**
@@ -65,7 +68,7 @@ export async function chosenSlotsForAuto(
   taskType: RoutingTaskType,
   planTier: string | null | undefined,
 ): Promise<readonly string[] | undefined> {
-  if (!isAutoModeModelId(selection) || isFreePlanTier(planTier)) return undefined;
+  if (!isAutoModeModelId(selection) || routesAsFreePlan(planTier)) return undefined;
   const key = CHAT_KEY_BY_TASK.get(taskType);
   if (!key) return undefined;
   const slots = preferredSlotsForFamily(await readSetting(key));

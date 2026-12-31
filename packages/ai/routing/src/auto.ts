@@ -791,6 +791,11 @@ function normalizeTier(tier: string | null | undefined): RoutingTier {
   return ROUTING_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
+/** Whether Auto routes this plan as Free, which a missing plan and Local Mode are too. */
+export function routesAsFreePlan(tier: string | null | undefined): boolean {
+  return normalizeTier(tier) === 'free';
+}
+
 const tierGatedSlotsByModelKey = ((): Map<string, string[]> => {
   const policy = registry.policies.auto;
   const tierGatedSlots = new Set(Object.values(policy.tierAllowedSlots).flat());

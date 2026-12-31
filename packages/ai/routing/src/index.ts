@@ -81,6 +81,7 @@ export {
   observedRoutePenalty,
   previewAutoRoute,
   resolveAutoRoute,
+  routesAsFreePlan,
   routeCostsAboveCreditPrice,
   routePriceExceedsCreditPrice,
   resolveTierMaximumProfile,

@@ -20,7 +20,7 @@ describe('a model chosen in the console', () => {
   it.each(JOBS)('$choice.family answers $task on every paid plan', ({ task, choice }) => {
     const served = PLANS.map((plan) => {
       const decision = resolveWebCloudModelRoute(AUTO, plan, task, undefined, choice.slots);
-      return `${plan}: ${decision.status === 'selected' ? decision.modelKey : decision.reason}`;
+      return `${plan}: ${decision.status === 'selected' ? decision.modelKey : decision.status}`;
     });
 
     expect(served).toEqual(PLANS.map((plan) => `${plan}: ${choice.modelKey}`));

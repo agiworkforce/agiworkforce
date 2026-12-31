@@ -12,7 +12,8 @@ from the founder's console. How it is built is in
   Search, the model Auto tries first for each kind of work, pictures, videos and speech to text. The
   choices come from the model catalog and the search providers file, never from text typed in.
 - **D-2026-12-31-02 A cheaper service lowers what we pay, not what a person's search counts as.** One
-  search stays one credit. The founder's rule is that savings protect the margin before they loosen a
+  search through our own tool stays one credit, also in Deep Research, where the model company's own
+  search counted as 2 to 2.8. The founder's rule is that savings protect the margin before they loosen a
   limit; loosening one is a separate decision with its cost worked out.
 - **D-2026-12-31-03 Searches use Perplexity Fast Search, in chat and in Deep Research.** It costs $1
   for 1,000 against $5 for the standard search and $10 to $14 for the search of OpenAI, Anthropic or

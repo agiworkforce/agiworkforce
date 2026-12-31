@@ -35,18 +35,36 @@ For chat the choice becomes `preferSlots`: Auto considers that model first, and 
 cannot take a request, Auto uses its usual order. A model a person picked by name is never replaced,
 and Free keeps the model its public pages name.
 
-## What a person pays does not change
+## What a person pays
 
-A search counts as one search, at the standard rate, whichever way we buy it
+One search through our own tool counts as one credit, whichever way we buy it
 (`perplexitySearchChargeMicrousd`). What we pay is recorded at the rate of the mode that ran
 (`searchModeMicrousdPerCall`), so the ledger shows the saving. Plan limits count every mode
-(`SEARCH_RATE_CARD_FEATURES`). The credits shown before a research run are still worked out with the
-model company's own search price, so they can only be too high, never too low.
+(`SEARCH_RATE_CARD_FEATURES`).
+
+Deep Research is the one place where a person's price moved: with the model company's own search a
+search counted as 2 credits (OpenAI, Anthropic) or 2.8 (Google), with ours it counts as 1. We keep
+more on each search all the same: 0.1 cents paid against 0.5 cents counted, where both were 1 to 1.4
+cents before. Its searches also count toward the plan's daily search limit now, as they always did for
+a model without a search of its own. The credits shown before a run are still worked out with the
+model company's search price, so the search part of that figure is an upper bound.
+
+## When a choice does not apply
+
+- A model a person picked, or saved in Settings, always wins. A chat that is under way may keep the
+  model it started with (`preferCurrentModelWhenEligible`).
+- A picture or video model that has no key any more, or that a workspace blocks, is skipped and the
+  usual one runs.
+- A workspace that requires zero retention or its own region keeps Deep Research on the search of the
+  model company it already admitted.
+- `AGI_WEB_SEARCH_PREFER_NATIVE` and `AGI_CHAT_SEARCH_PATH` are deployment switches for measuring and
+  come before the console.
 
 ## What cannot be changed here yet
 
 - A company the code does not know. It needs one adapter first; then it is a line in the list.
 - Live voice, the code sandbox, places, embeddings, sign-in, payments, the database and hosting. Each
   has one provider built in.
-- An app that names the catalog's own picture or video model in its request counts as a pick, so the
-  choice does not reach it: SERVICE-CHOICE-NAMED-BY-CLIENT-01 in `audit/registers/known-flaws.md`.
+- The phone names the catalog's own picture or video model in its request, which counts as a pick, so
+  the choice does not reach it: SERVICE-CHOICE-NAMED-BY-CLIENT-01 in `audit/registers/known-flaws.md`.
+  The website starts with the video model that leads `GET /api/media/availability`, which is the choice.

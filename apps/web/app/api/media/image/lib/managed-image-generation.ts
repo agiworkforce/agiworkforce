@@ -231,6 +231,16 @@ export interface ManagedImageGenerationInput {
   maxAttempts?: number;
 }
 
+/** The console's picture model when the workspace allows it; the key is checked where it is chosen. */
+async function consoleImageModel(
+  input: Pick<ManagedImageGenerationInput, 'modelPolicyRefusal'>,
+): Promise<string | null> {
+  const modelId = await chosenMediaModel('image');
+  const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
+  if (!modelId || !provider) return null;
+  return (await input.modelPolicyRefusal({ provider, modelId })) ? null : modelId;
+}
+
 export async function generateManagedImage(
   input: ManagedImageGenerationInput,
 ): Promise<NextResponse> {
@@ -446,7 +456,7 @@ export async function generateManagedImage(
         savedModelId,
         needsEdit: operation !== 'generate',
         trainingOptOut: savedModelId ? await sideCallTrainingOptOut(preferenceDb, userId) : false,
-        chosenModelId: await chosenMediaModel('image'),
+        chosenModelId: await consoleImageModel(input),
       });
       if (!choice.ok) throw new Error('No image generation provider is configured');
       provider = choice.provider;

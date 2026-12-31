@@ -41,6 +41,9 @@ const IMAGE_API_PROVIDER: Readonly<Record<string, string>> = {
 
 const VIDEO_ADAPTER_PROVIDERS = new Set(['google', 'runway', 'open_router']);
 
+/** The model Automatic uses for each kind, named first so an app can preselect it. */
+export type LeadingMediaModels = Readonly<Partial<Record<MediaKind, string | null>>>;
+
 export interface MediaModelAvailabilityEvidence {
   getEnv?: (name: string) => string | undefined;
   imageStorageConfigured?: boolean;
@@ -155,6 +158,7 @@ function videoShape(model: ModelMetadata): AdmissionShape {
 
 export function resolveMediaModelAvailability(
   evidence: MediaModelAvailabilityEvidence = {},
+  leading: LeadingMediaModels = {},
 ): ManagedMediaModelAvailabilityResponse {
   const getEnv = evidence.getEnv ?? defaultGetEnv;
   const imageStorageConfigured = evidence.imageStorageConfigured ?? isImageStorageConfigured();
@@ -165,7 +169,9 @@ export function resolveMediaModelAvailability(
     const candidates = getModels({
       modelTypes: [kind],
       requireCapabilities: kind === 'image' ? { imageGen: true } : { videoGen: true },
-    }).filter((model) => isCatalogSelectable(model, kind));
+    })
+      .filter((model) => isCatalogSelectable(model, kind))
+      .sort((a, b) => Number(b.id === leading[kind]) - Number(a.id === leading[kind]));
 
     for (const model of candidates) {
       const provider = mediaAdapterProvider(model, kind);

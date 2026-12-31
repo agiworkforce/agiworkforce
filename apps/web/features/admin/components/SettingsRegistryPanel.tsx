@@ -341,13 +341,13 @@ function ServiceRow({
       ),
       title: `${view.label}: use ${after}?`,
       confirmLabel: 'Change',
-      consequence: `${view.description} It works for everyone within seconds, and you can change it back here.`,
+      consequence: `${view.description} New requests use it within seconds. A chat under way may keep its model, and you can change it back here.`,
       after,
     });
   }
 
   return (
-    <li
+    <div
       role="group"
       aria-label={view.label}
       className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
@@ -404,7 +404,7 @@ function ServiceRow({
           </button>
         ) : null}
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -519,13 +519,14 @@ export default function SettingsRegistryPanel({
           {group.area === 'services' ? (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {group.settings.map((setting) => (
-                <ServiceRow
-                  key={`${setting.key}:${JSON.stringify(setting.value)}:${setting.source}`}
-                  view={setting}
-                  choices={setting.choices ?? []}
-                  busy={busyKey === setting.key}
-                  onChange={change}
-                />
+                <li key={`${setting.key}:${JSON.stringify(setting.value)}:${setting.source}`}>
+                  <ServiceRow
+                    view={setting}
+                    choices={setting.choices ?? []}
+                    busy={busyKey === setting.key}
+                    onChange={change}
+                  />
+                </li>
               ))}
             </ul>
           ) : (

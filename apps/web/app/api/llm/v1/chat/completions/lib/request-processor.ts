@@ -3533,7 +3533,7 @@ export interface TurnWebAllowance {
   pageFetches: number;
   /** How much page text a provider-hosted search hands the model per call. */
   hostedSearchContext: 'low' | 'medium' | 'high';
-  /** The search a chat turn is offered; deep research always keeps hosted search. */
+  /** The search a chat turn is offered; deep research follows `researchUsesPlatformSearch`. */
   searchPath: 'function' | 'hosted';
   /**
    * Results one function search returns. A chat turn gets a focused few and
@@ -8547,7 +8547,13 @@ async function processAdmittedRequest(
         stream: chatRequest.stream,
         backendConfigured: webSearchBackendConfigured(),
         searchPath: webAllowance.searchPath,
-        researchUsesFunction: researchMode && (await researchUsesPlatformSearch()),
+        // A workspace that needs zero retention or its own region keeps research inside the
+        // model company it already admitted for that.
+        researchUsesFunction:
+          researchMode &&
+          !zeroDataRetentionOnly &&
+          !residencyRegion &&
+          (await researchUsesPlatformSearch()),
       })
     ) {
       resolvedTools = replaceNativeWebSearchTool(resolvedTools, true);

@@ -372,7 +372,6 @@ function wireVideoProvider(model: ModelMetadata): VideoProvider | null {
 function resolveVideoModel(
   requestedProvider?: VideoProvider,
   requestedModelId?: string,
-  chosenModelId?: string | null,
 ): { provider: VideoProvider; model: ModelMetadata } {
   if (requestedModelId) {
     const requestedModel = getModelMetadataById(requestedModelId);
@@ -393,7 +392,7 @@ function resolveVideoModel(
     return { provider, model: requestedModel };
   }
 
-  const slotModelId = chosenModelId ?? findRoutingSlotModel('video_generation');
+  const slotModelId = findRoutingSlotModel('video_generation');
   const slotModel = slotModelId ? getModelMetadataById(slotModelId) : null;
   let provider: VideoProvider;
   if (requestedProvider) {
@@ -452,6 +451,20 @@ function savedVideoModel(
   }
   const name = model?.name ?? 'Your saved video model';
   return { choice: null, notice: `${name} isn't available for this video, so Automatic was used.` };
+}
+
+/** The console's video model when it can run here and the workspace allows it, else null. */
+async function consoleVideoModel(
+  request: NextRequest,
+  userId: string,
+): Promise<{ provider: VideoProvider; model: ModelMetadata } | null> {
+  const { choice } = savedVideoModel(await chosenMediaModel('video'), false);
+  if (!choice) return null;
+  const refusal = await buildManagedRouteGateResponse(userId, request, {
+    provider: String(choice.provider),
+    modelId: choice.model.id,
+  });
+  return refusal ? null : choice;
 }
 
 function noTrainingVideoModel(): { provider: VideoProvider; model: ModelMetadata } | null {
@@ -1204,7 +1217,8 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     );
   }
 
-  // Explicit pick, then the account's saved video model, then Automatic (the slot).
+  // Explicit pick, then the account's saved video model, then Automatic: the model of the
+  // founder's console, else the slot.
   let modelNotice: string | undefined;
   let saved: { provider: VideoProvider; model: ModelMetadata } | null = null;
   if (!requestedModelId && !requestedProvider) {
@@ -1213,16 +1227,10 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       savedModelId,
       savedModelId ? await sideCallTrainingOptOut(scopedDb, userId) : false,
     );
-    saved = resolved.choice;
+    saved = resolved.choice ?? (await consoleVideoModel(request, userId));
     modelNotice = resolved.notice;
   }
-  let { provider, model } =
-    saved ??
-    resolveVideoModel(
-      requestedProvider,
-      requestedModelId,
-      requestedModelId ? null : await chosenMediaModel('video'),
-    );
+  let { provider, model } = saved ?? resolveVideoModel(requestedProvider, requestedModelId);
   if (
     !modelKeepsInputsOutOfTraining(model.id) &&
     (await sideCallTrainingOptOut(scopedDb, userId))

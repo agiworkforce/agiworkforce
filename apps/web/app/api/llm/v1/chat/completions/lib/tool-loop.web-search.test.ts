@@ -1,14 +1,19 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { DEFAULT_WEB_SEARCH_MODE } from '@/lib/web-search/web-search-modes';
+import {
+  DEFAULT_WEB_SEARCH_MODE,
+  WEB_SEARCH_MODES,
+  type WebSearchMode,
+} from '@/lib/web-search/web-search-modes';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 type ScanModule0 = typeof import('undici');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
+const searchMode = vi.hoisted(() => ({ current: null as WebSearchMode | null }));
 type PlatformServicesModule = typeof import('@/lib/server/platform-services');
 vi.mock('@/lib/server/platform-services', async (importOriginal) => ({
   ...(await importOriginal<PlatformServicesModule>()),
-  webSearchModeFor: async () => DEFAULT_WEB_SEARCH_MODE,
+  webSearchModeFor: async () => searchMode.current ?? DEFAULT_WEB_SEARCH_MODE,
 }));
 vi.mock('undici', async (importOriginal) => {
   // pinnedPublicFetch calls undici's own fetch so its Agent and its fetch come
@@ -257,6 +262,29 @@ describe('tool-loop web_search integration', () => {
       expect(output).not.toContain('No web search was performed');
       expect(fetchMock).toHaveBeenCalled();
     } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('buys the search the way the founder’s console says', async () => {
+    const other = WEB_SEARCH_MODES.find((mode) => mode !== DEFAULT_WEB_SEARCH_MODE)!;
+    searchMode.current = other;
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(toolCallStream('web_search', { query: 'today news' }, 'call_mode'))
+      .mockResolvedValueOnce(finalAnswerStream('Done. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+    try {
+      await collect(runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }));
+      expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string).search_type).toBe(
+        other.searchType,
+      );
+    } finally {
+      searchMode.current = null;
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
