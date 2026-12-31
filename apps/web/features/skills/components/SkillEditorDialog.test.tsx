@@ -18,6 +18,27 @@ describe('SkillEditorDialog', () => {
     expect(screen.getByRole('button', { name: 'Create skill' })).toBeTruthy();
   });
 
+  // jsdom has no layout: this holds which part of the window scrolls, not where it is drawn.
+  it('scrolls the fields and leaves the title, the errors and the buttons outside them', () => {
+    render(
+      <SkillEditorDialog
+        open
+        mode="create"
+        submitError="That name is taken."
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const scroller = screen.getByLabelText('Name').closest('.overflow-y-auto')!;
+
+    expect(scroller).not.toBe(screen.getByRole('dialog'));
+    expect(scroller).toHaveClass('relative', 'min-h-0');
+    expect(scroller).toContainElement(screen.getByLabelText('Instructions'));
+    expect(scroller).not.toContainElement(screen.getByRole('heading', { name: 'New skill' }));
+    expect(scroller).not.toContainElement(screen.getByRole('alert'));
+    expect(scroller).not.toContainElement(screen.getByRole('group', { name: 'Skill actions' }));
+  });
+
   it('pre-fills fields from the existing skill in edit mode', () => {
     render(
       <SkillEditorDialog
