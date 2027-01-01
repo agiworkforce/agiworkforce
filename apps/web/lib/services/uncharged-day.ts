@@ -28,7 +28,10 @@ const TTL_SECONDS = 2 * 24 * 60 * 60;
 /** The day's allowance is this part of the plan's weekly one. */
 const DAY_ALLOWANCES_IN_A_WEEKLY_ONE = 20;
 
-export type UnchargedDayStore = Pick<KeyValueStore, 'batch' | 'increment' | 'set'>;
+export type UnchargedDayStore = Pick<
+  KeyValueStore,
+  'batch' | 'delete' | 'get' | 'increment' | 'set'
+>;
 
 /** A plan without a weekly allowance, which bought credits pay for, has the Free plan's share. */
 export function unchargedDayMicrousd(plan: PlanAllowanceSubject): number {
@@ -47,6 +50,9 @@ export interface UnchargedTurn {
   /** The provider or the platform failed by itself: counted in the day, and never charged for it. */
   neverCharged?: boolean | undefined;
 }
+
+const totalKeyOf = (userId: string, day: string): string => `${KEY_PREFIX}total:${day}:${userId}`;
+const secondTryKeyOf = (userId: string): string => `${KEY_PREFIX}second-try:${userId}`;
 
 interface CountedTurn {
   day: string;
@@ -70,7 +76,7 @@ export async function staysUncharged(
   const store = options.store === undefined ? getKeyValueStore() : options.store;
   if (!store) return neverCharged;
   const day = (options.now ?? new Date()).toISOString().slice(0, 10);
-  const totalKey = `${KEY_PREFIX}total:${day}:${turn.userId}`;
+  const totalKey = totalKeyOf(turn.userId, day);
   const turnKey = `${KEY_PREFIX}turn:${turn.userId}:${createHash('sha256').update(turn.turnId).digest('hex')}`;
   try {
     const counted: CountedTurn = { day, costMicrousd };
@@ -107,6 +113,52 @@ export async function staysUncharged(
       '[uncharged-day] the day could not be counted; the turn is charged',
     );
     return neverCharged;
+  }
+}
+
+/**
+ * Whether an app may ask the model a second time by itself after an empty
+ * answer. Such a try is never charged when it is empty too, so it is made only
+ * while the day has room, and one at a time for an account: however often it is
+ * asked for, the uncharged turns of a day go past the allowance by one of them
+ * at most. Without an answer from the store there is no room.
+ */
+export async function admitSecondTry(
+  turn: { userId: string; requestId: string; allowanceMicrousd: number; leaseSeconds: number },
+  options: { store?: UnchargedDayStore | null; now?: Date } = {},
+): Promise<boolean> {
+  const store = options.store === undefined ? getKeyValueStore() : options.store;
+  if (!store) return false;
+  const day = (options.now ?? new Date()).toISOString().slice(0, 10);
+  const key = secondTryKeyOf(turn.userId);
+  try {
+    // The place first: what the try before this one cost is in the day's total by then.
+    const placed = await store.set(key, turn.requestId, {
+      ttlSeconds: turn.leaseSeconds,
+      onlyIfAbsent: true,
+    });
+    if (!placed) return false;
+    const total = Number((await store.get<number | string>(totalKeyOf(turn.userId, day))) ?? 0);
+    if (total < turn.allowanceMicrousd) return true;
+    await store.delete(key);
+    return false;
+  } catch (error) {
+    logger.warn({ error, userId: turn.userId }, '[uncharged-day] no room could be read');
+    return false;
+  }
+}
+
+/** Gives the place of a second try back once it has settled. Its lease does so when this cannot. */
+export async function endSecondTry(
+  turn: { userId: string; requestId: string },
+  options: { store?: UnchargedDayStore | null } = {},
+): Promise<void> {
+  const store = options.store === undefined ? getKeyValueStore() : options.store;
+  const key = secondTryKeyOf(turn.userId);
+  try {
+    if ((await store?.get<string>(key)) === turn.requestId) await store?.delete(key);
+  } catch (error) {
+    logger.warn({ error, userId: turn.userId }, '[uncharged-day] a second try was not ended');
   }
 }
 

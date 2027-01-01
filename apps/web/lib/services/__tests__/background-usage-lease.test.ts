@@ -520,6 +520,7 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
     };
     for (const [extra, absorbed, neverCharged] of [
       [{ askedFor: true }, counted, false],
+      [{ askedFor: true }, { ...counted, neverCharged: true }, true],
       [{ askedFor: true }, undefined, true],
       [{}, counted, true],
     ] as const) {

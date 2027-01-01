@@ -448,7 +448,7 @@ agi council "Which of these two designs is safer?"   # several models, one answe
 git diff | agi council "Is this change safe?" --stdin --yes   # sends the diff along with the question
 agi council follow <id>            # follow it again; Ctrl-C never stops the council
 agi council resume <id> --limit 40 # raise its limit, in the unit it is shown in, and go on
-agi council stop <id>              # asks first: answers still being written are lost
+agi council stop <id>              # asks first: answers still being written stay unfinished
 
 agi licenses                       # open-source notices for the crates this tool includes
 ```

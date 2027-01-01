@@ -1226,6 +1226,29 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await settle(dear.reservation, held + 70);
     expect(await read()).toContainEqual([held, 70]);
   });
+  it('never charges a Free second try that an app made by itself and that gave nothing', async () => {
+    withStore();
+    const ALLOWANCE = unchargedDayMicrousd('free');
+    const end = (reservation: FreeTrialReservation, absorbedMicrousd: number) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        provider: PROVIDER,
+        model: MODEL,
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd },
+      });
+    const again = await begin(OLD_ACCOUNT, 'second-try-0001', 5_000);
+    const other = await begin(OLD_ACCOUNT, 'second-try-other', 5_000);
+    if (!again.ok || !other.ok) throw new Error('turn refused');
+    await end(other.reservation, ALLOWANCE);
+    await end({ ...again.reservation, secondTry: true }, 900);
+    const rows = await serviceDb.query<{ actual: string }>(
+      `select actual_cost_microusd::text as actual
+         from public.free_daily_usage_reservations where user_id = $1`,
+      [OLD_ACCOUNT],
+    );
+    expect(rows.map((row) => Number(row.actual))).toEqual([0, 0]);
+  });
   it('counts settled Free voice once against the budget, from a sweep with no claim', async () => {
     expect((await begin(OLD_ACCOUNT, 'voice-enrol-0001', 5_000)).ok).toBe(true);
     const spend = {

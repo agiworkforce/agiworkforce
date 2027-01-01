@@ -255,14 +255,25 @@ async function endIsTold(db: DatabaseAdapter, key: CouncilKey): Promise<boolean>
   return row?.told === true;
 }
 
-/** A final answer that was written while the council was being ended is paid for, and the person’s. */
+/**
+ * A final answer that was written while the council was being ended is paid for, and the person’s.
+ * So is the start of one they had read when they stopped the council.
+ */
 function takeWrittenAnswer(state: CouncilState): void {
   if (state.answer !== null) return;
-  const written = state.tasks.filter((task) => task.kind === 'decide' && hasResult(task)).at(-1);
-  if (!written) return;
-  state.answer = written.output;
+  const decisions = state.tasks.filter((task) => task.kind === 'decide');
+  const written = decisions.filter(hasResult).at(-1);
+  const begun =
+    state.outcome === 'cancelled'
+      ? decisions.findLast((task) => task.status === 'cancelled' && task.output !== '')
+      : undefined;
+  const kept = written ?? begun;
+  if (!kept) return;
+  state.answer = kept.output;
   state.limitations.push({
-    text: 'The council ended before this answer was checked.',
+    text: written
+      ? 'The council ended before this answer was checked.'
+      : 'You stopped the council before this answer was finished.',
     material: false,
   });
 }

@@ -1105,7 +1105,7 @@
       "replaced": "Substitui {{model}}, que não conseguiu responder.",
       "share": "{{share}} deste Council",
       "stopConfirm": "Parar agente",
-      "stopDetail": "A resposta em andamento dele se perde e o Council segue sem ele. Isso não pode ser desfeito.",
+      "stopDetail": "A resposta em andamento dele fica incompleta e o Council segue sem ele. Isso não pode ser desfeito.",
       "stopTitle": "Parar {{agent}}?",
       "tokens": "{{input}} tokens de entrada, {{output}} de saída",
       "version": "versão {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Continuar",
       "confirm": "Parar Council",
-      "description": "As respostas em andamento se perdem e não há resposta final. O uso até agora continua contado.",
+      "description": "As respostas em andamento ficam incompletas e não há resposta final. O uso até agora continua contado.",
       "title": "Parar este Council?"
     },
     "switch": {

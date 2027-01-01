@@ -64,7 +64,7 @@ import {
   type PlanLimitAlternativeKind,
 } from '@/lib/server/plan-limit-alternative';
 import { currentScheduleRun } from '@/lib/schedules/schedule-run-scope';
-import { staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
+import { endSecondTry, staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 import { attemptErrorClass, type GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   resolvePromotionalCaps,
@@ -496,6 +496,8 @@ export interface ManagedUsageRequestReservation {
   artifactSubjectKey?: string;
   /** The account's daily allowance for uncharged turns, from the plan it was reserved on. */
   unchargedDayMicrousd?: number;
+  /** An app asked again by itself (`admitSecondTry`), so a turn that gives nothing is never charged. */
+  secondTry?: true;
 }
 
 /**
@@ -1238,6 +1240,15 @@ async function resolveReservationAllowance(
     logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
     return { tier: planTier, catalogVersion: null };
   }
+}
+
+/** The daily allowance for uncharged turns a hold of this account would carry. */
+export async function readUnchargedDayMicrousd(
+  db: DatabaseAdapter,
+  userId: string,
+  planTier: string,
+): Promise<number> {
+  return unchargedDayMicrousd(await resolveReservationAllowance(db, userId, planTier));
 }
 
 async function attributeToScheduleRun(
@@ -2196,12 +2207,24 @@ async function chargeOverUnchargedDay(input: ManagedUsageSettlement): Promise<nu
     turnId: managedTurnId(input),
     costMicrousd: costMicrousd + (await readAbsorbedSoFar(input)),
     allowanceMicrousd: input.unchargedDayMicrousd ?? unchargedDayMicrousd('free'),
-    neverCharged: input.neverCharged,
+    neverCharged: input.neverCharged === true || input.secondTry === true,
   });
   return uncharged ? null : Math.min(costMicrousd, estimateMicrousdOf(input));
 }
 
 export async function finalizeManagedUsageRequest(
+  asked: ManagedUsageSettlement,
+): Promise<ManagedUsageFinalization> {
+  try {
+    return await settleManagedUsageRequest(asked);
+  } finally {
+    if (asked.secondTry) {
+      await endSecondTry({ userId: asked.userId, requestId: asked.idempotencyKey });
+    }
+  }
+}
+
+async function settleManagedUsageRequest(
   asked: ManagedUsageSettlement,
 ): Promise<ManagedUsageFinalization> {
   const overDayMicrousd = await chargeOverUnchargedDay(asked);

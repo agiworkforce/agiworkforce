@@ -110,7 +110,7 @@ export function useCouncilStopRequest(): (onConfirm: () => unknown) => ConfirmAc
       title: t('council.stop.title', 'Stop this council?'),
       description: t(
         'council.stop.description',
-        'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
+        'Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.',
       ),
       confirmLabel: t('council.stop.confirm', 'Stop council'),
       cancelLabel: t('council.stop.cancel', 'Keep going'),

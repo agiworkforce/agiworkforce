@@ -383,14 +383,14 @@ fn approving_sends_the_action_and_follows() {
 }
 
 #[test]
-fn stopping_needs_a_yes_and_says_what_is_lost() {
+fn stopping_needs_a_yes_and_says_what_stays_unfinished() {
     let account = account(fixture("overview"), vec![fixture("run")]);
     let person = Person::new();
 
     let refused = person.run(&account, &["stop", RUN_ID]);
     assert_eq!(refused.status.code(), Some(1));
     assert!(
-        stderr(&refused).contains("would be lost"),
+        stderr(&refused).contains("would stay unfinished"),
         "{}",
         stderr(&refused)
     );

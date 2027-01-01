@@ -53,7 +53,9 @@ export type Answer =
       input?: number;
     }
   | { error: { message: string; code: string; retryable: boolean } }
-  | { hang: true };
+  | { hang: true }
+  /** The model writes this much, and then falls silent or fails. */
+  | { begins: string; error?: { message: string; code: string; retryable: boolean } };
 
 export type Start = 'refused' | 'unheard';
 
@@ -151,7 +153,10 @@ async function* scriptedStream(
   };
   world.calls.push(call);
   const answer = (world.answer as (call: ProviderCall) => Answer)(call);
-  if ('hang' in answer) {
+  if ('begins' in answer) {
+    yield { type: 'text-delta', delta: answer.begins } as StreamChunk;
+  }
+  if ('hang' in answer || ('begins' in answer && !answer.error)) {
     await new Promise((_, reject) => {
       const stop = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
       if (signal.aborted) stop();
@@ -159,10 +164,11 @@ async function* scriptedStream(
     });
     return;
   }
-  if ('error' in answer) {
+  if ('error' in answer && answer.error) {
     yield { type: 'error', ...answer.error } as StreamChunk;
     return;
   }
+  if (!('text' in answer || 'tool' in answer)) return;
   await answer.after;
   if ('tool' in answer) {
     yield { type: 'text-delta', delta: 'Let me look that up.' } as StreamChunk;

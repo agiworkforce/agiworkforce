@@ -19,17 +19,26 @@ import {
   resolveWireMode,
 } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import {
+  createUsageAccumulator,
+  type UsageAccumulator,
+} from '@/app/api/llm/v1/chat/completions/lib/adapter-usage';
 import { AssistantTurnSourceCollector } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-sources';
 import { extractAssistantTextDelta } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { extractManagedAgentEventEnvelopes } from '@/app/api/llm/v1/chat/completions/lib/managed-agent-stream';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
+import { stoppedTurnUsage } from '@/app/api/llm/v1/chat/completions/lib/stream-transform';
 import { runToolLoop } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { classifyToolLoopInputs } from '@/app/api/llm/v1/chat/completions/lib/tool-loop-routing';
 import {
   isBlockedFinishReason,
   isMaxOutputFinishReason,
 } from '@/app/api/llm/v1/chat/completions/lib/turn-completeness';
+import {
+  usageOfFailedCall,
+  usageOfUngivenAnswer,
+} from '@/app/api/llm/v1/chat/completions/lib/undelivered-call';
 import { detectIndicScript } from '@agiworkforce/routing';
 import { logger } from '@/lib/logger';
 import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
@@ -43,6 +52,7 @@ import {
   observedManagedUsageChargeMicrousd,
   observedProviderCostMicrousd,
   type ObservedProviderUsage,
+  type ProviderUsagePricingContext,
 } from '@/lib/services/managed-usage-accounting-service';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
 import {
@@ -65,6 +75,7 @@ import {
   type UnattendedRunTrust,
 } from '@/lib/services/unattended-tool-gate';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import { isCacheTokensDisjointFromInput } from '@/lib/services/llm-cost-calculator';
 import { sandboxComputeKeyPrefix } from '@/lib/e2b/compute-metering';
 import { EXECUTE_CODE_TOOL } from '@/lib/e2b/execution-tools';
@@ -138,10 +149,12 @@ type CallEnd =
       /** The model answered, but not in a way that can be used. Worth asking again once. */
       unreadable?: boolean;
     }
-  /** Somebody stopped it, or another process took it over. */
-  | { kind: 'stopped' };
+  /** Somebody stopped it, or another process took it over. `kept` says its text stays, as stopped. */
+  | { kind: 'stopped'; kept: boolean };
 
 export type CouncilCallOutcome = CallEnd & { tools: CouncilToolCharge };
+
+export type CouncilCallEnder = 'person' | 'platform';
 
 export interface CouncilCall {
   db: DatabaseAdapter;
@@ -164,6 +177,13 @@ export interface CouncilCall {
   allowanceMicrousd: number;
   timeoutMs: number;
   signal: AbortSignal;
+  /** Who ended the call once `signal` is aborted: the person, or the platform taking the work away. */
+  endedBy(): CouncilCallEnder | null;
+  /**
+   * Keeps what the person had read of this answer when they stopped it, and ends its task as
+   * stopped. False when they had read nothing, or when it cannot be kept.
+   */
+  keepStopped(): Promise<boolean>;
   /** Whether the prompt holds what the person said or keeps elsewhere, beside the request itself. */
   privateContext: boolean;
   /** Addresses the person wrote, which a tool may open together with the rest of their site. */
@@ -429,10 +449,42 @@ async function toolsFor(
   };
 }
 
+/** What a call is known or estimated to have used by now, kept whatever becomes of it. */
+interface CallSpend {
+  usage: ObservedProviderUsage;
+  /** The step that ended the call failed on the provider's side alone. */
+  providerFault: boolean;
+}
+
+/** Who pays for a call that gave no answer: the account, its day for uncharged calls, or nobody. */
+type CallPayer = 'account' | 'day' | 'nobody';
+
+function countUsage(
+  spend: CallSpend,
+  usage: UsageAccumulator,
+  pricing: ProviderUsagePricingContext,
+  estimated = false,
+): void {
+  accumulateObservedProviderUsage(
+    spend.usage,
+    {
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cacheReadTokens: usage.cacheReadInputTokens ?? 0,
+      cacheWriteTokens: usage.cacheCreationInputTokens ?? 0,
+      cacheWrite1hTokens: usage.cacheCreation1hInputTokens ?? 0,
+      cacheWrite12hTokens: usage.cacheCreation12hInputTokens ?? 0,
+      reasoningTokens: usage.reasoningOutputTokens ?? 0,
+      ...(usage.speed ? { speed: usage.speed } : {}),
+      ...(estimated ? { tokenSource: 'estimated' as const } : {}),
+    },
+    pricing,
+  );
+}
+
 interface Drained {
   text: string;
   afterTools: string;
-  usage: ObservedProviderUsage;
   /** Set when the run stopped because usage ran out between two of its steps. */
   limit?: string;
   finishReason: string | null;
@@ -454,10 +506,19 @@ async function* reportText(
   }
 }
 
+function callSize(call: CouncilCall, model: string) {
+  return {
+    estimatedPromptTokens: call.shape.promptTokens,
+    maxOutputTokens: call.room.maxTokens,
+    model,
+  };
+}
+
 async function complete(
   call: CouncilCall,
   processed: ProcessedRequest,
-  pricing: { provider: string; model: string; routeId: string | null },
+  pricing: ProviderUsagePricingContext,
+  spend: CallSpend,
   signal: AbortSignal,
 ): Promise<Drained> {
   const provider = processed.provider;
@@ -469,27 +530,17 @@ async function complete(
     pricing.model,
     entry.mapError,
     resolveWireMode(provider),
-  );
-  const usage = createObservedProviderUsage();
-  accumulateObservedProviderUsage(
-    usage,
-    {
-      inputTokens: response.promptTokens,
-      outputTokens: response.completionTokens,
-      cacheReadTokens: response.cachedInputTokens ?? 0,
-      cacheWriteTokens: response.cacheCreationInputTokens ?? 0,
-      cacheWrite1hTokens: response.cacheCreation1hInputTokens ?? 0,
-      cacheWrite12hTokens: response.cacheCreation12hInputTokens ?? 0,
-      reasoningTokens: response.reasoningOutputTokens ?? 0,
-      ...(response.speed ? { speed: response.speed } : {}),
-    },
-    pricing,
-  );
+  ).catch((error: unknown) => {
+    spend.providerFault = errorIsProviderFailure(error);
+    const used = usageOfFailedCall(error, callSize(call, pricing.model), signal);
+    if (used) countUsage(spend, used, pricing, true);
+    throw error;
+  });
+  countUsage(spend, usageOfUngivenAnswer(response), pricing);
   const text = response.content.trim();
   return {
     text,
     afterTools: text,
-    usage,
     finishReason: response.finishReason ?? null,
     toolsUsed: [],
     sources: [],
@@ -556,9 +607,9 @@ async function completeWithTools(
   call: CouncilCall,
   processed: ProcessedRequest,
   tools: ScheduledToolPlan,
+  spend: CallSpend,
   signal: AbortSignal,
 ): Promise<Drained> {
-  const usage = createObservedProviderUsage();
   const projector = createPublicTextDeltaProjector();
   const toolsUsed = new Set<string>();
   const found = new AssistantTurnSourceCollector();
@@ -582,7 +633,10 @@ async function completeWithTools(
     maxDurationMs: call.timeoutMs,
     costCeilingMicrousd: call.allowanceMicrousd,
     hasToFinish: call.finishing,
-    usage,
+    usage: spend.usage,
+    onProviderFault: (fault) => {
+      spend.providerFault = fault;
+    },
     signal,
   })) {
     for (const { data } of frames.push(decoder.decode(chunk, { stream: true }))) {
@@ -612,7 +666,6 @@ async function completeWithTools(
   return {
     text,
     afterTools,
-    usage,
     ...(limit === undefined ? {} : { limit }),
     finishReason,
     toolsUsed: [...toolsUsed],
@@ -621,9 +674,9 @@ async function completeWithTools(
 }
 
 /**
- * Ends a hold whose call gave nothing usable. What it cost is recorded, and the person pays nothing
- * while the day's allowance for uncharged calls has room. A call whose cost nobody counted is
- * recorded at its hold and never charged, because that is more than it can have cost.
+ * Ends the hold of a call whose process went away. The person pays nothing for it, as for any work
+ * the platform lost. Nobody knows how far the provider got, so once it was asked the cost is
+ * recorded at the hold, which is the most it can have been.
  */
 export async function releaseCouncilHold(input: {
   db: DatabaseAdapter;
@@ -631,35 +684,18 @@ export async function releaseCouncilHold(input: {
   hold: CouncilHold;
   started: boolean;
   reason: string;
-  usage?: ObservedProviderUsage | undefined;
-  unchargedDayMicrousd?: number | undefined;
 }): Promise<void> {
-  const countedMicrousd = input.usage
-    ? observedProviderCostMicrousd(input.usage, {
-        provider: input.hold.provider,
-        model: input.hold.model,
-        routeId: input.hold.routeId,
-      })
-    : 0;
   await finalizeManagedUsageRequest({
     ...reservationOf(input.db, input.userId, input.hold),
-    ...(input.unchargedDayMicrousd === undefined
-      ? {}
-      : { unchargedDayMicrousd: input.unchargedDayMicrousd }),
     outcome: 'failed',
     actualCostMicrousd: 0,
     usage: { type: COUNCIL_QUOTA_FEATURE, reason: input.reason },
     ...(input.started
-      ? countedMicrousd > 0
-        ? {
-            absorbedProviderCostMicrousd: countedMicrousd,
-            absorbedReason: 'provider_failed_after_output',
-          }
-        : {
-            absorbedProviderCostMicrousd: input.hold.estimatedCostMicrousd,
-            absorbedReason: 'provider_failed_usage_unknown',
-            neverCharged: true,
-          }
+      ? {
+          absorbedProviderCostMicrousd: input.hold.estimatedCostMicrousd,
+          absorbedReason: 'provider_failed_usage_unknown',
+          neverCharged: true,
+        }
       : {}),
   });
 }
@@ -807,26 +843,40 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     model: route.modelKey,
     routeId: route.routeId ?? null,
   };
-  let started = false;
-  let drained: Drained | undefined;
-  const release = (reason: string) =>
-    releaseCouncilHold({
-      db: call.db,
-      userId: call.userId,
-      hold,
-      started,
-      reason,
-      usage: drained?.usage,
-      unchargedDayMicrousd: reservation.unchargedDayMicrousd,
+  const spend: CallSpend = { usage: createObservedProviderUsage(), providerFault: false };
+  let drained: Drained;
+  const release = (reason: string, payer: CallPayer = 'day') =>
+    finalizeObservedManagedUsage({
+      reservation,
+      provider: pricing.provider,
+      model: pricing.model,
+      usage: spend.usage,
+      reason: `council_${reason}`,
+      cancelled: true,
+      ...(payer === 'account'
+        ? { stopped: true, withinHold: true }
+        : { uncharged: true, neverCharged: payer === 'nobody' }),
     }).catch((error: unknown) => {
       // The lease ends the hold on its own when this cannot.
       logger.error({ error, runId: call.runId }, '[council] a hold could not be released');
     });
+  /** Releases a whole reply that is no use. One that came without counts is estimated. */
+  const discard = (reason: string, text: string) => {
+    if (observedProviderCostMicrousd(spend.usage, pricing) === 0 && (text || !tools)) {
+      const arrived = stoppedTurnUsage({
+        usage: createUsageAccumulator(),
+        deliveredNothing: false,
+        deliveredText: text,
+        ...callSize(call, pricing.model),
+      });
+      countUsage(spend, arrived, pricing, true);
+    }
+    return release(reason);
+  };
 
   try {
     signal.throwIfAborted();
     await markManagedUsageProviderStarted(reservation);
-    started = true;
     await call.onStarted();
     const processed = processedRequest(call, route, {
       dispatchProvider,
@@ -838,14 +888,21 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
       withheld,
     });
     drained = tools
-      ? await completeWithTools(call, processed, tools, signal)
-      : await complete(call, processed, pricing, signal);
+      ? await completeWithTools(call, processed, tools, spend, signal)
+      : await complete(call, processed, pricing, spend, signal);
   } catch (error) {
-    await release(call.signal.aborted ? 'stopped' : 'provider_failed');
-    if (call.signal.aborted) return { kind: 'stopped' };
+    if (call.signal.aborted) {
+      const byPerson = call.endedBy() === 'person';
+      // Kept before it is paid for, so that nobody pays for a text that is gone.
+      const kept = byPerson && (await keptStopped(call));
+      await release('stopped', kept ? 'account' : byPerson ? 'day' : 'nobody');
+      return { kind: 'stopped', kept };
+    }
     if (signal.aborted) {
+      await release('timed_out');
       return failure(`${name} took too long to answer.`, { retryable: true });
     }
+    await release('provider_failed', spend.providerFault ? 'nobody' : 'day');
     if (error instanceof ManagedUsageRequestError) {
       return { kind: 'usage_limit', message: error.message };
     }
@@ -873,7 +930,7 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
   }
   const cut = isMaxOutputFinishReason(drained.finishReason);
   if (!drained.afterTools) {
-    await release('empty');
+    await discard('empty', drained.text);
     return failure(
       cut ? `${name} ran out of room before it answered.` : `${name} returned an empty answer.`,
       { retryable: true },
@@ -881,18 +938,18 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
   }
 
   if (!call.accepts(drained.text, drained.afterTools)) {
-    await release('unreadable');
+    await discard('unreadable', drained.text);
     return failure(`${name} gave a reply that could not be read.`, {
       retryable: true,
       unreadable: true,
     });
   }
 
-  const charge = observedManagedUsageChargeMicrousd(drained.usage, pricing);
+  const charge = observedManagedUsageChargeMicrousd(spend.usage, pricing);
   const beside = tools
     ? await readCouncilToolCharge(call.db, call.userId, callKey)
     : NO_TOOL_CHARGE;
-  const { usage } = drained;
+  const { usage } = spend;
   const receipt: CouncilReceipt = {
     text: drained.text,
     afterTools: drained.afterTools,
@@ -918,15 +975,15 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     );
   });
   if (!(await call.onAnswered(receipt))) {
-    await release('superseded');
-    return { kind: 'stopped' };
+    await release('superseded', 'nobody');
+    return { kind: 'stopped', kept: false };
   }
   try {
     await finalizeObservedManagedUsage({
       reservation,
       provider: pricing.provider,
       model: pricing.model,
-      usage: drained.usage,
+      usage,
       reason: 'council_call',
     });
     return { kind: 'answered', receipt, settled: true };
@@ -934,6 +991,18 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     logger.error({ error, runId: call.runId }, '[council] an answer is stored but not settled yet');
     return { kind: 'answered', receipt, settled: false };
   }
+}
+
+/**
+ * A person who stopped a call pays for an answer they read and keep, as in a chat; without one it
+ * falls under the day for uncharged calls. Work the platform took away is made again, and nobody
+ * pays for the first try.
+ */
+function keptStopped(call: CouncilCall): Promise<boolean> {
+  return call.keepStopped().catch((error: unknown) => {
+    logger.warn({ error, runId: call.runId }, '[council] the text of a stopped call was not kept');
+    return false;
+  });
 }
 
 function failureText(name: string, category: ErrorCategory): string {

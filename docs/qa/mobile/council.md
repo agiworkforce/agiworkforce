@@ -155,7 +155,7 @@ First run: to confirm
 | 19 | Set up PHONE-BACKGROUND | The home screen | 5 s |
 | 20 | Wait | Nothing to see: the council works in your account, not on the phone | 60 s |
 | 21 | Tap the AGI icon | The card at the stage it is in now. Leaving stopped nothing | 20 s |
-| 22 | Tap "Stop" on the card | A question "Stop this council?" with "Answers in progress are lost, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council" | 5 s |
+| 22 | Tap "Stop" on the card | A question "Stop this council?" with "Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council" | 5 s |
 | 23 | Tap "Keep going" | The council goes on | 3 s |
 | 24 | Wait | The answer, above it "Council of 5 agents" and a time, "Finished with gaps." with a reason, "Open report" and "Continue from here" | 900 s |
 | 25 | Tap "Open report" | The sheet on "Findings" with "Limits of this answer" and "Plan"; at the bottom only "Continue from here" | 10 s |

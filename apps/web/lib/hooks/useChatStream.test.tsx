@@ -5281,8 +5281,58 @@ describe('useChatStream', () => {
         .mocked(fetch)
         .mock.calls.filter(([input]) => String(input).includes('/api/llm/v1/chat/completions'));
       expect(completionCalls).toHaveLength(2);
+      const marks = completionCalls.map(([, init]) =>
+        new Headers(init?.headers).get('X-AGI-Automatic-Retry'),
+      );
+      expect(marks).toEqual([null, '1']);
       const assistantMsg = useChatStore.getState().messages.find((m) => m.role === 'assistant');
       expect(assistantMsg?.content).toBe('answer');
+    });
+
+    it('shows that no answer came back when the second try is not made, and lets the person retry', async () => {
+      const empty = {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              x_stream_error: {
+                message: 'No answer came back. Try again or choose Auto.',
+                code: 'empty_response',
+                retryable: false,
+              },
+            },
+          },
+        ],
+      };
+      mockSseStream([empty]);
+      mockSseStream([empty]);
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('hello', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const sent = () =>
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([input]) => String(input).includes('/api/llm/v1/chat/completions'));
+      expect(sent()).toHaveLength(2);
+      const failed = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      const question = useChatStore.getState().messages.find((m) => m.role === 'user');
+      expect(failed?.isStreaming).toBeFalsy();
+      expect(failed?.metadata?.streamError?.code).toBe('empty_response');
+
+      mockSseStream([{ choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] }]);
+      await act(async () => {
+        await result.current.sendMessage('hello', {
+          conversationId: TEMP_CONVERSATION.id,
+          regenerateParentMessageId: question!.id,
+        });
+      });
+      const own = new Headers(sent()[2]?.[1]?.headers);
+      expect(own.get('X-AGI-Automatic-Retry')).toBeNull();
+      const keys = sent().map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+      expect(new Set(keys).size).toBe(3);
     });
 
     it('retries a max-tokens finish with nothing visible on the exact model requested', async () => {

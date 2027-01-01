@@ -619,6 +619,8 @@ export interface FinalizeObservedManagedUsageInput {
   cancelled?: boolean;
   /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
   stopped?: boolean;
+  /** What the account pays is never more than the hold, whatever the usage comes to. */
+  withinHold?: boolean;
   /** The turn failed and is not charged while the account's day has room: what it cost is booked as absorbed spend. */
   uncharged?: boolean;
   /** An uncharged turn the provider failed by itself: the day never charges it. */
@@ -691,7 +693,10 @@ export function finalizeObservedManagedUsage(
       },
     });
   }
-  const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
+  const chargeMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
+  const actualCostMicrousd = input.withinHold
+    ? Math.min(chargeMicrousd, estimateMicrousdOf(input.reservation))
+    : chargeMicrousd;
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;
   // Provider-hosted searches stay in this one row (E2E-95); the count and

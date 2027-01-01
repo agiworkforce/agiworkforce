@@ -207,6 +207,58 @@ describe('runProjectMemoryEdit', () => {
     expect(mocks.completed).not.toHaveBeenCalled();
   });
 
+  const searches = modelTurn({
+    tool_calls: [toolCall('call-1', SEARCH_MEMORY_TOOL_NAME, { query: 'deadline' })],
+  });
+  const stoppedBy = (client: AbortController) => () => {
+    client.abort();
+    return Promise.reject(client.signal.reason);
+  };
+
+  it('settles an edit that was stopped with what its rounds used', async () => {
+    const client = new AbortController();
+    mocks.executeTool.mockResolvedValue({ content: '{}', isError: false });
+    mocks.drain.mockResolvedValueOnce(searches).mockImplementationOnce(stoppedBy(client));
+
+    await expect(runProjectMemoryEdit({ ...input(), signal: client.signal })).rejects.toThrow();
+
+    const [, settled] = mocks.failed.mock.calls[0]!;
+    expect(settled).toMatchObject({ neverCharged: false });
+    expect(settled.usage.completionTokens).toBe(5);
+    // The round that answered read 10 tokens; the prompt of the stopped one comes on top.
+    expect(settled.usage.promptTokens).toBeGreaterThan(10);
+  });
+
+  it('charges the round that was stopped once something was changed', async () => {
+    const client = new AbortController();
+    mocks.executeTool.mockImplementation(
+      async (_name: string, _args: unknown, context: { changes: unknown[] }) => {
+        context.changes.push({ id: 'memory-new', action: 'added', content: 'Deadline is March' });
+        return { content: '{}', isError: false };
+      },
+    );
+    mocks.drain.mockResolvedValueOnce(searches).mockImplementationOnce(stoppedBy(client));
+
+    const result = await runProjectMemoryEdit({ ...input(), signal: client.signal });
+
+    expect(result.changed).toHaveLength(1);
+    expect(mocks.completed.mock.calls[0]![0].usage.promptTokens).toBeGreaterThan(10);
+  });
+
+  it('never charges an edit whose provider failed by itself', async () => {
+    mocks.executeTool.mockResolvedValue({ content: '{}', isError: false });
+    mocks.drain
+      .mockResolvedValueOnce(searches)
+      .mockRejectedValueOnce(Object.assign(new Error('overloaded'), { status: 529 }));
+
+    await expect(runProjectMemoryEdit(input())).rejects.toThrow('overloaded');
+
+    expect(mocks.failed.mock.calls[0]![1]).toMatchObject({
+      neverCharged: true,
+      usage: { totalTokens: 15 },
+    });
+  });
+
   it('keeps what was already changed when the model fails afterwards', async () => {
     mocks.executeTool.mockImplementation(
       async (_name: string, _args: unknown, context: { changes: unknown[] }) => {
@@ -230,6 +282,7 @@ describe('runProjectMemoryEdit', () => {
       reply: '',
     });
     expect(mocks.completed).toHaveBeenCalledTimes(1);
+    expect(mocks.completed.mock.calls[0]![0].usage.totalTokens).toBe(15);
     expect(mocks.failed).not.toHaveBeenCalled();
   });
 

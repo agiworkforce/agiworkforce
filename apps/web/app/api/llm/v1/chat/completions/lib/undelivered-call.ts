@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { logger } from '@/lib/logger';
+import type { TokenUsage } from '@/lib/services/llm-cost-calculator';
 import { providerAttemptWasAbandoned } from '@/lib/services/managed-usage-accounting-service';
 import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import { partialCallOf, type AdapterLlmResponse } from './adapter-response';
@@ -34,6 +35,31 @@ export function usageOfFailedCall(
     deliveredThinking: partial?.thinking ?? '',
     ...call,
   });
+}
+
+/** Adds what a failed call had used to the counts of the calls before it. */
+export function addUsageOfFailedCall(
+  total: Required<
+    Pick<
+      TokenUsage,
+      | 'promptTokens'
+      | 'completionTokens'
+      | 'totalTokens'
+      | 'cacheReadInputTokens'
+      | 'cacheCreationInputTokens'
+      | 'cacheCreation1hInputTokens'
+    >
+  >,
+  ...failed: Parameters<typeof usageOfFailedCall>
+): void {
+  const used = usageOfFailedCall(...failed);
+  if (!used) return;
+  total.promptTokens += used.inputTokens;
+  total.completionTokens += used.outputTokens;
+  total.totalTokens += used.inputTokens + used.outputTokens;
+  total.cacheReadInputTokens += used.cacheReadInputTokens ?? 0;
+  total.cacheCreationInputTokens += used.cacheCreationInputTokens ?? 0;
+  total.cacheCreation1hInputTokens += used.cacheCreation1hInputTokens ?? 0;
 }
 
 /** The counts of an answer that arrived whole and could not be given to the person. */

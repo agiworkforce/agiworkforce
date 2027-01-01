@@ -101,7 +101,7 @@ If you reuse a key, one of these 409 codes tells you what became of the first re
 | `idempotency_replay`      | The first request already finished, or how it ended is not known. | The answer cannot be fetched again. Use a new key to ask again. |
 | `idempotency_conflict`    | The key was used before with a different body.                    | Use a new key.                                                  |
 
-So after a rate limit or a 5xx, send the same key and the same body again: a request that failed runs as a new attempt, and the model's work on it is not charged, within a [daily allowance for failed work](/docs/api/openai-sdks#retries-and-cost). Web searches and sandbox time that ran before the failure are charged. You can look up what the model's work cost by its key: see [Retries and cost](/docs/api/openai-sdks#retries-and-cost).
+So after a 429 or a 5xx, send the same key and the same body again. A request that failed is not charged while your account's [daily allowance for failed work](/docs/api/openai-sdks#retries-and-cost) lasts, and the retry runs as a new attempt. Past the allowance, a failed request can be charged for what it used, and its key then answers 409 `idempotency_replay`. A reply that does not match `response_format` (502) and an empty answer are charged like any other answer. Web searches and sandbox time that ran before the failure are charged. You can look up what the model's work cost by its key: see [Retries and cost](/docs/api/openai-sdks#retries-and-cost).
 
 ## Errors in the middle of a stream
 

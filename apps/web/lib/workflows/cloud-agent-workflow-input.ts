@@ -254,6 +254,7 @@ const ManagedBillingSchema = z
       .regex(/^(published|owned):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
       .optional(),
     unchargedDayMicrousd: z.number().finite().nonnegative().optional(),
+    secondTry: z.literal(true).optional(),
   })
   .strict();
 
@@ -295,6 +296,7 @@ const FreeTrialBillingSchema = z
     // A hold cut to 0463's per-hold cap stays marked, so a durable turn that
     // runs out of it is not told the account's reset time.
     heldAtCap: z.literal(true).optional(),
+    secondTry: z.literal(true).optional(),
   })
   .strict();
 
