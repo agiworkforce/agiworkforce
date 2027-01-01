@@ -12,7 +12,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { ProductMetricsSummary } from '../services/product-metrics';
-import { formatCount, formatDateTime, formatRate } from '../lib/operator-format';
+import { countOf, formatCount, formatDateTime, formatRate } from '../lib/operator-format';
 
 const PRODUCT_METRICS_ENDPOINT = '/api/admin/product-metrics';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -393,8 +393,8 @@ export default function ProductMetricsPanel() {
 
           {unexpected.length > 0 ? (
             <p className="text-sm text-muted-foreground">
-              {unexpected.length} metric(s) arrived that this panel does not group yet:{' '}
-              {unexpected.join(', ')}.
+              {countOf(unexpected.length, 'metric', 'metrics')} arrived that this panel does not
+              group yet: {unexpected.join(', ')}.
             </p>
           ) : null}
         </>

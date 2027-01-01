@@ -9,7 +9,7 @@ import { USAGE_WORKLOADS } from '@/lib/billing/usage-attribution';
 import type { UsageLimitPromotionInput } from '@/lib/services/usage-limit-promotion-service';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
-import { formatCount, formatDateTime } from '../lib/operator-format';
+import { countOf, formatCount, formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import ReadOnlyNote from './ReadOnlyNote';
 import { sendWithStepUp } from './staff-admin-request';
@@ -177,7 +177,7 @@ function describe(promotion: PromotionView): string {
   if (promotion.kind === 'limit_uplift') {
     return `Raises the ${(promotion.upliftWindows ?? []).join(' and ')} limit by ${promotion.upliftPercent}%`;
   }
-  return `Grants ${promotion.resetsPerGrant} reset(s), usable for ${promotion.resetValidDays} day(s)`;
+  return `Grants ${countOf(promotion.resetsPerGrant ?? 0, 'reset', 'resets')}, usable for ${countOf(promotion.resetValidDays ?? 0, 'day', 'days')}`;
 }
 
 /**

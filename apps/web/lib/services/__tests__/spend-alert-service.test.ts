@@ -147,6 +147,18 @@ describe('dispatchSpendAlertIfDue', () => {
     });
   });
 
+  it('warns in the app that a blocking limit will refuse requests', async () => {
+    const h = harness();
+    await dispatchSpendAlertIfDue(ORG, state({ enforcement: 'block' }), h.db);
+
+    const calls = mocks.recordNotification.mock.calls as unknown as Array<
+      [unknown, { message: string }]
+    >;
+    expect(calls[0]![1].message).toBe(
+      "Members' cloud requests will be refused when the limit is reached.",
+    );
+  });
+
   it('keys the send on workspace, month, kind and recipient so a retry cannot double-send', async () => {
     const h = harness();
     await dispatchSpendAlertIfDue(ORG, state({ overCap: true, enforcement: 'block' }), h.db);

@@ -60,17 +60,17 @@ describe('subscription billing owner policy', () => {
     },
   );
 
-  it.each([
-    ['team', /managed by your organization/],
-    ['enterprise', /managed by your organization/],
-    ['premium', /was set up for your account by .* Contact support/],
-  ])('names who looks after a running %s plan nobody bought here', (plan_tier, who) => {
-    const policy = getSubscriptionBillingOwnerPolicy(subscription({ plan_tier }));
+  it.each(['team', 'enterprise', 'premium'])(
+    'sends the holder of a running %s plan nobody bought here to us, never to themselves',
+    (plan_tier) => {
+      const who = /was set up for your account by .* Contact support/;
+      const policy = getSubscriptionBillingOwnerPolicy(subscription({ plan_tier }));
 
-    expect(policy.canStartStripeCheckout).toBe(false);
-    expect(stripeBillingOwnershipMessage(policy, 'upgrade')).toMatch(who);
-    expect(stripeBillingOwnershipMessage(policy, 'checkout')).toMatch(who);
-  });
+      expect(policy.canStartStripeCheckout).toBe(false);
+      expect(stripeBillingOwnershipMessage(policy, 'upgrade')).toMatch(who);
+      expect(stripeBillingOwnershipMessage(policy, 'checkout')).toMatch(who);
+    },
+  );
 
   it('allows a terminal organization-managed entitlement to start fresh checkout', () => {
     const policy = getSubscriptionBillingOwnerPolicy(subscription({ status: 'canceled' }));

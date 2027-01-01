@@ -19,6 +19,7 @@ vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
 import {
   sendAccountSecurityEnabledEmail,
   sendScheduleCompletionEmail,
+  sendSpendAlertEmail,
 } from '../notification-email-service';
 
 const input = {
@@ -134,6 +135,23 @@ describe('scheduled task email for a pause or a skip', () => {
     },
   );
 
+  it.each([
+    ['failed', "didn't finish"],
+    ['timeout', 'ran out of time'],
+  ] as const)('tells the owner of a %s run what to do next', async (status, what) => {
+    await sendScheduleCompletionEmail({
+      to: 'owner@example.test',
+      taskName: 'Daily brief',
+      status,
+      scheduleUrl: 'https://app.example.test/open/schedule/task-1',
+    });
+
+    const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
+    expect(sent.text).toContain(`${what}. Open it to see why and run it again.`);
+    expect(sent.text).toContain('Open the task: https://app.example.test/open/schedule/task-1');
+    expect(sent.html).toContain('>Open the task</a>');
+  });
+
   it('names a skipped run and why', async () => {
     await sendScheduleCompletionEmail({
       to: 'owner@example.test',
@@ -145,5 +163,40 @@ describe('scheduled task email for a pause or a skip', () => {
     const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
     expect(sent.subject).toBe('Scheduled task skipped: Daily brief');
     expect(sent.text).toContain('did not run. Your account cannot run scheduled tasks right now.');
+  });
+});
+
+describe('the workspace spend e-mail', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv('RESEND_API_KEY', 'resend-key-fixture');
+    vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', 'notify@example.test');
+    mocks.send.mockResolvedValue({ delivered: true, providerMessageId: 'message-fixture' });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ['threshold', 'block', 'will be refused when the limit is reached'],
+    ['cap', 'block', 'are now refused until an owner or admin raises the limit'],
+    ['threshold', 'notify', 'This limit only sends notices'],
+    ['cap', 'notify', 'This limit only sends notices'],
+  ] as const)('says what a %s on a %s limit does', async (kind, enforcement, sentence) => {
+    await sendSpendAlertEmail({
+      to: 'owner@example.test',
+      workspaceName: 'Northwind',
+      kind,
+      enforcement,
+      spent: '17,000 credits',
+      cap: '20,000 credits',
+      thresholdPct: 80,
+      idempotencyKey: 'spend-fixture',
+    });
+
+    const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
+    expect(sent.text).toContain(sentence);
+    expect(sent.html).toContain(sentence);
+    // The policy cap can still refuse requests, so this e-mail speaks for its own limit only.
+    expect(sent.text).not.toContain('nothing is refused');
   });
 });

@@ -7991,7 +7991,7 @@ Used in: `app/workspace/policy/page.tsx`.
 
 Shown on: `/workspace/policy`.
 
-Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`.
+Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`.
 
 No props.
 
@@ -9309,7 +9309,7 @@ Used in: `features/workspace-console/components/WorkspaceUsageAnalytics.tsx`.
 
 Shown on: `/workspace/usage`.
 
-Built from: the hooks `useConfirmAction`, `useServerDraftSync`; the package `@tanstack/react-query`.
+Built from: the hooks `useConfirmAction`, `useServerDraftSync`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`; the package `@tanstack/react-query`.
 
 No props.
 

@@ -125,6 +125,8 @@ async function remindTrial(
 
   const preview = await stripe.invoices.createPreview({ subscription: subscription.id });
   const plan = getBillingPlanPricing(trial.plan_tier).label;
+  // Stripe adds tax to the preview only once it knows where the buyer is.
+  const tax = preview.automatic_tax?.status === 'complete' ? ', tax included' : ' plus any tax';
   const interval =
     subscription.items.data[0]?.price.recurring?.interval === 'year' ? 'year' : 'month';
   const cancelUrl = trialCancelUrl({
@@ -142,7 +144,7 @@ async function remindTrial(
   const { recorded, emailed, settled } = await sendBillingNotice(db, {
     userId: trial.user_id,
     title: `Your ${plan} trial ends on ${formatDay(trialEnd)}`,
-    message: `Your free ${plan} trial ends on ${formatTrialEnd(trialEnd)}. Your card is then charged ${formatChargeAmount(preview.amount_due, preview.currency)}, and again every ${interval} until you cancel. Cancel before then in Settings > Billing to pay nothing.`,
+    message: `Your free ${plan} trial ends on ${formatTrialEnd(trialEnd)}. Your card is then charged ${formatChargeAmount(preview.amount_due, preview.currency)}${tax}, and again every ${interval} until you cancel. Cancel before then in Settings > Billing to pay nothing.`,
     target: { kind: 'settings', id: 'billing' },
     dedupeKey: `${TRIAL_ENDING_NOTICE}${subscription.id}`,
     action: cancelUrl

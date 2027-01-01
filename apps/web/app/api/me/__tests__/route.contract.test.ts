@@ -291,7 +291,7 @@ describe('GET /api/me, shared cloud contract', () => {
   });
 
   it.each(['team', 'enterprise'] as const)(
-    'reports the %s plan held without a seat as organization-owned',
+    'reports a %s plan set up by hand for the person who runs it as theirs, not as somebody else’s to change',
     async (planTier) => {
       mockGetSubscription.mockResolvedValue({
         plan_tier: planTier,
@@ -303,7 +303,7 @@ describe('GET /api/me, shared cloud contract', () => {
       const parsed = MeResponseSchema.parse(await res.json());
 
       expect(parsed.plan.subscription_source).toBe('manual');
-      expect(parsed.plan.billing_owner).toBe('organization');
+      expect(parsed.plan.billing_owner).toBe('personal');
     },
   );
 

@@ -1453,7 +1453,7 @@ Described in: [pages-chat-message-box.md](../../../docs/architecture/web-fronten
 | --- | --- | --- |
 | `warning` | `ManagedUsageWarning \| null` | required |
 | `onUpgrade` | `() => void` |  |
-| `upgradeLabel` | `string` | `'Get more usage'` |
+| `upgradeLabel` | `string` | `'See plans'` |
 | `onDismiss` | `() => void` |  |
 | `attached` | `boolean` | `false` |
 | `className` | `string` |  |

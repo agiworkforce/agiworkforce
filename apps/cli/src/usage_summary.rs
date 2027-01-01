@@ -547,14 +547,14 @@ pub fn render_plan_usage_brief(usage: &AccountUsage, now: DateTime<Utc>) -> Opti
     let mut parts = Vec::new();
     if usage.has_window("session") {
         parts.push(format!(
-            "5-hour window {:.0}% used{}",
+            "current session {:.0}% used{}",
             usage.session_usage_percentage,
             reset_suffix(usage.session_reset_at.as_deref(), now)
         ));
-        parts.push(format!("weekly {:.0}%", usage.weekly_usage_percentage));
+        parts.push(format!("this week {:.0}%", usage.weekly_usage_percentage));
     } else {
         parts.push(format!(
-            "weekly {:.0}% used{}",
+            "this week {:.0}% used{}",
             usage.weekly_usage_percentage,
             reset_suffix(usage.weekly_reset_at.as_deref(), now)
         ));
@@ -802,6 +802,13 @@ fn unavailable_lines(reason: &str) -> Vec<String> {
     ]
 }
 
+// The names every AGI app gives the plan's windows, from
+// packages/contracts/types/src/usage-vocabulary.ts. A test below compares them.
+const SESSION_LABEL: &str = "Current session";
+const WEEKLY_LABEL: &str = "This week";
+const WEEKLY_FLAGSHIP_LABEL: &str = "Proprietary models";
+const PERIOD_LABEL: &str = "This billing period";
+
 pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<String> {
     let mut lines = vec![
         "Account usage".to_string(),
@@ -842,27 +849,27 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
     // decision 2026-12-02); only the purchased balance is in credits.
     if usage.has_window("session") {
         lines.push(percent_line(
-            "5-hour window",
+            SESSION_LABEL,
             usage.session_usage_percentage,
             usage.session_reset_at.as_deref(),
             now,
         ));
     }
     lines.push(percent_line(
-        "Weekly",
+        WEEKLY_LABEL,
         usage.weekly_usage_percentage,
         usage.weekly_reset_at.as_deref(),
         now,
     ));
     lines.push(percent_line(
-        "Monthly",
+        PERIOD_LABEL,
         usage.usage_percentage,
         usage.usage_reset_at.as_deref(),
         now,
     ));
     if usage.has_window("weeklyFlagship") {
         lines.push(percent_line(
-            "Advanced models",
+            WEEKLY_FLAGSHIP_LABEL,
             usage.flagship_weekly_usage_percentage,
             usage.flagship_weekly_reset_at.as_deref(),
             now,
@@ -1275,15 +1282,21 @@ mod tests {
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(rendered.contains("Plan: Ultra"), "{rendered}");
         assert!(
-            rendered.contains("5-hour window: 5% used, resets in 3h 0m"),
+            rendered.contains("Current session: 5% used, resets in 3h 0m"),
             "{rendered}"
         );
         assert!(
-            rendered.contains("Weekly: 18% used, resets in 1d 12h"),
+            rendered.contains("This week: 18% used, resets in 1d 12h"),
             "{rendered}"
         );
-        assert!(rendered.contains("Monthly: 42% used"), "{rendered}");
-        assert!(rendered.contains("Advanced models: 3% used"), "{rendered}");
+        assert!(
+            rendered.contains("This billing period: 42% used"),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains("Proprietary models: 3% used"),
+            "{rendered}"
+        );
         assert!(
             rendered.contains("Purchased credits: 120.5 credits, overage on"),
             "{rendered}"
@@ -1310,8 +1323,11 @@ mod tests {
         }"#;
         let usage = parse_account_usage(body).expect("an older summary must still parse");
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
-        assert!(!rendered.contains("5-hour window"), "{rendered}");
-        assert!(rendered.contains("Advanced models: 0% used"), "{rendered}");
+        assert!(!rendered.contains(SESSION_LABEL), "{rendered}");
+        assert!(
+            rendered.contains("Proprietary models: 0% used"),
+            "{rendered}"
+        );
         assert!(
             rendered.contains("Purchased credits: 80 credits"),
             "{rendered}"
@@ -1339,7 +1355,10 @@ mod tests {
         let usage = parse_account_usage(body).expect("older summary must still parse");
         assert!(usage.credits.is_none());
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
-        assert!(rendered.contains("Monthly: 61% used"), "{rendered}");
+        assert!(
+            rendered.contains("This billing period: 61% used"),
+            "{rendered}"
+        );
         assert!(!rendered.contains("not reported"), "{rendered}");
         assert!(!rendered.contains("credits"), "{rendered}");
     }
@@ -1362,7 +1381,10 @@ mod tests {
         }"#;
         let usage = parse_account_usage(body).expect("summary parses");
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
-        assert!(rendered.contains("Monthly: 7% used"), "{rendered}");
+        assert!(
+            rendered.contains("This billing period: 7% used"),
+            "{rendered}"
+        );
         assert!(!rendered.contains("credit"), "{rendered}");
     }
 
@@ -1448,9 +1470,10 @@ mod tests {
         });
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         for forbidden in [
-            "5-hour",
-            "Weekly",
-            "Monthly",
+            SESSION_LABEL,
+            WEEKLY_LABEL,
+            WEEKLY_FLAGSHIP_LABEL,
+            PERIOD_LABEL,
             "% used",
             "resets in",
             "credit",
@@ -1506,7 +1529,10 @@ mod tests {
             let usage = free_usage(|body| body["plan_tier"] = serde_json::json!(tier));
             assert!(!usage.is_free(), "{tier}");
             let rendered = render_account_usage(&usage, fixture_now()).join("\n");
-            assert!(rendered.contains("Weekly: 20% used"), "{tier}: {rendered}");
+            assert!(
+                rendered.contains("This week: 20% used"),
+                "{tier}: {rendered}"
+            );
             assert!(!rendered.contains("Upgrade:"), "{tier}: {rendered}");
         }
     }
@@ -1576,7 +1602,7 @@ mod tests {
         let report = report_from_fetches(Ok(usage), no_history(), fixture_now(), None);
         assert!(!report.upgrade_only);
         let rendered = report.full_lines().join("\n");
-        assert!(rendered.contains("Weekly: 20% used"), "{rendered}");
+        assert!(rendered.contains("This week: 20% used"), "{rendered}");
         assert!(rendered.contains("Usage history unavailable"), "{rendered}");
     }
 
@@ -1585,7 +1611,7 @@ mod tests {
         let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("premium"));
         let report = report_from_fetches(Ok(usage), no_history(), fixture_now(), None);
         let plan = report.lines.join("\n");
-        assert!(plan.contains("Weekly: 20% used"), "{plan}");
+        assert!(plan.contains("This week: 20% used"), "{plan}");
         assert!(!plan.contains("history"), "{plan}");
         assert_eq!(report.history, vec!["Usage history unavailable: offline"]);
         let all = report.full_lines();
@@ -1810,9 +1836,9 @@ mod tests {
         body["usage_windows"] = serde_json::json!(["weekly", "weeklyFlagship", "period"]);
         let usage = parse_account_usage(&body.to_string()).expect("window list is valid");
         let lines = render_account_usage(&usage, fixture_now());
-        assert!(!lines.iter().any(|line| line.contains("5-hour window")));
-        assert!(lines.iter().any(|line| line.contains("Weekly")));
-        assert!(lines.iter().any(|line| line.contains("Monthly")));
+        assert!(!lines.iter().any(|line| line.contains(SESSION_LABEL)));
+        assert!(lines.iter().any(|line| line.contains(WEEKLY_LABEL)));
+        assert!(lines.iter().any(|line| line.contains(PERIOD_LABEL)));
     }
 
     #[test]
@@ -1992,6 +2018,22 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_window_has_the_same_name_here_as_in_every_other_app() {
+        let vocabulary = include_str!("../../../packages/contracts/types/src/usage-vocabulary.ts");
+        for label in [
+            SESSION_LABEL,
+            WEEKLY_LABEL,
+            WEEKLY_FLAGSHIP_LABEL,
+            PERIOD_LABEL,
+        ] {
+            assert!(
+                vocabulary.contains(&format!("label: '{label}'")),
+                "{label} is not a name in usage-vocabulary.ts"
+            );
+        }
+    }
+
+    #[test]
     fn a_managed_turn_footer_states_plan_usage_in_percent_and_no_credits() {
         let now = DateTime::parse_from_rfc3339("2026-12-12T01:00:00Z")
             .expect("time")
@@ -2000,12 +2042,12 @@ mod tests {
             render_plan_usage_brief(&paid_usage(true), now).expect("a paid plan has a meter");
         assert_eq!(
             brief,
-            "Plan usage: 5-hour window 21% used, resets in 2h 0m; weekly 3%"
+            "Plan usage: current session 21% used, resets in 2h 0m; this week 3%"
         );
         assert!(!brief.contains("credit"), "{brief}");
         let weekly_only = render_plan_usage_brief(&paid_usage(false), now).expect("meter");
         assert!(
-            weekly_only.starts_with("Plan usage: weekly 3% used, resets in "),
+            weekly_only.starts_with("Plan usage: this week 3% used, resets in "),
             "{weekly_only}"
         );
     }

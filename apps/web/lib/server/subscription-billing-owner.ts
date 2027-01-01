@@ -6,7 +6,6 @@ import {
   isFreeBillingPlanTier,
   isEnterprisePlanTier,
   isTeamPlanTier,
-  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
   PERSONAL_GRANT_PLAN_SENTENCE,
@@ -32,8 +31,6 @@ const STORE_RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface SubscriptionBillingOwnerPolicy {
   source: SubscriptionBillingSource;
-  /** Who a plan without a purchase came from: the person's organization, or us. */
-  owner: MeBillingOwner;
   status: string;
   terminal: boolean;
   ownershipVerified: boolean;
@@ -68,16 +65,17 @@ export function resolveSubscriptionBillingSource(
   return 'manual';
 }
 
-function isOrganizationPlanTier(tier: string): boolean {
+export function isOrganizationPlanTier(tier: string): boolean {
   return isTeamPlanTier(tier) || isEnterprisePlanTier(tier);
 }
 
-export function resolveBillingOwner(input: {
-  holdsOrganizationSeat: boolean;
-  planTier: string | null | undefined;
-}): MeBillingOwner {
-  const tier = requireBillingPlanTier(input.planTier);
-  return input.holdsOrganizationSeat || isOrganizationPlanTier(tier) ? 'organization' : 'personal';
+/**
+ * Who looks after the plan in effect. Only a seat comes from an organization. A Team or Enterprise
+ * plan on the person's own subscription is theirs to run: with no purchase behind it we set it up,
+ * and sending its owner to an administrator would send them to themselves.
+ */
+export function resolveBillingOwner(input: { holdsOrganizationSeat: boolean }): MeBillingOwner {
+  return input.holdsOrganizationSeat ? 'organization' : 'personal';
 }
 
 export function resolveEffectiveSubscriptionBillingStatus(
@@ -117,9 +115,6 @@ export function getSubscriptionBillingOwnerPolicy(
 
   return {
     source,
-    owner: isOrganizationPlanTier((subscription?.plan_tier || '').trim().toLowerCase())
-      ? 'organization'
-      : 'personal',
     status,
     terminal,
     ownershipVerified,
@@ -129,6 +124,7 @@ export function getSubscriptionBillingOwnerPolicy(
   };
 }
 
+/** Every caller reads the person's own subscription row, so a plan nobody bought is one we set up. */
 export function stripeBillingOwnershipMessage(
   policy: SubscriptionBillingOwnerPolicy,
   action: 'checkout' | 'portal' | 'upgrade',
@@ -147,15 +143,10 @@ export function stripeBillingOwnershipMessage(
       ? 'This ended subscription was billed by Google Play, so it has no Stripe billing portal. Start a new web subscription from Pricing.'
       : 'This subscription is billed by Google Play. Manage or cancel it there before starting web billing.';
   }
-  if (policy.source === 'manual' && policy.owner === 'personal') {
+  if (policy.source === 'manual') {
     return policy.terminal && action === 'portal'
       ? `This plan has ended. ${COMPANY_SITE_NAME} set it up for your account, so it has no Stripe billing portal. Start a new web subscription from Pricing.`
       : `${PERSONAL_GRANT_PLAN_SENTENCE} Contact support to change it.`;
-  }
-  if (policy.source === 'manual') {
-    return policy.terminal && action === 'portal'
-      ? 'This ended subscription was managed by your organization and has no Stripe billing portal. Start a new web subscription from Pricing.'
-      : 'This subscription is managed by your organization. Contact an administrator before starting web billing.';
   }
   if (policy.source === 'stripe') {
     if (action === 'checkout') {

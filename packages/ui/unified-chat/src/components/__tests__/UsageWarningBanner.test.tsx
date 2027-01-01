@@ -52,13 +52,13 @@ describe('UsageWarningBanner', () => {
 
   it('renders no upgrade affordance when the host passed no handler', () => {
     render(<UsageWarningBanner warning={warning} />);
-    expect(screen.queryByText('Get more usage')).toBeNull();
+    expect(screen.queryByText('See plans')).toBeNull();
   });
 
   it('renders the upgrade action when one exists', () => {
     const onUpgrade = vi.fn();
     render(<UsageWarningBanner warning={warning} onUpgrade={onUpgrade} />);
-    fireEvent.click(screen.getByText('Get more usage'));
+    fireEvent.click(screen.getByText('See plans'));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
   });
 
@@ -67,7 +67,7 @@ describe('UsageWarningBanner', () => {
     render(<UsageWarningBanner warning={warning} onUpgrade={onUpgrade} upgradeLabel="Upgrade" />);
     fireEvent.click(screen.getByText('Upgrade'));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Get more usage')).toBeNull();
+    expect(screen.queryByText('See plans')).toBeNull();
   });
 
   it('is not dismissible when the host cannot honour a dismissal', () => {
@@ -145,7 +145,7 @@ describe('UsageWarningBanner', () => {
 
   it('grows the way forward to a 44 px height on touch screens', () => {
     render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Get more usage' }).className).toContain(
+    expect(screen.getByRole('button', { name: 'See plans' }).className).toContain(
       'pointer-coarse:min-h-11',
     );
   });
@@ -186,7 +186,7 @@ describe('UsageWarningBanner', () => {
       );
       const children = Array.from(screen.getByTestId('usage-warning-banner').children);
       expect(children[0]?.textContent).toContain('75% used this week');
-      expect(children[1]?.textContent).toBe('Get more usage');
+      expect(children[1]?.textContent).toBe('See plans');
       expect(children[2]?.getAttribute('aria-label')).toBe('Dismiss usage warning');
     });
 

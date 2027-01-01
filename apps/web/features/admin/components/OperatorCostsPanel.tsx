@@ -12,6 +12,7 @@ import type {
   RequestExplain,
 } from '@/lib/services/route-cache-observability-service';
 import {
+  countOf,
   formatCents,
   formatCount,
   formatDateTime,
@@ -77,7 +78,7 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
           <Figure
             label="Cost per active account"
             value={formatCents(costWindow.costPerActiveAccountCents)}
-            sub={`${formatCount(costWindow.activeAccounts)} account(s) with recorded cost; ${formatCents(costWindow.costWithNoAccountCents)} carried no account and is outside this figure`}
+            sub={`${countOf(costWindow.activeAccounts, 'account', 'accounts')} with recorded cost; ${formatCents(costWindow.costWithNoAccountCents)} carried no account and is outside this figure`}
           />
           <Figure
             label="Cost per delivered task"
@@ -92,12 +93,12 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
           <Figure
             label="Undelivered cost"
             value={formatCents(costWindow.tasks.undeliveredCostCents)}
-            sub={`${formatCount(costWindow.tasks.undeliveredEvents)} event(s) charged with nothing shipped`}
+            sub={`${countOf(costWindow.tasks.undeliveredEvents, 'charge', 'charges')} with nothing delivered`}
           />
           <Figure
             label="Repeat cost"
             value={formatCents(costWindow.tasks.repeatCostCents)}
-            sub={`${formatCount(costWindow.tasks.repeatedTasks)} task(s) run more than once`}
+            sub={`${countOf(costWindow.tasks.repeatedTasks, 'task', 'tasks')} ran more than once`}
           />
           <Figure
             label="Unattributed cost"

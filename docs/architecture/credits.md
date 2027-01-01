@@ -18,7 +18,7 @@ Credits are the only unit any customer-facing surface uses for credits a person
 bought or was given: top-ups, bonus credits, the credit history and receipts all
 read the same number. A plan's usage is shown only as a percentage and a reset
 time (D-2026-12-01-09), never in credits. Dollars appear only as the price paid at
-checkout.
+checkout, and beside a spend limit typed in credits as what those credits would cost to buy.
 
 | identity    | value                           |
 | ----------- | ------------------------------- |

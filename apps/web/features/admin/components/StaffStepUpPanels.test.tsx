@@ -85,7 +85,7 @@ describe('FlagMaintenancePanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Archive stale flags' }));
 
     expect(stepUp.sendWithStepUp).not.toHaveBeenCalled();
-    expect(lastConfirm().title).toBe('Archive 1 stale flag(s)?');
+    expect(lastConfirm().title).toBe('Archive 1 stale flag?');
     await lastConfirm().onConfirm();
     expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
       expect.anything(),

@@ -19,6 +19,7 @@ import {
   type DeletionOutcome,
 } from '@/lib/services/deletion-manifest';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { notifyIdentitySecurityEvent } from '@/lib/services/account-activity-notifications';
 import { pseudonymizeIdentifier } from '@/lib/server/pseudonymize';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 import { ACCOUNT_DELETION_CANCELLATION_WINDOW_MS } from '@/lib/account-deletion-window';
@@ -35,7 +36,7 @@ import {
 import { handleError } from '@/lib/error-handler';
 import { isStepUpRequiredError, requireStepUp } from '@/lib/server/step-up-auth';
 import {
-  resolveBillingOwner,
+  isOrganizationPlanTier,
   resolveSubscriptionBillingSource,
 } from '@/lib/server/subscription-billing-owner';
 import { readBillingOwnerRow, resolveBillingCustomerId } from '@/lib/server/billing-owner-row';
@@ -278,6 +279,36 @@ function soleOwnerMessage(workspaces: SoleOwnedWorkspace[]): string {
   return `You are the only owner of ${subject}. Nothing was deleted. Make someone else an owner in your workspace settings, or delete the workspace there first, then delete your account.`;
 }
 
+/**
+ * Tells the account holder on every channel, because whoever asked may be someone else in their
+ * session. The deletion is already scheduled, so a notice that fails never fails the request.
+ */
+async function announceScheduledDeletion(
+  db: DatabaseAdapter,
+  userId: string,
+  scheduledFor: string,
+): Promise<void> {
+  const startsAt = new Date(scheduledFor).toLocaleString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  });
+  try {
+    await notifyIdentitySecurityEvent(db, {
+      userId,
+      event: 'account_deletion_scheduled',
+      subjectRef: scheduledFor,
+      context: `Deletion starts on ${startsAt}. To cancel before then, open Settings > Account.`,
+    });
+  } catch (error) {
+    logger.error({ userId, error }, 'Scheduled account deletion could not be announced');
+  }
+}
+
 type PlanAdmission =
   | { kind: 'none' }
   | { kind: 'plan'; plan: DeletionPlan }
@@ -286,10 +317,7 @@ type PlanAdmission =
 
 function isPersonalCatalogPlan(subscription: SubscriptionInfo): boolean {
   const tier = subscription.plan_tier.trim().toLowerCase();
-  return (
-    isBillingPlanTier(tier) &&
-    resolveBillingOwner({ holdsOrganizationSeat: false, planTier: tier }) === 'personal'
-  );
+  return isBillingPlanTier(tier) && !isOrganizationPlanTier(tier);
 }
 
 /**
@@ -691,6 +719,8 @@ async function handleDelete(request: NextRequest) {
         reason: scheduledOutcome.reason,
       },
     });
+
+    await announceScheduledDeletion(db, userId, scheduledFor);
 
     return scheduledDeletionResponse(request, scheduledFor, false, plan);
   } catch (err) {

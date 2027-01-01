@@ -20,7 +20,7 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
-import { formatCount, formatDateTime, NONE, NOT_RECORDED } from '../lib/operator-format';
+import { countOf, formatCount, formatDateTime, NONE, NOT_RECORDED } from '../lib/operator-format';
 import { upgradeCodeIssueResource } from '../lib/step-up-resources';
 import ReadOnlyNote from './ReadOnlyNote';
 import { sendWithStepUp } from './staff-admin-request';
@@ -198,8 +198,9 @@ function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
       ) : null}
       {state.targetingRules > 0 ? (
         <p className="mt-2 text-sm">
-          {formatCount(state.targetingRules)} rule(s) on this switch also allow or refuse some
-          accounts. See the flags tab.
+          {countOf(state.targetingRules, 'rule', 'rules')} on this switch also{' '}
+          {state.targetingRules === 1 ? 'allows or refuses' : 'allow or refuse'} some accounts. See
+          the flags tab.
         </p>
       ) : null}
       {error ? (
@@ -286,7 +287,7 @@ function AccessCodes() {
     event.preventDefault();
     confirm({
       title: 'Issue an access code?',
-      description: `Whoever redeems it can upgrade while upgrades are closed, up to ${maxRedemptions} time(s)${expiresAt ? ' before it expires' : ' and until it is disabled'}. Redeemed access can't be taken back.`,
+      description: `Whoever redeems it can upgrade while upgrades are closed, up to ${countOf(Number(maxRedemptions), 'time', 'times')}${expiresAt ? ' before it expires' : ' and until it is disabled'}. Redeemed access can't be taken back.`,
       confirmLabel: 'Issue code',
       onConfirm: issue,
     });
@@ -488,7 +489,7 @@ function AccessCodes() {
                           onClick={() =>
                             confirm({
                               title: `Disable ${entry.code}?`,
-                              description: `Nobody else can redeem this code. The ${formatCount(entry.redemptions)} account(s) that did keep their access. It can't be turned back on.`,
+                              description: `Nobody else can redeem this code. ${entry.redemptions === 1 ? 'The one account that did keeps its access' : `The ${formatCount(entry.redemptions)} accounts that did keep their access`}. It can't be turned back on.`,
                               confirmLabel: 'Disable code',
                               onConfirm: () => disable(entry),
                             })
