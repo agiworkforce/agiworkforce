@@ -57,6 +57,7 @@ export * from './response-rating';
 export * from './managed-cloud-chat-attachments-client';
 export * from './managed-upload';
 export * from './project-knowledge';
+export * from './second-try';
 export * from './secret-redaction-notice';
 export * from './context-window-notice';
 export * from './route-lane';

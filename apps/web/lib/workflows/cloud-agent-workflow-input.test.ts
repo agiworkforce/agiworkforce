@@ -266,6 +266,7 @@ describe('cloud agent workflow input', () => {
       } satisfies Required<UsageAttribution>,
       artifactSubjectKey: 'published:6f1c2a7e-0b1d-4c3e-9a8f-1234567890ab',
       unchargedDayMicrousd: 1_000,
+      secondTry: true,
     };
     const { kind: _kind, ...reservation } = full;
     processed.managedUsage = { ...processed.managedUsage!, ...reservation };
@@ -570,6 +571,7 @@ describe('cloud agent workflow input', () => {
       conversationId: 'conversation-1',
       surface: 'mobile',
       heldAtCap: true,
+      secondTry: true,
     };
     const processed = makeProcessed();
     delete processed.managedUsage;

@@ -62,7 +62,7 @@ import {
   reserveManagedUsageRequest,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
-import { unchargedDayMicrousd } from '@/lib/services/uncharged-day';
+import { admitSecondTry, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 
 const ALLOWANCE = unchargedDayMicrousd('premium');
 const HASH = 'e'.repeat(64);
@@ -116,12 +116,15 @@ describe.skipIf(!connectionString)("an account's uncharged turns on the full cha
     await db.execute(`delete from public.profiles where id = $1`, [userId]);
   });
 
-  async function begin(holdMicrousd: number): Promise<ManagedUsageRequestReservation> {
+  async function begin(
+    holdMicrousd: number,
+    idempotencyKey = `agi.chat.web.${randomUUID()}`,
+  ): Promise<ManagedUsageRequestReservation> {
     const reservation = await reserveManagedUsageRequest({
       db: createClaimedUserScopedDb(db, { userId, organizationId: null }),
       userId,
       organizationId: null,
-      idempotencyKey: `agi.chat.web.${randomUUID()}`,
+      idempotencyKey,
       requestHash: HASH,
       provider: MODEL.provider,
       model: MODEL.id,
@@ -237,6 +240,67 @@ describe.skipIf(!connectionString)("an account's uncharged turns on the full cha
     const failed = await endEmpty(await begin(9_000), 4_000, { neverCharged: true });
     expect(failed.requestStatus).toBe('released');
     expect(await books()).toMatchObject({ used: 0, charged: 0, rows: 2 });
+  });
+
+  describe('one press of Send whose answer came back empty', () => {
+    /** What the app does by itself: the same message once more, under a key of its own. */
+    async function secondTry(holdMicrousd: number): Promise<ManagedUsageRequestReservation | null> {
+      const requestId = `agi.chat.web.${randomUUID()}-retry`;
+      const admitted = await admitSecondTry({
+        userId,
+        requestId,
+        allowanceMicrousd: ALLOWANCE,
+        leaseSeconds: 900,
+      });
+      return admitted ? { ...(await begin(holdMicrousd, requestId)), secondTry: true } : null;
+    }
+
+    it('is charged for one turn when the day is spent, and the model is not asked again', async () => {
+      await endEmpty(await begin(ALLOWANCE), ALLOWANCE);
+      await endEmpty(await begin(9_000), 4_000);
+      expect(await secondTry(9_000)).toBeNull();
+      expect(await books()).toMatchObject({ used: 4_000, rows: 2 });
+      // The person's own Retry is a turn like any other.
+      await endEmpty(await begin(9_000), 4_000);
+      expect((await books()).used).toBe(8_000);
+    });
+
+    it('is asked again once below the allowance, for nothing, also when the day is spent meanwhile', async () => {
+      await endEmpty(await begin(9_000), 4_000);
+      const again = await secondTry(9_000);
+      expect(again).not.toBeNull();
+      await endEmpty(await begin(ALLOWANCE), ALLOWANCE);
+      expect((await endEmpty(again!, 4_000)).requestStatus).toBe('released');
+      expect(await books()).toMatchObject({ used: 0, charged: 0, rows: 3 });
+      expect(await secondTry(9_000)).toBeNull();
+    });
+
+    it('is charged once when the second try answers, and the next one may be made', async () => {
+      await endEmpty(await begin(9_000), 4_000);
+      const again = await secondTry(9_000);
+      await finalizeManagedUsageRequest({
+        ...again!,
+        outcome: 'completed',
+        actualCostMicrousd: 5_000,
+      });
+      expect((await books()).used).toBe(5_000);
+      expect(await secondTry(9_000)).not.toBeNull();
+    });
+
+    it('leaves one turn past the allowance uncharged at most, however often it is marked', async () => {
+      const COST = Math.ceil(ALLOWANCE / 2.5);
+      let released = 0;
+      for (let round = 0; round < 5; round += 1) {
+        const tries = await Promise.all(Array.from({ length: 4 }, () => secondTry(COST * 2)));
+        const made = tries.filter((entry) => entry !== null);
+        expect(made.length).toBeLessThanOrEqual(1);
+        for (const entry of made) {
+          if ((await endEmpty(entry, COST)).requestStatus === 'released') released += 1;
+        }
+      }
+      expect(released * COST).toBeGreaterThanOrEqual(ALLOWANCE);
+      expect(released * COST).toBeLessThan(ALLOWANCE + COST);
+    });
   });
 
   it('charges a turn when the day cannot be counted', async () => {

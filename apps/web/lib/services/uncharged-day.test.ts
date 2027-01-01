@@ -15,6 +15,8 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 }));
 
 import {
+  admitSecondTry,
+  endSecondTry,
   errorIsProviderFailure,
   providerFailedByItself,
   staysUncharged,
@@ -176,4 +178,50 @@ describe('a failure of the provider alone', () => {
       expect(providerFailedByItself({ category })).toBe(false);
     },
   );
+});
+
+describe('a second try an app makes by itself', () => {
+  const admit = (requestId: string, over: { store?: UnchargedDayStore | null; now?: Date } = {}) =>
+    admitSecondTry(
+      { userId: 'user-1', requestId, allowanceMicrousd: ALLOWANCE, leaseSeconds: 60 },
+      { store: over.store === undefined ? store : over.store, now: over.now ?? NOW },
+    );
+  const end = (requestId: string) => endSecondTry({ userId: 'user-1', requestId }, { store });
+
+  it('is made while the day has room, and not after', async () => {
+    await ask('first', ALLOWANCE - 1);
+    expect(await admit('a-retry')).toBe(true);
+    await end('a-retry');
+    await ask('second', 1);
+    expect(await admit('b-retry')).toBe(false);
+    expect(await admit('b-retry', { now: TOMORROW })).toBe(true);
+  });
+
+  it('counts nothing by asking', async () => {
+    await ask('first', ALLOWANCE - 1);
+    for (const requestId of ['a', 'b', 'c']) {
+      await admit(requestId);
+      await end(requestId);
+    }
+    expect(await ask('second', 5)).toBe(true);
+    expect(await ask('third', 5)).toBe(false);
+  });
+
+  it('is made one at a time, however many are asked for at once', async () => {
+    const asked = Array.from({ length: 20 }, (_, index) => `try-${index}`);
+    const admitted = await Promise.all(asked.map((requestId) => admit(requestId)));
+    expect(admitted.filter(Boolean)).toHaveLength(1);
+    await end('another');
+    expect(await admit('late')).toBe(false);
+    await end(asked[admitted.indexOf(true)]!);
+    expect(await admit('late')).toBe(true);
+  });
+
+  it('is not made when the store cannot answer', async () => {
+    expect(await admit('a', { store: null })).toBe(false);
+    const broken = Object.assign(createMemoryKeyValueStore(), {
+      set: () => Promise.reject(new Error('unreachable')),
+    });
+    expect(await admit('a', { store: broken })).toBe(false);
+  });
 });

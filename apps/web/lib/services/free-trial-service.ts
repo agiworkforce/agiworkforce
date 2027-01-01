@@ -52,7 +52,7 @@ import { withoutNativeDocumentData } from '@/app/api/llm/v1/chat/completions/lib
 import { DEFAULT_CHAT_TOOL_MAX_STEPS } from '@agiworkforce/cloud-contracts';
 import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding-class';
 import { getKeyValueStore } from '@/lib/server/key-value';
-import { staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
+import { endSecondTry, staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 import {
   admitFreeUsage,
   readStoredFreeWindows,
@@ -181,6 +181,8 @@ export type FreeTrialReservation = {
    * account's reset time.
    */
   heldAtCap?: true;
+  /** An app asked again by itself (`admitSecondTry`), so a turn that gives nothing is never charged. */
+  secondTry?: true;
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
@@ -1450,7 +1452,7 @@ async function settleUnmeteredFreeTurn(
   }
 }
 
-export async function settleFreeTrialRequest(params: {
+interface FreeTrialSettlement {
   reservation: FreeTrialReservation;
   outcome: FreeTrialSettlementOutcome;
   provider?: string;
@@ -1460,7 +1462,18 @@ export async function settleFreeTrialRequest(params: {
   attempt?: GenerationAttempt | null;
   /** The provider or the platform failed by itself, so the day's allowance never charges the turn. */
   neverCharged?: boolean;
-}): Promise<number | null> {
+}
+
+export async function settleFreeTrialRequest(params: FreeTrialSettlement): Promise<number | null> {
+  try {
+    return await settleFreeTurn(params);
+  } finally {
+    const { secondTry, userId, requestId } = params.reservation;
+    if (secondTry) await endSecondTry({ userId, requestId });
+  }
+}
+
+async function settleFreeTurn(params: FreeTrialSettlement): Promise<number | null> {
   const attempt = params.attempt === undefined ? { outcome: params.outcome } : params.attempt;
   const attemptOutcome = attempt?.outcome ?? null;
   const errorClass = attempt ? attemptErrorClass(attempt) : null;
@@ -1509,7 +1522,7 @@ export async function settleFreeTrialRequest(params: {
       turnId: params.reservation.requestId,
       costMicrousd: providerAbsorbedMicrousd,
       allowanceMicrousd: unchargedDayMicrousd('free'),
-      neverCharged: params.neverCharged,
+      neverCharged: params.neverCharged === true || params.reservation.secondTry === true,
     }))
       ? 0
       : Math.min(providerAbsorbedMicrousd, Math.floor(params.reservation.reservedMicrousd));
