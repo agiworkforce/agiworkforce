@@ -720,6 +720,22 @@
     "continuesWhenConnected": "{{app}}이(가) 연결되면 이 답변이 이어집니다. 이미 변경한 내용이 있으면 이어지지 않습니다.",
     "retryAfterConnect": "연결한 후 이 요청을 다시 실행하세요."
   },
+  "connectorConnect": {
+    "cannotConnect": "여기서는 {{app}}을(를) 연결할 수 없습니다",
+    "connect": "{{app}} 연결",
+    "reconnect": "{{app}} 다시 연결",
+    "needsPermission": "{{app}}에 추가 권한이 필요합니다",
+    "notSetUp": "여기에는 {{app}} 로그인이 설정되어 있지 않습니다.",
+    "notConnected": "이 작업에는 아직 연결되지 않은 {{app}} 계정이 필요합니다.",
+    "expired": "{{app}} 로그인이 만료되었거나 취소되었습니다.",
+    "missingPermission": "{{app}}이(가) 연결되어 있지만 이 작업에 필요한 권한이 없습니다.",
+    "rejected": "{{app}}이(가) 저장된 로그인을 더 이상 허용하지 않습니다.",
+    "willRequest": "요청할 권한",
+    "wouldRequest": "요청했을 권한",
+    "requestedPermissions": "요청된 권한",
+    "morePermissions": "외 {{number}}개",
+    "retryTurn": "이 요청 다시 시도"
+  },
   "homeStarters": {
     "label": "추천",
     "image": {

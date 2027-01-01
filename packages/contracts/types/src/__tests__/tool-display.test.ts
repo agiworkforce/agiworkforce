@@ -105,6 +105,14 @@ describe('getToolDisplayLabel', () => {
     );
   });
 
+  it.each(['agi_reconnect', 'mcp__google-calendar__agi_reconnect'])(
+    'never shows the internal name of %s',
+    (name) => {
+      expect(Object.values(getToolDisplayLabel(name)).join(' ')).not.toMatch(/agi/i);
+      expect(getToolDisplayLabel(name).displayName).toBe('Reconnect');
+    },
+  );
+
   it('humanizes an unknown snake_case tool name as a fallback', () => {
     expect(getToolDisplayLabel('totally_unknown_tool').displayName).toBe('Totally Unknown Tool');
   });

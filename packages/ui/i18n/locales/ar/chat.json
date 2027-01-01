@@ -1027,6 +1027,22 @@
     "continuesWhenConnected": "سيكمل هذا الرد بعد ربط {{app}}، ما لم يكن قد أجرى تغييرًا بالفعل.",
     "retryAfterConnect": "بعد الربط، شغّل هذا الطلب مرة أخرى."
   },
+  "connectorConnect": {
+    "cannotConnect": "لا يمكن ربط {{app}} هنا",
+    "connect": "ربط {{app}}",
+    "reconnect": "إعادة ربط {{app}}",
+    "needsPermission": "يحتاج {{app}} إلى أذونات إضافية",
+    "notSetUp": "لم يُضبط تسجيل الدخول إلى {{app}} هنا.",
+    "notConnected": "يتطلب هذا حسابك في {{app}}، وهو غير مرتبط بعد.",
+    "expired": "انتهت صلاحية تسجيل دخولك إلى {{app}} أو أُلغيت.",
+    "missingPermission": "{{app}} مرتبط، لكن ينقصه إذن يتطلبه هذا.",
+    "rejected": "لم يعد {{app}} يقبل تسجيل الدخول المحفوظ.",
+    "willRequest": "سيُطلب ما يلي",
+    "wouldRequest": "كان سيُطلب ما يلي",
+    "requestedPermissions": "الأذونات المطلوبة",
+    "morePermissions": "+{{number}} أخرى",
+    "retryTurn": "إعادة محاولة هذا الطلب"
+  },
   "homeStarters": {
     "label": "اقتراحات",
     "image": {

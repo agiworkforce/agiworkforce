@@ -152,6 +152,7 @@ export * from './slack-channel-policies';
 export * from './trigger-sources';
 export * from './project-studio';
 export * from './artifact-library';
+export * from './connector-connect-copy';
 export * from './connector-consent-points';
 export * from './connector-trust-copy';
 export * from './connector-outcome';

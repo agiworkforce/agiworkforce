@@ -87,9 +87,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Explanation text per reason, for example 'Your <name> authorization doesn't cover what <tool> asked for.'
+- Explanation text per reason, for example '<name> is connected, but without a permission this needs.', and the sentences of the connect dialog for what it asks for; no tool name.
 - Mobile alert titles from connector authorization notices.
-- CLI: '<name> needs reconnecting before <tool> can run. Open <url> to reconnect it, then ask again and the task continues from there.' (apps/cli/src/cloud/connectors.rs ConnectorReconnect.notice).
+- CLI: '<name> needs reconnecting before this can run. Open <url> to reconnect it, then ask again and the task continues from there.' (apps/cli/src/cloud/connectors.rs ConnectorReconnect.notice).
 
 **Settings**
 

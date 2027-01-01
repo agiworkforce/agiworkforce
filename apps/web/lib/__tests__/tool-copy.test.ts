@@ -33,6 +33,12 @@ describe('the name of a tool as people read it', () => {
     expect(readableToolName('mcp__github__create_issue')).toBe('Create Issue in GitHub');
   });
 
+  it('offers a reconnect by the name of the app', () => {
+    const name = 'mcp__google-calendar__agi_reconnect';
+    expect(readableToolName(name)).toBe('Reconnect Google Calendar');
+    expect(humanizeToolName(name)).toBe('Reconnect Google Calendar');
+  });
+
   it('spells out a tool nobody wrote a name for', () => {
     expect(readableToolName('retired_tool')).toBe('Retired Tool');
   });

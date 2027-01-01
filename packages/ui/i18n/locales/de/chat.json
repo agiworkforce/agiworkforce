@@ -723,6 +723,22 @@
     "continuesWhenConnected": "Diese Antwort wird fortgesetzt, sobald {{app}} verbunden ist, sofern sie noch nichts geändert hat.",
     "retryAfterConnect": "Nach dem Verbinden diese Anfrage erneut ausführen."
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} kann hier nicht verbunden werden",
+    "connect": "{{app}} verbinden",
+    "reconnect": "{{app}} erneut verbinden",
+    "needsPermission": "{{app}} braucht weitere Berechtigungen",
+    "notSetUp": "Die Anmeldung bei {{app}} ist hier nicht eingerichtet.",
+    "notConnected": "Dafür wird dein {{app}}-Konto benötigt, das noch nicht verbunden ist.",
+    "expired": "Deine Anmeldung bei {{app}} ist abgelaufen oder wurde widerrufen.",
+    "missingPermission": "{{app}} ist verbunden, aber ohne eine dafür nötige Berechtigung.",
+    "rejected": "{{app}} akzeptiert die gespeicherte Anmeldung nicht mehr.",
+    "willRequest": "Angefordert wird",
+    "wouldRequest": "Angefordert würde",
+    "requestedPermissions": "Angeforderte Berechtigungen",
+    "morePermissions": "+{{number}} weitere",
+    "retryTurn": "Diese Anfrage wiederholen"
+  },
   "homeStarters": {
     "label": "Vorschläge",
     "image": {

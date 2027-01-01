@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import { Plug, RotateCw, ShieldAlert } from 'lucide-react';
-import { CONNECTOR_ACCESS_PENDING_NOTE } from '@agiworkforce/cloud-contracts';
+import {
+  CONNECTOR_ACCESS_PENDING_NOTE,
+  connectorConnectAction,
+  connectorConnectExplanation,
+  connectorConnectHeadline,
+  connectorRequestedAccess,
+} from '@agiworkforce/cloud-contracts';
 import { useUiTranslation } from '@agiworkforce/ui';
 
 import { cn } from '../lib/utils';
@@ -37,7 +43,7 @@ export function ConnectorConnectProvider({
   );
 }
 
-const MAX_VISIBLE_SCOPES = 8;
+const MAX_VISIBLE_PERMISSIONS = 8;
 const CONNECT_ACTION_CLASS =
   'inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
@@ -45,34 +51,6 @@ export interface ConnectorConnectCardProps {
   request: ConnectorConnectRequest;
   onRetryTurn?: () => void;
   className?: string;
-}
-
-function headlineFor(request: ConnectorConnectRequest): string {
-  if (request.connectUrl === null) return `${request.connectorName} can’t be connected here`;
-  switch (request.reason) {
-    case 'not_connected':
-      return `Connect ${request.connectorName}`;
-    case 'insufficient_scope':
-      return `${request.connectorName} needs more permission`;
-    default:
-      return `Reconnect ${request.connectorName}`;
-  }
-}
-
-function explanationFor(request: ConnectorConnectRequest, toolLabel: string): string {
-  if (request.connectUrl === null) {
-    return `${toolLabel} needs your authorization, but this deployment has no ${request.connectorName} authorization app configured, so there is nothing to connect to yet.`;
-  }
-  switch (request.reason) {
-    case 'not_connected':
-      return `${toolLabel} needs access to your ${request.connectorName} account, which isn’t connected yet.`;
-    case 'authorization_expired':
-      return `Your ${request.connectorName} authorization expired or was revoked, so ${toolLabel} couldn’t run.`;
-    case 'insufficient_scope':
-      return `Your ${request.connectorName} authorization doesn’t cover what ${toolLabel} asked for.`;
-    case 'authorization_unavailable':
-      return `${request.connectorName} rejected the stored authorization for this account, so ${toolLabel} couldn’t run.`;
-  }
 }
 
 function ConnectorConnectCardImpl({ request, onRetryTurn, className }: ConnectorConnectCardProps) {
@@ -89,13 +67,11 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
     () => (request.connectUrl ? buildConnectHref(request.connectUrl, returnPath) : null),
     [request.connectUrl, returnPath],
   );
-  const actionLabel = `${request.reason === 'not_connected' ? 'Connect' : 'Reconnect'} ${request.connectorName}`;
-
-  const toolLabel = `${request.connectorName}, ${request.toolName}`;
-  const headline = headlineFor(request);
-  const explanation = explanationFor(request, toolLabel);
-  const visibleScopes = request.scopes.slice(0, MAX_VISIBLE_SCOPES);
-  const hiddenScopeCount = request.scopes.length - visibleScopes.length;
+  const headline = connectorConnectHeadline(request, t);
+  const actionLabel = connectorConnectAction(request, t);
+  const permissions = useMemo(() => connectorRequestedAccess(request.scopes), [request.scopes]);
+  const visiblePermissions = permissions.slice(0, MAX_VISIBLE_PERMISSIONS);
+  const hiddenPermissionCount = permissions.length - visiblePermissions.length;
 
   return (
     <div
@@ -120,30 +96,32 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
         <div className="min-w-0 flex-1 space-y-2">
           <div className="space-y-1">
             <p className="font-medium text-foreground">{headline}</p>
-            <p className="text-xs text-muted-foreground">{explanation}</p>
-            <p className="text-caption text-muted-foreground">
-              Requested by <span className="font-mono">{request.qualifiedToolName}</span>
+            <p className="text-xs text-muted-foreground">
+              {connectorConnectExplanation(request, t)}
             </p>
           </div>
 
-          {visibleScopes.length > 0 ? (
+          {visiblePermissions.length > 0 ? (
             <div className="space-y-1">
               <p className="text-caption font-medium text-muted-foreground">
-                {href === null ? 'Would request' : 'This will request'}
+                {href === null
+                  ? t('connectorConnect.wouldRequest', 'Would request')
+                  : t('connectorConnect.willRequest', 'This will request')}
               </p>
-              <ul className="flex flex-wrap gap-1" aria-label="Requested permissions">
-                {visibleScopes.map((scope) => (
-                  <li
-                    key={scope}
-                    className="max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 font-mono text-caption text-muted-foreground"
-                    title={scope}
-                  >
-                    {scope}
+              <ul
+                className="space-y-1 text-xs text-muted-foreground"
+                aria-label={t('connectorConnect.requestedPermissions', 'Requested permissions')}
+              >
+                {visiblePermissions.map((permission) => (
+                  <li key={permission} className="break-words">
+                    {permission}
                   </li>
                 ))}
-                {hiddenScopeCount > 0 ? (
-                  <li className="rounded-md px-1.5 py-0.5 text-caption text-muted-foreground">
-                    +{hiddenScopeCount} more
+                {hiddenPermissionCount > 0 ? (
+                  <li>
+                    {t('connectorConnect.morePermissions', '+{{number}} more', {
+                      number: hiddenPermissionCount,
+                    })}
                   </li>
                 ) : null}
               </ul>
@@ -177,7 +155,7 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
                 className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <RotateCw className="me-1 h-3 w-3" aria-hidden="true" />
-                Retry this turn
+                {t('connectorConnect.retryTurn', 'Retry this turn')}
               </button>
             ) : null}
           </div>

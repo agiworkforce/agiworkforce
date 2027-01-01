@@ -63,7 +63,10 @@ describe('the web "needs more permission" card', () => {
     render(<ConnectorConnectCard request={STEP_UP} />);
 
     expect(screen.getByText('Gmail needs more permission')).toBeTruthy();
-    expect(requestedList()).toEqual([READONLY, COMPOSE]);
+    expect(requestedList()).toEqual([
+      'Reads your Gmail messages and attachments.',
+      'Creates and edits drafts in your Gmail account and can send them.',
+    ]);
     expect(screen.queryByText('https://mail.google.com/')).toBeNull();
     expect(screen.getByTestId('connector-connect-link').getAttribute('href')).toContain(
       'connectorId=gmail',

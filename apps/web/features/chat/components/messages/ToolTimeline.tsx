@@ -23,7 +23,12 @@ import { readableToolName } from '@/lib/tool-copy';
 import { ToolCallCard, type ToolCall, type ToolCallStatus } from '../ToolCallCard';
 import { FileTypeIcon } from './FileTypeIcon';
 import type { ResearchSource } from '../../stores/research-panel-store';
-import { parseQualifiedMcpToolName, describeMcpTool } from '@agiworkforce/cloud-contracts';
+import {
+  asksForMorePermission,
+  connectorNeedsPermission,
+  describeMcpTool,
+  parseQualifiedMcpToolName,
+} from '@agiworkforce/cloud-contracts';
 import { runStatusLabel, toolStepKind, type ToolStepKind } from '@agiworkforce/types';
 import {
   readConnectorConnectRequest,
@@ -117,7 +122,7 @@ export function humanizeToolName(
   }
 
   const mcpTool = describeMcpTool(name);
-  if (mcpTool) return `${mcpTool.toolLabel} in ${mcpTool.serverLabel}`;
+  if (mcpTool) return mcpTool.label;
 
   const map: Record<string, string> = {
     web_search: 'Web search',
@@ -183,6 +188,14 @@ function findConnectRequest(tool: ToolEntry): ConnectorConnectRequest | null {
   });
 }
 
+/** What a step says when the person's connection lacks a permission: it waits, it did not fail. */
+function missingPermissionSentence(request: ConnectorConnectRequest | null): string | null {
+  if (!request || !asksForMorePermission(request)) return null;
+  return connectorNeedsPermission(request.connectorName, (key, english, values) =>
+    translateUi('chat', key, english, values),
+  );
+}
+
 interface EntryGroup {
   parallelGroup?: string;
   entries: ToolEntry[];
@@ -192,6 +205,14 @@ interface EntryGroup {
 // Counting it as a failure tells the user their own decision broke something.
 function isDeniedToolEntry(tool: ToolEntry): boolean {
   return tool.approved === false;
+}
+
+function isFailedToolEntry(tool: ToolEntry): boolean {
+  return (
+    tool.status === 'failed' &&
+    !isDeniedToolEntry(tool) &&
+    missingPermissionSentence(findConnectRequest(tool)) === null
+  );
 }
 
 function stableId(tool: ToolEntry, index: number): string {
@@ -360,6 +381,14 @@ function buildCompactSummary(tools: ToolEntry[]): string {
   return `${capitalized}, ${rest.join(', ')}, ${last}`;
 }
 
+/** The one line of a run whose every step waits for the same missing permission. */
+function onlyMissingPermission(tools: ToolEntry[]): string | null {
+  const sentences = new Set(
+    tools.map((tool) => missingPermissionSentence(findConnectRequest(tool))),
+  );
+  return sentences.size === 1 ? ([...sentences][0] ?? null) : null;
+}
+
 const COMPACT_THRESHOLD = 3;
 const LAPSED_STEP_LEAD = 'Did not run';
 
@@ -383,10 +412,13 @@ function TimelineStepRow({
   renderInputRequest,
   renderApprovalRequest,
   codeRunConversationId,
+  lineAbove,
 }: {
   tool: ToolEntry;
   toolCall: ToolCall;
   showParameters: boolean;
+  /** The line over the steps; a step that would only repeat it shows its card alone. */
+  lineAbove: string;
   searchSources?: ResearchSource[];
   onApprove?: (toolCallId: string) => void;
   onReject?: (toolCallId: string) => void;
@@ -414,10 +446,18 @@ function TimelineStepRow({
 
   const connectRequest = useMemo(() => findConnectRequest(tool), [tool]);
 
+  const missingPermission = missingPermissionSentence(connectRequest);
+
   const humanLabel =
-    tool.summary ?? humanizeToolName(tool.name, tool.args, tool.parameters, tool.statusPhrase);
+    missingPermission ??
+    tool.summary ??
+    humanizeToolName(tool.name, tool.args, tool.parameters, tool.statusPhrase);
   const displayToolCall: ToolCall = connectRequest
-    ? { ...withoutRawOutput(toolCall), name: humanLabel }
+    ? {
+        ...withoutRawOutput(toolCall),
+        name: humanLabel,
+        ...(missingPermission ? { status: 'complete' as const } : {}),
+      }
     : { ...toolCall, name: humanLabel };
   const approvalRequest =
     tool.status === 'awaiting_approval' && tool.toolCallId
@@ -426,33 +466,35 @@ function TimelineStepRow({
 
   return (
     <div className="flex flex-col gap-0.5">
-      <div className="flex items-start gap-2.5">
-        <div className="mt-0.5 shrink-0">
-          {hasFile ? (
-            <FileTypeIcon filename={filename} className="h-4 w-4 text-muted-foreground" />
-          ) : StepIcon ? (
-            <StepIcon className="h-4 w-4 text-muted-foreground" />
-          ) : null}
-        </div>
-        {/* A web-search step has no request or response payload and shows its
+      {missingPermission !== null && missingPermission === lineAbove ? null : (
+        <div className="flex items-start gap-2.5">
+          <div className="mt-0.5 shrink-0">
+            {hasFile ? (
+              <FileTypeIcon filename={filename} className="h-4 w-4 text-muted-foreground" />
+            ) : StepIcon ? (
+              <StepIcon className="h-4 w-4 text-muted-foreground" />
+            ) : null}
+          </div>
+          {/* A web-search step has no request or response payload and shows its
             result count below, so it gets a plain label rather than an empty
             expandable card. */}
-        <div className="flex-1 min-w-0">
-          {approvalRequest ??
-            (isWebSearch ? (
-              <span className="text-sm text-foreground">{humanLabel}</span>
-            ) : (
-              <ToolCallCard
-                toolCall={displayToolCall}
-                showParameters={showParameters}
-                onApprove={onApprove}
-                onReject={onReject}
-                expired={expired}
-                onResend={onResend}
-              />
-            ))}
+          <div className="flex-1 min-w-0">
+            {approvalRequest ??
+              (isWebSearch ? (
+                <span className="text-sm text-foreground">{humanLabel}</span>
+              ) : (
+                <ToolCallCard
+                  toolCall={displayToolCall}
+                  showParameters={showParameters}
+                  onApprove={onApprove}
+                  onReject={onReject}
+                  expired={expired}
+                  onResend={onResend}
+                />
+              ))}
+          </div>
         </div>
-      </div>
+      )}
       {hasFile && (
         <div className="ps-7">
           <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 max-w-full">
@@ -520,7 +562,7 @@ function buildToolAnnouncement(tools: ToolEntry[]): string {
   }
 
   const denied = tools.filter(isDeniedToolEntry).length;
-  const failed = tools.filter((t) => t.status === 'failed' && !isDeniedToolEntry(t)).length;
+  const failed = tools.filter(isFailedToolEntry).length;
   if (failed > 0) {
     return translateUiPlural('chat', 'counts.toolCallsFailed', failed, {
       one: '{{count}} tool call failed',
@@ -577,10 +619,7 @@ function ToolTimeline({
   const waitingStep = approvalAskedElsewhere
     ? tools.find((t) => t.status === 'awaiting_approval')
     : undefined;
-  const errorCount = useMemo(
-    () => tools.filter((t) => t.status === 'failed' && !isDeniedToolEntry(t)).length,
-    [tools],
-  );
+  const errorCount = useMemo(() => tools.filter(isFailedToolEntry).length, [tools]);
   const deniedCount = useMemo(() => tools.filter(isDeniedToolEntry).length, [tools]);
   const hasConnectRequest = useMemo(
     () => tools.some((t) => findConnectRequest(t) !== null),
@@ -609,7 +648,7 @@ function ToolTimeline({
         ? translateUi('chat', 'question.waiting', 'Waiting for your answer')
         : lapsedStep
           ? `${LAPSED_STEP_LEAD}: ${stepLabel(lapsedStep)}`
-          : buildCompactSummary(tools),
+          : (onlyMissingPermission(tools) ?? buildCompactSummary(tools)),
     [lapsedStep, tools, waitingStep],
   );
 
@@ -772,6 +811,7 @@ function ToolTimeline({
                                 renderInputRequest={renderInputRequest}
                                 renderApprovalRequest={renderApprovalRequest}
                                 codeRunConversationId={codeRunConversationId}
+                                lineAbove={summary}
                               />
                             );
                           })}
@@ -824,13 +864,14 @@ function ToolTimeline({
                           renderInputRequest={renderInputRequest}
                           renderApprovalRequest={renderApprovalRequest}
                           codeRunConversationId={codeRunConversationId}
+                          lineAbove={summary}
                         />
                       );
                     });
                   });
                 })()}
 
-                {!hasRunning && !hasAwaiting && errorCount === 0 && (
+                {!hasRunning && !hasAwaiting && !hasConnectRequest && errorCount === 0 && (
                   <div className="flex items-center gap-2 pt-1">
                     <CircleCheck
                       className="w-4 h-4 shrink-0 text-muted-foreground"

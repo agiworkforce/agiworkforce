@@ -723,6 +723,22 @@
     "continuesWhenConnected": "Questa risposta continuerà quando {{app}} sarà connesso, a meno che non abbia già fatto una modifica.",
     "retryAfterConnect": "Dopo la connessione, esegui di nuovo questa richiesta."
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} non può essere connesso qui",
+    "connect": "Connetti {{app}}",
+    "reconnect": "Riconnetti {{app}}",
+    "needsPermission": "{{app}} ha bisogno di altre autorizzazioni",
+    "notSetUp": "L’accesso a {{app}} non è configurato qui.",
+    "notConnected": "Serve il tuo account {{app}}, che non è ancora connesso.",
+    "expired": "Il tuo accesso a {{app}} è scaduto o è stato revocato.",
+    "missingPermission": "{{app}} è connesso, ma senza un’autorizzazione necessaria per questo.",
+    "rejected": "{{app}} non accetta più l’accesso salvato.",
+    "willRequest": "Verrà richiesto",
+    "wouldRequest": "Verrebbe richiesto",
+    "requestedPermissions": "Autorizzazioni richieste",
+    "morePermissions": "+{{number}} in più",
+    "retryTurn": "Riprova questa richiesta"
+  },
   "homeStarters": {
     "label": "Suggerimenti",
     "image": {
