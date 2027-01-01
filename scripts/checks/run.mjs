@@ -34,6 +34,7 @@ const SCRIPTS = fileURLToPath(new URL('..', import.meta.url));
 const HEAVY_JOB = path.join(SCRIPTS, 'dev/heavy-job.sh');
 const WORKER = path.join(SCRIPTS, 'checks/lane.mjs');
 const STOP_SECONDS = 60;
+const QUEUE_NOTICE_MS = 3000;
 
 // Weekly workflows that measure the repository itself and need no account. The
 // other scheduled ones are in docs/development/ci-and-deploys.md.
@@ -116,9 +117,9 @@ class Checks {
 
   /** Runs something as the account the lanes belong to, which is not root in a cloud session. */
   asLaneUser(command, args) {
-    return this.machine.root
-      ? ['runuser', ['-u', LANE_USER, '--', command, ...args]]
-      : [command, args];
+    if (!this.machine.root) return [command, args];
+    const home = `HOME=${this.machine.home}`;
+    return ['runuser', ['-u', LANE_USER, '--', 'env', home, command, ...args]];
   }
 
   prepare() {
@@ -237,7 +238,7 @@ class Checks {
   }
 
   /** One worker: a heavy-job slot, one copy of the commit, one or more lanes in order. */
-  async worker(slot, jobs, plans) {
+  async worker(slot, jobs, plans, onStart = () => {}) {
     const slotFolder = path.join(this.work, String(slot));
     const file = `${slotFolder}.json`;
     const result = `${slotFolder}.result.json`;
@@ -261,9 +262,10 @@ class Checks {
     const child = spawn('bash', [HEAVY_JOB, command, ...args], {
       cwd: this.root,
       detached: true,
-      stdio: ['ignore', 'ignore', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.running.add(child);
+    child.stdout.once('data', onStart);
     let complaint = '';
     child.stderr.on('data', (chunk) => {
       complaint = (complaint + chunk).slice(-4000);
@@ -349,7 +351,14 @@ class Checks {
           const [lane] = waiting.splice(index, 1);
           const slot = freeSlots.shift();
           active.set(lane.id, lane);
-          this.say(`${lane.id}: started`);
+          const queued = setTimeout(
+            () => this.say(`${lane.id}: waiting for a heavy-job slot of this machine`),
+            QUEUE_NOTICE_MS,
+          );
+          const onStart = () => {
+            clearTimeout(queued);
+            this.say(`${lane.id}: started`);
+          };
           const known = structuredClone(plans);
           for (const jobId of lane.after) {
             const parts = this.plan.wanted.filter((id) => id.split('/')[1] === jobId);
@@ -358,7 +367,7 @@ class Checks {
               outputs: {},
             };
           }
-          this.worker(slot, [this.job(lane)], known)
+          this.worker(slot, [this.job(lane)], known, onStart)
             .then(([result]) => {
               const { outputs: _outputs, jobId: _job, workflow: _workflow, ...kept } = result;
               if (!this.stopping) {
@@ -372,6 +381,7 @@ class Checks {
             })
             .catch((error) => this.say(`${lane.id}: ${error.message}`))
             .finally(() => {
+              clearTimeout(queued);
               active.delete(lane.id);
               freeSlots.push(slot);
               next();

@@ -53,6 +53,7 @@ function session(t, { kernel = 'Linux', fail = '' } = {}) {
     );
   stub('uname', `echo ${kernel}`);
   for (const name of [
+    'chmod',
     'flock',
     'apt-get',
     'useradd',

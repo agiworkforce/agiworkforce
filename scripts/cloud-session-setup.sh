@@ -53,9 +53,15 @@ as_lane_user() {
 # Lanes run as an ordinary user with sudo, as on GitHub's machines: Postgres refuses to start as
 # root, and a test that expects "permission denied" never sees it there.
 lane_user() {
+  local folder="$REPO"
   packages sudo python3-venv || return 1
   id "$LANE_USER" >/dev/null 2>&1 ||
     useradd --create-home --home-dir "$LANE_HOME" --shell /bin/bash "$LANE_USER" || return 1
+  # The lanes read the history and the packages of this clone, wherever the session put it.
+  while [ "$folder" != / ]; do
+    chmod a+rx "$folder"
+    folder="$(dirname "$folder")"
+  done
   [ -f "$SUDOERS" ] && return 0
   printf '%s\n' "$LANE_USER ALL=(ALL) NOPASSWD:ALL" \
     "Defaults:$LANE_USER env_keep += \"http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY\"" \

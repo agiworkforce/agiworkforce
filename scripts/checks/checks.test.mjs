@@ -64,7 +64,7 @@ const cloud = {
   arch: 'X64',
   cloud: true,
   disposable: true,
-  home: '/home/agi-checks',
+  home: '/home/someone',
   xcode: 0,
   metal: false,
 };
@@ -142,13 +142,13 @@ jobs:
     services:
       postgres:
         image: pgvector/pgvector:pg16
-        env: { POSTGRES_DB: app_test, POSTGRES_USER: app, POSTGRES_PASSWORD: secret }
+        env: { POSTGRES_DB: app_test, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
         ports: ['5432:5432']
     env:
-      DATABASE_URL: postgres://app:secret@localhost:5432/app_test
+      DATABASE_URL: postgres://app@localhost:5432/app_test
       AGI_DATABASE_WS_PROXY: 127.0.0.1:5433
     steps:
-      - run: psql postgres://app:secret@127.0.0.1:5432/app_test
+      - run: psql postgres://app@127.0.0.1:5432/app_test
         env: { PROXY_PORT: '5433' }
 `;
 
@@ -163,8 +163,8 @@ describe('the database of a lane', () => {
       initialState(),
       { pins },
     );
-    assert.equal(step.script, 'psql postgres://app:secret@127.0.0.1:6001/app_test');
-    assert.equal(step.envs.DATABASE_URL, 'postgres://app:secret@localhost:6001/app_test');
+    assert.equal(step.script, 'psql postgres://app@127.0.0.1:6001/app_test');
+    assert.equal(step.envs.DATABASE_URL, 'postgres://app@localhost:6001/app_test');
     assert.equal(step.envs.AGI_DATABASE_WS_PROXY, '127.0.0.1:6002');
     assert.equal(step.envs.PROXY_PORT, '6002');
     assert.equal(step.cwd, '/work/1/repo');

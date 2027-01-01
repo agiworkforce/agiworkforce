@@ -317,6 +317,8 @@ async function runLane(job, context) {
 }
 
 async function main() {
+  // The slot is ours from here on; the command that waits for it says so.
+  process.stdout.write('started\n');
   os.setPriority(0, 5);
   const texts = Object.fromEntries(
     [...new Set(input.jobs.map((job) => job.workflow))].map((file) => [
