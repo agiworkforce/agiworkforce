@@ -173,8 +173,8 @@ install_everything() {
     start_docker
   } >>"$LOG" 2>&1
   if [ ${#MISSING[@]} -gt 0 ]; then
-    list="$(printf '%s; ' "${MISSING[@]}")"
-    echo "Cloud session NOT ready for pnpm checks. Missing: ${list%; }. Log: $LOG"
+    list="$(printf ' %s.' "${MISSING[@]}")"
+    echo "Cloud session NOT ready for pnpm checks. Missing:$list Log: $LOG"
     return 1
   fi
   printf '%s\n' "$wanted" >"$STATE/ready"
