@@ -204,18 +204,20 @@ the Linux builds use D-Bus.
   3 GiB of memory, end the connection or cause a panic. Repaired in `zbus` 5.19.2 and 6.10.0 and in
   `zvariant` 5.15.2.
 
-`Cargo.lock` holds `zbus` 5.19.2 and 6.10.0 and `zvariant` 5.15.2. All were published on 2026-12-29 and locked
-on 2026-12-30: as security updates they skip the seven days of waiting. `zbus` 6.10.0 brings `zocket` 0.3.0,
-a small library of the same project for passing file descriptors over a socket. The repaired copy of 5.19.0
+- [RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752): a deadlock could stop a D-Bus service
+  from answering. Repaired in `zbus` 5.19.3 and 6.12.0.
+
+`Cargo.lock` holds `zbus` 5.19.3 and 6.12.0 and `zvariant` 5.15.2. As security updates they skip the seven days
+of waiting. `zbus` 6 brings `zocket` 0.3.0, a small library of the same project for passing file descriptors over
+a socket. The repaired copy of 5.19.0
 that `patches/zbus` held from 2026-12-27 is gone, because the published 5.19.2 has the fix.
 `apps/desktop/gpui/tests/dbus_unknown_fields.rs` stays: it sends such messages over a real socket and runs in
 the native desktop job of `ci.yml`.
 
-`Cargo.lock` still lists `zbus` 4.4.0 and `zvariant` 4.2.0, below `secret-service` 4.0.0, because of a cargo
-rule about optional features of `keyring` 3. No target and no feature set builds them, and `cargo deny` does
-not count them, but `cargo audit` reads the whole file and reports them. Do not drop keyring's `crypto-rust`
-feature to get rid of them: with that feature keyring encrypts what it sends to the keyring service, without
-it, it does not.
+`Cargo.lock` no longer lists `zbus` 4.4.0 and `zvariant` 4.2.0. They came in below `secret-service` 4.0.0, a store
+of `keyring` 3 that no target builds, only because `crypto-rust` and `vendored` were asked for through `keyring`.
+`apps/desktop/src-tauri/Cargo.toml` now asks `dbus-secret-service`, the store in use, for both by itself. Do not
+drop `crypto-rust` there: with it, what is sent to the keyring service is encrypted, without it, it is not.
 
 ## Glob and minimatch interoperability
 

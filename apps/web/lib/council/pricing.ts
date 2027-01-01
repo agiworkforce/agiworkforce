@@ -151,12 +151,28 @@ function sandboxRunMicrousd(): number {
   return chargeMicrousdForProviderCost(seconds * getSandboxComputeMicrousdPerSecond());
 }
 
-function callCeiling(model: string, shape: CouncilCallShape, maxTokens: number, steps: number) {
+function callCeiling(
+  model: string,
+  shape: Parameters<typeof stepCeilingMicrousd>[1],
+  maxTokens: number,
+  steps: number,
+) {
   let total = 0;
   for (let step = 0; step < steps; step += 1) {
     total += stepCeilingMicrousd(model, shape, maxTokens, step);
   }
   return total;
+}
+
+/** What one agent needs to search or run code at all, or to do so for as long as it may. */
+export function toolWorkMicrousd(
+  model: string,
+  promptTokens: number,
+  code: boolean,
+  steps: number,
+): number {
+  const maxTokens = LEAST_ANSWER_TOKENS + LEAST_THINKING_TOKENS;
+  return callCeiling(model, { promptTokens, tools: true, code, cacheable: true }, maxTokens, steps);
 }
 
 function leastTokens(prompt: CouncilPrompt, shape: CouncilCallShape): number {

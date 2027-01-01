@@ -109,9 +109,7 @@ describe('presentTurnFailure', () => {
     // The limit belongs to the provider's traffic, not to the reader's
     // account: blaming the account sent readers to check billing that was
     // fine.
-    expect(limited.headline).toBe(
-      'DeepSeek is taking too many requests right now. Try again in a moment, or switch model.',
-    );
+    expect(limited.headline).toBe('DeepSeek is busy. Try again in a moment or switch models.');
     expect(limited.category).toBe('rate-limit');
     expect(limited.retryable).toBe(true);
     expect(limited.action).toEqual({ kind: 'switch-model', label: 'Switch model' });
@@ -209,7 +207,7 @@ describe('presentTurnFailure', () => {
       presentTurnFailure({ ...tooLong, provider: 'lmstudio', message: figures }),
     ).toMatchObject({
       headline:
-        'This chat is longer than what LM Studio loaded the model for. Raise the context length in LM Studio and load the model again: coding needs about 25,000 tokens or more.',
+        'This chat is too long for the loaded model. Raise the context length in LM Studio and reload it. Coding needs about 25,000 tokens.',
       detail: figures,
     });
     expect(presentTurnFailure({ ...tooLong, provider: 'ollama' }).headline).toContain(
@@ -234,9 +232,7 @@ describe('presentTurnFailure', () => {
       provider: 'lmstudio',
     });
     env.language = language;
-    expect(headline).toMatch(
-      /^Dieser Chat ist länger als der Kontext, mit dem LM Studio das Modell geladen hat\./u,
-    );
+    expect(headline).toMatch(/^Dieser Chat ist für das geladene Modell zu lang\./u);
   });
 
   it('gives the figures of a local overflow and its one remedy in the reader’s language', () => {
@@ -258,7 +254,7 @@ describe('presentTurnFailure', () => {
     };
     const presented = presentTurnFailure(failure);
     expect(presented.headline).toBe(
-      'LM Studio loaded fixture-model with 8,192 tokens of context, and this chat needs about 12,800. Raise the context length in LM Studio and load the model again: coding needs about 25,000 tokens or more.',
+      'LM Studio loaded fixture-model with 8,192 tokens of context. This chat needs about 12,800. Raise the context length in LM Studio and reload the model. Coding needs about 25,000 tokens.',
     );
     expect(presented.detail).toBeUndefined();
 
@@ -319,7 +315,7 @@ describe('presentTurnFailure', () => {
     // A shared allowance does mention the account, to say it is not the cause.
     expect(
       presentTurnFailure({ ...base, code: 'free_allowance_exhausted', action: 'none' }).headline,
-    ).toContain('not a limit on your account');
+    ).toContain("This isn't your own limit");
     // The one limit that really is the reader's own says so plainly.
     expect(
       presentTurnFailure({ ...base, code: 'usage_limit_reached', action: 'none' }).headline,
@@ -781,7 +777,9 @@ describe('the chat webview error block', () => {
       type: 'turnUnfinished',
       payload: presentUnfinishedTurn({ message: 'Too long.', code: 'output_limit_reached' }),
     });
-    expect(errorBlock()?.querySelector('.error-headline')?.textContent).toContain('maximum length');
+    expect(errorBlock()?.querySelector('.error-headline')?.textContent).toContain(
+      "this model's length limit",
+    );
     expect(errorBlock()?.querySelector('button')).toBeNull();
   });
 
