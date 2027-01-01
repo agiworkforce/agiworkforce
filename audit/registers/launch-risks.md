@@ -265,9 +265,9 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
   stops half way).
 - Owner: Founder for the switch; devops-engineer for the workflows.
 - Rests on: on GitHub Free a private repository has no enforced ruleset, no merge queue, no environment
-  secrets and no code scanning (`docs/runbooks/private-repository.md`, "Know before you switch"). Checks
-  then wait for our own machine to be on, and the public CLI download answers 404 until files are served
+  secrets and no code scanning (`docs/runbooks/private-repository.md`, "Know before you switch"). GitHub
+  then starts no check by itself (D-2027-01-01-02), and the public CLI download answers 404 until files are served
   from our own store.
-- Mitigation: move the downloads and prove our own check machine before the switch; merge only when "CI
-  complete" is green; sign releases on the Mac; never store a release key as a repository secret.
-- Trigger: a merge without a green "CI complete", or a failed install from the published address.
+- Mitigation: move the downloads and prove `pnpm checks` in a cloud session before the switch; merge only when it
+  is green on the commit; sign releases on the Mac; never store a release key as a repository secret.
+- Trigger: a merge without a green `pnpm checks`, or a failed install from the published address.

@@ -605,21 +605,22 @@ nothing more from this list. Publishing waits for your word.
 
 **Why founder assistance is required**
 Only you can change the visibility, the spending limit, Cloudflare and your own Mac. You approved this on
-2026-12-24 on the condition that it costs nothing (D-2026-12-24-08), and on 2026-12-25 you set the date: by 2027-01-01
-(D-2026-12-25-02). Everything is prepared and switched off; on 2026-12-26 the repository was still public.
+2026-12-24 on the condition that it costs nothing (D-2026-12-24-08), and on 2027-01-01 you set the moment: as soon as `main` is
+green, with every check on a laptop or in a cloud session from then on (D-2027-01-01-02). Everything is prepared; on 2026-12-31 the
+repository was still public.
 
 **Exact action** Follow `docs/runbooks/private-repository.md`. In short:
 
 1. Any time: "Give the release Mac its keys" below. Then ask for the address to be switched.
-2. Any time: run `bash scripts/ci-mac-runner.sh check` and `prepare` on the Mac Studio, and say how many checks it
-   reports.
+2. Before the switch: the cloud environment, `docs/development/ci-and-deploys.md`, "What the owner sets up once". Its step 1, the
+   Claude GitHub App on this repository, has to come first.
 3. Nothing to decide about the plan: you chose Free on 2026-12-25, and releases are signed on the Mac Studio.
-4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private,
-   `bash scripts/ci-mac-runner.sh connect`, then the repository variable `AGI_RUNNERS` with the value `own`.
+4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private, and
+   ask for the four scheduled workflows of step 5 to be switched off.
 
-**Where** Cloudflare, GitHub organization and repository settings, Vercel, your Mac.
-**How to verify completion** A private browser window gets 404 for the repository, a pull request goes green with every
-Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
+**Where** Cloudflare, GitHub organization and repository settings, Vercel, claude.ai/code.
+**How to verify completion** A private browser window gets 404 for the repository, a pull request starts no check on GitHub,
+a cloud session says "Cloud session ready for pnpm checks", and the desktop download starts from `downloads.agiworkforce.com`.
 **Impact** NON-BLOCKING.
 
 ## [Infra] Move the live product to the Mac Studio (2026-12-25; after the launch since 2027-01-01)
