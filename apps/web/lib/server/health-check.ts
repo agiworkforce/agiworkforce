@@ -495,15 +495,20 @@ export async function runHealthChecks(
     checks.environment.status === 'healthy' &&
     checks.cache.status === 'healthy';
 
-  const billingHealthy =
-    checks.stripe.status === 'healthy' || checks.stripe.message === NOTHING_SOLD;
-  const nonCoreHealthy = [chat, work, voice, checks.search, checks.vector, identity].every(
-    (check) => check.status === 'healthy',
-  );
+  const nothingSold = checks.stripe.message === NOTHING_SOLD;
+  const nonCoreHealthy = [
+    checks.stripe,
+    chat,
+    work,
+    voice,
+    checks.search,
+    checks.vector,
+    identity,
+  ].every((check) => check.status === 'healthy' || (nothingSold && check === checks.stripe));
 
   const status: HealthCheckResult['status'] = !coreHealthy
     ? 'unhealthy'
-    : nonCoreHealthy && billingHealthy
+    : nonCoreHealthy
       ? 'healthy'
       : 'degraded';
 
