@@ -1559,5 +1559,20 @@
     "saving": "Salvataggio…",
     "saveChanges": "Salva modifiche",
     "createTask": "Crea attività"
+  },
+  "usageWarning": {
+    "extraUsage": "Ora usi l'utilizzo extra, {{credits}} crediti rimasti",
+    "nearFree": "Per ora sei vicino al limite Free",
+    "reachedFree": "Per ora hai raggiunto il limite Free",
+    "reachedPeriod": "Limite del periodo di fatturazione raggiunto",
+    "reachedProprietary": "Quota dei modelli proprietari esaurita",
+    "reachedSession": "Per ora hai raggiunto il tuo limite",
+    "reachedWeek": "Limite settimanale raggiunto",
+    "resets": "Si reimposta: {{moment}}",
+    "seePlans": "Vedi i piani",
+    "usedPeriod": "{{percent}}% usato in questo periodo",
+    "usedProprietary": "{{percent}}% della quota dei modelli proprietari usato",
+    "usedSession": "{{percent}}% usato in questa sessione",
+    "usedWeek": "{{percent}}% usato questa settimana"
   }
 }

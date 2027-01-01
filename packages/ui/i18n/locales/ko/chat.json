@@ -1556,5 +1556,20 @@
     "saving": "저장 중…",
     "saveChanges": "변경 사항 저장",
     "createTask": "작업 만들기"
+  },
+  "usageWarning": {
+    "extraUsage": "추가 사용량 사용 중, {{credits}} 크레딧 남음",
+    "nearFree": "현재 Free 한도에 가까워졌습니다",
+    "reachedFree": "현재 Free 한도에 도달했습니다",
+    "reachedPeriod": "결제 기간 한도에 도달했습니다",
+    "reachedProprietary": "독점 모델 할당량을 모두 사용했습니다",
+    "reachedSession": "현재 한도에 도달했습니다",
+    "reachedWeek": "주간 한도에 도달했습니다",
+    "resets": "{{moment}}에 초기화",
+    "seePlans": "요금제 보기",
+    "usedPeriod": "이번 기간의 {{percent}}% 사용",
+    "usedProprietary": "독점 모델 할당량의 {{percent}}% 사용",
+    "usedSession": "이번 세션의 {{percent}}% 사용",
+    "usedWeek": "이번 주의 {{percent}}% 사용"
   }
 }

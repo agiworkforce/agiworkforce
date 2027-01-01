@@ -1556,5 +1556,20 @@
     "saving": "保存中…",
     "saveChanges": "変更を保存",
     "createTask": "タスクを作成"
+  },
+  "usageWarning": {
+    "extraUsage": "追加使用量を利用中、残り{{credits}}クレジット",
+    "nearFree": "Freeの上限に近づいています",
+    "reachedFree": "Freeの上限に達しました",
+    "reachedPeriod": "請求期間の上限に達しました",
+    "reachedProprietary": "プロプライエタリモデルの割り当てを使い切りました",
+    "reachedSession": "現在の上限に達しました",
+    "reachedWeek": "週間の上限に達しました",
+    "resets": "{{moment}}にリセット",
+    "seePlans": "プランを見る",
+    "usedPeriod": "この期間の{{percent}}%を使用済み",
+    "usedProprietary": "プロプライエタリモデルの割り当ての{{percent}}%を使用済み",
+    "usedSession": "このセッションの{{percent}}%を使用済み",
+    "usedWeek": "今週の{{percent}}%を使用済み"
   }
 }

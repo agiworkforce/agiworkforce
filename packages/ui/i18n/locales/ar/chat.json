@@ -1899,5 +1899,20 @@
     "saving": "جارٍ الحفظ…",
     "saveChanges": "حفظ التغييرات",
     "createTask": "إنشاء المهمة"
+  },
+  "usageWarning": {
+    "extraUsage": "يتم الآن استخدام الاستخدام الإضافي، المتبقي {{credits}} من الأرصدة",
+    "nearFree": "اقتربت من حد Free حاليًا",
+    "reachedFree": "بلغت حد Free حاليًا",
+    "reachedPeriod": "تم بلوغ حد فترة الفوترة",
+    "reachedProprietary": "تم استهلاك حصة النماذج المملوكة",
+    "reachedSession": "بلغت حدك حاليًا",
+    "reachedWeek": "تم بلوغ الحد الأسبوعي",
+    "resets": "إعادة الضبط: {{moment}}",
+    "seePlans": "عرض الخطط",
+    "usedPeriod": "تم استخدام {{percent}}% في هذه الفترة",
+    "usedProprietary": "تم استخدام {{percent}}% من حصة النماذج المملوكة",
+    "usedSession": "تم استخدام {{percent}}% في هذه الجلسة",
+    "usedWeek": "تم استخدام {{percent}}% هذا الأسبوع"
   }
 }

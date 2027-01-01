@@ -1559,5 +1559,20 @@
     "saving": "Saving…",
     "saveChanges": "Save changes",
     "createTask": "Create task"
+  },
+  "usageWarning": {
+    "extraUsage": "Now using extra usage, {{credits}} credits left",
+    "nearFree": "You're close to the Free limit for now",
+    "reachedFree": "You've reached the Free limit for now",
+    "reachedPeriod": "Billing period limit reached",
+    "reachedProprietary": "Proprietary share used up",
+    "reachedSession": "You've reached your limit for now",
+    "reachedWeek": "Weekly limit reached",
+    "resets": "Resets {{moment}}",
+    "seePlans": "See plans",
+    "usedPeriod": "{{percent}}% used this period",
+    "usedProprietary": "{{percent}}% of proprietary share used",
+    "usedSession": "{{percent}}% used this session",
+    "usedWeek": "{{percent}}% used this week"
   }
 }

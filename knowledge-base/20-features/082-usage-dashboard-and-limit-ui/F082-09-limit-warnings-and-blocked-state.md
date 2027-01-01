@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Banner: headline, reset text ('Resets in ...'), upgrade or 'Get more usage' link, 'Dismiss usage warning' button (UsageWarningBanner.tsx:17-85).
+- Banner on web: headline, reset text with the day and hour ('Resets Thu 9:10 AM'), 'See plans' or 'Upgrade' and 'Not now', in the 12 languages (apps/web/features/chat/hooks/use-usage-warning.ts). A closed warning stays closed for its window until the next level or the reset, and gives way to the next tightest window.
 - Web paywall card: headline, reason, plan comparison line, 'Switch to <name>' with 'is not limited by this and can answer now', or 'Switching to a standard (non-flagship) model clears this now', reset text, primary action ('Buy credits', 'View usage', 'Manage billing', or Upgrade) and 'Try later' (InlinePaywallCard.tsx:181-190, 255-262, 456-480).
 - Work card: 'Add credits' / 'Turn on usage credits' / 'Upgrade', or only 'Your usage comes back when it resets.' (packages/contracts/types/src/work-usage.ts:96-112).
 - Mobile sheet: title, reason, reset label, primary button, 'Choose a standard model', 'Compare plans', 'Try later' or 'Close' (PaywallBottomSheet.tsx:128-160, 358, 403).
@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Headline such as 'You have used X of <window limit>' (usage-vocabulary.ts:231-250).
-- Reset text 'Resets in N hr M min' (usage-vocabulary.ts:140-146).
+- Reset text: on web the day and hour on the reader's clock (apps/web/lib/usage-reset-moment.ts); in the other apps 'Resets in N hr M min' (usage-vocabulary.ts:140-146).
 - Reason copy per code, for example 'Your plan usage for this billing period is used up. Upgrade or wait for the reset.' (billing-catalog.ts:949-958).
 - CLI hint 'It resets in X. Your plan also includes <model>, which this limit does not cover: switch with /model ...' (errors.rs:690-708).
 

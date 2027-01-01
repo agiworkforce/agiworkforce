@@ -1559,5 +1559,20 @@
     "saving": "Enregistrement…",
     "saveChanges": "Enregistrer les modifications",
     "createTask": "Créer la tâche"
+  },
+  "usageWarning": {
+    "extraUsage": "Utilisation supplémentaire en cours, {{credits}} crédits restants",
+    "nearFree": "Vous approchez de la limite Free pour le moment",
+    "reachedFree": "Vous avez atteint la limite Free pour le moment",
+    "reachedPeriod": "Limite de la période de facturation atteinte",
+    "reachedProprietary": "Part des modèles propriétaires épuisée",
+    "reachedSession": "Vous avez atteint votre limite pour le moment",
+    "reachedWeek": "Limite hebdomadaire atteinte",
+    "resets": "Réinitialisation : {{moment}}",
+    "seePlans": "Voir les forfaits",
+    "usedPeriod": "{{percent}}% utilisés sur cette période",
+    "usedProprietary": "{{percent}}% de la part des modèles propriétaires utilisés",
+    "usedSession": "{{percent}}% utilisés pendant cette session",
+    "usedWeek": "{{percent}}% utilisés cette semaine"
   }
 }

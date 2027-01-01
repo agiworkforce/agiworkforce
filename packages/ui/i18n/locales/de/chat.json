@@ -1559,5 +1559,20 @@
     "saving": "Wird gespeichert…",
     "saveChanges": "Änderungen speichern",
     "createTask": "Aufgabe erstellen"
+  },
+  "usageWarning": {
+    "extraUsage": "Jetzt wird zusätzliche Nutzung verwendet, {{credits}} Credits übrig",
+    "nearFree": "Sie haben das Free-Limit fürs Erste fast erreicht",
+    "reachedFree": "Sie haben das Free-Limit fürs Erste erreicht",
+    "reachedPeriod": "Limit des Abrechnungszeitraums erreicht",
+    "reachedProprietary": "Anteil für proprietäre Modelle aufgebraucht",
+    "reachedSession": "Sie haben Ihr Limit fürs Erste erreicht",
+    "reachedWeek": "Wochenlimit erreicht",
+    "resets": "Zurückgesetzt: {{moment}}",
+    "seePlans": "Abos ansehen",
+    "usedPeriod": "{{percent}}% in diesem Zeitraum verbraucht",
+    "usedProprietary": "{{percent}}% des Anteils für proprietäre Modelle verbraucht",
+    "usedSession": "{{percent}}% in dieser Sitzung verbraucht",
+    "usedWeek": "{{percent}}% in dieser Woche verbraucht"
   }
 }

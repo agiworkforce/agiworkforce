@@ -1556,5 +1556,20 @@
     "saving": "正在保存…",
     "saveChanges": "保存更改",
     "createTask": "创建任务"
+  },
+  "usageWarning": {
+    "extraUsage": "正在使用额外用量，剩余 {{credits}} 积分",
+    "nearFree": "你已接近 Free 的当前限额",
+    "reachedFree": "你已达到 Free 的当前限额",
+    "reachedPeriod": "已达到计费周期限额",
+    "reachedProprietary": "专有模型份额已用完",
+    "reachedSession": "你已达到当前限额",
+    "reachedWeek": "已达到每周限额",
+    "resets": "{{moment}} 重置",
+    "seePlans": "查看套餐",
+    "usedPeriod": "本周期已使用 {{percent}}%",
+    "usedProprietary": "专有模型份额已使用 {{percent}}%",
+    "usedSession": "本次会话已使用 {{percent}}%",
+    "usedWeek": "本周已使用 {{percent}}%"
   }
 }

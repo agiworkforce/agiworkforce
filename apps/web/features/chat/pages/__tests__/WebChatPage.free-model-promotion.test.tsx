@@ -70,7 +70,10 @@ vi.mock('react-i18next', async (importOriginal) => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string) => key,
+      t: (key: string, options?: Record<string, unknown>) =>
+        key.startsWith('usageWarning.') || key === 'connectorOffer.upgrade'
+          ? String(options?.['defaultValue']).replace('{{moment}}', String(options?.['moment']))
+          : key,
       i18n: { language: 'en', changeLanguage: vi.fn() },
     }),
   };
@@ -383,14 +386,9 @@ describe('a Free account on the chat page while the free model promotion runs', 
 
   it('shows no Free limit banner on the promoted model, and a plain one on the Free model', async () => {
     mocks.usage = { plan_tier: 'free' };
+    const resetAt = new Date(Date.now() + 5 * 60 * 60 * 1_000);
     mocks.usageBuckets = [
-      {
-        bucket: 'session',
-        percentRemaining: 0,
-        resetAt: new Date(
-          Date.now() + 4 * 60 * 60 * 1_000 + 59 * 60 * 1_000 + 30_000,
-        ).toISOString(),
-      },
+      { bucket: 'session', percentRemaining: 0, resetAt: resetAt.toISOString() },
     ];
     try {
       const view = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
@@ -403,7 +401,10 @@ describe('a Free account on the chat page while the free model promotion runs', 
       });
       const banner = await view.findByTestId('usage-warning');
       expect(banner.textContent).toBe(
-        "You've reached the Free limit for now | Resets in 4 hr 59 min | Upgrade",
+        `You've reached the Free limit for now | Resets ${resetAt.toLocaleTimeString(undefined, {
+          hour: 'numeric',
+          minute: '2-digit',
+        })} | Upgrade`,
       );
       expect(banner.textContent).not.toMatch(/credit/i);
     } finally {
