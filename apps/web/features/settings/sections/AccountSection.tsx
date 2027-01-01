@@ -99,7 +99,7 @@ function planLabelOf(subscription: SubscriptionPlan): string {
 }
 
 const SESSION_TRUNCATION_HINT =
-  'To end sessions not listed here, use “Log out of all devices” in Security.';
+  'To end sessions not listed here, use “Sign out of all devices” in Security.';
 
 interface AccountSession {
   id: string;

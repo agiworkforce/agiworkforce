@@ -5123,7 +5123,7 @@
       "doc": "account-security",
       "section": "Active sessions",
       "kind": "prose",
-      "sentence": "**Log out of all devices**, in Settings, Account, Security, ends every session including this one, so you will need to sign in again.",
+      "sentence": "**Sign out of all devices**, in Settings, Account, Security, ends every session including this one, so you will need to sign in again.",
       "implementation": ["apps/web/app/api/settings/sessions/route.ts"],
       "proof": [
         {

@@ -170,7 +170,7 @@ describe('the account pages the phone app opens', () => {
 
   it.each([
     ['/settings/account', () => <AccountSettingsPage />, 'Account', 'Delete account'],
-    ['/settings/security', () => <SecuritySettingsPage />, 'Security', 'Log out of all devices'],
+    ['/settings/security', () => <SecuritySettingsPage />, 'Security', 'Sign out of all devices'],
   ])(
     '%s renders on its own with no route to a plan or a purchase',
     async (path, page, title, row) => {

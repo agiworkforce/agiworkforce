@@ -315,7 +315,7 @@
     "actions": [
       "Manage sign-in methods, passkeys and password",
       "Turn on Advanced Account Security",
-      "Log out of all devices"
+      "Sign out of all devices"
     ],
     "needs": "A signed-in account, and a fresh proof of identity for each change.",
     "responsive": "From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.",

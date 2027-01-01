@@ -883,7 +883,7 @@ Reached from the email that says the protection was turned on: a person who did 
 - **Title:** `documentTitle('Turn off Advanced Account Security')`
 - **Layouts:** `app/layout.tsx` > `app/login/layout.tsx`
 - **Boundaries:** loading `app/login/loading.tsx`; error `app/login/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AccountSecurityUndo`](../../../apps/web/features/account-security/components/AccountSecurityUndo.tsx)
+- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AuthLongDetail`](../../../apps/web/features/auth/AuthLongDetail.tsx), [`AccountSecurityUndo`](../../../apps/web/features/account-security/components/AccountSecurityUndo.tsx)
 - **Rendered:** On the server; `dynamic` is `force-dynamic`
 - **Tests:** in a browser, signed out, by CI `public-account-pages.spec.ts`
 - **Page file:** [`apps/web/app/login/not-me/page.tsx`](../../../apps/web/app/login/not-me/page.tsx)
@@ -1441,7 +1441,7 @@ Opens Account at its part Security.
 - **A person can:**
   - Manage sign-in methods, passkeys and password
   - Turn on Advanced Account Security
-  - Log out of all devices
+  - Sign out of all devices
 - **Needs:** A signed-in account, and a fresh proof of identity for each change.
 - **On a narrow window:** From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.
 - **Sign-in:** Yes: the proxy and `app/settings/layout.tsx` check it.
