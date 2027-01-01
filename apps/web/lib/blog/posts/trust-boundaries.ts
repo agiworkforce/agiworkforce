@@ -24,8 +24,6 @@ Each mode is a trust boundary. A chat started under one promise must not end up 
 
 The modes are a product decision as well as a technical one. The phone app offers Local and Cloud. The web app, the desktop chat and the Chrome extension are Cloud only. The command line tool and the VS Code extension support all three for coding work. A session on a local model or your own key stays on your machine. A Cloud session is also saved to your account's chat history.
 
-The rules below apply wherever a mode exists.
-
 ## Each mode is a contract
 
 In early versions, each app answered for itself what a mode meant. Where does Local keep its data? Does a key-based call bill the user's key or ours? What happens when a route is down? Two apps gave different answers.
@@ -45,7 +43,7 @@ The failover rule shows the difference best. Local refuses: if the local model c
 
 The three modes are ordered from strictest to loosest: Local, then your own key, then Cloud. The rule is written once, as a small function with its own tests, and each app enforces it in its own code. Moving to a stricter mode never needs approval. Moving to a looser one always does, because the data the user already produced was produced under the stricter promise. Without an approval the answer is no.
 
-An unreadable mode is read as Local. If the code cannot tell which promise applies, it assumes the strictest one. Blocking a request is safe. Leaking one is not.
+An unreadable mode is read as Local. If the code cannot tell which promise applies, it assumes the strictest one.
 
 ## The server checks the crossing
 
@@ -66,7 +64,7 @@ The model router honors the same boundary. A workspace can limit which modes its
 
 The strongest promise is Local: nothing leaves the device. On the phone, the app's requests to our servers go through a wrapper around \`fetch\`. The wrapper reads the current mode before any network I/O. In Local, it throws on any request to our cloud.
 
-The list of our cloud hosts lives in one shared package. This came from a real bug. The desktop and phone apps each used to keep their own list, and the lists drifted. Each app blocked a host the other missed. The fix was to merge them into one list that both apps import. Adding a host to it can only block more.
+The list of our cloud hosts lives in one shared package. This came from a real bug. The desktop and phone apps each used to keep their own list, and the lists drifted. Each app blocked a host the other missed. The fix was to merge them into one list that both apps import.
 
 Hosts of model providers are left off that list on purpose. In the apps that offer Bring your own key, a request goes from the device to the provider with the user's own key, and it must never be blocked by a rule meant for our servers.
 
@@ -102,5 +100,5 @@ So the boundary has its own CI check. It runs contract tests across the apps and
 
 ## What we learned
 
-Name the promise each mode makes and write it down as data, so no app can answer differently. Order the modes and make loosening a decision a person makes. Treat anything unreadable as the strictest case. Keep one list of hosts, not one per app. And prove the boundary with tests that fail when it breaks.`,
+Name the promise each mode makes and write it down as data. Order the modes and make loosening a decision a person makes. Treat anything unreadable as the strictest case. Keep one list of hosts, not one per app. And prove the boundary with tests that fail when it breaks.`,
 };

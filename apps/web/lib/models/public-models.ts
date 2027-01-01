@@ -11,6 +11,12 @@ import {
 const { free, premium, max, ultra } = BILLING_PLAN_PRICING;
 
 /**
+ * The day the prices of the models below were last read on their makers' own
+ * pages. The catalog keeps its own date, which covers more than prices.
+ */
+export const PUBLIC_MODEL_PRICES_READ = '2027-01-01';
+
+/**
  * The chat models a plan includes, in the groups the plans are sold by. Names,
  * limits and prices all come from the model catalog, so a model added, retired
  * or repriced there changes these pages with no edit here.

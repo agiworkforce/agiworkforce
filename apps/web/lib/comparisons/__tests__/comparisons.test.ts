@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 
-import { COMPARISONS, COMPARISON_CRITERIA, OUR_PRODUCT } from '../comparisons';
+import {
+  COMPARISONS,
+  COMPARISON_CRITERIA,
+  OFFICIAL_PLAN_LIMITS,
+  OUR_PRODUCT,
+} from '../comparisons';
 import { reviewedYear } from '../reviewed-label';
 
 describe('comparison pages', () => {
@@ -27,6 +32,19 @@ describe('comparison pages', () => {
         expect(source.href, comparison.slug).toMatch(owners[comparison.slug]!);
       }
     }
+  });
+
+  it('takes a plan limit from the maker who sets it', () => {
+    const owners: Record<string, string> = {
+      ChatGPT: 'help.openai.com',
+      Claude: 'claude.com',
+      Gemini: 'support.google.com',
+    };
+    expect(
+      Object.fromEntries(
+        OFFICIAL_PLAN_LIMITS.map((plan) => [plan.product, new URL(plan.source.href).hostname]),
+      ),
+    ).toEqual(owners);
   });
 
   it('gives both sides reasons and claims no win nobody measured', () => {

@@ -49,7 +49,44 @@ export interface ComparisonProduct {
 
 const NOT_CONFIRMED = 'Not confirmed on an official page';
 
+const CODEX_ALLOWANCE =
+  'OpenAI is moving Plus, Pro and Business to one allowance for ChatGPT and Codex, starting in December 2026. Text chats on Instant do not count toward it. Plus has a 5-hour and a weekly limit.';
+
+/** How each maker limits its own plans, for pages that compare what a plan buys. */
+export const OFFICIAL_PLAN_LIMITS: readonly {
+  readonly product: string;
+  readonly limits: string;
+  readonly source: ComparisonSource;
+}[] = [
+  {
+    product: 'ChatGPT',
+    limits: CODEX_ALLOWANCE,
+    source: {
+      label: 'OpenAI on shared limits',
+      href: 'https://help.openai.com/en/articles/20001625',
+    },
+  },
+  {
+    product: 'Claude',
+    limits:
+      'Pro and Max have a 5-hour and a weekly limit. Ultra has no 5-hour limit for verified accounts. On Pro, the Fable model is paid with usage credits.',
+    source: { label: 'Claude pricing', href: 'https://claude.com/pricing' },
+  },
+  {
+    product: 'Gemini',
+    limits:
+      'The limit refreshes every 5 hours until a weekly limit is reached. AI Plus has twice the standard limit and AI Pro four times. Google gives no number of messages.',
+    source: {
+      label: 'Google on Gemini limits',
+      href: 'https://support.google.com/gemini/answer/16275805',
+    },
+  },
+];
+
 const { free, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
+const MONTHS_PER_YEAR = 12;
+const perMonthPaidYearly = (plan: { readonly yearlyPriceUsd: number }) =>
+  plan.yearlyPriceUsd / MONTHS_PER_YEAR;
 
 export const OUR_PRODUCT: ComparisonProduct = {
   name: COMPANY_SITE_NAME,
@@ -57,7 +94,7 @@ export const OUR_PRODUCT: ComparisonProduct = {
   facts: {
     models: 'OpenAI, Anthropic, Google, xAI and open-weight developers, chosen per chat',
     price: `${free.label} at $${free.monthlyPriceUsd}; ${premium.label} $${premium.monthlyPriceUsd}, ${max.label} $${max.monthlyPriceUsd} and ${ultra.label} $${ultra.monthlyPriceUsd} a month`,
-    team: `Standard seat $${team.monthlyPriceUsd} and Premium seat $${teamPremium.monthlyPriceUsd} a month, from ${MIN_PURCHASABLE_SEATS} seats`,
+    team: `Standard seat $${team.monthlyPriceUsd} and Premium seat $${teamPremium.monthlyPriceUsd} a month, or $${perMonthPaidYearly(team)} and $${perMonthPaidYearly(teamPremium)} when billed yearly, from ${MIN_PURCHASABLE_SEATS} seats`,
     key: `Yes, on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.exclusion}`,
     local: `Yes, through ${CLI_LOCAL_RUNTIMES.label} in the CLI. The web app is cloud only`,
     platforms: surfaceAvailabilitySummary(),
@@ -120,9 +157,9 @@ const TYPINGMIND: ComparisonProduct = {
     models:
       'More than 20 providers, through the keys you hold, including OpenAI, Anthropic and Google',
     price:
-      'One payment of $39, $79 or $198 at list price, plus what each provider charges your key',
+      'One payment of $39, $79 or $198 at list price, plus what each provider charges your key. The largest was on sale at $99 on the day we read it',
     team: 'From $99 a month for 5 seats, then $8 a seat, plus API use',
-    key: 'Yes, and the app needs one to answer',
+    key: 'Yes, for hosted models. A model on your own computer needs none',
     local: 'Yes, Ollama and LM Studio',
     platforms: 'A web app you can add to a computer or phone. Buyers can also host it themselves',
   },
@@ -197,7 +234,7 @@ export const COMPARISONS: readonly Comparison[] = [
     pickUs: [
       'You switch between models from different developers and want one history, one memory and one bill.',
       'You want to answer the same question with a second model without a second subscription.',
-      'You want one coding agent for models from several developers, on your own key or a local model.',
+      'You want a chat and a coding agent that offer models from several developers under one account.',
     ],
     questions: [
       {
@@ -206,8 +243,7 @@ export const COMPARISONS: readonly Comparison[] = [
       },
       {
         question: 'Do ChatGPT and Codex share one limit?',
-        answer:
-          'Yes. OpenAI says Plus, Pro and Business have one allowance for ChatGPT and Codex. Text chats on Instant do not count toward it, and Plus has a 5-hour and a weekly limit.',
+        answer: CODEX_ALLOWANCE,
       },
       {
         question: 'Does ChatGPT Plus include an API key?',
@@ -247,7 +283,7 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: 'Are the usage limits the same?',
         answer:
-          'Both use a short window and a weekly window rather than a fixed number of messages. Neither publishes a message count, so test with your own work before you switch.',
+          'Both use a short window and a weekly window rather than a fixed number of messages. Claude Ultra has no short window for verified accounts. Neither publishes a message count, so test with your own work before you switch.',
       },
       {
         question: `Does ${COMPANY_SITE_NAME} include Claude Code?`,
@@ -311,7 +347,7 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: 'Is Open WebUI free?',
         answer:
-          'It is free to install. You still pay for the machine, and for any provider API you connect. Its license asks you to keep the Open WebUI branding unless at most 50 people use your deployment in any 30 days, so read it before a company rollout.',
+          'It is free to install. You still pay for the machine, and for any provider API you connect. Its license asks you to keep the Open WebUI branding unless at most 50 people use your deployment in any 30 days, or you have an enterprise license or written permission, so read it before a company rollout.',
       },
       {
         question: `Can ${COMPANY_SITE_NAME} run offline?`,

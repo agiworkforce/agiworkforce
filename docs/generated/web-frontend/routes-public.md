@@ -191,7 +191,7 @@ Every chat model by plan, with context window, inputs and API price.
 - **Needs:** The model catalog through lib/models/public-models.ts.
 - **On a narrow window:** Below 1040 px each row becomes a small block with the names of its values.
 - **Sign-in:** No.
-- **Title:** ``AI models list ${reviewedYear(CATALOG_AS_OF)}: prices, context and plans``
+- **Title:** ``AI models list ${reviewedYear(PUBLIC_MODEL_PRICES_READ)}: prices, context and plans``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`CompanyMark`](../../../apps/web/features/site/components/CompanyMark.tsx), [`ModelTable`](../../../apps/web/features/site/models/ModelTable.tsx)
@@ -212,7 +212,7 @@ What a workload costs in a month on each model, beside the price of a plan.
 - **Needs:** The model catalog and the price of the Premium plan. Everything is worked out in the browser.
 - **On a narrow window:** The answer moves above the fields and stays at the top while the fields scroll.
 - **Sign-in:** No.
-- **Title:** ``LLM API cost calculator ${reviewedYear(CATALOG_AS_OF)}: cost by model``
+- **Title:** ``LLM API cost calculator ${reviewedYear(PUBLIC_MODEL_PRICES_READ)}: cost by model``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`CostCalculator`](../../../apps/web/features/site/models/CostCalculator.tsx)

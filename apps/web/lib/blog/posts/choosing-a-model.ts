@@ -14,13 +14,13 @@ export const CHOOSING_A_MODEL: BlogArticle = {
     'Auto picks a model for each message. Hard rules decide what is allowed. Task, plan, health and expected cost decide the order. One catalog feeds it all.',
   body: `${COMPANY_SITE_NAME} lets people use models from many developers, served by many hosts. You do not have to pick one. Leave the model picker on Auto, and Auto picks a model for every message.
 
-That sounds simple. It has to answer a lot of questions at once. Is this a coding question or small talk? Is the user on a plan that covers a stronger model? Does the workspace forbid a provider? Is the usual host failing right now? Will a long prompt cost far more on one model than another?
+It has to answer a lot of questions at once. Is this a coding question or small talk? Is the user on a plan that covers a stronger model? Does the workspace forbid a provider? Will a long prompt cost far more on one model than another?
 
-This post walks through how the router answers those questions, in the order it asks them.
+This is the order in which the router answers them.
 
 ## One catalog, generated
 
-Every fact the router uses comes from one catalog. People edit one curated JSON file of models. A compiler checks it against a JSON schema and writes the registry that the TypeScript and Rust code import. Nothing else may hold a copy of model data. A guard in CI fails the build if a model ID appears as a literal anywhere outside the catalog and a short list of registered fixtures.
+Every fact the router uses comes from one catalog. People edit one curated JSON file of models. A compiler checks it against a JSON schema and writes the registry that the TypeScript and Rust code import. A guard in CI fails the build if a model ID appears as a literal anywhere outside the catalog and a short list of registered fixtures.
 
 Each model in the catalog carries a fixed list of capabilities: text, image and audio input and output, tool calling, structured output, reasoning, and more. A capability can be true, false or unknown. The router treats unknown as absent. A model has to be marked true for a capability before Auto will send it a task that needs it.
 
@@ -38,7 +38,7 @@ The promotion tool checks a candidate before it takes a slot. It checks that the
 
 Each message reaches the router as a request. It names the selection (Auto, a cost band, or a specific model), the task type, the plan, the trust mode, the model the conversation is already using, and any rules that apply: regions, providers to exclude, a no-training requirement, a workspace model policy, the budget left.
 
-The task type comes from a local classifier. It looks at patterns, length, attachments and the recent turns. It runs without calling a model, so it adds no wait and no cost. Heuristics guess wrong sometimes. A wrong guess changes which suitable model is tried first. It never relaxes a rule, because every hard rule is checked after classification, on every candidate.
+The task type comes from a local classifier. It looks at patterns, length, attachments and the recent turns. It runs without calling a model, so it adds no wait and no cost. A wrong guess changes which suitable model is tried first. It never relaxes a rule, because every hard rule is checked after classification, on every candidate.
 
 ## Refuse early
 
@@ -82,13 +82,11 @@ A person can also pick a model by hand. The router then checks that one model ag
 
 ## Seeing a decision
 
-Routing you cannot inspect is hard to trust and hard to debug. A preview function runs the real resolver and returns its decision, together with every candidate it considered and why each was admitted or rejected. It makes no call to any model. Because it calls the same resolver, a preview cannot name a different winner than the real request would.
+A preview function runs the real resolver and returns its decision, together with every candidate it considered and why each was admitted or rejected. Because it calls the same resolver, a preview cannot name a different winner than the real request would.
 
 ## Two languages, one answer
 
-The router exists twice. The web server and the other TypeScript apps use the TypeScript resolver. The command line tool is written in Rust and uses a Rust resolver over the same generated policy. Two implementations will drift unless something stops them.
-
-That something is a shared fixture: a file of routing requests and the decision each one must produce. The TypeScript tests write and replay it, and the Rust tests replay the same file. Neither implementation is the reference. The fixture is. A change that makes the two disagree on any case in the fixture fails a test on one side.
+The router exists twice. The web server and the other TypeScript apps use the TypeScript resolver. The command line tool is written in Rust and uses a Rust resolver over the same generated policy. What keeps the two in step is a shared fixture: a file of routing requests and the decision each one must produce. The TypeScript tests write and replay it, and the Rust tests replay the same file. Neither implementation is the reference. The fixture is. A change that makes the two disagree on any case in the fixture fails a test on one side.
 
 ## What we learned
 

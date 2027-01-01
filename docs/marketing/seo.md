@@ -59,7 +59,7 @@ enforces, the page architecture and the work that comes next. Dated observations
    Google stopped showing FAQ results on 2026-05-07.
 10. **`/llms.txt`** is a courtesy file. Google says it does not read one. No gain is claimed for it.
 11. **A year in a title is the year of the check.** It is computed from the date the page's facts were
-    last read (`COMPARISONS_REVIEWED`, the guide's `updated`, the model catalog's `lastUpdated`), never
+    last read (`COMPARISONS_REVIEWED`, the guide's `updated`, `PUBLIC_MODEL_PRICES_READ`), never
     typed. To move a page to a new year, read its facts again and change that date. Dates of releases,
     policies and past corrections are history and stay. Google names a new date on an unchanged page
     as a warning sign, and may replace a title that disagrees with the page.
@@ -112,7 +112,7 @@ its own, and any bought or exchanged link.
 
 | Date       | Change                                                                                                                                                                                                                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2027-01-01 | Read the facts of the guide, the comparison pages and the 20 listed model prices again on official pages; corrected what had changed; those pages name 2027 in their titles; the guide says what changed in the official plans                                                         |
+| 2027-01-01 | Read the facts of the guide, the comparison pages and the 17 listed model prices again on official pages; corrected what had changed; those pages name 2027 in their titles; the guide says how the official plans limit use                                                           |
 | 2026-12-24 | Rebuilt the home page around a visible heading and answer; gave about 30 pages a visible heading; merged six overlapping pages with redirects; added the model list, calculator and comparisons; one registry for public pages; linked structured data; `/llms.txt`; crawl audit in CI |
 | 2026-12-24 | Redesigned every public page on one design system. Addresses, redirects and structured data stayed as they were; the rules are in `docs/standards/public-site-design.md`                                                                                                               |
 | 2026-12-12 | Segment-boundary robots rules and noindex on token pages                                                                                                                                                                                                                               |

@@ -59,9 +59,9 @@ Pushes are safe to repeat. If a phone loses its connection after the server appl
 
 ### Deletes leave a tombstone
 
-Deleting a conversation or message does not remove the row. It sets a deletion time and a new version, and the next pull carries that tombstone. A deleted message arrives with its content emptied.
+Deleting a chat does not remove its row at once. It sets a deletion time and a new version, and the next pull carries that tombstone. A message deleted through sync leaves one too, with its content emptied.
 
-The server keeps the deleted row. A device that still holds an old copy can push it, but the server adds nothing for an id it already has, so the chat you deleted does not come back. The shared sync package gives every synced object the same deletion field.
+While that row is there, a device that still holds an old copy can push it, but the server adds nothing for an id it already has, so the chat you deleted does not come back. The shared sync package gives every synced object the same deletion field.
 
 ### Branches stay in order
 
