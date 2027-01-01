@@ -63,7 +63,12 @@ export function covers(previous, { scope, base }) {
   return previous.scope === 'all' || (previous.scope === scope && previous.base === base);
 }
 
-export function mergeRecord(previous, { commit, tree, plan, machine, lanes, at }) {
+/**
+ * The record of a run that starts. `again` names the lanes it will run: what they had is dropped
+ * first, so a lane that never gets its turn does not keep the result of an earlier run.
+ */
+export function mergeRecord(previous, { commit, tree, plan, machine, lanes, at, again = [] }) {
+  const kept = Object.entries(previous?.lanes ?? {}).filter(([id]) => !again.includes(id));
   return {
     version: VERSION,
     commit,
@@ -71,7 +76,7 @@ export function mergeRecord(previous, { commit, tree, plan, machine, lanes, at }
     updatedAt: at,
     machine,
     plan,
-    lanes: { ...previous?.lanes, ...lanes },
+    lanes: { ...Object.fromEntries(kept), ...lanes },
   };
 }
 
@@ -96,8 +101,21 @@ function table(rows) {
     .join('\n');
 }
 
+/**
+ * Why a result does not speak for a merge into the base as it is now, or ''. A commit that is on
+ * the base already has nothing left to merge.
+ */
+export function outdated(plan, { baseRef, mergeBase, onBase, behind }) {
+  if (onBase) return '';
+  if (behind)
+    return `origin/${baseRef} has commits this one lacks; bring the branch up to date, commit and run pnpm checks again`;
+  if (plan.scope === 'change' && plan.base !== mergeBase)
+    return `the lanes were chosen against ${plan.base.slice(0, 12)}, and this commit leaves origin/${baseRef} at ${mergeBase.slice(0, 12)}; run pnpm checks again`;
+  return '';
+}
+
 /** The short text for the terminal and for the pull request. */
-export function report(record, { sameFilesAs = null } = {}) {
+export function report(record, { sameFilesAs = null, stale = '' } = {}) {
   const { plan } = record;
   const { rows, passed, green } = standing(record);
   const lines = [
@@ -129,8 +147,9 @@ export function report(record, { sameFilesAs = null } = {}) {
     '',
     rows.length === 0
       ? 'Nothing was checked: the change touches no lane this machine can run.'
-      : `${green ? 'GREEN' : 'NOT GREEN'}: ${passed} of ${rows.length} lanes passed` +
+      : `${green && !stale ? 'GREEN' : 'NOT GREEN'}: ${passed} of ${rows.length} lanes passed` +
           (plan.skipped.length ? `, ${plan.skipped.length} not checked on this machine` : ''),
   );
+  if (stale) lines.push(`NOT UP TO DATE: ${stale}.`);
   return lines.join('\n');
 }

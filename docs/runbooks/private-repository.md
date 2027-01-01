@@ -129,6 +129,16 @@ its values, copy each kept tag, then switch the address.
 
 - On any Mac with the repository: `pnpm checks` in the repository folder. It needs Node 24, pnpm, Python 3.12, Rust, and Postgres 16 with pgvector
   ([Postgres.app](https://postgresapp.com) has it) or Docker. `pnpm checks --list` says what this Mac can and cannot check.
+- **For a change to the phone app** the Mac also needs Xcode 27 with an iOS simulator, CocoaPods and applesimutils. The checks install none of it: without
+  them `pnpm checks --list` says that `ci/mobile-e2e` cannot run here. You install them once, from <https://brew.sh>:
+
+  ```sh
+  brew install cocoapods
+  brew tap wix/brew && brew trust --formula wix/brew/applesimutils && brew install applesimutils
+  ```
+
+  The lane makes an iPhone simulator of its own and deletes it afterwards. It does not touch the ones you have open.
+
 - In a cloud session: the repository prepares the machine by itself. You set up the environment once: the steps are there, under "What
   the owner sets up once". **Do step 1 of them, the Claude GitHub App, before the switch**, or no cloud session can open the repository. (`/web-setup` in a terminal does the same for your own account.)
 
@@ -138,7 +148,7 @@ Whoever merges, a person or an agent, does this for the exact commit:
 
 1. Brings the branch up to date with `origin/main`, commits, and runs `pnpm checks`. Native desktop, CLI or Rust changes run it on a Mac and in a cloud
    session; mobile changes on a Mac.
-2. Puts the output of `pnpm checks --status` into the pull request. It ends with `GREEN`, and it lists what was not checked.
+2. Runs `git fetch origin main`, then `pnpm checks --status`, and puts its output into the pull request. It says `GREEN`, and it lists what was not checked.
 3. Has the change reviewed by somebody who did not write it, and merges. If `main` moved in between, step 1 again.
 
 Once a week, and before a release, somebody runs `pnpm checks --weekly` on `main` in a cloud session.
@@ -215,7 +225,66 @@ first signature against the pinned key, and adds the second. It proves that our 
 the Mac's list at that tag, not that GitHub built the files. It writes the repository's name and the
 commit into Sigstore's public log.
 
-## How the Mac is protected
+## Only if GitHub should start jobs on your Mac
+
+Not needed since D-2027-01-01-02. `scripts/ci-mac-runner.sh` turns a Mac into a machine for GitHub's jobs. It is written, tested with
+stand-ins and never used. It helps only for a check that is started by hand on GitHub and should not use the included minutes.
+
+**In your daily account, never in AGI Server**, the account the live product would run in: a check runs code from a pull request. The
+script still counts the product's memory there.
+
+You need an Apple silicon Mac with at least 32 GB of memory, 48 GB when the live product runs on it too, and 80 GB of free disk for one check at
+a time or 40 GB more for each further one. For the Mac checks also install Xcode from the App Store,
+open it once, and run:
+
+```sh
+brew tap wix/brew && brew trust --formula wix/brew/applesimutils && brew install applesimutils minisign
+```
+
+In Terminal, in the repository folder:
+
+```sh
+bash scripts/ci-mac-runner.sh check
+bash scripts/ci-mac-runner.sh prepare
+```
+
+`check` changes nothing and says how many checks fit. `prepare` downloads two free and open programs
+(Lima and GitHub's runner), compares each with a checksum in the script, and builds a Linux virtual
+machine. It takes about 15 minutes. Nothing runs yet, and neither asks for your password.
+
+| Memory of the Mac | Linux checks at once | Beside the live product          |
+| ----------------- | -------------------- | -------------------------------- |
+| 32 GB             | 1                    | none: leave the checks on GitHub |
+| 48 GB             | 2                    | 1                                |
+| 64 GB             | 3                    | 2                                |
+| 96 GB or more     | 4 to 6, by cores     | 4 to 6, by cores                 |
+
+A new version of the product is built in the AGI Server account, which cannot see these checks and takes 14 GB more for a quarter of
+an hour. That fits beside them, except on a 96 GB Mac with five: there use `--jobs 4`.
+
+Once the repository is private:
+
+1. **Link the Mac:** `bash scripts/ci-mac-runner.sh connect`. It opens nothing by itself. It tells you
+   which GitHub page shows a one-hour code, and you paste the code. The code is not shown, saved or
+   logged. For the Mac checks it then asks for your Mac password, and says first what it does with it.
+   Add `--no-macos` to leave those out.
+   Check: `bash scripts/ci-mac-runner.sh status` says "Linux checks: on" and "Listening for Jobs",
+   and the page <https://github.com/organizations/agiworkforce/settings/actions/runners> lists the
+   Mac as **Idle**.
+2. **Point the checks at the Mac:** the repository, **Settings**, **Secrets and variables**,
+   **Actions**, **Variables**, **New repository variable**: name `AGI_RUNNERS`, value `own`. It has to
+   be a repository variable: on Free a private repository cannot read an organization variable.
+   If you left the Mac checks out, do not set it yet: tell engineering, because those jobs would wait.
+
+To undo it, delete the variable `AGI_RUNNERS`. While it is in use:
+
+- `bash scripts/ci-mac-runner.sh status`, `stop`, `start`. It starts by itself when you log in.
+- **Once a month:** `git pull`, then `bash scripts/ci-mac-runner.sh update`. GitHub stops sending work
+  to a runner program more than 63 days behind. If the rebuild fails, the checks go on with the machine there was. In the AGI Server
+  account run the same `update`: there it refreshes only the machine that builds the product. `status` reminds you after 45 days. Engineering
+  updates the versions and checksums at the top of the script first.
+
+### How the Mac is protected
 
 - Each Linux check gets its own copy of the virtual machine, deleted when the check ends. No folder of
   the Mac is visible inside, and Lima blocks connections to programs on the Mac itself. It can still
@@ -234,7 +303,7 @@ commit into Sigstore's public log.
   check could copy that identity and pose as this runner until you run `connect` again. It could not
   administer anything.
 
-## Not proven yet
+### Not proven yet
 
 No Mac was available when this was written. Tested on Linux on 2026-12-24: the commands with stand-ins
 for the Mac's programs, also under bash 3.2.57, the version macOS ships; the virtual machine definition

@@ -57,17 +57,28 @@ pnpm checks --status           # the recorded result of HEAD; starts nothing
   deleted afterwards. The copy borrows the objects of your repository and none of its branches, settings, hooks or
   replaced commits, so nothing a lane does to Git reaches you. Commit first; fetch `origin/main` first too, because the change is
   measured against it.
-- **What a lane sees.** An empty home with only the tool caches linked in, and no variable of your shell
-  except `PATH` and the network settings. Its clock is UTC, as on GitHub. A key in your shell never reaches a lane. It still runs as your user, so it is not a
-  wall against code you do not trust.
+- **What a lane sees.** A new home, empty but for links to downloads: pnpm's package store, Cargo's `registry` and `git` folders, the
+  Rust toolchains, and the caches of corepack and uv. Lanes write to those, as your own installs do. Browsers they download go to
+  `~/.cache/agi-checks/ms-playwright`, not to yours. Of your shell a lane gets `PATH`, your user name, the places of Java and Xcode, and the proxy and
+  certificate settings; a proxy address that holds a password is passed on with them. Its clock is UTC, as on GitHub.
+- **Your sign-ins.** No key in your shell, no token of Cargo, npm or pnpm, no Git setting and no `gh` sign-in is in the lane's home or environment. Git asks no
+  password helper, neither yours nor Apple's keychain, and does not use ssh. **This is not a wall.** A lane runs as your user: a program that opens
+  `~/.cargo/credentials.toml` by its full path, or starts `ssh` itself, reaches what you can reach. Run `pnpm checks` only on code you would
+  run yourself; code of a stranger belongs in a cloud session.
+- **What it never does on your machine.** It installs no software and asks for no administrator rights: a lane that would use `sudo`, Homebrew or `apt` is
+  listed as not checked, and those programs refuse inside every lane. A missing Rust toolchain stops the lane with the command to install it.
 - **How many at once.** The heavy-job slots of the machine (`scripts/dev/heavy-job.sh --slots`), which the command takes
   itself: start it **without** `heavy-job.sh`. Lanes that drive a browser or serve pages run one at a time, and wait up to
   15 minutes when another program holds their port. `--jobs 1` leaves the machine to others.
 - **Postgres.** A new server per lane on a free port, from Postgres.app, Homebrew or Ubuntu's packages, or a Docker container.
   It never touches a server that already runs. Postgres needs pgvector.
 - **The result.** A table, the log of each failed lane, and `~/.cache/agi-checks/results/<commit>.json`, outside the
-  repository. Exit 0 means that every lane this machine can run passed, 1 that one did not, 2 that nothing could start.
+  repository. Exit 0 means that every lane you asked for passed, 1 that one did not, 2 that nothing could start. With `--lane` you ask only for those
+  lanes, so the exit code can be 0 while the table, which shows every lane of the change, says `NOT GREEN`.
   Running it again on the same commit repeats only what failed or never ran; `--fresh` repeats everything.
+- **Whether it may be merged** is the answer of `pnpm checks --status` alone. It exits 0 and says `GREEN` only when every lane this machine can run passed,
+  the lanes were chosen against the present `origin/main`, and the commit holds all of `origin/main`. Otherwise it says what is missing. A commit that is on `main` already
+  is not measured against it. It asks GitHub nothing, so run `git fetch origin main` first.
 - **Not checked is not passed.** A lane the machine cannot run is listed under "NOT CHECKED" with the reason and is never counted.
   A Mac cannot run the Linux desktop and native lanes; a cloud session cannot run the iOS simulator and the macOS
   lanes; neither runs Windows. Between them they have every lane but the two Windows ones.
@@ -80,7 +91,7 @@ Once the repository is private GitHub holds nothing back: no rule, no required c
 2. Whoever wants to merge runs `pnpm checks` on that commit. A change to `apps/desktop/src-tauri`, `crates/` or `apps/cli`
    runs it twice: on a Mac and in a cloud session, because each leaves out lanes the other has. A change to `apps/mobile` needs the Mac.
    A change to `tools/improvement-runner` also runs `pnpm test:improvement-runner`, which is in no lane.
-3. `pnpm checks --status` ends with `GREEN`. Its output, the "NOT CHECKED" list included, goes into the
+3. After `git fetch origin main`, `pnpm checks --status` says `GREEN`. Its output, the "NOT CHECKED" list included, goes into the
    pull request. A lane that is not green is fixed, not explained away.
 4. Somebody other than the builder has reviewed the change.
 5. Merge. If `main` moved after step 2, start again at step 1. The merge commit then has the same files as the checked

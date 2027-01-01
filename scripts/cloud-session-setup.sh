@@ -131,11 +131,12 @@ chromium() {
   (cd "$REPO" && as_lane_user node node_modules/@playwright/test/cli.js install chromium)
 }
 
-# For lanes whose database or image comes as a container. The daemon does not run by itself.
+# For lanes whose database or image comes as a container. The daemon does not run by itself. It
+# outlives this script, so it gets none of its output: whoever reads that would wait for ever.
 start_docker() {
   command -v docker >/dev/null 2>&1 || return 0
   usermod -aG docker "$LANE_USER" >/dev/null 2>&1
-  docker info >/dev/null 2>&1 || service docker start >/dev/null 2>&1 || true
+  docker info >/dev/null 2>&1 || service docker start </dev/null >/dev/null 2>&1 || true
 }
 
 part() { # part <name> <what to do when it fails> <command>
@@ -152,9 +153,6 @@ describe() {
 
 install_everything() {
   local wanted list
-  mkdir -p "$TOOLS/bin" "$STATE"
-  exec 9>"$STATE/lock"
-  flock 9
   if is_ready; then
     start_docker
     describe
@@ -171,7 +169,7 @@ install_everything() {
     part 'Rust' 'needs static.rust-lang.org' rust
     part 'Chromium' 'allow cdn.playwright.dev in the cloud environment' chromium
     start_docker
-  } >>"$LOG" 2>&1
+  } </dev/null >>"$LOG" 2>&1
   if [ ${#MISSING[@]} -gt 0 ]; then
     list="$(printf ' %s.' "${MISSING[@]}")"
     echo "Cloud session NOT ready for pnpm checks. Missing:$list Log: $LOG"
@@ -179,6 +177,14 @@ install_everything() {
   fi
   printf '%s\n' "$wanted" >"$STATE/ready"
   describe
+}
+
+# One setup at a time. The lock stays with flock and is closed in all that it starts (--close): a
+# service that the setup starts, dockerd or the Postgres of a new package, lives on, and with the
+# lock open in it every later --wait would wait for ever.
+install_alone() {
+  mkdir -p "$TOOLS/bin" "$STATE"
+  exec flock --close "$STATE/lock" bash "$REPO/scripts/cloud-session-setup.sh" --locked
 }
 
 hook() {
@@ -202,7 +208,8 @@ main() {
   export PATH="$TOOLS/bin:$PATH"
   case "${1:-}" in
     --hook) hook ;;
-    --wait) install_everything ;;
+    --wait) install_alone ;;
+    --locked) install_everything ;;
     *)
       echo 'usage: scripts/cloud-session-setup.sh --hook | --wait' >&2
       return 2
