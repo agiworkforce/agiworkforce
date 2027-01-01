@@ -3,7 +3,6 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-12-26 (the record table, its states, and the locked decisions named in a "Later" line)
-Last updated: 2026-12-31
 Last updated: 2027-01-01
 
 This is the index of every decision record and the list of locked product and architecture decisions

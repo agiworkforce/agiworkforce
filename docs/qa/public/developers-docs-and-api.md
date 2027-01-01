@@ -362,7 +362,7 @@ First run: to confirm
 | 13 | Click "Ollama" | The pull command is back with the name | 3 s |
 | 14 | Click the line "agi models scan" | "Copied", then "Copy" | 3 s |
 | 15 | Scroll to "Try to switch a Local session to" | "Your key" is picked; the terminal shows "/privacy-mode your-key", "Privacy mode was not changed." and "Run /continue-with-your-key" | 5 s |
-| 16 | Click "AGI Cloud" | "/privacy-mode managed", "Local -> Managed Cloud requires an explicit reviewable handoff." and "Run /continue-with-cloud" | 3 s |
+| 16 | Click "AGI Cloud" | "/privacy-mode managed", "Local -> AGI Cloud requires an explicit reviewable handoff." and "Run /continue-with-cloud" | 3 s |
 | 17 | Click "Your key" | The first refusal again | 3 s |
 | 18 | Click the moon button ("Switch to dark mode") | The page turns dark and every line stays readable | 3 s |
 | 19 | Set up PHONE-WIDTH | At 390 wide the providers wrap, long command lines stay inside their boxes and the page does not scroll sideways | 5 s |
