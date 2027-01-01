@@ -207,6 +207,11 @@ export type FreeTrialCost = {
    * budget lines and the cost ledger count it.
    */
   absorbedMicrousd?: number;
+  /**
+   * What one of the calls behind `absorbedMicrousd` cost. A turn that gave nothing may have been
+   * asked of several models, and past the account's day it is charged for one of them.
+   */
+  oneCallMicrousd?: number;
   /** The part of `toolMicrousd` the model provider bills on the same account as the tokens. */
   serverToolMicrousd?: number;
 };
@@ -1513,7 +1518,7 @@ async function settleFreeTurn(params: FreeTrialSettlement): Promise<number | nul
     ? 0
     : Math.ceil(nonNegativeMicrousd(cost.absorbedMicrousd));
   // A turn that gave nothing uses the windows once the account's day for such
-  // turns is spent: at what it cost, and never above its hold.
+  // turns is spent: at what one call of it cost, and never above its hold.
   const overDayMicrousd =
     params.outcome === 'completed' ||
     spentMicrousd > 0 ||
@@ -1525,7 +1530,11 @@ async function settleFreeTurn(params: FreeTrialSettlement): Promise<number | nul
       neverCharged: params.neverCharged === true || params.reservation.secondTry === true,
     }))
       ? 0
-      : Math.min(providerAbsorbedMicrousd, Math.floor(params.reservation.reservedMicrousd));
+      : Math.min(
+          Math.ceil(nonNegativeMicrousd(cost.oneCallMicrousd)) || providerAbsorbedMicrousd,
+          providerAbsorbedMicrousd,
+          Math.floor(params.reservation.reservedMicrousd),
+        );
   const chargedMicrousd = spentMicrousd + overDayMicrousd;
   const absorbedMicrousd = providerAbsorbedMicrousd - overDayMicrousd;
   // Settlement is reached from stream teardown and from a durable workflow

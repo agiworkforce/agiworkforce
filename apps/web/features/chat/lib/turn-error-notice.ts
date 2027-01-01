@@ -261,11 +261,12 @@ export const INCOMPLETE_TURN_DEFAULT_MESSAGE =
  * The id the server already put in its own log line for this failure. Shown
  * so a reader reporting a problem hands over the one string that finds the
  * turn, and only ever shown on a failure: a successful turn has nothing to
- * report.
+ * report, and neither has a model that ended without an answer.
  */
 export function turnErrorReference(message: TurnMessage | undefined | null): string | null {
   const metadata = message?.metadata as
-    { streamError?: { requestId?: unknown }; errorRequestId?: unknown } | undefined;
+    { streamError?: { requestId?: unknown; code?: unknown }; errorRequestId?: unknown } | undefined;
+  if (metadata?.streamError?.code === 'empty_response') return null;
   const fromStream = metadata?.streamError?.requestId;
   if (typeof fromStream === 'string' && fromStream) return fromStream;
   const reported = metadata?.errorRequestId;

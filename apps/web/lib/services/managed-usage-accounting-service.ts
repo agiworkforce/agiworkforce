@@ -558,7 +558,13 @@ export function observedTurnCost(
 export function absorbedTurnCost(
   usage: ObservedProviderUsage,
   pricing: ProviderUsagePricingContext,
-): { tokenMicrousd: 0; toolMicrousd: 0; absorbedMicrousd: number; serverToolMicrousd?: number } {
+): {
+  tokenMicrousd: 0;
+  toolMicrousd: 0;
+  absorbedMicrousd: number;
+  oneCallMicrousd: number;
+  serverToolMicrousd?: number;
+} {
   const { tokenMicrousd, toolMicrousd, absorbedMicrousd, serverToolMicrousd } = observedTurnCost(
     usage,
     pricing,
@@ -567,6 +573,8 @@ export function absorbedTurnCost(
     tokenMicrousd: 0,
     toolMicrousd: 0,
     absorbedMicrousd: tokenMicrousd + toolMicrousd + nonNegative(absorbedMicrousd),
+    // Nothing was delivered, so more than one call means the same question was asked again.
+    oneCallMicrousd: Math.ceil((tokenMicrousd + toolMicrousd) / Math.max(1, usage.providerCalls)),
     ...(serverToolMicrousd === undefined ? {} : { serverToolMicrousd }),
   };
 }

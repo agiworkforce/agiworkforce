@@ -1226,6 +1226,28 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await settle(dear.reservation, held + 70);
     expect(await read()).toContainEqual([held, 70]);
   });
+  it('charges a Free turn past the day for one call, however many models were asked', async () => {
+    withStore();
+    const end = (reservation: FreeTrialReservation, cost: Record<string, number>) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        provider: PROVIDER,
+        model: MODEL,
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, ...cost },
+      });
+    const spender = await begin(OLD_ACCOUNT, 'one-call-spender', 5_000);
+    const asked = await begin(OLD_ACCOUNT, 'one-call-asked', 5_000);
+    if (!spender.ok || !asked.ok) throw new Error('turn refused');
+    await end(spender.reservation, { absorbedMicrousd: unchargedDayMicrousd('free') });
+    await end(asked.reservation, { absorbedMicrousd: 640, oneCallMicrousd: 160 });
+    const [row] = await serviceDb.query<{ actual: string }>(
+      `select actual_cost_microusd::text as actual
+         from public.free_daily_usage_reservations where user_id = $1 and request_id = $2`,
+      [OLD_ACCOUNT, 'one-call-asked'],
+    );
+    expect(Number(row?.actual)).toBe(160);
+  });
   it('never charges a Free second try that an app made by itself and that gave nothing', async () => {
     withStore();
     const ALLOWANCE = unchargedDayMicrousd('free');

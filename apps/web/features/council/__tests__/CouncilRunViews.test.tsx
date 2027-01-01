@@ -303,11 +303,18 @@ describe('the council panel', () => {
       messages: [],
       artifacts: [],
     });
+    run.agents[2] = {
+      ...run.agents[2]!,
+      status: 'cancelled',
+      tokens: { ...run.agents[2]!.tokens, input: 0, output: 0 },
+    };
     showPanel(run);
     act(() => useCouncilPanelStore.getState().openAgent(agentId(2)));
     const agent = await screen.findByTestId('council-agent');
     expect(await within(agent).findByText('One ledger is better once')).toBeInTheDocument();
-    expect(agent).toHaveTextContent('Stopped. This was stopped.');
+    expect(agent).toHaveTextContent('Stopped');
+    expect(agent).not.toHaveTextContent('This was stopped.');
+    expect(agent).not.toHaveTextContent('input tokens');
   });
 
   it('says that a working agent will pause, and lets that be taken back', async () => {

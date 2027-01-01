@@ -763,7 +763,12 @@ describe('managed agent stream', () => {
     expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         outcome: 'failed',
-        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: spent },
+        cost: {
+          tokenMicrousd: 0,
+          toolMicrousd: 0,
+          absorbedMicrousd: spent,
+          oneCallMicrousd: spent,
+        },
       }),
     );
 
@@ -1301,7 +1306,7 @@ describe('managed agent stream', () => {
       attempt: { outcome: 'failed' },
       provider: 'anthropic',
       model: 'claude-test',
-      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 0 },
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 0, oneCallMicrousd: 0 },
       usage: expect.objectContaining({ totalTokens: 0 }),
     });
   });

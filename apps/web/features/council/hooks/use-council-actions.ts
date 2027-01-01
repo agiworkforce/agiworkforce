@@ -17,9 +17,9 @@ import { useCouncilPanelStore } from '../stores/council-panel-store';
 import { councilMessage, receiveCouncilRun } from '../stores/council-run-store';
 
 /** The panel follows a council continued under a new id. A chat this tab has not loaded is read. */
-function moveToCouncil(run: CouncilRun): void {
+function moveToCouncil(run: CouncilRun, continuedFrom: string): void {
   const panel = useCouncilPanelStore.getState();
-  if (panel.panelOpen) panel.open(run.id, panel.view);
+  if (panel.panelOpen) panel.open(run.id, panel.view, continuedFrom);
   if (run.conversationId && !councilMessage(run)) announceInFlightTurnSettled(run.conversationId);
 }
 
@@ -37,7 +37,7 @@ export function useCouncilActions(runId: string, api: CouncilApi = councilApi): 
       setBusy(action.action);
       try {
         const run = await api.act(runId, action);
-        if (run.id !== runId) moveToCouncil(run);
+        if (run.id !== runId) moveToCouncil(run, runId);
         receiveCouncilRun(run, api);
         return true;
       } catch (error) {
