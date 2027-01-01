@@ -43,6 +43,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-providers', () => ({
 }));
 
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: (...args: unknown[]) => mocks.drain(...args),
 }));
 

@@ -141,6 +141,7 @@ vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   resolveProviderFromModel: vi.fn(() => 'anthropic'),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: vi.fn(),
 }));
 

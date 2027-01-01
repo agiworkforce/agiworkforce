@@ -43,6 +43,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-providers', async (import
   resolveWireMode: () => 'chat',
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: mocks.drain,
 }));
 
