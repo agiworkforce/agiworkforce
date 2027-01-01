@@ -240,7 +240,6 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
       connectorId: 'google-contacts',
       scopes: [
         'https://www.googleapis.com/auth/contacts.readonly',
-        'https://www.googleapis.com/auth/directory.readonly',
         'https://www.googleapis.com/auth/userinfo.profile',
       ],
     },
@@ -257,7 +256,6 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
   it('refuses the read-write People scope for the read-only contacts connector', () => {
     const permitted = [
       'https://www.googleapis.com/auth/contacts.readonly',
-      'https://www.googleapis.com/auth/directory.readonly',
       'https://www.googleapis.com/auth/userinfo.profile',
     ];
     configure('google-contacts', [...permitted, 'https://www.googleapis.com/auth/contacts']);
@@ -272,6 +270,25 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
       },
       expect.stringContaining('above the documented ceiling'),
     );
+  });
+
+  it('drops what Google is not asked for, even when the live setting still lists it', () => {
+    const dropped = (connectorId: string, wanted: string[], tooMuch: string) => {
+      configure(
+        connectorId,
+        [...wanted, tooMuch].map((name) => `https://www.googleapis.com/auth/${name}`),
+      );
+      expect(requestedScopeParam(connectorId)).toEqual(
+        withGoogleIdentity(wanted.map((name) => `https://www.googleapis.com/auth/${name}`)),
+      );
+    };
+    dropped(
+      'google-calendar',
+      ['calendar.calendarlist.readonly', 'calendar.events'],
+      'calendar.readonly',
+    );
+    dropped('google-contacts', ['contacts.readonly', 'userinfo.profile'], 'directory.readonly');
+    dropped('google-drive', ['drive.readonly', 'drive.file'], 'drive.metadata.readonly');
   });
 
   it('requests no scope at all for a provider whose OAuth has no scope parameter', () => {
@@ -344,17 +361,13 @@ describe('connector OAuth identity scopes, so the connected account can be named
       connectorId: 'google-calendar',
       scopes: [
         ...GOOGLE_IDENTITY,
-        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
         'https://www.googleapis.com/auth/calendar.events',
       ],
     },
     {
       connectorId: 'google-contacts',
-      scopes: [
-        ...GOOGLE_IDENTITY,
-        'https://www.googleapis.com/auth/contacts.readonly',
-        'https://www.googleapis.com/auth/directory.readonly',
-      ],
+      scopes: [...GOOGLE_IDENTITY, 'https://www.googleapis.com/auth/contacts.readonly'],
     },
   ])(
     'leaves the $connectorId request that already names the account exactly as described',

@@ -239,7 +239,6 @@ describe('OAuth connector catalog gating', () => {
       mcpUrl: 'https://people.googleapis.com/mcp/v1',
       scopes: [
         'https://www.googleapis.com/auth/contacts.readonly',
-        'https://www.googleapis.com/auth/directory.readonly',
         'https://www.googleapis.com/auth/userinfo.profile',
       ],
     };

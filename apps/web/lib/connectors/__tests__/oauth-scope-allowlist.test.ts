@@ -80,10 +80,7 @@ describe('grantRequiresReconsent', () => {
   });
 
   it('requires re-consent before reading existing Drive file contents', () => {
-    const grantedScopes = [
-      'https://www.googleapis.com/auth/drive.file',
-      'https://www.googleapis.com/auth/drive.metadata.readonly',
-    ];
+    const grantedScopes = ['https://www.googleapis.com/auth/drive.file'];
     const existingFileRead = 'https://www.googleapis.com/auth/drive.readonly';
     expect(
       scopeEscalation('google-drive', grantedScopes, [...grantedScopes, existingFileRead]),
@@ -109,14 +106,13 @@ describe('grantRequiresReconsent', () => {
     expect(grantCoversScopes([events], [calendarListRead])).toBe(false);
   });
 
-  it('requires explicit consent to add People directory and profile access', () => {
+  it('requires explicit consent to add access to the own profile', () => {
     const contactsRead = 'https://www.googleapis.com/auth/contacts.readonly';
-    const directoryRead = 'https://www.googleapis.com/auth/directory.readonly';
     const profileRead = 'https://www.googleapis.com/auth/userinfo.profile';
-    const declaredScopes = [contactsRead, directoryRead, profileRead];
+    const declaredScopes = [contactsRead, profileRead];
     expect(scopeEscalation('google-contacts', [contactsRead], declaredScopes)).toEqual({
       escalated: true,
-      added: [directoryRead, profileRead],
+      added: [profileRead],
       refused: [],
     });
     expect(
@@ -126,7 +122,7 @@ describe('grantRequiresReconsent', () => {
         declaredScopes,
       }),
     ).toBe(true);
-    expect(grantCoversScopes([contactsRead], [directoryRead, profileRead])).toBe(false);
+    expect(grantCoversScopes([contactsRead], [profileRead])).toBe(false);
   });
 
   it('leaves an unchanged connector alone', () => {

@@ -259,9 +259,9 @@ for the compliance file's other "before submission" items.
    | --------------- | ---------------------------------------------------------------------------------- |
    | all             | `openid`, `userinfo.email` (added by the broker; leave them out of the descriptor) |
    | Gmail           | `gmail.readonly`, `gmail.compose` (no `gmail.send`; compose covers sending)        |
-   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`           |
-   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants)     |
-   | Google Contacts | `contacts.readonly`, `directory.readonly`, `userinfo.profile` (own profile tool)   |
+   | Google Calendar | `calendar.calendarlist.readonly`, `calendar.events`                                |
+   | Google Drive    | `drive.file`, `drive.readonly`                                                     |
+   | Google Contacts | `contacts.readonly`, `userinfo.profile` (own profile tool)                         |
    | BigQuery        | not submitted (step 5)                                                             |
 
    The broker adds `openid` and `userinfo.email` to every Google authorization so each
@@ -271,8 +271,7 @@ for the compliance file's other "before submission" items.
    in Data access only if Contacts is submitted.
 
    The console labels each scope; trust its label. Google classes
-   `gmail.readonly`, `gmail.compose`, `drive.readonly` and
-   `drive.metadata.readonly` as restricted, `gmail.send` as sensitive and
+   `gmail.readonly`, `gmail.compose` and `drive.readonly` as restricted, `gmail.send` as sensitive and
    `drive.file` as non-sensitive; the Calendar and Contacts classes were not
    established. Do not add `gmail.send`: `gmail.compose` covers sending, no
    flow requests it, and the Gmail ceiling no longer admits it.
@@ -293,13 +292,14 @@ for the compliance file's other "before submission" items.
    ([requirements](https://support.google.com/cloud/answer/13464321)). Paste the
    scope justifications and data-use answers from the compliance file and the
    video link. If Calendar, Drive or Contacts are included, their lines are:
-   - `calendar.readonly`: read events to answer scheduling questions.
-     `calendar.events`: create or change an event the user asked for, after the
-     user approves it.
+   - `calendar.events`: read events to answer scheduling questions, and create or change
+     an event the user asked for, after the user approves it.
+     `calendar.calendarlist.readonly`: list the user's calendars, so a question about one
+     of them finds the right one.
    - `drive.readonly`: search and read the user's Drive files to answer
      questions about them. `drive.file`: create or
      update files the user asks for, and open files they pick.
-   - `contacts.readonly`, `directory.readonly`: look up a recipient's address.
+   - `contacts.readonly`: look up a recipient's address.
    - **Deploy step, after migration 0344 applies:** mark the conversations
      that already hold Google user data. Dry run first, then apply; it walks
      conversations in batches of 1,000, each its own short transaction, and a

@@ -32,7 +32,7 @@ Only together with the deploy of this code:
 
 5. Deploy. The new code finds prices by lookup key; the old `STRIPE_PRICE_*`
    variables are ignored, and boot warns that they are still set.
-6. Verify: `/api/health` billing healthy; `/api/pricing/localized` returns USD
+6. Verify: `/api/health` billing healthy, and not `not configured`; `/api/pricing/localized` returns USD
    entries with `checkoutReady: true`; a test-mode checkout with
    `customer_email=test+location_IN@example.com` (and `_GB`, `_DE`, `_JP`, `_CA`,
    `_AU`) shows the local currency and tax; the webhook provisions it.
@@ -252,7 +252,7 @@ or a replayed branch.
 --target production --confirm-production`), after the §5 query.
 4. **Deploy** the code.
 5. **Verify.** The founder's accounts show the Free plan with no credit
-   history, `/api/health` reports billing healthy, and the dry run reports every
+   history, `/api/health` reports billing healthy and not `not configured`, and the dry run reports every
    listed table empty.
 
 Deleted: `credit_settlement_jobs`, `credit_idempotency_keys`,

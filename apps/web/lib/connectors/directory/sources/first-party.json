@@ -2,7 +2,7 @@
   {
     "connectorId": "google-drive",
     "name": "Google Drive",
-    "description": "Search, read, and manage files in your Google Drive and Google Workspace.",
+    "description": "Search and read files in your Google Drive, and create new ones.",
     "url": "https://drivemcp.googleapis.com/mcp/v1",
     "transport": "streamable-http",
     "authMode": "oauth",
@@ -23,7 +23,7 @@
   {
     "connectorId": "gmail",
     "name": "Gmail",
-    "description": "Search, read, draft, and label email in Gmail.",
+    "description": "Search, read, draft and send email in Gmail.",
     "url": "https://gmailmcp.googleapis.com/mcp/v1",
     "transport": "streamable-http",
     "authMode": "oauth",
@@ -33,11 +33,10 @@
       "get_message",
       "list_drafts",
       "create_draft",
-      "list_labels",
-      "label_message",
-      "unlabel_message",
-      "label_thread",
-      "unlabel_thread"
+      "update_draft",
+      "send_message",
+      "reply",
+      "list_labels"
     ],
     "documentationUrl": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
     "overridesInternalUrl": true,
@@ -68,11 +67,11 @@
   {
     "connectorId": "google-contacts",
     "name": "Google Contacts",
-    "description": "Look up people in your Google contacts and your organization's directory.",
+    "description": "Look up people in your Google contacts.",
     "url": "https://people.googleapis.com/mcp/v1",
     "transport": "streamable-http",
     "authMode": "oauth",
-    "toolNames": ["get_user_profile", "search_contacts", "search_directory_people"],
+    "toolNames": ["get_user_profile", "search_contacts"],
     "documentationUrl": "https://developers.google.com/workspace/guides/configure-mcp-servers",
     "overridesInternalUrl": true,
     "directoryOnly": false

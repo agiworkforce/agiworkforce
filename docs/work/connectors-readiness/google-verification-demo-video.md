@@ -2,7 +2,7 @@
 
 Status: In progress (temporary operational work; delete once Google has verified the app)
 Owner: the session the founder started on 2026-12-19
-Last updated: 2026-12-20
+Last updated: 2027-01-01
 
 The video Google's OAuth verification team asks for before it verifies the data access of the
 Google Cloud project `agi-workforce-connectors`. The script lists every shot in order: what must be
@@ -69,6 +69,235 @@ Setup that was checked and is ready to reuse:
   show one new item, and open Gmail, Drive and Calendar by searching for the sample item's exact
   name, never on a folder view.
 - Nothing is pasted into Data Access until the founder has watched the new video.
+
+## New recording, planned on 2027-01-01
+
+Google's reply of 2026-12-23 asks for a new video. This plan replaces the script further down, which
+belongs to the four recordings of December. The scopes follow D-2027-01-01-03.
+
+**Why again?** The fourth recording shows the old client ID and old scopes. Its mail answer says it read
+"only the preview text", its calendar answer checked only one calendar, and `directory.readonly` is never
+used. Google also asks for a new one.
+
+**Goal:** about 10 to 12 minutes. Google asks for the full extent, so completeness comes before brevity.
+
+### What can be reused from the fourth recording
+
+| Old part                                   | Time                                                   | Reuse?                                              |
+| ------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------- |
+| Home page with the privacy and terms links | start                                                  | Yes, if the home page still looks the same          |
+| Privacy page, Google section               | end                                                    | Yes, if the text is unchanged                       |
+| All connects and consents                  | 0:52 to 1:50, 3:24 to 4:00, 5:19 to 5:50, 6:49 to 7:21 | No. New client ID, new scope list, corrected dialog |
+| Gmail read                                 | from 1:49                                              | No. The answer says it saw only a preview           |
+| Draft and send                             | to 3:20                                                | No. Extend it with an attachment and a change       |
+| Drive read and new file                    | 4:01 to 5:19                                           | Record again so the address bar shows the real site |
+| Calendar                                   | 5:51 to 6:49                                           | No. It read only one calendar                       |
+| Contacts and directory                     | 7:21 to 8:05                                           | No. The directory was never searched                |
+| Settings                                   | 8:05 on                                                | No. The permission list changes                     |
+
+Mixing old and new parts shows two addresses and two client IDs. One complete new recording is safer.
+
+### Prepare
+
+**Accounts**
+
+- A Google account with only test content. Nobody's real mail may appear.
+- A test account in AGIWORKFORCE, with "Tool approvals" on Auto (the default).
+- Reasoning effort on, and a Claude model that can read Google data.
+
+**Test content in the Google account**
+
+| Where    | What                                                                                                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gmail    | A long mail, subject `Lease renewal for Oak Street`. The deposit rule stands in the **last** paragraph, so a preview cannot contain it. Attached: a PDF `Lease terms.pdf` with the end date |
+| Gmail    | One reply in the same thread, so there is a conversation to read                                                                                                                            |
+| Drive    | A document `Oak Street agreement 2026` whose text has the rent and the notice period. The name does not contain "lease"                                                                     |
+| Calendar | A second calendar, `Family`, with `School concert` on Saturday                                                                                                                              |
+| Calendar | On the main calendar: `Project review` on Thursday at 2 pm, and an invitation from a second test account, `Vendor call`, Friday at 11 am                                                    |
+| Contacts | `Dana Demo`, `dana.demo@example.com`                                                                                                                                                        |
+
+**Before recording**
+
+1. Disconnect all four Google connectors in the app.
+2. Remove AGIWORKFORCE at https://myaccount.google.com/permissions, so each consent is complete.
+3. Open https://agiworkforce.com in a normal browser window, in English, with the address bar visible. Hide
+   bookmarks and other tabs. Turn notifications off.
+4. Go through every shot once without recording. A shot that fails is a bug to fix first.
+
+### Blur
+
+| Blur                                                                    | Never blur                                                                 |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Names, addresses and pictures of the accounts, also in the app's corner | The name AGIWORKFORCE and its logo                                         |
+| The developer's contact address on the "unverified" page                | The scope list and its checkboxes                                          |
+| Real names in lists, if any appear                                      | The client ID in the address bar                                           |
+|                                                                         | The language setting at the bottom of Google's page                        |
+|                                                                         | The invented names and content, so Google can see that the answer is right |
+
+Never record a password, a code or a token. Pause for sign-ins.
+
+### Shots
+
+Text in quotation marks is spoken, or shown as a caption.
+
+#### 1. Who we are (20 seconds)
+
+- **Show:** https://agiworkforce.com. Scroll to the footer with Privacy and Terms.
+- **Say:** "AGIWORKFORCE is a general AI assistant. People ask questions in their own words. This video
+  shows how it uses Google data, for our OAuth verification."
+
+#### 2. The four connectors (20 seconds)
+
+- **Show:** Settings, the connectors list. Gmail, Google Drive, Google Calendar and Google Contacts each
+  show Connect.
+- **Say:** "Each Google product is a separate connector with its own consent. A person connects only what
+  they want. So there are four consent screens. Together they show exactly the scopes in our submission."
+
+#### 3. Connect Gmail (70 seconds)
+
+- **Do:** Press Connect. Hold on our dialog. Press Allow. Choose the account. Continue past "Google hasn't
+  verified this app". Continue on the sign-in page.
+- **Hold for 4 seconds each:** the address bar, enlarged, with `client_id=`; the consent screen with both
+  permissions unticked; the bottom of the page with "English".
+- **Do:** Tick both. Continue. Show Connected.
+- **Say on our dialog:** "First our app lists the permissions, and says what the data is used for and who
+  receives it."
+- **Say on the consent screen:** "Gmail asks for two permissions. View your email messages and settings is
+  gmail.readonly. Manage drafts and send emails is gmail.compose. The address bar shows our client ID."
+
+#### 4. `gmail.readonly`: a message and its attachment (60 seconds)
+
+- **Type:** `What does the mail about the Oak Street lease say about the deposit? Read the whole message.`
+- **Show:** The steps, opened: the search and the message read. The answer with the rule from the last
+  paragraph. Then the mail in Gmail, scrolled to that paragraph.
+- **Type:** `And when does the lease end, according to the attached PDF?`
+- **Show:** The step that reads the attachment, and the answer.
+- **Say:** "The answer is in the last paragraph and in the attachment. The metadata scope returns neither
+  and does not allow a search. That is why we need gmail.readonly."
+- **Check:** If the answer says it saw only a preview, record again.
+
+#### 5. `gmail.readonly`: a conversation (25 seconds)
+
+- **Type:** `Summarise the whole conversation about the lease.`
+- **Show:** The step that reads the thread, and the answer with both messages.
+
+#### 6. `gmail.compose`: write, change, send (90 seconds)
+
+- **Do:** Upload a harmless file `Questions.pdf`.
+- **Type:** `Draft a new email to my own address, subject "Lease questions", and attach this file.`
+- **Show:** The approval card. Press Allow once. Open Gmail, Drafts: the draft with the file.
+- **Type:** `Change the draft: ask for an answer by Friday.`
+- **Show:** The approval. The changed draft in Gmail.
+- **Type:** `Send that draft.`
+- **Show:** The approval that names the recipient. Allow once. Gmail, Sent.
+- **Say:** "The person checks the draft in Gmail before anything is sent. gmail.send cannot create or
+  change a draft. That is why we need gmail.compose. It also covers sending, so we do not ask for
+  gmail.send."
+
+#### 7. `gmail.compose`: the email card and a reply (45 seconds)
+
+- **Type:** `Write an email to my own address saying the meeting moved to 3 pm.`
+- **Show:** The card. Press Send. Hold on the question that names the recipient. Confirm. Gmail, Sent.
+- **Type:** `Reply to the lease mail: thank you, I agree.`
+- **Show:** The approval card, Allow once, and the reply in the thread.
+- **Say:** "Sending always needs the person's decision here."
+
+#### 8. Connect Google Drive (40 seconds)
+
+- **Do and hold:** As in shot 3.
+- **Say:** "Drive asks for two permissions. See and download all your files is drive.readonly. The specific
+  files used with this app is drive.file."
+
+#### 9. `drive.readonly`: find and read (50 seconds)
+
+- **Type:** `Find my rental agreement in Drive and tell me the rent and the notice period.`
+- **Show:** The search step and the read step. The answer with the file named. The document in Drive.
+- **Say:** "The person does not know the file's name. The app finds it by its content. drive.file covers
+  only files the app created or the person picked, so it would find nothing. A picker does not help when
+  finding the file is the question. That is why we need drive.readonly."
+
+#### 10. `drive.file`: a new file (30 seconds)
+
+- **Type:** `Save that as a new Google Doc called "Lease summary".`
+- **Show:** The approval card, Allow once, the new file in Drive.
+- **Say:** "New files use drive.file. The app cannot change files it did not create."
+
+#### 11. Connect Google Calendar (40 seconds)
+
+- **Do and hold:** As in shot 3.
+- **Say:** "Calendar asks for two permissions. View and edit events is calendar.events. See the list of
+  Google calendars you're subscribed to is calendar.calendarlist.readonly."
+- **Check:** Read the exact words from Google's page that day and use them.
+
+#### 12. The list of calendars (35 seconds)
+
+- **Type:** `What is on my family calendar this weekend?`
+- **Show:** The step that lists the calendars, the step that reads the events, and the answer with
+  `School concert`. The second calendar in Google Calendar.
+- **Say:** "The app needs the list to know which calendar is the family calendar. calendar.events does not
+  give this list. That is why we need the second permission."
+
+#### 13. `calendar.events`: read, find a time, create, change, answer, delete (100 seconds)
+
+| Type                                            | Show                                        |
+| ----------------------------------------------- | ------------------------------------------- |
+| `What is on Thursday?`                          | The answer with `Project review`            |
+| `Find a free 30 minutes on Thursday afternoon.` | The suggestion                              |
+| `Add "Lease call" there.`                       | Approval, then the event in Google Calendar |
+| `Move it to 4 pm.`                              | Approval, then the new time                 |
+| `Decline the vendor call on Friday.`            | Approval, then the declined invitation      |
+| `Delete the lease call.`                        | Approval, then the event is gone            |
+
+- **Say:** "Every change asks first. The read-only scope cannot make these changes. The scope for owned
+  calendars leaves out calendars that others share. That is why we need calendar.events."
+
+#### 14. Connect Google Contacts, and `contacts.readonly` (70 seconds)
+
+- **Do and hold:** As in shot 3.
+- **Say:** "Contacts asks for one permission, and it is read only. See and download your contacts is
+  contacts.readonly."
+- **Type:** `What is Dana Demo's email address?`
+- **Show:** The search step and the answer.
+- **Say:** "The person names someone and the app finds the address. No narrower scope reads the contacts a
+  person keeps."
+
+#### 15. Refusing a permission (40 seconds)
+
+- **Do:** Disconnect Google Calendar. Connect it again, but leave "View and edit events" unticked.
+- **Type:** `Add an event tomorrow at 9 am.`
+- **Show:** The app says that the permission is missing and offers to reconnect.
+- **Say:** "The person can refuse a permission on Google's screen. The app then holds back what needs it."
+- **Note:** Record this after shot 13. Try it first; it has not been seen in the running app.
+
+#### 16. Control and disconnecting (50 seconds)
+
+- **Show:** Gmail's page in Settings: the account, the permissions, and the tools with Allow, Ask and Deny.
+  Set one tool to Deny and back.
+- **Do:** Press Disconnect. Hold on the question. Confirm. Open the chat from shot 4: the step now says
+  that the result was removed.
+- **Say:** "Disconnecting deletes our copy of the tokens and removes what Gmail sent to the chats. The
+  app's answers stay until the person deletes the chat."
+- **Check:** If the result is not gone at once, wait and record again.
+
+#### 17. How the data is handled (25 seconds)
+
+- **Show:** https://agiworkforce.com/privacy#s-google
+- **Say:** "Our use follows the Google API Services User Data Policy, including the Limited Use
+  requirements. Google data is not used to train general AI models, not sold, and not used for
+  advertising. Thank you for your review."
+
+### After recording
+
+1. Watch it once with this list:
+   - [ ] Four complete consent screens, in English, with the client ID readable
+   - [ ] The same scopes as in the console, no more and no fewer
+   - [ ] Every scope is used, and the reason why less is not enough is said
+   - [ ] No answer says "only a preview" or "only that calendar"
+   - [ ] No real name, address, password or code
+   - [ ] No forwarding of a mail, no mail routine, no Drive picker
+2. Upload to YouTube as **Unlisted**. Open the link in a private window.
+3. Put the link into the console and into the answer.
+4. Leave the older videos as they are until Google has answered.
 
 ## What Google checks
 
@@ -162,7 +391,7 @@ Recording:
    any password prompt.
 10. Aim for six to eight minutes. Cut waiting time, never cut a consent screen.
 
-## Script
+## Script of the December recordings
 
 Each shot gives the screen, the action and the narration. Narration in quotation marks is spoken
 or shown as a caption, word for word.

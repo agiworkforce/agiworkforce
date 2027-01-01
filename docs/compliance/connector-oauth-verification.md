@@ -15,10 +15,11 @@ list exactly, and a new video that shows every scope in full use. Read on 2027-0
   client without the agent mark
   `[source: https://developers.google.com/workspace/gmail/release-notes, read 2027-01-01]`. The new video
   has to show the marked client.
-- Google's setup page for its Calendar server names `calendar.calendarlist.readonly` and
-  `calendar.events`, not `calendar.readonly`
-  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`.
-  Whether we exchange it is the founder's decision.
+- The request is smaller since 2027-01-01 (D-2027-01-01-03): `calendar.calendarlist.readonly` instead of
+  `calendar.readonly`, and no `directory.readonly`. Google's setup page for its Calendar server names the
+  two calendar scopes we now ask for
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`. The
+  live descriptor and the Data Access list have to carry the same scopes before the answer goes out.
 - The Gmail tool `forward` needs `gmail.modify`, which we do not request
   `[source: https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/forward, read 2027-01-01]`,
   so it is no longer offered.

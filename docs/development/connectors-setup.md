@@ -222,8 +222,8 @@ What the servers themselves report, read without signing in on 2026-12-19:
 | -------- | ------------------------------------------- | ----- | ----------------------------------------------------------------------------- |
 | Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted, not requested) |
 | Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file`                                                |
-| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`      |
-| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`                 |
+| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.calendarlist.readonly`, `calendar.events`                           |
+| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `userinfo.profile`                                       |
 
 Each answers `initialize` and the tool list request (tools/list) unauthenticated and publishes its
 accepted scopes at `/.well-known/oauth-protected-resource/mcp/v1`; rerun those
@@ -304,11 +304,9 @@ sign-in have not been seen.
   tool reads them; then per connector Gmail `gmail.readonly` and
   `gmail.compose` (drafts and sending: `messages.send` and `drafts.send` both
   accept it, so no flow requests `gmail.send` and the ceiling no longer admits it);
-  Drive `drive.file` and `drive.readonly` (whole-Drive search, as Claude and
-  ChatGPT; the ceiling still admits `drive.metadata.readonly` so grants made
-  when it was requested keep loading, but no flow requests it and Google's Drive
-  server does not list it); Calendar `calendar.readonly`,
-  `calendar.calendarlist.readonly` (`list_calendars`), `calendar.events`.
+  Drive `drive.file` and `drive.readonly` (whole-Drive search); Calendar
+  `calendar.calendarlist.readonly` (`list_calendars`) and `calendar.events`, which also
+  reads events, so `calendar.readonly` is not asked for.
   AGI adds four Gmail tools beside Google's server, and all of them call that
   server with the same grant: `send_draft` sends a draft the user has seen and
   `send_composed_email` sends the mail card the user approved (both
@@ -418,8 +416,10 @@ available as read on 2026-12-19; the server listed these three tools that day).
 - Descriptor values: the Google `authorizationUrl`, `tokenUrl`, `revocationUrl`
   and `authorizationParams` above, `mcpUrl`
   `https://people.googleapis.com/mcp/v1`.
-- Scopes the allowlist permits: the identity scopes above, `contacts.readonly`
-  and `directory.readonly`. The contacts write scope is not admitted.
+- Scopes the allowlist permits: the identity scopes above, `userinfo.profile` and
+  `contacts.readonly`. The contacts write scope is not admitted. `directory.readonly` is
+  left out until a Google Workspace account can show it to Google's reviewers, so
+  `search_directory_people` is withheld.
 - The three tools are declared reads in `CONNECTOR_TOOL_METADATA`, so they run
   under the read-only and autonomous approval policies without asking.
 - Variables: `CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID`,
