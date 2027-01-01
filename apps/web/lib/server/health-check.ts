@@ -305,15 +305,12 @@ async function checkIdentity(): Promise<CapabilityCheck> {
   }
 }
 
-/** No payment provider while the deployment sells nothing: said in the check, and no fault of the service. */
-const NOTHING_SOLD = 'checkout_closed';
-
 async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
   let step = 'client';
   try {
     const stripe = getStripeClientOrNull();
     if (!stripe) {
-      if (checkoutPinnedClosed()) return { status: 'unhealthy', message: NOTHING_SOLD };
+      if (checkoutPinnedClosed()) return { status: 'healthy', message: NOT_CONFIGURED };
       logger.error({ step }, 'Stripe health check failed');
       return { status: 'unhealthy', message: 'unavailable' };
     }
@@ -495,7 +492,6 @@ export async function runHealthChecks(
     checks.environment.status === 'healthy' &&
     checks.cache.status === 'healthy';
 
-  const nothingSold = checks.stripe.message === NOTHING_SOLD;
   const nonCoreHealthy = [
     checks.stripe,
     chat,
@@ -504,7 +500,7 @@ export async function runHealthChecks(
     checks.search,
     checks.vector,
     identity,
-  ].every((check) => check.status === 'healthy' || (nothingSold && check === checks.stripe));
+  ].every((check) => check.status === 'healthy');
 
   const status: HealthCheckResult['status'] = !coreHealthy
     ? 'unhealthy'

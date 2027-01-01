@@ -368,12 +368,13 @@ founder-action entry named.
   the sign-in scopes (`openid`, `userinfo.email`, `email`; N14), `gmail.readonly` and
   `gmail.compose`, and not `gmail.send`
   `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:26,33,50]`; a descriptor scope
-  above the ceiling is dropped. `send_message`, `reply`, `forward` and `send_composed_email` accept
-  any one of `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access, and `send_draft`
-  needs `gmail.compose`, `gmail.modify` or full mail access
-  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:318-319,376-378,385-386]`
-  (`reply` and `forward` also need a read scope). The two Gmail scopes the ceiling admits therefore
-  satisfy every send tool, and none needs `gmail.send`. `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
+  above the ceiling is dropped. `send_message`, `reply` and `send_composed_email` accept any one of
+  `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access (`reply` also needs a read scope),
+  and `send_draft` needs `gmail.compose`, `gmail.modify` or full mail access
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts, the gmail entry of
+CONNECTOR_TOOL_SCOPE_REQUIREMENTS]`. The two Gmail scopes the ceiling admits satisfy each of these
+  tools, and none needs `gmail.send`. `forward` needs `gmail.modify` or full mail access and is
+  withheld (2027-01-01). `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
   2026-12-20); its reconnect prompt carries no scope list of its own
   `[code: apps/web/lib/connectors/gmail-actions.ts:204-218]`, and its test asserts that the prompt lists
   the scopes the Gmail descriptor requests

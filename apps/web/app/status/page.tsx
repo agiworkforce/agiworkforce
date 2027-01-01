@@ -174,7 +174,7 @@ const COVERED: CoveredCheck[] = [
   {
     key: 'stripe',
     label: 'Payments',
-    what: 'A read call to the payments API returns and every plan price on sale is active. A failure here means some or all purchases may fail; existing plans keep working and chat is unaffected.',
+    what: 'A read call to the payments API returns and every plan price on sale is active. A failure here means some or all purchases may fail; existing plans keep working and chat is unaffected. While nothing is sold and no payments provider is set up, the row says not configured.',
     failing: 'Some or all purchases may fail. Existing plans keep working and chat is unaffected.',
   },
   {

@@ -395,11 +395,11 @@ describe('billing health', () => {
 
   beforeEach(() => clearStripeCatalogPrices());
 
-  it('calls the service healthy without a payment provider only where the deployment sells nothing', async () => {
+  it('needs no payment provider only where the deployment sells nothing', async () => {
     mocks.getStripeClientOrNull.mockReturnValue(null);
     vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'false');
     const closed = await runHealthChecks();
-    expect(closed.checks.stripe).toEqual({ status: 'unhealthy', message: 'checkout_closed' });
+    expect(closed.checks.stripe).toEqual({ status: 'healthy', message: NOT_CONFIGURED });
 
     vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'true');
     const open = await runHealthChecks();

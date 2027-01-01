@@ -42,10 +42,11 @@ describe('connector consent copy', () => {
     expect(text).not.toContain('Google');
   });
 
-  it('covers both cases for a custom server, which may or may not be Google', () => {
+  it('promises a custom server only what the code does for a Google address', () => {
     const text = consentText('custom-1234');
-    expect(text).toContain('unless it came from Google, which is removed');
-    expect(text).toContain('providers whose terms bar training on it');
+    expect(text).toContain('unless you signed in to a server at a Google address');
+    expect(text).toContain('What a server at a Google address returns goes only to providers');
+    expect(text).not.toContain('Google data');
   });
 
   it('states the access class, or how a discovered server lists its tools', () => {

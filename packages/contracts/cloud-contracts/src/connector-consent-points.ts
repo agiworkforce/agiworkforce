@@ -13,14 +13,14 @@ const AFTER_DISCONNECT = {
   google:
     'Disconnecting also removes what it sent to your chats. Your messages and the answers stay, even where they quote it.',
   custom:
-    'Disconnecting stops new fetches. Past chats keep what they already hold, unless it came from Google, which is removed.',
+    'Disconnecting stops new fetches. Past chats keep what they already hold, unless you signed in to a server at a Google address: what that sent is removed.',
   other: 'Disconnecting stops new fetches but does not remove what past chats already hold.',
 } as const;
 
 const SENT_TO_THE_MODEL = 'What a connector returns is sent to the AI provider that answers you.';
 
-const GOOGLE_DATA_PROVIDERS =
-  'Google data goes only to providers whose terms bar training on it, and we do not train on it either.';
+const NO_TRAINING_PROVIDERS =
+  'goes only to providers whose terms bar training on it, and we do not train on it either.';
 
 /** What a person reads before connecting, in the words that are true for that connector. */
 export function connectorConsentPoints(connectorId: string): readonly ConnectorConsentPoint[] {
@@ -46,7 +46,11 @@ export function connectorConsentPoints(connectorId: string): readonly ConnectorC
     },
     {
       title: 'The AI provider sees what it returns',
-      body: google || custom ? `${SENT_TO_THE_MODEL} ${GOOGLE_DATA_PROVIDERS}` : SENT_TO_THE_MODEL,
+      body: google
+        ? `${SENT_TO_THE_MODEL} Google data ${NO_TRAINING_PROVIDERS}`
+        : custom
+          ? `${SENT_TO_THE_MODEL} What a server at a Google address returns ${NO_TRAINING_PROVIDERS}`
+          : SENT_TO_THE_MODEL,
     },
     {
       title: 'What it fetches stays with the chat',
