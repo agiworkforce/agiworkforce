@@ -53,7 +53,7 @@ pnpm checks --list             # what would run here, what cannot, and why
 pnpm checks --status           # the recorded result of HEAD; starts nothing
 ```
 
-- **What it tests.** The committed version only, in a copy of its own under `~/.cache/agi-checks/work` that is
+- **What it tests.** The committed version only, in a copy of its own (on a Mac in `~/Library/Caches/agi-checks`) that is
   deleted afterwards. The copy borrows the objects of your repository and none of its branches, settings, hooks or
   replaced commits, so nothing a lane does to Git reaches you. Commit first; fetch `origin/main` first too, because the change is
   measured against it.

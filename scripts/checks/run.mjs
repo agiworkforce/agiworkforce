@@ -91,6 +91,16 @@ function stateRoot(machine) {
   return process.env.AGI_CHECKS_HOME || path.join(machine.home, '.cache/agi-checks');
 }
 
+/**
+ * Where the copies live. No folder on the way starts with a dot: tools that match paths leave such
+ * folders out, and a test that passes on GitHub then fails here.
+ */
+export function workRoot(machine, environment = process.env) {
+  if (environment.AGI_CHECKS_HOME) return path.join(environment.AGI_CHECKS_HOME, 'work');
+  if (machine.platform === 'darwin') return path.join(machine.home, 'Library/Caches/agi-checks');
+  return path.join(machine.root ? machine.home : `/var/tmp/agi-checks-${process.getuid()}`, 'work');
+}
+
 const now = () => new Date().toISOString();
 
 class Checks {
@@ -184,9 +194,9 @@ class Checks {
 
   /** Removes what a run that was killed left behind. */
   sweep() {
-    const folder = path.join(this.state, 'work');
+    const folder = workRoot(this.machine);
     if (!fs.existsSync(folder)) return;
-    for (const entry of fs.readdirSync(folder)) {
+    for (const entry of fs.readdirSync(folder).filter((name) => /^\d+-\d+$/.test(name))) {
       const pid = Number(entry.split('-')[0]);
       try {
         process.kill(pid, 0);
@@ -208,7 +218,7 @@ class Checks {
   }
 
   makeWork() {
-    this.work = path.join(this.state, 'work', `${process.pid}-${Date.now()}`);
+    this.work = path.join(workRoot(this.machine), `${process.pid}-${Date.now()}`);
     this.logs = path.join(this.state, 'logs', this.sha.slice(0, 12));
     const folders = [
       path.join(this.work, 'workflows'),

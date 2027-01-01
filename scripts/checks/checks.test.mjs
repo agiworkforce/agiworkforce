@@ -30,7 +30,7 @@ import {
   sortLanes,
   standing,
 } from './results.mjs';
-import { WEEKLY_WORKFLOWS, parseArgs } from './run.mjs';
+import { WEEKLY_WORKFLOWS, parseArgs, workRoot } from './run.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const pins = { nodeMajor: '24', pnpm: '10.34.7', rust: '1.100.1' };
@@ -378,6 +378,11 @@ describe('results', () => {
 });
 
 describe('the command line', () => {
+  it('keeps the copies of a commit out of folders that start with a dot', () => {
+    for (const machine of [mac, cloud, { ...cloud, root: true }])
+      assert.doesNotMatch(workRoot(machine, {}), /\/\./);
+  });
+
   it('reads its options and refuses what it does not know', () => {
     assert.deepEqual(parseArgs(['--', '--all', '--lane', 'a', '--lane', 'b', '--jobs', '2']), {
       lanes: ['a', 'b'],
