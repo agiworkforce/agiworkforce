@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 Where AGI Workforce runs. This page owns two facts that other documents point at: **which home serves
 production today**, and **which environments exist**, with what they are for, what data they hold and who may
@@ -22,14 +22,14 @@ It does not own these, and links to them instead:
 This table is the only place that states it. When the switch happens, change the table first; the
 runbooks that say "see where production runs today" then stay true.
 
-| Question                                    | Answer on 2026-12-26                                                                                                                           | How to read it again                                                                                                                                          |
+| Question                                    | Answer on 2027-01-01                                                                                                                           | How to read it again                                                                                                                                          |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which home serves production?               | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                          | This table                                                                                                                                                    |
-| Which version is served?                    | The merge of pull request 732 (2026-12-21)                                                                                                     | `GET https://agiworkforce.com/api/version`                                                                                                                    |
-| How far is its database migrated?           | Through 0486. 0487 and later are on `main` and not applied                                                                                     | `scripts/config/production-migrations-applied.json`                                                                                                           |
+| Which version is served?                    | `main` of 2027-01-01, deployed by hand that day; `/api/version` names the commit                                                               | `GET https://agiworkforce.com/api/version`                                                                                                                    |
+| How far is its database migrated?           | Through 0522, applied on 2027-01-01                                                                                                            | `scripts/config/production-migrations-applied.json`                                                                                                           |
 | Is the database answering?                  | Yes. `/api/health` named it healthy on 2027-01-01 (02:47 UTC), when the new month's allowance at Neon began                                    | `GET https://agiworkforce.com/api/health`                                                                                                                     |
-| What else fails?                            | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known           | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
-| Can `main` be deployed there as production? | Yes, after its waiting migrations. The legal pages name Vercel and Neon since 2027-01-01                                                       | [`release-architecture.md`](release-architecture.md), section 12                                                                                              |
+| What else fails?                            | Stripe reads unhealthy, because production holds no Stripe keys. E-mail is not configured                                                      | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
+| Can `main` be deployed there as production? | Yes. Migrations newer than 0522 go first. The legal pages name Vercel and Neon since 2027-01-01                                                | [`release-architecture.md`](release-architecture.md), section 12                                                                                              |
 | Does anything deploy by itself?             | No. `git.deploymentEnabled` is `false` in `vercel.json`, and the production, staging and relay deploy workflows are disabled by hand on GitHub | `gh workflow list --all`                                                                                                                                      |
 
 What this means for you: public pages answer, and work that needs an account cannot be expected to. Before

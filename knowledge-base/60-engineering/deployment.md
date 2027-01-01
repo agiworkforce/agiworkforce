@@ -20,9 +20,9 @@ Key idea: there are two things to keep apart.
 
 - **Implementation status** (is the code there): full workflows for staging, production, rollback and signaling exist in `.github/workflows/`.
 - **Operating status** (what is switched on): `Deploy Production Surfaces`, `Deploy Staging Web` and `Deploy Signaling Server` are disabled by hand in GitHub (read 2026-12-26), so production web is deployed by hand and nothing deploys on a merge. The state can change: read `gh workflow list --all` before relying on it. [requirement] (docs/development/ci-and-deploys.md, Current state)
-- **What is live** (which commit production serves): `main` is not production. On 2026-12-26 production served the merge of PR 732 of 2026-12-21; PR 735 and every later one were on `main` only, and migrations 0487 and later were not applied. Read `GET /api/version` for the commit; it reported no migration state that day, which fits the paused database below. [executed] (production's public address, 2026-12-26)
+- **What is live** (which commit production serves): `main` is not production by itself. On 2027-01-01 production served `main` of that day, with migrations through 0522. Read `GET /api/version` for the commit. [executed] (production's public address, 2027-01-01)
 
-**After 2027-01-01.** This page describes hosting as it runs today. By 2027-01-01 the full stack is to move to the Mac Studio (D-2026-12-25-02, docs/decisions/2026-12-25-zero-infrastructure-cost.md); Vercel and Neon stay configured as the way back. This is decided and prepared, not done: nothing there has run on a Mac yet. The set-up is in docs/MAC_STUDIO_SETUP.md, updates in docs/runbooks/self-host.md, restore in docs/runbooks/database-backup-restore.md. A release there is one command, `bash infrastructure/self-host/live.sh update <commit>`, after `live.sh migrate <commit>` when the version brings migrations.
+**A later move.** This page describes hosting as it runs today. The launch is on Vercel and Neon (D-2027-01-01-01). A move of the full stack to the Mac Studio (D-2026-12-25-02, docs/decisions/2026-12-25-zero-infrastructure-cost.md) is prepared, has no date, and has not run on a Mac yet. The set-up is in docs/MAC_STUDIO_SETUP.md, updates in docs/runbooks/self-host.md, restore in docs/runbooks/database-backup-restore.md. A release there is one command, `bash infrastructure/self-host/live.sh update <commit>`, after `live.sh migrate <commit>` when the version brings migrations.
 
 **Until then the database is paused.** The hosted production database is recorded as paused until about 2027-01-01 (docs/work/mac-studio-first-run.md), so no migration can be applied to it and parts of the product that need an account cannot be expected to work before that date. Whether a signed-in person can use production in the meantime was not tested. [requirement]
 
@@ -37,7 +37,7 @@ Key idea: there are two things to keep apart.
 4. Check `api:GET /api/version`, which reports the commit and migration state served. [code] (apps/web/app/api/version/route.ts:1-14)
 4b. Record the deployment with `pnpm db:migrate -- record --surface web --commit <sha> --target production --confirm-production`, or `/admin/releases` shows a mismatch. [requirement] (docs/runbooks/release-rollback.md)
 
-What production has applied is recorded in one place, `appliedThrough` in scripts/config/production-migrations-applied.json: 486, recorded 2026-12-21, on the day this page was corrected. [code] The next deploy brings 0487 and later, applied in one run before the code is promoted; 0488, 0489 and 0490 break the most without it; what breaks otherwise is in docs/runbooks/release-rollback.md, "Deploying by hand: migrations first". [requirement]
+What production has applied is recorded in one place, `appliedThrough` in scripts/config/production-migrations-applied.json: 522, recorded 2027-01-01. [code] What breaks when code goes before its migration is in docs/runbooks/release-rollback.md, "Deploying by hand: migrations first". [requirement]
 
 ### B. What the disabled workflow does when enabled
 

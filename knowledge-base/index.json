@@ -13878,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4833,
+   "words": 4793,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 6001,
+   "words": 5992,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14528,7 +14528,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3637,
+   "words": 3578,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -15138,7 +15138,7 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 3113,
+   "words": 3111,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"
@@ -15168,7 +15168,7 @@
    "type": "qa-method",
    "title": "Where things stand",
    "path": "70-qa/start-here/where-things-stand.md",
-   "words": 1631,
+   "words": 1629,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "16bb58ce3b"

@@ -20,10 +20,10 @@ Every page, the navigation, the look, the components and the frontend code of th
 
 ## Where it stands
 
-- **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PR 735 and every later one are on main and not deployed; migrations 0487 and later are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).
-- **Not yet deployed, on main:** the rebuilt public pages (`features/site`; rules in docs/standards/public-site-design.md), the plans without Basic (D-2026-12-24-05), one chat with no choice of a task (D-2026-12-24-01), the rebuilt AGI Code session page, credits without a plan (below) and a new first step of sign-in.
+- **Production** serves `main` of 2027-01-01, with migrations applied through 0522. All public pages answer; signed-in use was not tested there yet. [executed] (`GET /api/version`, 2027-01-01)
+- **New in that deploy:** the rebuilt public pages (`features/site`; rules in docs/standards/public-site-design.md), the plans without Basic (D-2026-12-24-05), one chat with no choice of a task (D-2026-12-24-01), the rebuilt AGI Code session page, credits without a plan (below) and a new first step of sign-in.
 - **Free** is open to every signed-in account with no end date and no invitation (D-2026-12-01-01, migration 0462). Plan usage is shown as a share used and a reset time, never in credits (D-2026-12-01-09). [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
-- **Credits without a plan** (pay per use, D-2026-12-24-06): implemented on main, switched off and awaiting migration 0488. The switch is `platform.pay_per_use` (`PAY_PER_USE_ENABLED`) in apps/web/lib/feature-flags/platform-levers.ts; what bought credits open is `CREDIT_OPEN_CAPABILITIES` in the billing catalog. Owner: docs/architecture/credits.md.
+- **Credits without a plan** (pay per use, D-2026-12-24-06): implemented, switched off; migration 0488 is applied. The switch is `platform.pay_per_use` (`PAY_PER_USE_ENABLED`) in apps/web/lib/feature-flags/platform-levers.ts; what bought credits open is `CREDIT_OPEN_CAPABILITIES` in the billing catalog. Owner: docs/architecture/credits.md.
 - **Hosting** moves from Vercel and Neon to our own Mac Studio. That is decided and prepared, not done (D-2026-12-25-02, docs/MAC_STUDIO_SETUP.md).
 
 ## What it is and who uses it
@@ -178,7 +178,7 @@ Commands come from `docs/agent-context/commands.json` (surfaces.web) and `apps/w
 | Item | State | Level and source |
 | --- | --- | --- |
 | Served build | The merge of PR 732 (2026-12-21), environment `production` | Seen in production: GET /api/version, 2026-12-26 |
-| Applied migrations | Through 0486. 0487 and later are on main and not applied | The committed record, `appliedThrough` in scripts/config/production-migrations-applied.json (2026-12-21) |
+| Applied migrations | Through 0522 | The committed record, `appliedThrough` in scripts/config/production-migrations-applied.json (2026-12-21) |
 | Database | Recorded as paused until about 2027-01-01; `/api/version` answered no migration number on 2026-12-26, which fits | docs/work/mac-studio-first-run.md |
 | Code basis | `[code]` facts on this page describe main, which is ahead of production; where production differs, the row says so | git log, 2026-12-26 |
 | Published label | On main, and in the source of the served build (PR 732): 'Available now' for Web, the CLI, VS Code and Chrome; 'Coming soon' for Desktop and Mobile. The served page itself was not read again on 2026-12-26 | [code] (`SURFACE_STATUS`, apps/web/lib/surface-status.ts) |
@@ -257,7 +257,7 @@ The Web section of `audit/registers/known-flaws.md` is the owner (`grep -c '^| *
 | Guest chat exists behind `guest.chat` and bot protection. | implemented; production state unknown | `apps/web/lib/guest-chat/guest-chat-access.ts` |
 | Only `/api/health`, `/api/download`, `/api/models`, `/api/waitlist/public` and the OG image are served without identity. | implemented | `apps/web/proxy.ts` |
 | The site's source shows Web, the CLI, VS Code and Chrome as 'Available now', Desktop and Mobile as 'Coming soon'. | implemented | `apps/web/lib/surface-status.ts` |
-| Production serves the merge of PR 732 with migrations through 0486. | seen in production; migrations from the committed record | GET `/api/version`, 2026-12-26; `scripts/config/production-migrations-applied.json` |
+| Production serves `main` of 2027-01-01 with migrations through 0522. | seen in production; migrations from the committed record | GET `/api/version`, 2026-12-26; `scripts/config/production-migrations-applied.json` |
 | The deploy workflow is disabled in GitHub; production is deployed by hand. | seen (GitHub, 2026-12-26) | `.github/workflows/deploy-production.yml`; `docs/architecture/release-architecture.md` |
 | Free limit notice and Upgrade dialog behave as decided, with one residual P2 in the dialog; the `/upgrade` page does not yet (WEB-UPGRADE-PAGE-COUNTS-01). | seen working on a local build | `audit/ledger/verification-records.jsonl` records S10.28 and S10.30, 2026-12-05 |
 | No verification record names a production run of the Free journey. | not verified in production | `audit/ledger/verification-records.jsonl`; `docs/work/engineering-org/README.md` |

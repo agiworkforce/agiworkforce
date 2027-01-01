@@ -38,8 +38,8 @@ D-2026-12-29-01. The move to our own machine has no date and does not hold up th
 ## What is true today
 
 - Free is open to every signed-in account with no invitation (D-2026-12-01-01).
-- Production web serves the merge of pull request 732 (2026-12-21) with migrations through 0486. Pull
-  request 735 and every later one are on `main` and not deployed.
+- Production web serves `main` of 2027-01-01 with migrations through 0522. All 215 public pages and 176 other
+  internal links answered without an error that day; signed-in use was not tested there yet.
 - The deployment workflows `deploy-production.yml`, `deploy-staging.yml` and
   `deploy-signaling-server.yml` are disabled by hand on GitHub. A merge deploys nothing.
 - The only published GitHub release is `v-cli-0.0.1`.
@@ -89,7 +89,7 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 | Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                                                                                                                        | founder-actions, "[Security] Rotate the credentials"                                          |
 | Deleted items are really purged          | Off until the founder switches it on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). The purge passed on a real database on 2026-12-29. The policy promises 30 days, so switch it on first                                                            | founder-actions, "[Privacy]"                                                                  |
 | Public and legal text reviewed           | Brought in line with the code on 2026-12-29. Open for the founder: the review itself, and whether the EU needs a representative                                                                                                                   | founder-actions, "[Legal] Review the public and legal text"; `docs/compliance/README.md`      |
-| Migrations before code                   | 0486 applied; 0487 to 0522 waiting. 0487 to 0521 practised in order on a copy, by an owner without superuser rights                                                                                                                               | `docs/runbooks/release-rollback.md`                                                           |
+| Migrations before code                   | Done: 0487 to 0522 applied on 2027-01-01, after the same run on a copy                                                                                                                                                                            | `docs/runbooks/release-rollback.md`                                                           |
 | Release environments and signing         | Partly done                                                                                                                                                                                                                                       | founder-actions, "[Release] GitHub environments and variables"                                |
 | Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                                                                                                                        | founder-actions, "[Models]" and "[Providers]"                                                 |
 | Free model pools stay on                 | No effect on the launch: their provider is held, so none serves. Their terms review ends on 2026-12-31 and is renewed when the hold is lifted                                                                                                     | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
@@ -123,7 +123,7 @@ read 2026-12-26).
 1. Rotate the credentials, set up the outside monitor and run its drill, confirm
    the purge, finish the legal text.
 2. Start the mobile store steps. The app needs the web deployment its runbook names.
-3. Bring the database back, apply 0487 and later, then put `main` in service at the chosen home.
+3. Done on 2027-01-01: the database answers, 0522 is applied, and `main` serves on Vercel.
 4. Release the CLI. VS Code and Desktop follow it, because both use it.
 5. Release Chrome. It does not wait for the CLI.
 6. Restore the launch-day schedules (`docs/runbooks/pre-launch-cost-posture.md`) and wipe the test billing
