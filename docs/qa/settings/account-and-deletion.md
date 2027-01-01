@@ -33,7 +33,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat#settings/account`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
 - State: a second browser is also signed in as `free`.
-- Anchors: the title "Account" with "Sessions, email and API keys"; the rows "Email", "API keys" and "Delete account"; the headings "Linked devices", "Active sessions" and "Recent activity".
+- Anchors: the title "Account" with "Sessions, email and API keys"; the rows "Email" and "API keys"; the headings "Linked devices", "Active sessions" and "Recent activity"; the row "Delete account" at the end of the page, after "Security".
 
 ### Steps
 

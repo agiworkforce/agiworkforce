@@ -615,7 +615,7 @@ File: [`EmbeddedPage.tsx`](../../../apps/web/shared/components/layout/EmbeddedPa
 
 Used in: `app/release-notes/ReleaseNotesPage.tsx`, `features/docs/components/DocsArticleBody.tsx`, `features/support/components/HelpArticleLink.tsx`, `features/support/components/MessageSupportLink.tsx`.
 
-Shown on: 105 pages (66 account, 27 chat, 12 public).
+Shown on: 106 pages (66 account, 27 chat, 13 public).
 
 Built from: the hook `usePageHref`.
 

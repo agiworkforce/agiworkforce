@@ -183,9 +183,9 @@ First run: to confirm
 | 8 | Click "Send application" | "Tell us a little more: at least 20 characters." | 3 s |
 | 9 | Type ` for the QA steps, no action` | The sentence is longer than 20 characters | 3 s |
 | 10 | Click "Send application" | "Sending…" with the button greyed, then "Application sent." and "Your reference is" a code | 20 s |
-| 11 | Open `http://localhost:3000/contact` | "Draft it here, send it from your mail app.", "Nothing you type here is sent or stored by this site.", "Name", "Email", "Subject", "Subjects that route faster", "Message" | 15 s |
+| 11 | Open `http://localhost:3000/contact` | "Draft it here, send it from your mail app.", "Nothing you type here is sent or stored by this site.", "Name", "Email", "Subject", "Common subjects", "Message"; no round support button | 15 s |
 | 12 | Click "Open email draft" | With the fields empty the browser asks for "Name"; no mail app opens | 3 s |
-| 13 | Click each subject under "Subjects that route faster" in turn | "Security", "Privacy request", "DPA request", "Abuse report", "Suspension appeal", "Arbitration opt-out", "IP complaint", "DPDP grievance" and any further one: each fills "Subject", is marked, and the cursor moves to "Message" | 30 s |
+| 13 | Click each subject under "Common subjects" in turn, then open "Legal and privacy requests" and click each one there | "I cannot sign in", "Payment or refund", "Something does not work"; then "Security", "Privacy request", "DPA request", "Abuse report", "Suspension appeal", "Arbitration opt-out", "IP complaint", "DPDP grievance" and any further one: each fills "Subject", is marked, and the cursor moves to "Message" | 30 s |
 | 14 | Type `QA message` | The words are in "Message" | 3 s |
 | 15 | Look | "Open email draft" and "Or email us" are below, the empty message box has read "Your message"; "Back to your message" shows only after a draft was opened, and keeps the text | 2 s |
 | 16 | Open `http://localhost:3000/contact-sales` | "Talk to sales." with questions at the left and "Your email so far" with "To" contact@agiworkforce.com and "Subject" Sales | 15 s |

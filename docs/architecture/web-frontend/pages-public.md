@@ -64,9 +64,9 @@ as a card at the foot of the window: "Necessary only", "Allow analytics", a butt
 button that means necessary only. The page gets the height of the card as extra room, so nothing is hidden for
 good. The footer reopens the choice. Seen.
 
-**The support button** at the lower right stands only on `/help`, `/support`, `/contact` and what lies under
-them (`SUPPORT_WIDGET_ROUTE_PREFIXES` in `apps/web/features/support/lib/route-visibility.ts`). Seen on those three and
-not on `/pricing`, `/status` and `/docs`.
+**The support button** at the lower right stands only on `/help`, `/support` and what lies under them
+(`SUPPORT_WIDGET_ROUTE_PREFIXES` in `apps/web/features/support/lib/route-visibility.ts`). On `/contact` it lay over the
+form, so that page opens the messenger from "Message support" in its text.
 
 ## Parts that many pages share
 

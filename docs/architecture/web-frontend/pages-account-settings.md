@@ -72,12 +72,12 @@ Seen, except where noted. Files: `AccountSection`, `SecuritySection` and the pan
 - **API keys** opens a page inside the section with a way back. Without a plan that includes the public API it shows
   what the plan needs and "Upgrade" in place of "New Key" (`managed_api`). A new key asks for a name, scopes,
   project and end date, and is shown once.
-- **Delete account** (its own part below).
 - **User ID**, and Organization ID in a workspace, to copy for support.
 - **Linked devices**: every app that signed in with a code. Rename, unlink one, or unlink all others.
 - **Active sessions**: a table with device, place, first and last use. On a narrow window the columns fold under the
   device. Each row ends a session; the current one is marked.
 - **Recent activity**.
+- **Delete account**, last on the page, after **Security** (its own part below).
 
 **Security**, below it:
 

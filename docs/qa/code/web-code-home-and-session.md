@@ -128,9 +128,9 @@ First run: to confirm
 | 7 | Close the window | The start page again, the words still in the box | 2 s |
 | 8 | Click the permission word at the right end of the row under the box | "Tool approvals", the same list as on Home, with "Ask first", "Ask for changes" and "Routine actions", a grey tick at the one in use, the numbers 1 to 3 and "Applies to every chat and session on this account."; below a line "Plan" ("Reads the code and proposes changes without making any"). A number key picks its row. "Routine actions" is missing where the workspace does not allow it | 3 s |
 | 9 | Choose "Ask for changes" | The row shows it | 3 s |
-| 10 | Click the model word in the row under the box | "Choose a model" with "Search models", "Favourites", "Default" and rows of models | 3 s |
+| 10 | Click the model word in the row under the box | "Choose a model" with "Search models", "Favorites", "Default" and rows of models | 3 s |
 | 11 | Type `zzzz` | No model row; then clear the field and the rows come back | 5 s |
-| 12 | Hover a model row | A star that reads "Add ... to favourites"; a starred one reads "Remove ... from favourites"; a model of another kind may offer "New chat with" its name | 3 s |
+| 12 | Hover a model row | A star that reads "Add ... to favorites"; a starred one reads "Remove ... from favorites"; a model of another kind may offer "New chat with" its name | 3 s |
 | 13 | Press Escape | The panel closes | 2 s |
 | 14 | Click "Choose a repository" in the row under the box | "Search repositories", a list or "Loading repositories", "Refresh repositories", "Manage repository access on GitHub", "Use a repository URL instead" and "Close repository picker". Without GitHub the list is empty with a notice | 10 s |
 | 15 | Click "Use a repository URL instead" | Fields "Repository URL" with `https://github.com/owner/repository` and "Branch" with "Leave empty for the default branch", "Use this repository" and "Hide the repository URL". With a connected repository: "Change repository", "Change the branch", "Search branches", "Search or type a branch name", "Use this branch" | 3 s |
@@ -172,7 +172,7 @@ First run: to confirm
 | 46 | Input limits | Click "Use this repository" | The URL field stops at 500; "Branch must be a plain git ref: letters, digits, dot, dash, underscore and slash, starting with a letter or digit." or the URL message | 10 s |
 | 47 | Empty | Click "Search repositories" with no GitHub | "The installed app can reach no repositories yet. Give it access to one on GitHub." or the notice of step 8 of flow 1 | 10 s |
 | 48 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
-| 49 | Error | Open "Choose a repository" | "Repositories could not be loaded." or a red message | 30 s |
+| 49 | Error | Open "Choose a repository" | "Couldn't load your repositories. Try again, or paste a URL." with "Try again" or a red message | 30 s |
 | 50 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
 | 51 | Error | Click "Refresh repositories" | The list or notice again | 30 s |
 | 52 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 20 s |

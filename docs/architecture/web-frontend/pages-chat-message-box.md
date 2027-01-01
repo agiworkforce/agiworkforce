@@ -51,16 +51,16 @@ and never away from another field, a dialog, a menu or the side panel.
 A menu of 320 px that opens above the box and scrolls when the window is low. Known: Seen for an account
 with a paid plan; the rows of AGI Desktop are Read.
 
-| Row                    | What it does                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Add photos & files** | The file window. The row names how many files and how large they may be                                                      |
-| **Add from library**   | Unfolds to the newest files of the Library and a link to all of them                                                         |
-| **Connectors**         | Unfolds to the connected apps, each with a switch for this chat, and **Manage connectors**                                   |
-| **Skills**             | Unfolds to the person's own skills, and **Manage skills**                                                                    |
-| **Deep Research**      | Arms the next message; a pill with that name stands beside the plus until it is pressed again                                |
-| **Council**            | The same, with **Very high cost** at the end of the row ([side panel](pages-chat-side-panel.md#council))                     |
-| **Create image**       | The box becomes a form for a picture (below)                                                                                 |
-| **More**               | Unfolds: **Create video**, **Study**, **Style**, **Output**, **Memory**, **Plugins** and **Temporary chat** (that name Read) |
+| Row                    | What it does                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Add photos & files** | The file window. The row names how many files and how large they may be                                                                 |
+| **Add from library**   | Unfolds to the newest files of the Library and a link to all of them                                                                    |
+| **Connectors**         | Unfolds to the connected apps, each with a switch for this chat, and **Manage connectors** (**Connect an app** while none is connected) |
+| **Skills**             | Unfolds to the person's own skills, and **Manage skills** (**See skills** while there are none)                                         |
+| **Deep Research**      | Arms the next message; a pill with that name stands beside the plus until it is pressed again                                           |
+| **Council**            | The same, with what it does and **Very high cost** under its name ([side panel](pages-chat-side-panel.md#council))                      |
+| **Create image**       | The box becomes a form for a picture (below)                                                                                            |
+| **More**               | Unfolds: **Create video**, **Study**, **Style**, **Output**, **Memory**, **Plugins** and **Temporary chat** (that name Read)            |
 
 Only in AGI Desktop: **Attach from local folder**, **Attach clipboard**, **Run a local command**, **Use the
 browser** and **Use this computer**. Recording a skill appears where the window can record.
