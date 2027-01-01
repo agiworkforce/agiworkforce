@@ -445,7 +445,12 @@ describe.each([
     expect(mocks.settleFree).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         outcome: 'failed',
-        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: expect.any(Number) },
+        cost: {
+          tokenMicrousd: 0,
+          toolMicrousd: 0,
+          absorbedMicrousd: expect.any(Number),
+          oneCallMicrousd: expect.any(Number),
+        },
       }),
     );
     const [{ cost }] = mocks.settleFree.mock.calls[0] as [{ cost: { absorbedMicrousd: number } }];
@@ -572,6 +577,7 @@ describe.each([
             tokenMicrousd: priceOf(ANSWER_USAGE),
             toolMicrousd: 0,
             absorbedMicrousd: expect.any(Number),
+            oneCallMicrousd: expect.any(Number),
           },
         }),
       );
@@ -763,7 +769,12 @@ describe.each([
       expect(mocks.settleFree).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           outcome: 'failed',
-          cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: expect.any(Number) },
+          cost: {
+            tokenMicrousd: 0,
+            toolMicrousd: 0,
+            absorbedMicrousd: expect.any(Number),
+            oneCallMicrousd: expect.any(Number),
+          },
         }),
       );
       const [{ cost }] = mocks.settleFree.mock.calls[0] as [{ cost: { absorbedMicrousd: number } }];
