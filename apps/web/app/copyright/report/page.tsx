@@ -41,7 +41,6 @@ export default async function CopyrightReportPage({
     <Paper>
       <PaperHead
         id="agi-copyright-report-title"
-        eyebrow="Copyright, trademark and impersonation"
         title="Report infringing or impersonating content."
         lede={
           <>

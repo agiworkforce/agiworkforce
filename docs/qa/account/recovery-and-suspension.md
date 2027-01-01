@@ -46,7 +46,7 @@ First run: to confirm
 | 9 | Open `http://localhost:3000/recover?lost=factor` | "My two-factor device and backup codes" is selected | 15 s |
 | 10 | Open `http://localhost:3000/auth/reset-password` | "Redirecting to sign in…" for a moment and then the sign-in page | 15 s |
 | 11 | Open `http://localhost:3000/auth/update-password` | "Redirecting to sign in…" for a moment and then the sign-in page | 15 s |
-| 12 | Open `http://localhost:3000/auth/error?error=auth_route_removed` | "Authentication error", "Sign-in didn’t complete.", the code "auth_route_removed" with "This sign-in link has been retired. Sign in from the main sign-in page.", "Try sign-in again" and "Still stuck? Email" with "contact@agiworkforce.com". Do not write to it | 15 s |
+| 12 | Open `http://localhost:3000/auth/error?error=auth_route_removed` | "Sign-in didn’t complete.", the code "auth_route_removed" with "This sign-in link has been retired. Sign in from the main sign-in page.", "Try sign-in again" and "Still stuck? Email" with "contact@agiworkforce.com". Do not write to it | 15 s |
 | 13 | Click "Try sign-in again" | The sign-in page | 15 s |
 
 ### Edge cases

@@ -86,7 +86,6 @@ export default function SupportedCountriesPage() {
     <Paper>
       <PaperHead
         id="agi-supported-countries-title"
-        eyebrow="Legal"
         title="Supported countries and regions."
         lede={
           <>

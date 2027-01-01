@@ -84,7 +84,6 @@ export default function CopyrightPage() {
     <Paper>
       <PaperHead
         id="agi-copyright-title"
-        eyebrow="Legal"
         title="Copyright and IP complaints."
         lede={
           <>

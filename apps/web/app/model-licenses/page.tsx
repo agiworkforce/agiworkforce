@@ -97,7 +97,6 @@ export default function ModelLicensesPage() {
     <Paper>
       <PaperHead
         id="agi-model-licenses-title"
-        eyebrow="Legal"
         title="Model licences."
         lede={
           <>

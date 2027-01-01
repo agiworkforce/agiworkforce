@@ -26,7 +26,7 @@ at the left, the text in the middle, the headings of the page at the right; both
 | Date                 | "Updated … ago", with the full date on hover (`UpdatedLabel`)                                                                                                                                                             |
 
 **The paper** (`Paper`, `PaperHead`, `PaperBody` in `apps/web/features/site/reading/Paper.tsx`) carries legal documents, the status page and
-the forms about rights: a heading, then a sheet with a rail beside it. The rail holds the contents, which mark the clause being
+the forms about rights: a heading at the left edge of the page with no label above it, then a sheet with a rail beside it. The rail holds the contents, which mark the clause being
 read, and the buttons Print and Copy link. **On a phone** (below 860 px) the contents become one bar of 44 px under the header that names the clause
 being read; it opens into the list and closes after a choice or on Escape. Seen on `/terms`. **Printed**, the page is the sheet alone,
 without header, footer, rail. Seen.

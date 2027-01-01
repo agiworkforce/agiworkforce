@@ -263,7 +263,6 @@ export default function AcceptableUsePage() {
     <Paper>
       <PaperHead
         id="agi-acceptable-use-title"
-        eyebrow="Legal"
         title="Acceptable use."
         lede={
           <>

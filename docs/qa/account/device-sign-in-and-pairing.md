@@ -35,7 +35,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/auth/device`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
 - State: AGI CLI is built. In a new empty folder run `AGIWORKFORCE_API_BASE=http://localhost:3000 agi login`; it prints a code of the form ABCD-1234 and waits. Without the CLI, the steps that need a real code are BLOCKED. A code lasts 15 minutes.
-- Anchors: "Authorize a device", the heading "Connect a device.", "Approving as" with your name, the field "Device code" with "ABCD-1234", and two buttons, "Approve device" and "Decline".
+- Anchors: the heading "Connect a device.", "Approving as" with your name, the field "Device code" with "ABCD-1234", and two buttons, "Approve device" and "Decline".
 
 ### Steps
 

@@ -1418,6 +1418,11 @@
           "date": "2027-01-01",
           "digest": "acf10771adfe3f32",
           "note": "Substantive, the availability table and two rows of what we do not promise, recorded 2027-01-01 before this version was published. The release goes to Vercel and Neon first (owner, 2027-01-01), so each sentence about our own server is replaced by what is true there. Limits are kept: no uptime figure, no second provider, possible loss of recent data, the founder's direct access. Evidence: docs/architecture/infrastructure.md, Where production runs today. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "89030f8a16f42d9d",
+          "note": "Editorial, recorded 2027-01-01. The small label above the title, \"Service levels\", is gone, like the labels and breadcrumb trails above the titles of the other public pages. No sentence of the page changed, so the date stays."
         }
       ]
     },
@@ -1854,6 +1859,11 @@
           "date": "2027-01-01",
           "digest": "08ae072ba2f82264",
           "note": "Substantive, the Account data row, recorded 2027-01-01 before this version was published. The release goes to Vercel and Neon first (owner, 2027-01-01), so each sentence about our own server is replaced by what is true there. Limits are kept: no uptime figure, no second provider, possible loss of recent data, the founder's direct access. Evidence: docs/architecture/infrastructure.md, Where production runs today. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "9e90b5168c6e8ab3",
+          "note": "Editorial, recorded 2027-01-01. The small label above the title, \"AGI Mobile · legal\", is gone, like the labels and breadcrumb trails above the titles of the other public pages. The introduction already names the app the page is for. No sentence of the page changed, so the date stays."
         }
       ]
     },
@@ -2053,6 +2063,12 @@
           "digest": "aee302e84bd61a0e",
           "note": "Substantive, the retention rows for server logs and the database, and sections 04 and 06, recorded 2027-01-01 before this version was published. The release goes to Vercel and Neon first (owner, 2027-01-01), so each sentence about our own server is replaced by what is true there. Limits are kept: no uptime figure, no second provider, possible loss of recent data, the founder's direct access. Evidence: docs/architecture/infrastructure.md, Where production runs today. Not legal advice; no counsel is retained (D-2026-12-02-24).",
           "copySources": ["apps/web/lib/consent-purposes.ts"]
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "e423ce9ea64d9f06",
+          "note": "Editorial, recorded 2027-01-01. The small label above the title, \"India · Digital Personal Data Protection Act, 2023\", is gone, like the labels and breadcrumb trails above the titles of the other public pages. It was the one place on the page with the full name of the law, so the first sentence now says the Digital Personal Data Protection Act, 2023 (DPDP Act) where it said the DPDP Act. No right, duty or practice changed, so the date stays. Not legal advice; no counsel is retained (D-2026-12-02-24).",
+          "copySources": ["apps/web/lib/consent-purposes.ts"]
         }
       ]
     },
@@ -2096,6 +2112,11 @@
           "date": "2026-11-13",
           "digest": "3d0a7d3538229dba",
           "note": "The small heading above the title now reads \"Your data, rights and consent\": a comma in place of a middle dot. No sentence of the policy changed, so the date stays."
+        },
+        {
+          "date": "2026-11-13",
+          "digest": "332d0d20def0ff2a",
+          "note": "Editorial, recorded 2027-01-01. The small label above the title, \"Your data, rights and consent\", is gone, like the labels and breadcrumb trails above the titles of the other public pages. No sentence of the page changed, so the date stays."
         }
       ]
     },

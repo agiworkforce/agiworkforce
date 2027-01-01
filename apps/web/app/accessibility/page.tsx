@@ -80,7 +80,6 @@ export default function AccessibilityPage() {
     <Paper>
       <PaperHead
         id="agi-accessibility-title"
-        eyebrow="Legal"
         title="Accessibility."
         lede={
           <>

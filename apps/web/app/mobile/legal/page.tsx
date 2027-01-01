@@ -264,7 +264,6 @@ export default function MobileLegalPage() {
     <Paper>
       <PaperHead
         id="agi-mobile-legal-title"
-        eyebrow={`${PRODUCT_NAMES.mobile} · legal`}
         title="Privacy policy and terms of service."
         lede={
           <>

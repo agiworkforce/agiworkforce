@@ -5055,7 +5055,6 @@ Described in: [pages-public-reading.md](../../../docs/architecture/web-frontend/
 | --- | --- | --- |
 | `id` | `string` | required |
 | `anchor` | `string` |  |
-| `eyebrow` | `ReactNode` |  |
 | `title` | `string` | required |
 | `lede` | `ReactNode` | required |
 | `ctas` | `readonly PaperCta[]` | `[]` |

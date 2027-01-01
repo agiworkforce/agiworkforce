@@ -26,11 +26,6 @@
   padding: clamp(1.5rem, 1rem + 2.6vw, 3.25rem);
 }
 
-.kind {
-  color: var(--s-soft);
-  font-size: var(--s-t-small);
-}
-
 .words > :global(.s-actions) {
   margin-block-start: 0.5rem;
 }

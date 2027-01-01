@@ -253,7 +253,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at the top | "Legal", "Refunds.", "Last updated: " and how long ago, such as "5 days ago.", and sections "When we refund.", "Statutory withdrawal rights." and "How to request." | 20 s |
+| 1 | Look at the top | "Refunds.", "Last updated: " and how long ago, such as "5 days ago.", and sections "When we refund.", "Statutory withdrawal rights." and "How to request." | 20 s |
 | 2 | Scroll to the form | "Payment" with "Choose a payment…", "Reason" with "Choose a reason…", "Details (optional)" and "Request refund" | 20 s |
 | 3 | Look below the form | Links "Get support" and "Terms of service"; the text above names "/sla" and "contact@agiworkforce.com" | 5 s |
 | 4 | Click "Request refund" | "Choose the payment and the reason." | 3 s |

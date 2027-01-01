@@ -769,7 +769,6 @@ Built from: `PageLink`, `SitePage`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
-| `eyebrow` | `string` |  |
 | `heading` | `string` | required |
 | `children` | `ReactNode` | required |
 | `redirectTo` | `string` | required |

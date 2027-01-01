@@ -84,7 +84,6 @@ export default function AgentPermissionsPage() {
     <Paper>
       <PaperHead
         id="agi-perm-title"
-        eyebrow="Approvals"
         title="What the agent may do, and what it must ask."
         lede={
           <>

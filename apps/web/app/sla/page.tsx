@@ -135,7 +135,6 @@ export default function SlaPage() {
     <Paper>
       <PaperHead
         id="agi-sla-title"
-        eyebrow="Service levels"
         title="Support commitments that hold today, and no uptime promise."
         lede={
           <>

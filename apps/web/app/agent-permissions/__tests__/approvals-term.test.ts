@@ -13,7 +13,6 @@ describe('/agent-permissions is presented as Approvals', () => {
     const page = read('agent-permissions/page.tsx');
     expect(page).toMatch(/title:\s*'Approvals'/u);
     expect(page).toMatch(/path:\s*'\/agent-permissions'/u);
-    expect(page).toContain('eyebrow="Approvals"');
   });
 
   it.each([

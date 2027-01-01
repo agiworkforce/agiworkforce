@@ -262,7 +262,6 @@ export default function SubprocessorsPage() {
     <Paper>
       <PaperHead
         id="agi-subprocessors-title"
-        eyebrow="Legal"
         title="Subprocessors."
         lede={
           <>

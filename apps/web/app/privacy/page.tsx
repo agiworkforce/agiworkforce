@@ -1231,7 +1231,6 @@ export default function PrivacyPage() {
     <Paper>
       <PaperHead
         id="agi-privacy-title"
-        eyebrow="Legal"
         title="Privacy policy."
         lede={
           <>

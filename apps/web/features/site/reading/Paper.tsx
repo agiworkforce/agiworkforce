@@ -33,7 +33,6 @@ export interface PaperCta {
 export function PaperHead({
   id,
   anchor,
-  eyebrow,
   title,
   lede,
   ctas = [],
@@ -42,8 +41,6 @@ export function PaperHead({
   id: string;
   /** An address other pages may already link to. */
   anchor?: string;
-  /** The shelf the document stands on. */
-  eyebrow?: ReactNode;
   title: string;
   lede: ReactNode;
   ctas?: readonly PaperCta[];
@@ -56,27 +53,20 @@ export function PaperHead({
       aria-labelledby={id}
       data-paper-head=""
     >
-      {eyebrow ? (
-        <p className={styles['shelf']} data-paper-label="">
-          {eyebrow}
-        </p>
+      <h1 className="s-hero" id={id}>
+        {title}
+      </h1>
+      <p className={`s-lead ${styles['lede']}`}>{lede}</p>
+      {children}
+      {ctas.length > 0 ? (
+        <DocActions>
+          {ctas.map((cta) => (
+            <DocAction href={cta.href} main={cta.variant !== 'secondary'} key={cta.href}>
+              {cta.label}
+            </DocAction>
+          ))}
+        </DocActions>
       ) : null}
-      <div className={styles['title']}>
-        <h1 className="s-hero" id={id}>
-          {title}
-        </h1>
-        <p className={`s-lead ${styles['lede']}`}>{lede}</p>
-        {children}
-        {ctas.length > 0 ? (
-          <DocActions>
-            {ctas.map((cta) => (
-              <DocAction href={cta.href} main={cta.variant !== 'secondary'} key={cta.href}>
-                {cta.label}
-              </DocAction>
-            ))}
-          </DocActions>
-        ) : null}
-      </div>
     </section>
   );
 }
