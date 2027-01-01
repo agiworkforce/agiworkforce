@@ -15,7 +15,7 @@ import { agiEntryRadii } from '@agiworkforce/design-tokens';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '@/src/shared/layout/contentColumn';
 import { EntryPaper } from './EntryPaper';
 import { useEntryColors } from './useEntryColors';
@@ -98,6 +98,27 @@ function HeaderButton({ action, children }: { action: EntryHeaderAction; childre
   );
 }
 
+/**
+ * The part of a page above the keyboard. It is measured from the top of the window, because the
+ * page's header and the offline banner stand over it: without them the last rows of a form, its
+ * button among them, stay behind the keyboard.
+ */
+function AboveKeyboard({ testID, children }: { testID?: string; children: ReactNode }) {
+  const keyboard = useKeyboardSafeComposer('screen');
+  return (
+    <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.page}>
+      <KeyboardAvoidingView
+        testID={testID}
+        style={styles.page}
+        behavior={keyboard.behavior}
+        keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
+      >
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 /** The card itself. It scrolls with its page, so large text and an open keyboard never hide it. */
 export function EntryCard({
   testID,
@@ -122,11 +143,7 @@ export function EntryCard({
   const { bottom } = useSafeAreaInsets();
   const roomy = width >= ROOMY_WINDOW;
   return (
-    <KeyboardAvoidingView
-      testID={testID}
-      style={styles.page}
-      behavior={keyboardAvoidingBehavior('screen')}
-    >
+    <AboveKeyboard testID={testID}>
       <ScrollView
         ref={scrollRef}
         testID={scrollTestID}
@@ -152,7 +169,7 @@ export function EntryCard({
           {children}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 
@@ -179,7 +196,7 @@ export function EntryFrame({
   const { bottom } = useSafeAreaInsets();
   const height = useFrameHeight();
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={keyboardAvoidingBehavior('screen')}>
+    <AboveKeyboard>
       <ScrollView
         style={styles.page}
         contentContainerStyle={[styles.framePage, { paddingBottom: FRAME_FOOT + bottom }]}
@@ -202,7 +219,7 @@ export function EntryFrame({
         </View>
         {foot ? <View style={styles.frameFoot}>{foot}</View> : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 
