@@ -467,7 +467,7 @@ async function main() {
     process.on(signal, () => {
       if (checks.stopping) return;
       checks.say(`${signal}: stopping the lanes and removing their copies`);
-      checks.stop().finally(() => process.exit(130));
+      checks.stopped = checks.stop().finally(() => process.exit(130));
     });
   }
   if (options.commit === 'HEAD' && checks.git(['status', '--porcelain']).trim())
@@ -517,7 +517,9 @@ async function main() {
     const asked = standing(record).rows.filter((row) => matches(row.id));
     return asked.length > 0 && asked.every((row) => row.state === 'passed') ? 0 : 1;
   } finally {
-    if (!checks.stopping) checks.removeWork(checks.work);
+    // An interrupted run ends when its lanes are gone and its copies are removed.
+    if (checks.stopping) await checks.stopped;
+    else checks.removeWork(checks.work);
   }
 }
 
