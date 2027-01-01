@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentActivityState, AgentActivityToolEntry } from '@agiworkforce/client-runtime';
 
 import { AgentActivityTimeline, buildAgentActivitySummary } from '../AgentActivityTimeline';
+import { connectorStepSentence } from '../connector-step-sentence';
 
 afterEach(cleanup);
 
@@ -395,5 +396,109 @@ describe('AgentActivityTimeline · why a connector step failed', () => {
       name: 'mcp__custom-a1b2c3d4e5__search_orders',
     });
     expect(rowLabels(container)).toEqual(['Could not search Acme Logistics. It is not connected.']);
+  });
+});
+
+describe('a permission the person refused', () => {
+  const NEEDS_PERMISSION = 'Google Calendar needs more permission';
+
+  function calendarStep(toolName: string, toolCallId = 'calendar-1'): AgentActivityToolEntry {
+    const envelope = JSON.stringify({
+      agi_connector_authorization_required: true,
+      connectorId: 'google-calendar',
+      connectorName: 'Google Calendar',
+      toolName,
+      reason: 'insufficient_scope',
+      connectUrl: '/api/connectors/oauth/start?connectorId=google-calendar',
+      scopes: ['https://www.googleapis.com/auth/calendar.events'],
+      message: 'The Google Calendar authorization does not cover this action.',
+    });
+    return gmailStep({
+      id: `tool:${toolCallId}`,
+      toolCallId,
+      name: `mcp__google-calendar__${toolName}`,
+      status: 'failed',
+      summary: 'Could not get access',
+      input: {},
+      output: envelope,
+      error: envelope,
+      completedAtMs: 2_000,
+    });
+  }
+
+  const timesSaid = (container: HTMLElement) => {
+    const outsideCard = container.cloneNode(true) as HTMLElement;
+    outsideCard
+      .querySelectorAll('[data-testid="connector-connect-card"], [aria-live]')
+      .forEach((node) => node.remove());
+    return (outsideCard.textContent ?? '').split(NEEDS_PERMISSION).length - 1;
+  };
+
+  it.each(['agi_reconnect', 'create_event'])(
+    'is one calm line above one card when %s was held back',
+    (toolName) => {
+      const { container } = render(
+        <AgentActivityTimeline activity={run([calendarStep(toolName)], 'failed')} />,
+      );
+      expect(timesSaid(container)).toBe(1);
+      expect(screen.getAllByTestId('connector-connect-card')).toHaveLength(1);
+      expect(container.textContent).not.toMatch(/could not|agi.?reconnect|failed/i);
+      expect(container.querySelector('.text-danger-text')).toBeNull();
+      expect(container.querySelector('[data-status="error"]')).toBeNull();
+      expect(container.querySelector('[aria-live]')?.textContent).toBe(NEEDS_PERMISSION);
+    },
+  );
+
+  it('is one calm row in a run that did something else', () => {
+    const { container } = render(
+      <AgentActivityTimeline
+        activity={run(
+          [gmailStep({ status: 'completed', completedAtMs: 1_500 }), calendarStep('agi_reconnect')],
+          'partial',
+        )}
+      />,
+    );
+    expect(rowLabels(container)).toEqual(['Searched Gmail', NEEDS_PERMISSION]);
+    expect(timesSaid(container)).toBe(1);
+    expect(container.querySelector('[data-status="error"]')).toBeNull();
+  });
+
+  it('asks once when two calls miss the same permission', () => {
+    render(
+      <AgentActivityTimeline
+        activity={run(
+          [calendarStep('agi_reconnect'), calendarStep('agi_reconnect', 'calendar-2')],
+          'failed',
+        )}
+      />,
+    );
+    expect(screen.getAllByTestId('connector-connect-card')).toHaveLength(1);
+  });
+
+  it('still reads as failed when another step really failed', () => {
+    const { container } = render(
+      <AgentActivityTimeline
+        activity={run(
+          [
+            calendarStep('agi_reconnect'),
+            gmailStep({ status: 'failed', error: 'Gmail answered HTTP 404.' }),
+          ],
+          'failed',
+        )}
+      />,
+    );
+    expect(rowLabels(container)).toEqual([
+      NEEDS_PERMISSION,
+      'Could not search Gmail. The item was not found.',
+    ]);
+    expect(container.querySelector('.text-danger-text')).not.toBeNull();
+  });
+
+  it('never names the reconnect tool while it runs or when it has no card', () => {
+    const step = { name: 'mcp__google-calendar__agi_reconnect', summary: 'Using connector' };
+    expect(connectorStepSentence({ ...step, phase: 'running' })).toBe('Using Google Calendar');
+    expect(connectorStepSentence({ ...step, phase: 'failed' })).toBe(
+      'Could not use Google Calendar',
+    );
   });
 });

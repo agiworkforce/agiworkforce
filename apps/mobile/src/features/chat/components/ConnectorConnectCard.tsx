@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Plug } from 'lucide-react-native';
-import { getToolDisplayLabel, type ConnectorConnectRequest } from '@agiworkforce/types';
+import {
+  connectorConnectExplanation,
+  connectorConnectHeadline,
+  connectorRequestedAccess,
+} from '@agiworkforce/cloud-contracts';
+import type { ConnectorConnectRequest } from '@agiworkforce/types';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
@@ -17,21 +22,18 @@ import {
 import { connectorAuthorizationNotice } from '@/src/features/settings/cloud-connectors/connectorAuthorizationOutcome';
 import { connectorFailureMessage } from '@/src/features/settings/cloud-connectors/connectorFailureMessage';
 import { askConnectorConsent } from '@/src/features/settings/cloud-connectors/connectorConsent';
-import {
-  connectorConnectExplanation,
-  connectorConnectHeadline,
-} from '@/src/features/chat/utils/connectorConnectSentences';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
-const MAX_VISIBLE_SCOPES = 8;
+const MAX_VISIBLE_PERMISSIONS = 8;
 
 type ConnectPhase = 'idle' | 'connecting' | 'connected';
 
-function scopeSummary(scopes: readonly string[]): string {
-  const visible = scopes.slice(0, MAX_VISIBLE_SCOPES);
-  const hidden = scopes.length - visible.length;
-  return hidden > 0 ? `${visible.join(', ')}, +${hidden} more` : visible.join(', ');
+function requestedAccessLines(scopes: readonly string[]): string {
+  const permissions = connectorRequestedAccess(scopes);
+  const visible = permissions.slice(0, MAX_VISIBLE_PERMISSIONS);
+  const hidden = permissions.length - visible.length;
+  return [...visible, ...(hidden > 0 ? [`+${hidden} more`] : [])].join('\n');
 }
 
 async function connectionListed(connectorId: string): Promise<boolean> {
@@ -145,7 +147,6 @@ export function ConnectorConnectCard({
   ]);
 
   const actionLabel = request.reason === 'not_connected' ? 'Connect' : 'Reconnect';
-  const toolLabel = getToolDisplayLabel(request.qualifiedToolName).displayName;
   const buttonStyle = {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -184,15 +185,12 @@ export function ConnectorConnectCard({
       <Text style={{ fontSize: typeScale.footnote, lineHeight: 18, color: colors.textSecondary }}>
         {connectorConnectExplanation(request)}
       </Text>
-      <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-        {`Requested by ${request.connectorName} · ${toolLabel}`}
-      </Text>
       {request.scopes.length > 0 ? (
         <Text
           testID="connector-connect-card.scopes"
           style={{ fontSize: typeScale.caption, color: colors.textMuted }}
         >
-          {`${connectable ? 'This will request' : 'Would request'}: ${scopeSummary(request.scopes)}`}
+          {`${connectable ? 'This will request' : 'Would request'}:\n${requestedAccessLines(request.scopes)}`}
         </Text>
       ) : null}
       {connectable ? (

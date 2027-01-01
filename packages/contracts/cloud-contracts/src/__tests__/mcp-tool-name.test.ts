@@ -53,6 +53,15 @@ describe('qualified MCP tool names', () => {
     expect(describeMcpTool('read_file')).toBeNull();
   });
 
+  it('names the reconnect tool as the button it is', () => {
+    const described = describeMcpTool('mcp__google-calendar__agi_reconnect')!;
+    expect(described).toMatchObject({
+      toolLabel: 'Reconnect',
+      label: 'Reconnect Google Calendar',
+    });
+    expect(mcpToolQuestion(described)).toBe('Reconnect Google Calendar?');
+  });
+
   it.each([
     ['mcp__gmail__send_email', 'Send this email from Gmail?'],
     ['mcp__github__create_pull-request', 'Create this pull request in GitHub?'],

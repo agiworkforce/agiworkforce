@@ -100,16 +100,30 @@ describe('ConnectorConnectCard in a chat', () => {
     });
   });
 
-  it('names the requesting tool, the requested scopes and that Retry re-runs the turn', () => {
+  it('says what is missing in plain words and that Retry re-runs the turn', () => {
     const view = render(
-      <ConnectorConnectCard request={connectRequest()} onRetryTurn={jest.fn()} />,
+      <ConnectorConnectCard
+        request={connectRequest({
+          reason: 'insufficient_scope',
+          connectorId: 'google-calendar',
+          connectorName: 'Google Calendar',
+          toolName: 'agi_reconnect',
+          qualifiedToolName: 'mcp__google-calendar__agi_reconnect',
+          scopes: ['https://www.googleapis.com/auth/calendar.events', 'vendor.undescribed'],
+        })}
+        onRetryTurn={jest.fn()}
+      />,
     );
-    expect(view.getByText('Requested by GitHub · Create Issue')).toBeTruthy();
+    expect(view.getByText('Google Calendar needs more permission')).toBeTruthy();
+    expect(
+      view.getByText('Google Calendar is connected, but without a permission this needs.'),
+    ).toBeTruthy();
+    expect(view.queryByText(/Requested by|agi.?reconnect|mcp__/i)).toBeNull();
     expect(view.getByTestId('connector-connect-card.scopes').props.children).toBe(
-      'This will request: repo, read:user',
+      'This will request:\nReads, creates, edits and deletes events on your Google calendars.\nvendor.undescribed',
     );
     expect(
-      view.getByText('Opens GitHub and brings you back here. Then tap Retry this turn.'),
+      view.getByText('Opens Google Calendar and brings you back here. Then tap Retry this turn.'),
     ).toBeTruthy();
   });
 
@@ -117,7 +131,7 @@ describe('ConnectorConnectCard in a chat', () => {
     const scopes = Array.from({ length: 11 }, (_, index) => `scope${index + 1}`);
     const view = render(<ConnectorConnectCard request={connectRequest({ scopes })} />);
     expect(view.getByTestId('connector-connect-card.scopes').props.children).toBe(
-      'This will request: scope1, scope2, scope3, scope4, scope5, scope6, scope7, scope8, +3 more',
+      'This will request:\nscope1\nscope2\nscope3\nscope4\nscope5\nscope6\nscope7\nscope8\n+3 more',
     );
   });
 
@@ -213,7 +227,7 @@ describe('ConnectorConnectCard in a chat', () => {
     expect(view.getByText('GitHub can’t be connected here')).toBeTruthy();
     expect(view.queryByLabelText('Connect GitHub')).toBeNull();
     expect(view.getByTestId('connector-connect-card.scopes').props.children).toBe(
-      'Would request: repo, read:user',
+      'Would request:\nrepo\nread:user',
     );
   });
 });

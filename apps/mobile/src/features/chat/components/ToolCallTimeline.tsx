@@ -13,6 +13,7 @@ import {
   Clock,
   AlertCircle,
   Maximize2,
+  Plug,
   ShieldAlert,
   X,
 } from 'lucide-react-native';
@@ -37,7 +38,10 @@ import { ChatToolGrantControl } from './ChatToolGrantControl';
 import { isChatGrantableTool } from '../services/chatToolGrants';
 import { TOOL_APPROVAL_SCOPE_DECISIONS } from '@agiworkforce/cloud-contracts';
 import { ToolDetailActions } from './ToolDetailActions';
-import { connectorStepFailureSentence } from '@/src/features/chat/utils/connectorConnectSentences';
+import {
+  connectorStepFailureSentence,
+  missingPermissionSentence,
+} from '@/src/features/chat/utils/connectorConnectSentences';
 import { humanizeToolErrorText } from '@agiworkforce/unified-chat/tool-failure';
 import { formatToolDetailText } from '@/src/features/chat/utils/toolDetailText';
 import {
@@ -119,6 +123,9 @@ function ToolRowIcon({ tool }: { tool: ToolCall }) {
   const sourceBadge = getToolSourceBadge(tool.name);
   const status = effectiveStatus(tool);
 
+  if (missingPermissionSentence(tool) !== null) {
+    return <Plug size={15} strokeWidth={1.75} color={colors.textMuted} />;
+  }
   if (isDeclinedToolCall(tool)) {
     return <Ban size={15} strokeWidth={1.75} color={colors.textMuted} />;
   }
@@ -225,20 +232,23 @@ function ToolCallTimelineRow({
   const status = effectiveStatus(tool);
   const declined = isDeclinedToolCall(tool);
   const fetchFailureUrl = declined ? null : failedFetchUrl(tool, status);
+  const missingPermission = declined ? null : missingPermissionSentence(tool);
   const nameText = declined
     ? label.displayName
-    : fetchFailureUrl
-      ? `Failed to fetch: ${fetchFailureUrl}`
-      : status === 'running'
-        ? label.activeForm
-        : status === 'succeeded'
-          ? label.completedForm
-          : label.displayName;
-  const chip = declined ? DECLINED_STEP_LABEL : trailingChipLabel(tool);
+    : missingPermission
+      ? missingPermission
+      : fetchFailureUrl
+        ? `Failed to fetch: ${fetchFailureUrl}`
+        : status === 'running'
+          ? label.activeForm
+          : status === 'succeeded'
+            ? label.completedForm
+            : label.displayName;
+  const chip = declined ? DECLINED_STEP_LABEL : missingPermission ? null : trailingChipLabel(tool);
   const hasBody = Boolean(
     tool.searchResults?.length ||
     (tool.input && !fetchFailureUrl) ||
-    (tool.output && !declined) ||
+    (tool.output && !declined && !missingPermission) ||
     tool.command ||
     tool.stderr ||
     tool.exitCode !== undefined,
@@ -266,7 +276,8 @@ function ToolCallTimelineRow({
     tool.approvalScope === TOOL_APPROVAL_SCOPE_DECISIONS.session &&
     isChatGrantableTool(tool.name);
   const statusLabel = declined ? DECLINED_STEP_LABEL : TOOL_STATUS_PRESENTATION[status].label;
-  const statusTone = declined ? 'neutral' : TOOL_STATUS_PRESENTATION[status].tone;
+  const statusTone =
+    declined || missingPermission ? 'neutral' : TOOL_STATUS_PRESENTATION[status].tone;
   const spokenStatus = chip?.startsWith(statusLabel)
     ? chip
     : `${statusLabel}${chip ? `, ${chip}` : ''}`;
@@ -281,7 +292,9 @@ function ToolCallTimelineRow({
         onPress={toggle}
         disabled={!hasBody}
         accessibilityRole={hasBody ? 'button' : 'text'}
-        accessibilityLabel={`${nameText}, ${spokenStatus.toLowerCase()}`}
+        accessibilityLabel={
+          missingPermission ? nameText : `${nameText}, ${spokenStatus.toLowerCase()}`
+        }
         accessibilityHint={hasBody ? 'Double tap to expand details' : undefined}
         hitSlop={{ top: 7, bottom: 7 }}
         style={{ flexDirection: 'row', alignItems: 'stretch', minHeight: 30 }}
@@ -830,6 +843,10 @@ export function ToolCallTimeline({
     [toolCalls],
   );
   const outcome = useMemo(() => groupOutcome(toolCalls), [toolCalls]);
+  const missesPermission = useMemo(
+    () => toolCalls.some((tool) => missingPermissionSentence(tool) !== null),
+    [toolCalls],
+  );
   const shownSummary =
     allDone && toolCallsEndedByDecline(toolCalls) ? declinedToolCallsSummary(toolCalls) : summary;
   const OutcomeGlyph =
@@ -901,7 +918,7 @@ export function ToolCallTimeline({
               codeRunConversationId={codeRunConversationId}
             />
           ))}
-          {allDone ? (
+          {allDone && !missesPermission ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 30 }}>
               <TimelineConnector tone={colors.borderLight} showTop showBottom={false} />
               <View

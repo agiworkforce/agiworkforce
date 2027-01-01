@@ -1,3 +1,5 @@
+import { CONNECTOR_RECONNECT_TOOL_NAME } from './connector-connect-required';
+
 export type ToolDisplayCategory =
   | 'search'
   | 'browser'
@@ -125,6 +127,12 @@ const TOOL_DISPLAY_LABEL: Record<string, ToolDisplayLabel> = {
     activeForm: 'Adding a reminder…',
     completedForm: 'Added a reminder',
   },
+  [CONNECTOR_RECONNECT_TOOL_NAME]: {
+    displayName: 'Reconnect',
+    activeForm: 'Checking access…',
+    completedForm: 'Checked access',
+    failedForm: 'Could not get access',
+  },
 };
 
 const SKILL_LOAD_ACTION = 'load';
@@ -176,6 +184,8 @@ export function getToolDisplayLabel(rawName: string | null | undefined): ToolDis
   if (direct) return direct;
 
   const source = mcpToolSuffix(name) ?? name;
+  const reconnect = TOOL_DISPLAY_LABEL[CONNECTOR_RECONNECT_TOOL_NAME];
+  if (reconnect && source === CONNECTOR_RECONNECT_TOOL_NAME) return reconnect;
   const readable = source
     .replace(/^(mcp__|tool_|action_)/i, '')
     .replace(/[_-]+/g, ' ')

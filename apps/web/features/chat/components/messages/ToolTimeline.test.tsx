@@ -514,13 +514,15 @@ describe('ToolTimeline · connector authorization required', () => {
     error: connectEnvelope,
   };
 
-  it('renders an inline Connect card naming the connector, tool and the scopes Connect requests', () => {
-    render(<ToolTimeline tools={[connectTool]} />);
+  it('renders an inline Connect card naming the connector and what Connect requests', () => {
+    const { container } = render(<ToolTimeline tools={[connectTool]} />);
 
     const card = screen.getByTestId('connector-connect-card');
     expect(card).toHaveAttribute('data-connector-id', 'linear');
-    expect(screen.getByText('mcp__linear__search_issues')).toBeInTheDocument();
-    expect(screen.getByText('read')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('mcp__linear__search_issues');
+    expect(
+      screen.getByText('Reads issues, projects, and comments in your workspace.'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('write:issues')).not.toBeInTheDocument();
     expect(screen.getByTestId('connector-connect-link')).toHaveAttribute(
       'href',
@@ -573,6 +575,31 @@ describe('ToolTimeline · connector authorization required', () => {
     });
     render(<ToolTimeline tools={[{ ...connectTool, result: offOrigin, error: offOrigin }]} />);
     expect(screen.queryByTestId('connector-connect-card')).not.toBeInTheDocument();
+  });
+
+  it('says once and calmly that a refused permission is missing', () => {
+    const refused = JSON.stringify({
+      agi_connector_authorization_required: true,
+      connectorId: 'google-calendar',
+      connectorName: 'Google Calendar',
+      toolName: 'agi_reconnect',
+      reason: 'insufficient_scope',
+      connectUrl: '/api/connectors/oauth/start?connectorId=google-calendar',
+      scopes: [],
+      message: 'x',
+    });
+    const tool = {
+      id: 'entry-refused',
+      name: 'mcp__google-calendar__agi_reconnect',
+      status: 'failed' as const,
+      result: refused,
+      error: refused,
+    };
+    const { container } = render(<ToolTimeline tools={[tool]} />);
+    const card = screen.getByTestId('connector-connect-card');
+    expect(screen.getAllByText('Google Calendar needs more permission')).toHaveLength(2);
+    expect(within(card).getByText('Google Calendar needs more permission')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/agi.?reconnect|failed|completed/i);
   });
 
   it('offers no Connect button when the deployment has no OAuth app for the connector', () => {

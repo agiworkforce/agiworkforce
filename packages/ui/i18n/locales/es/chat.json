@@ -723,6 +723,22 @@
     "continuesWhenConnected": "Esta respuesta continuará cuando {{app}} esté conectado, salvo que ya haya hecho un cambio.",
     "retryAfterConnect": "Después de conectar, vuelve a ejecutar esta solicitud."
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} no se puede conectar aquí",
+    "connect": "Conectar {{app}}",
+    "reconnect": "Volver a conectar {{app}}",
+    "needsPermission": "{{app}} necesita más permisos",
+    "notSetUp": "El inicio de sesión en {{app}} no está configurado aquí.",
+    "notConnected": "Esto necesita tu cuenta de {{app}}, que aún no está conectada.",
+    "expired": "Tu inicio de sesión en {{app}} caducó o se revocó.",
+    "missingPermission": "{{app}} está conectado, pero le falta un permiso necesario para esto.",
+    "rejected": "{{app}} ya no acepta el inicio de sesión guardado.",
+    "willRequest": "Se solicitará",
+    "wouldRequest": "Se solicitaría",
+    "requestedPermissions": "Permisos solicitados",
+    "morePermissions": "+{{number}} más",
+    "retryTurn": "Reintentar este turno"
+  },
   "homeStarters": {
     "label": "Sugerencias",
     "image": {

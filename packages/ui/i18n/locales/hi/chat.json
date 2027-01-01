@@ -723,6 +723,22 @@
     "continuesWhenConnected": "{{app}} कनेक्ट होते ही यह जवाब जारी रहेगा, जब तक इसने पहले से कोई बदलाव न किया हो।",
     "retryAfterConnect": "कनेक्ट करने के बाद, यह अनुरोध फिर से चलाएँ।"
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} को यहाँ कनेक्ट नहीं किया जा सकता",
+    "connect": "{{app}} कनेक्ट करें",
+    "reconnect": "{{app}} फिर से कनेक्ट करें",
+    "needsPermission": "{{app}} को और अनुमति चाहिए",
+    "notSetUp": "यहाँ {{app}} में साइन इन सेट अप नहीं है।",
+    "notConnected": "इसके लिए आपका {{app}} खाता चाहिए, जो अभी कनेक्ट नहीं है।",
+    "expired": "{{app}} में आपका साइन इन समाप्त हो गया या रद्द कर दिया गया।",
+    "missingPermission": "{{app}} कनेक्ट है, लेकिन इसके लिए ज़रूरी एक अनुमति नहीं है।",
+    "rejected": "{{app}} अब सहेजा गया साइन इन स्वीकार नहीं करता।",
+    "willRequest": "यह अनुमति माँगी जाएगी",
+    "wouldRequest": "यह अनुमति माँगी जाती",
+    "requestedPermissions": "माँगी गई अनुमतियाँ",
+    "morePermissions": "+{{number}} और",
+    "retryTurn": "यह अनुरोध फिर से चलाएँ"
+  },
   "homeStarters": {
     "label": "सुझाव",
     "image": {
