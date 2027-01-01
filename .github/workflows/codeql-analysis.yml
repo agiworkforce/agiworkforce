@@ -22,9 +22,11 @@ concurrency:
 jobs:
   scope:
     name: CodeQL Rust scope
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
-    # Always runs, so this release-gate workflow never concludes `skipped`.
+    # Always runs while the repository is public, so this release-gate workflow never
+    # concludes `skipped`. In a private repository nothing runs by itself.
     # On a push to main the Rust analysis runs when a Rust or Cargo file (or a
     # selection input) changed since the last main commit where it passed, so
     # a cancelled analysis is not lost when the next push touches no Rust.

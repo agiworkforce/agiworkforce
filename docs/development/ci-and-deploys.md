@@ -33,6 +33,140 @@ founder asks for that deploy in the current request; pushing to `main` is not a 
 The Remote Control relay on Fly is not deployed, scaled or reconfigured until the founder says so,
 and a web deploy does not include it (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01 and R-02).
 
+## Checks without GitHub
+
+This is the rule once the repository is private (D-2027-01-01-02 in
+`docs/decisions/2027-01-01-vercel-first-private-repository.md`). While it is public, GitHub's `CI complete`
+stays the record and `pnpm checks` gives the same answer earlier.
+
+`pnpm checks` runs the jobs of `ci.yml`, `test-l1.yml` and `repo-operability.yml` for one commit on the
+machine it is started on, a Mac or a Linux cloud session, without GitHub, E2B or any key.
+`scripts/remote-ci/lanes.mjs` reads the jobs from the workflow files of that commit, so there is no second
+list of checks: a job added to a workflow is a lane here the same day.
+
+```bash
+pnpm checks                    # HEAD: every lane the change against origin/main touches
+pnpm checks --all              # every lane, as a push to main
+pnpm checks --weekly           # --all, and the weekly workflows that need no account
+pnpm checks --lane ci/database # only lanes whose id contains the text
+pnpm checks --list             # what would run here, what cannot, and why
+pnpm checks --status           # the recorded result of HEAD; starts nothing
+```
+
+- **What it tests.** The committed version only, in a copy of its own (on a Mac in `~/Library/Caches/agi-checks`) that is
+  deleted afterwards. The copy borrows the objects of your repository and none of its branches, settings, hooks or
+  replaced commits, so nothing a lane does to Git reaches you. Commit first; fetch `origin/main` first too, because the change is
+  measured against it.
+- **What a lane sees.** An empty home with only the tool caches linked in, and no variable of your shell
+  except `PATH` and the network settings. Its clock is UTC, as on GitHub. A key in your shell never reaches a lane. It still runs as your user, so it is not a
+  wall against code you do not trust.
+- **How many at once.** The heavy-job slots of the machine (`scripts/dev/heavy-job.sh --slots`), which the command takes
+  itself: start it **without** `heavy-job.sh`. Lanes that drive a browser or serve pages run one at a time, and wait up to
+  15 minutes when another program holds their port. `--jobs 1` leaves the machine to others.
+- **Postgres.** A new server per lane on a free port, from Postgres.app, Homebrew or Ubuntu's packages, or a Docker container.
+  It never touches a server that already runs. Postgres needs pgvector.
+- **The result.** A table, the log of each failed lane, and `~/.cache/agi-checks/results/<commit>.json`, outside the
+  repository. Exit 0 means that every lane this machine can run passed, 1 that one did not, 2 that nothing could start.
+  Running it again on the same commit repeats only what failed or never ran; `--fresh` repeats everything.
+- **Not checked is not passed.** A lane the machine cannot run is listed under "NOT CHECKED" with the reason and is never counted.
+  A Mac cannot run the Linux desktop and native lanes; a cloud session cannot run the iOS simulator and the macOS
+  lanes; neither runs Windows. Between them they have every lane but the two Windows ones.
+
+### Who runs what before a merge
+
+Once the repository is private GitHub holds nothing back: no rule, no required check, no merge queue.
+
+1. Bring the branch up to date with `origin/main` and commit.
+2. Whoever wants to merge runs `pnpm checks` on that commit. A change to `apps/desktop/src-tauri`, `crates/` or `apps/cli`
+   runs it twice: on a Mac and in a cloud session, because each leaves out lanes the other has. A change to `apps/mobile` needs the Mac.
+   A change to `tools/improvement-runner` also runs `pnpm test:improvement-runner`, which is in no lane.
+3. `pnpm checks --status` ends with `GREEN`. Its output, the "NOT CHECKED" list included, goes into the
+   pull request. A lane that is not green is fixed, not explained away.
+4. Somebody other than the builder has reviewed the change.
+5. Merge. If `main` moved after step 2, start again at step 1. The merge commit then has the same files as the checked
+   commit, and `pnpm checks --status` on `main` finds that result.
+6. Once a week, and before a release, run `pnpm checks --weekly` on `main` in a cloud session.
+
+### A cloud session
+
+A cloud session is a new Ubuntu 24.04 machine with 4 processors, 16 GB of memory and 30 GB of disk, where work is done as root,
+with the repository cloned and no secrets. Node 24, Postgres 16 and Docker are installed but not ready to use
+([what it offers](https://code.claude.com/docs/en/cloud-environments), read 2026-12-31). The `SessionStart`
+hook in `.claude/settings.json` runs `scripts/cloud-session-setup.sh`, which installs in the background what
+is missing (the pinned pnpm, the packages, pgvector, Rust, Playwright's Chromium, the full history of `main`) and says in one line what is
+ready. Outside a cloud session the script exits at once.
+
+- Before the first check: `bash scripts/cloud-session-setup.sh --wait`. Its log is `/tmp/agi-cloud-setup.log`.
+- Lanes run there as the user `agi-checks`, who may use `sudo` as on GitHub's machines. Postgres refuses to start as root.
+- One lane at a time: the machine has one heavy-job slot. Start `pnpm checks` in the background, because a command in the foreground ends
+  after ten minutes.
+- State on 2026-12-31: written from the documentation and tested with stand-ins for every program; not run in a cloud session yet. The first
+  one proves it.
+- The hook does not run in a session with several repositories or in the cloud threads of a project; there, run the command above
+  by hand.
+
+**What the owner sets up once**, at <https://claude.ai/code>:
+
+1. Before the repository becomes private: install the Claude GitHub App on it
+   (<https://github.com/apps/claude/installations/new>), or run `/web-setup` in a terminal. Without one of them a cloud session
+   cannot clone a private repository.
+2. On the screen for a new session, select the first control in the row under the message box, open **Environments** (or look under
+   **Cloud**), point at the environment and select its settings icon. **New environment** makes another one.
+3. **Network access**: keep **Limited**, keep **Allow package managers** checked, and add these to **Allowed domains**, one per line:
+
+   ```text
+   cdn.playwright.dev
+   semgrep.dev
+   www.postgresql.org
+   apt.postgresql.org
+   update.code.visualstudio.com
+   vscode.download.prss.microsoft.com
+   ```
+
+   They serve the test browser, the rules of the security scan, the Postgres 17 programs of the weekly restore drill, and the VS Code of its
+   own test. Everything else the workflow files name is on the default list; the first session will show whether that is all of it.
+
+4. **Environment variables**: none. Anyone who uses the environment can read them, and no check needs a key.
+5. **Setup script**, optional, so that later sessions start from a saved disk. It is saved only when it ends within about five minutes:
+
+   ```bash
+   #!/bin/bash
+   setup=$(find / -maxdepth 6 -path '*/scripts/cloud-session-setup.sh' -not -path '/proc/*' 2>/dev/null | head -1)
+   [ -z "$setup" ] || CLAUDE_CODE_REMOTE=true bash "$setup" --wait || true
+   ```
+
+6. **Save changes**, start a new session, and ask for `bash scripts/cloud-session-setup.sh --wait`.
+
+### What runs on GitHub once the repository is private
+
+Nothing by itself, except releases and deploys. `scripts/config/private-workflows.json` names every workflow in one of three lists, and
+`pnpm check:ci-guardrails` works out which jobs each event would start and fails when a check would:
+
+- **By hand**: the checks. Their jobs carry the condition "public, or started by hand", so a push or pull request ends in a skipped run that costs no
+  minute. **Actions**, the workflow, **Run workflow** still works and uses the included minutes. Windows needs it
+  before a CLI or Windows release (CI, lanes `windows`).
+- **Switched off** with `gh workflow disable`: four scheduled ones that read production or call paid models
+  (`docs/runbooks/private-repository.md`, Part 3).
+- **Unchanged**: releases, deploys, and what only follows them.
+
+| Scheduled on GitHub today                          | Without GitHub                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Recovery Drills (restore a backup), weekly         | `pnpm checks --weekly` in a cloud session or with Docker; it needs Postgres 17                                                                   |
+| Rust Security (`cargo audit`), weekly              | `pnpm checks --weekly` in a cloud session                                                                                                        |
+| Dependency audit of the JavaScript packages        | the lane `ci/security` of every `pnpm checks --all`; a new advisory shows only when somebody runs it                                             |
+| Security scanning (images, Terraform), weekly      | `pnpm checks --weekly` with Docker                                                                                                               |
+| Cross-version and cross-surface, weekly            | `pnpm checks --weekly`                                                                                                                           |
+| AI output quality evals, weekly                    | `pnpm checks --weekly` runs the offline part; the paid part has no key today and runs only by hand, `pnpm evals:live`                            |
+| Desktop E2E Tests, weekly                          | the lane `ci/desktop-e2e` runs the deterministic suites whenever Desktop changes, and with `--all`                                               |
+| Model Probe, weekly                                | lost as a schedule. By hand: `pnpm probe:models` with the provider keys. `/api/cron/evaluate-model-rollout` only watches models being rolled out |
+| Clerk Bot Protection, daily                        | lost as a schedule. By hand: `node scripts/check-clerk-bot-protection.mjs --target production`                                                   |
+| Environment Drift, every six hours                 | lost. It last measured production on 2026-10-13. By hand: `node scripts/check-env-drift.mjs --scope web --target production`                     |
+| Rollback Drill, weekly                             | lost; it has no credential yet, so it has not measured anything                                                                                  |
+| AGI Guardian, nightly                              | lost; it only reported, and never blocked                                                                                                        |
+| CodeQL, weekly                                     | lost: GitHub sells it for private repositories. Semgrep, `cargo audit` and `cargo deny` remain                                                   |
+| Web Container Drill, weekly                        | `pnpm checks --weekly` with Docker                                                                                                               |
+| Alarm when production does not serve `main`, daily | its workflow, Deploy Production Surfaces, is switched off already. `/api/version` says which commit is live                                      |
+
 ## Production invariant
 
 A production mutation requires successful `CI`, `CodeQL analysis`, `Priority Level 1 tests`
@@ -284,12 +418,13 @@ Lane inputs, in brief:
 | CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)                                                            |
 
 Native lanes run on pull requests that change a native input, so a pull request proves what
-`main` will run. GitHub's runners cost nothing while this repository is public; a private repository
-moves some lanes (next section).
+`main` will run. GitHub's runners cost nothing while this repository is public; in a private
+repository none of this starts by itself ("Checks without GitHub").
 
-### Where jobs run, and what changes when the repository is private
+### Where jobs run
 
-The repository is public today and nothing in this section is active. The steps to go private are in
+Once the repository is private the checks run with `pnpm checks` ("Checks without GitHub" above). This section is about the jobs
+GitHub still starts then: releases, and a check somebody starts by hand. The steps to go private are in
 `docs/runbooks/private-repository.md`.
 
 **One switch.** Every Linux and macOS job carries the same `runs-on` expression, defined once per
@@ -301,40 +436,8 @@ GitHub image without a reason in that file's `hostedOnly` list. That list holds 
 builds, the jobs that hold a signing, store or production credential, and the improvement runner's tests, which
 run a pull request's code with `sudo`.
 
-**Lanes that move.** `whenPrivate` in `CI_LANES` owns this. Nothing is dropped except CodeQL, which
-GitHub does not offer on a private repository without a paid licence.
-
-| Check                                      | Public                | Private                                    | Why                                                                                                    |
-| ------------------------------------------ | --------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Priority Level 1 tests with coverage       | pull request and main | main                                       | runs the same suites as the JavaScript test lanes, which stay on pull requests; 140 minutes            |
-| Security scans (Semgrep, dependency audit) | pull request and main | main                                       | 40 minutes, and a release needs it green on main                                                       |
-| Web E2E and accessibility                  | pull request and main | main                                       | 35 minutes; the renderer fixtures stay on pull requests                                                |
-| Web image scan and DAST                    | pull request and main | main                                       | builds the whole container                                                                             |
-| Clippy, all features                       | pull request and main | main                                       | default-feature clippy and the Rust tests stay on pull requests                                        |
-| Mobile E2E, macOS Rust smoke               | pull request and main | main                                       | one Mac runs one macOS job at a time                                                                   |
-| Rust Security, standalone Desktop E2E      | pull request and main | main and weekly                            | `cargo deny` and a Desktop E2E lane stay on pull requests                                              |
-| Windows Rust smoke, Windows GPUI           | pull request and main | a manual CI run with lanes `windows`       | no Windows machine of ours; `--release-lanes-ready` refuses a CLI or Windows release without it        |
-| CodeQL                                     | all                   | not available                              | Semgrep, `cargo audit` and `cargo deny` remain                                                         |
-| Merge queue run                            | every group           | none                                       | GitHub offers no merge queue here once private on this plan; the main run is the full check            |
-| Signaling image after each CI run          | main                  | only with `RAILWAY_PUBLIC_URL`, or by hand | nothing pulls that image; a private one would use the 500 MB of package storage and cannot be attested |
-
-The workflows that follow a CI run (queue cleanup, failure attribution, production, staging and
-signaling) start only for runs of `main`, not for every pull request.
-
-**What it costs.** Job minutes of commit `d1b8544a49`, a pull request that selected every lane, read
-from the Actions API on 2026-12-24. Dollars are what a private repository would pay GitHub at the list
-price ($0.006 Linux, $0.062 macOS, $0.010 Windows). GitHub's private machines have two cores, not four,
-so the real "before" would be higher.
-
-| One pull request push   | Linux   | macOS  | Windows | At GitHub's prices | On our own Mac |
-| ----------------------- | ------- | ------ | ------- | ------------------ | -------------- |
-| Before                  | 547 min | 55 min | 27 min  | about $7           | not possible   |
-| Private, every input    | 233 min | 0      | 0       | about $1.40        | $0             |
-| Private, no Rust change | 195 min | 0      | 0       | about $1.17        | $0             |
-
-With three checks at once, 233 minutes is about 80 minutes of waiting at GitHub's speed. A change to one
-package runs less, because Turbo selects the affected packages. The push to `main` then runs about 480
-Linux minutes (about 160 minutes of waiting) and 55 macOS minutes, and a newer push cancels it.
+**What it costs.** A push or a pull request costs nothing. One pull request with every lane took 547 Linux, 55 macOS and 27 Windows
+minutes on 2026-12-24, about $7 at the list price of a private repository. That is why `CI` is started by hand only with lanes `windows`.
 
 **Windows inside the $12.** The two Windows lanes took 27 to 61 minutes and the two Windows CLI builds
 32 minutes on GitHub's public machines. If the smaller private ones take twice as long, one CLI release
@@ -344,7 +447,10 @@ five such releases a month. The spending limit is zero, so the sixth would stop,
 **Storage.** A private repository on Free has 500 MB for artifacts. CI artifacts are kept for one day
 there, and the 45 MB web Playwright report is kept only when the run failed.
 
-**Deploy gate.** Required reviewers and environment rules do not apply to a private repository on Free,
+**Deploy gate.** The deploy workflows accept only a commit whose `push` runs of CI, CodeQL, Priority Level 1 tests and Security
+scanning are green. A private repository has no such runs, so those workflows, which are switched off today, would
+refuse every commit. Production is deployed by command, and the person who does it runs `pnpm checks --status` on the commit first.
+Required reviewers and environment rules do not apply to a private repository on Free,
 and GitHub ignores its environment secrets. `production-deploy-scope.mjs --release-ready` therefore
 refuses a private repository's commit unless the repository variable `AGI_DEPLOY_APPROVED_SHA` holds
 that exact commit; `check:deploy-gates` holds every release step to passing it. Open code scanning
@@ -394,6 +500,8 @@ run on Linux and use the pnpm cache built into `actions/setup-node`. The standal
 schedule is weekly.
 
 ### Merge queue
+
+While the repository is public. A private repository on the Free plan has no merge queue and no rules: "Who runs what before a merge" replaces them.
 
 `main` merges through GitHub's merge queue (founder approval 2026-12-04; live in the `main-protection`
 ruleset since 2026-12-05, read with `gh api`; rule and apply command in `.github/rulesets/README.md`). `ci.yml` runs on `merge_group` and reports `CI complete` on the
@@ -766,8 +874,8 @@ git diff --check <upstream>
 not free) before a push, and `scripts/dev/remote-job.sh <command>` runs one heavy command of your own there, so the
 laptop stays free ([`remote-jobs.md`](./remote-jobs.md) owns the procedure, limits and key
 handling). The runner reads `ci.yml`, `test-l1.yml` and `repo-operability.yml` from the tested
-commit, so the lanes are the workflows themselves. It is a mirror run: GitHub stays the record, it
-replaces no required check, writes no lane baseline and gates no deploy, and macOS, Windows and
+commit, so the lanes are the workflows themselves. It is a mirror run: it
+replaces neither GitHub's required check nor `pnpm checks`, writes no lane baseline and gates no deploy, and macOS, Windows and
 GUI lanes stay on GitHub (`pnpm remote:list` prints which). Only committed objects reach a sandbox
 (plus, for `remote-job.sh`, uncommitted changes to tracked files); `.env*` and ignored files never
 do. A spend allowance applies: an agent runs it only when its brief names the run

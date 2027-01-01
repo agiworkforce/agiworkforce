@@ -9,6 +9,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import { parse as parseYaml } from 'yaml';
 
+import { PUBLIC_OR_BY_HAND } from './lib/private-workflows.mjs';
 import { workspaceTestReads } from './lib/workspace-test-reads.mjs';
 
 import {
@@ -1246,7 +1247,7 @@ test('every release-gate workflow starts on each main push and keeps a job that 
     assert.deepEqual(Object.keys(document.on.push).sort(), ['branches'], workflow);
     assert.ok(document.on.push.branches.includes('main'), workflow);
     assert.ok(
-      Object.values(document.jobs).some((job) => job.if === undefined),
+      Object.values(document.jobs).some((job) => job.if === PUBLIC_OR_BY_HAND),
       `${workflow}: a run whose jobs all skip concludes skipped and blocks release`,
     );
   }
@@ -1768,7 +1769,7 @@ test('each lane workflow runs the verdict as its always() aggregate', () => {
       ),
     );
     assert.ok(verdict, workflow);
-    assert.equal(verdict.if, 'always()', workflow);
+    assert.equal(verdict.if, `always() && (${PUBLIC_OR_BY_HAND})`, workflow);
     for (const entry of CI_LANES[workflow]) assert.ok(verdict.needs.includes(entry.job), entry.job);
   }
 });

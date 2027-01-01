@@ -298,7 +298,7 @@ async function resetFixture(): Promise<void> {
   await serviceDb.execute(
     `update public.free_usage_controls
         set cohort_enabled = true, cohort_max_accounts = 20,
-            cohort_ends_at = '2027-01-01T00:00:00Z', member_term_days = 60,
+            cohort_ends_at = now() + interval '1 year', member_term_days = 60,
             existing_accounts_before = now() - interval '1 day',
             outside_cohort_mode = null, disabled_providers = '{}', disabled_features = '{}',
             provisional_five_hour_microusd = null, provisional_weekly_microusd = null,

@@ -37,6 +37,40 @@ export const MEASURED_LIMITS = {
   'test-l1/test-l1': 'runs longer than the 55-minute lane (95 minutes on GitHub)',
 };
 
+/**
+ * Where a lane runs. The sandbox is the default; scripts/checks/host.mjs describes this machine for
+ * `pnpm checks`. Everything that differs between the two is a field here, so a workflow is
+ * translated once: folders, the runner's name, the tools the setup actions stand for, and the three
+ * questions that decide whether a job can run at all.
+ */
+export const SANDBOX_HOST = {
+  place: 'the sandbox',
+  tools: 'template',
+  repoDir: REPO_DIR,
+  workDir: '/tmp/agi-ci',
+  runnerTemp: RUNNER_TEMP,
+  os: 'Linux',
+  arch: 'X64',
+  runnerName: 'agi-remote',
+  python: TEMPLATE_PYTHON,
+  pythonCommand: 'python3',
+  environment: {
+    HOME: SANDBOX_HOME,
+    CARGO_HOME: `${SANDBOX_HOME}/.cargo`,
+    RUSTUP_HOME: `${SANDBOX_HOME}/.rustup`,
+    PATH: `${SANDBOX_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+  },
+  /** Why a job asking for these runner labels cannot run here, or ''. */
+  runnerReason(labels) {
+    return labels.some((label) => /^ubuntu-/.test(label))
+      ? ''
+      : `non-Linux runner (${labels.join(', ')})`;
+  },
+  /** Why one step's command cannot run here. */
+  commandReasons: templateReasons,
+  services: serviceSetup,
+};
+
 /** Environment names that never reach a sandbox, whatever their source. */
 const FORBIDDEN_ENV = /^(E2B_|AGI_REMOTE_)/;
 
@@ -113,7 +147,16 @@ function laneKey(matrix, index) {
 }
 
 /** The `github` context for one run. */
-export function githubContext({ event, sha, ref, baseRef, repository, workflowName, jobId }) {
+export function githubContext({
+  event,
+  sha,
+  ref,
+  baseRef,
+  repository,
+  workflowName,
+  jobId,
+  host = SANDBOX_HOST,
+}) {
   const refName = ref.replace(/^refs\/(heads|tags)\//, '');
   return {
     event_name: event,
@@ -124,7 +167,7 @@ export function githubContext({ event, sha, ref, baseRef, repository, workflowNa
     head_ref: event === 'pull_request' ? refName : '',
     repository,
     repository_owner: repository.split('/')[0] ?? '',
-    workspace: REPO_DIR,
+    workspace: host.repoDir,
     server_url: 'https://github.com',
     api_url: 'https://api.github.com',
     workflow: workflowName ?? '',
@@ -144,12 +187,12 @@ export function githubContext({ event, sha, ref, baseRef, repository, workflowNa
   };
 }
 
-function runnerContext() {
+function runnerContext(host) {
   return {
-    os: 'Linux',
-    arch: 'X64',
-    name: 'agi-remote',
-    temp: RUNNER_TEMP,
+    os: host.os,
+    arch: host.arch,
+    name: host.runnerName,
+    temp: host.runnerTemp,
     tool_cache: '/opt/hostedtoolcache',
   };
 }
@@ -169,7 +212,7 @@ export function baseContext(run, job, extra = {}) {
     status: 'success',
     values: {
       github: githubContext({ ...run, jobId: job.id, workflowName: job.workflowName }),
-      runner: runnerContext(),
+      runner: runnerContext(run.host ?? SANDBOX_HOST),
       env: {},
       matrix: {},
       strategy: {},
@@ -221,7 +264,7 @@ function readsGithubToken(value) {
 function secretNames(value) {
   const names = new Set();
   for (const text of textsOf(value)) {
-    for (const match of text.matchAll(/secrets\.([A-Za-z0-9_]+)/g)) names.add(match[1]);
+    for (const match of text.matchAll(/(?<![\w-])secrets\.([A-Za-z0-9_]+)/g)) names.add(match[1]);
   }
   return [...names];
 }
@@ -243,7 +286,7 @@ function staticallySkipped(step, context) {
 }
 
 /** The template's stand-in for each `uses:` action. */
-export function mapAction(step, { pins, context }) {
+export function mapAction(step, { pins, context, host = SANDBOX_HOST }) {
   const uses = String(step.uses);
   const [name] = uses.split('@');
   const withValues = {};
@@ -260,7 +303,7 @@ export function mapAction(step, { pins, context }) {
       if (withValues.version && withValues.version !== pins.pnpm) {
         return {
           supported: false,
-          reason: `pnpm ${withValues.version} requested, template has ${pins.pnpm}`,
+          reason: `pnpm ${withValues.version} requested, ${host.tools} has ${pins.pnpm}`,
         };
       }
       return { supported: true, run: 'pnpm --version' };
@@ -269,17 +312,17 @@ export function mapAction(step, { pins, context }) {
       if (wanted && String(wanted).replace(/^v/, '').split('.')[0] !== pins.nodeMajor) {
         return {
           supported: false,
-          reason: `Node ${wanted} requested, template has Node ${pins.nodeMajor}`,
+          reason: `Node ${wanted} requested, ${host.tools} has Node ${pins.nodeMajor}`,
         };
       }
       return { supported: true, run: 'node --version' };
     }
     case 'actions/setup-python': {
       const wanted = String(withValues['python-version'] ?? '');
-      if (wanted && !wanted.startsWith(TEMPLATE_PYTHON)) {
+      if (wanted && !wanted.startsWith(host.python)) {
         return {
           supported: false,
-          reason: `Python ${wanted} requested, template has ${TEMPLATE_PYTHON}`,
+          reason: `Python ${wanted} requested, ${host.tools} has ${host.python || 'none'}`,
         };
       }
       // setup-python puts a pip-capable `python` first on PATH; Ubuntu's own
@@ -287,7 +330,7 @@ export function mapAction(step, { pins, context }) {
       return {
         supported: true,
         run: [
-          `python3 -m venv "$RUNNER_TEMP/setup-python"`,
+          `${host.pythonCommand} -m venv "$RUNNER_TEMP/setup-python"`,
           `echo "$RUNNER_TEMP/setup-python/bin" >> "$GITHUB_PATH"`,
           `"$RUNNER_TEMP/setup-python/bin/python" --version`,
         ].join('\n'),
@@ -298,7 +341,7 @@ export function mapAction(step, { pins, context }) {
       if (toolchain !== pins.rust) {
         return {
           supported: false,
-          reason: `Rust ${toolchain} requested, template has ${pins.rust}`,
+          reason: `Rust ${toolchain} requested, ${host.tools} has ${pins.rust}`,
         };
       }
       const components = String(withValues.components ?? '')
@@ -317,7 +360,7 @@ export function mapAction(step, { pins, context }) {
         CARGO_UNSTABLE_SPARSE_REGISTRY: 'true',
         CARGO_REGISTRIES_CRATES_IO_PROTOCOL: 'sparse',
       };
-      const lines = [];
+      const lines = host.rustSetup ? [host.rustSetup(toolchain)] : [];
       if (components.length)
         lines.push(`rustup component add ${components.join(' ')} --toolchain ${toolchain}`);
       for (const [variable, value] of Object.entries(exported)) {
@@ -333,12 +376,23 @@ export function mapAction(step, { pins, context }) {
     case 'actions/cache/restore':
     case 'actions/cache/save':
     case 'Swatinem/rust-cache':
-      return { supported: true, run: `echo "${name}: no cache in the sandbox"` };
-    case 'actions/upload-artifact':
+      return { supported: true, run: `echo "${name}: no cache in ${host.place}"` };
+    case 'actions/upload-artifact': {
+      const kept = host.keepArtifact?.(withValues);
       return {
         supported: true,
-        run: `echo "${name}: artifact stays in the sandbox and is not uploaded"`,
+        run: kept ?? `echo "${name}: artifact stays in ${host.place} and is not uploaded"`,
       };
+    }
+    case 'actions/download-artifact': {
+      const fetched = host.fetchArtifacts?.(withValues);
+      return fetched
+        ? { supported: true, run: fetched }
+        : {
+            supported: false,
+            reason: `action ${name} is not mapped`,
+          };
+    }
     default:
       if (uses.startsWith('./'))
         return { supported: false, reason: `local action ${uses} is not mapped` };
@@ -377,28 +431,57 @@ const SERVICE_IMAGE = new RegExp(
   `^(?:pgvector/pgvector:pg${TEMPLATE_POSTGRES_MAJOR}|postgres:${TEMPLATE_POSTGRES_MAJOR}(?:[.-].*)?)$`,
 );
 
+/** Why the template cannot run one step's command. */
+function templateReasons(script) {
+  const reasons = [];
+  if (/\bxvfb-run\b/.test(script)) reasons.push('needs xvfb, which the template lacks');
+  const missingBrowsers = [...new Set(playwrightBrowsers(script))].filter(
+    (browser) => !TEMPLATE_BROWSERS.includes(browser),
+  );
+  if (missingBrowsers.length)
+    reasons.push(`needs ${missingBrowsers.join(', ')}, the template has only Chromium`);
+  const missingPackages = aptPackages(script).filter((pkg) => !TEMPLATE_APT_PACKAGES.includes(pkg));
+  if (missingPackages.length) {
+    reasons.push(
+      `installs ${missingPackages.length} system packages the template lacks (${missingPackages.slice(0, 4).join(', ')}${missingPackages.length > 4 ? ', ...' : ''})`,
+    );
+  }
+  return reasons;
+}
+
+/** A job's Postgres service containers, read for whoever starts the server. */
+export function postgresServices(services, context) {
+  return Object.entries(services ?? {}).map(([name, service]) => {
+    const env = evaluateEnvMap(service?.env, context);
+    const user = env.POSTGRES_USER || 'postgres';
+    return {
+      name,
+      image: interpolate(String(service?.image ?? ''), context),
+      ports: (service?.ports ?? []).map(String),
+      user,
+      password: env.POSTGRES_PASSWORD || '',
+      database: env.POSTGRES_DB || user,
+    };
+  });
+}
+
 /** The template's Postgres, configured like the job's service container. */
 export function serviceSetup(services, context) {
   const scripts = [];
-  for (const [name, service] of Object.entries(services ?? {})) {
-    const image = interpolate(String(service?.image ?? ''), context);
+  for (const service of postgresServices(services, context)) {
+    const { name, image, ports, user, password, database } = service;
     if (!SERVICE_IMAGE.test(image)) {
       return {
         supported: false,
         reason: `service ${name} (${image}) has no stand-in in the template`,
       };
     }
-    const ports = (service.ports ?? []).map(String);
     if (ports.some((port) => !/^5432(:5432)?$/.test(port))) {
       return {
         supported: false,
         reason: `service ${name} maps ports ${ports.join(', ')}, the template serves 5432 only`,
       };
     }
-    const env = evaluateEnvMap(service.env, context);
-    const user = env.POSTGRES_USER || 'postgres';
-    const password = env.POSTGRES_PASSWORD || '';
-    const database = env.POSTGRES_DB || user;
     const sql = [
       user === 'postgres'
         ? `ALTER ROLE postgres PASSWORD ${sqlQuote(password)};`
@@ -415,7 +498,11 @@ export function serviceSetup(services, context) {
       ].join('\n'),
     );
   }
-  return { supported: true, script: scripts.join('\n') };
+  return {
+    supported: true,
+    script: scripts.join('\n'),
+    note: `run on the template's Postgres ${TEMPLATE_POSTGRES_MAJOR}`,
+  };
 }
 
 function sqlQuote(value) {
@@ -447,6 +534,7 @@ export function planningJobs(document) {
  */
 export function workflowLanes(file, text, { run, pins, plan = null }) {
   const document = parseWorkflow(text);
+  const host = run.host ?? SANDBOX_HOST;
   const stem = workflowStem(file);
   const planners = new Set(planningJobs(document));
   const lanes = [];
@@ -522,17 +610,19 @@ export function workflowLanes(file, text, { run, pins, plan = null }) {
         runsOn = matrix === null ? ['ubuntu-?'] : [String(job['runs-on'])];
         if (matrix !== null) reasons.push(`runs-on: ${error.message}`);
       }
-      if (!runsOn.some((label) => /^ubuntu-/.test(label)))
-        reasons.push(`non-Linux runner (${runsOn.join(', ')})`);
+      const runnerReason = host.runnerReason(runsOn);
+      if (runnerReason) reasons.push(runnerReason);
 
       // Dependencies on other lanes.
       const laneDependencies = needs.filter((dependency) => !planners.has(dependency));
-      if (laneDependencies.length) {
+      if (laneDependencies.length && !host.runsAfter?.(id)) {
         reasons.push(
           `needs the results or artifacts of other lanes (${laneDependencies.join(', ')})`,
         );
       }
       if (job.container) reasons.push('runs in a job container');
+      const jobReason = host.jobReason?.(job);
+      if (jobReason) reasons.push(jobReason);
 
       // Job selection.
       let selected = true;
@@ -562,12 +652,9 @@ export function workflowLanes(file, text, { run, pins, plan = null }) {
       // Services.
       let services = { supported: true, script: '' };
       if (job.services) {
-        services = serviceSetup(job.services, laneContext);
+        services = host.services(job.services, laneContext);
         if (!services.supported) reasons.push(services.reason);
-        else
-          notes.push(
-            `services: ${Object.keys(job.services).join(', ')} run on the template's Postgres ${TEMPLATE_POSTGRES_MAJOR}`,
-          );
+        else notes.push(`services: ${Object.keys(job.services).join(', ')} ${services.note}`);
       }
 
       // Steps.
@@ -596,40 +683,24 @@ export function workflowLanes(file, text, { run, pins, plan = null }) {
         if (step.uses) {
           let mapped;
           try {
-            mapped = mapAction(step, { pins, context: stepContext });
+            mapped = mapAction(step, { pins, context: stepContext, host });
           } catch (error) {
             mapped = { supported: false, reason: error.message };
           }
           if (!mapped.supported) reasons.push(`step "${label}": ${mapped.reason}`);
-          if (String(step.uses).startsWith('actions/download-artifact')) {
+          if (!mapped.supported && String(step.uses).startsWith('actions/download-artifact')) {
             reasons.push(`step "${label}" downloads artifacts of other jobs`);
           }
         }
         const script = String(step.run ?? '');
-        if (/\bxvfb-run\b/.test(script))
-          reasons.push(`step "${label}" needs xvfb, which the template lacks`);
-        const missingBrowsers = [...new Set(playwrightBrowsers(script))].filter(
-          (browser) => !TEMPLATE_BROWSERS.includes(browser),
-        );
-        if (missingBrowsers.length)
-          reasons.push(
-            `step "${label}" needs ${missingBrowsers.join(', ')}, the template has only Chromium`,
-          );
-        const missingPackages = aptPackages(script).filter(
-          (pkg) => !TEMPLATE_APT_PACKAGES.includes(pkg),
-        );
-        if (missingPackages.length) {
-          reasons.push(
-            `step "${label}" installs ${missingPackages.length} system packages the template lacks (${missingPackages.slice(0, 4).join(', ')}${missingPackages.length > 4 ? ', ...' : ''})`,
-          );
-        }
+        for (const reason of host.commandReasons(script)) reasons.push(`step "${label}" ${reason}`);
       });
       if (secrets.size) {
         notes.push(
           `env from ${[...secrets].map((name) => (name.includes('.') ? name : `secrets.${name}`)).join(', ')} is empty, as on a fork pull request`,
         );
       }
-      const measured = MEASURED_LIMITS[id];
+      const measured = (host.measuredLimits ?? MEASURED_LIMITS)[id];
       if (measured) reasons.push(measured);
 
       lanes.push({
@@ -647,6 +718,8 @@ export function workflowLanes(file, text, { run, pins, plan = null }) {
         jobEnv,
         jobDefaults: { ...(document.defaults?.run ?? {}), ...(job.defaults?.run ?? {}) },
         servicesScript: services.supported ? services.script : '',
+        postgres: services.supported ? (services.postgres ?? null) : null,
+        after: laneDependencies,
         outputs: job.outputs ?? {},
         context: laneContext,
         steps,
@@ -668,15 +741,17 @@ export function allLanes(workflowTexts, options) {
 /** The environment every step starts from, before workflow and job env. */
 export function runnerEnv(run, lane, stepIndex) {
   const refName = run.ref.replace(/^refs\/(heads|tags)\//, '');
+  const host = run.host ?? SANDBOX_HOST;
+  const commands = `${host.workDir}/file-commands`;
   return {
     CI: 'true',
     GITHUB_ACTIONS: 'true',
-    GITHUB_WORKSPACE: REPO_DIR,
+    GITHUB_WORKSPACE: host.repoDir,
     GITHUB_SHA: run.sha,
     GITHUB_REF: run.ref,
     GITHUB_REF_NAME: refName,
     GITHUB_EVENT_NAME: run.event,
-    GITHUB_EVENT_PATH: EVENT_PATH,
+    GITHUB_EVENT_PATH: `${host.workDir}/event.json`,
     GITHUB_BASE_REF: run.event === 'pull_request' ? run.baseRef : '',
     GITHUB_HEAD_REF: run.event === 'pull_request' ? refName : '',
     GITHUB_REPOSITORY: run.repository,
@@ -685,20 +760,17 @@ export function runnerEnv(run, lane, stepIndex) {
     GITHUB_API_URL: 'https://api.github.com',
     GITHUB_JOB: lane.jobId,
     GITHUB_WORKFLOW: lane.workflow,
-    GITHUB_OUTPUT: `${FILE_COMMANDS_DIR}/output_${stepIndex}`,
-    GITHUB_ENV: `${FILE_COMMANDS_DIR}/env_${stepIndex}`,
-    GITHUB_PATH: `${FILE_COMMANDS_DIR}/path_${stepIndex}`,
-    GITHUB_STEP_SUMMARY: `${FILE_COMMANDS_DIR}/summary_${stepIndex}`,
-    GITHUB_STATE: `${FILE_COMMANDS_DIR}/state_${stepIndex}`,
-    RUNNER_OS: 'Linux',
-    RUNNER_ARCH: 'X64',
-    RUNNER_TEMP,
+    GITHUB_OUTPUT: `${commands}/output_${stepIndex}`,
+    GITHUB_ENV: `${commands}/env_${stepIndex}`,
+    GITHUB_PATH: `${commands}/path_${stepIndex}`,
+    GITHUB_STEP_SUMMARY: `${commands}/summary_${stepIndex}`,
+    GITHUB_STATE: `${commands}/state_${stepIndex}`,
+    RUNNER_OS: host.os,
+    RUNNER_ARCH: host.arch,
+    RUNNER_TEMP: host.runnerTemp,
     RUNNER_TOOL_CACHE: '/opt/hostedtoolcache',
-    HOME: SANDBOX_HOME,
-    CARGO_HOME: `${SANDBOX_HOME}/.cargo`,
-    RUSTUP_HOME: `${SANDBOX_HOME}/.rustup`,
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
-    PATH: `${SANDBOX_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    ...host.environment,
   };
 }
 
@@ -751,6 +823,7 @@ function shellCommand(shell, file) {
  */
 export function renderStep(run, lane, entry, state, { pins }) {
   const { step } = entry;
+  const host = run.host ?? SANDBOX_HOST;
   const context = {
     status: state.status,
     values: {
@@ -760,7 +833,7 @@ export function renderStep(run, lane, entry, state, { pins }) {
       job: { status: state.status },
     },
     hashFiles: () => {
-      throw new UnsupportedExpression('hashFiles() is not evaluated in the sandbox');
+      throw new UnsupportedExpression(`hashFiles() is not evaluated in ${host.place}`);
     },
   };
   let runs;
@@ -776,7 +849,7 @@ export function renderStep(run, lane, entry, state, { pins }) {
   let script;
   let shell = step.shell ?? lane.jobDefaults.shell;
   if (step.uses) {
-    const mapped = mapAction(step, { pins, context });
+    const mapped = mapAction(step, { pins, context, host });
     if (!mapped.supported) throw new UnsupportedExpression(mapped.reason);
     script = mapped.run;
     shell = 'bash';
@@ -787,15 +860,17 @@ export function renderStep(run, lane, entry, state, { pins }) {
     step['working-directory'] ?? lane.jobDefaults['working-directory'] ?? '',
     context,
   );
-  const cwd = directory ? path.posix.resolve(REPO_DIR, directory) : REPO_DIR;
-  const file = `/tmp/agi-ci/steps/${entry.index}.sh`;
+  const cwd = directory ? path.posix.resolve(host.repoDir, directory) : host.repoDir;
+  const file = `${host.workDir}/steps/${entry.index}.sh`;
   const base = runnerEnv(run, lane, entry.index);
   const envs = { ...base, ...lane.workflowEnv, ...lane.jobEnv, ...state.env, ...stepEnv };
   if (state.path.length)
     envs.PATH = [...state.path].reverse().join(':') + ':' + (state.env.PATH ?? base.PATH);
   for (const name of Object.keys(envs)) {
     if (FORBIDDEN_ENV.test(name)) delete envs[name];
+    else if (host.adapt) envs[name] = host.adapt(envs[name]);
   }
+  if (host.adapt) script = host.adapt(script);
   return {
     skip: false,
     script,
