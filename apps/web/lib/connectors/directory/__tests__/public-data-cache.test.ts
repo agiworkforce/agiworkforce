@@ -30,8 +30,15 @@ import {
   getSnapshotRecords,
 } from '../memory-cache';
 
+const entries = new Map<string, unknown>();
+
+/** What the refresh job does as it writes: the next reader asks for the stamp again. */
+function dropIconStamp(): void {
+  for (const key of entries.keys()) if (key.includes('icon-stamp')) entries.delete(key);
+}
+
 beforeEach(() => {
-  const entries = new Map<string, unknown>();
+  entries.clear();
   vi.stubGlobal('__incrementalCache', {
     generateSimpleCacheKey: async (key: string) => key,
     get: async (key: string) =>
@@ -93,6 +100,7 @@ describe('public directory data cache with the installed Next cache implementati
     expect(mocks.records).toHaveBeenCalledTimes(1);
     expect(mocks.iconIndex).toHaveBeenCalledTimes(1);
     mocks.stamp = 2;
+    dropIconStamp();
     mocks.iconIndex.mockResolvedValue({ connector: 'https://cdn.example.com/new.png' });
     await getSnapshotRecords();
     await expect(getDirectoryIconUrl('connector')).resolves.toBe('https://cdn.example.com/new.png');

@@ -6,6 +6,8 @@ import { brotliCompress, brotliDecompress, constants as zlibConstants } from 'no
 import { logger } from '@/lib/logger';
 import { NeonMcpResponseCacheStore } from '@/lib/connectors/mcp-runtime-cache';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
+import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
+import { expireRenderCache } from '@/lib/server/render-cache-expiry';
 
 const SNAPSHOT_METHOD = 'connectors.directory.snapshot';
 const LEGACY_SNAPSHOT_PARAMS = 'v1';
@@ -169,11 +171,13 @@ export async function writeSnapshotRecords(records: readonly DirectoryRecord[]):
     expiresAt,
     scope: 'public',
   });
-  return cacheStore.set(snapshotKey(), {
+  const stamp = await cacheStore.set(snapshotKey(), {
     value: await encodeStoredJson(records),
     expiresAt,
     scope: 'public',
   });
+  expireRenderCache(RENDER_CACHE_TAGS.connectorDirectory);
+  return stamp;
 }
 
 export async function readIconIndexStamp(): Promise<number | null> {
@@ -224,6 +228,7 @@ export async function writeSyncState(state: DirectorySyncState): Promise<void> {
     expiresAt: Date.now() + SYNC_STATE_TTL_MS,
     scope: 'public',
   });
+  expireRenderCache(RENDER_CACHE_TAGS.connectorDirectory);
 }
 
 export interface DirectoryIngestLease {

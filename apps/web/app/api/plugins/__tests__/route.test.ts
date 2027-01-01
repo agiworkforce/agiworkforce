@@ -49,6 +49,7 @@ vi.mock('@/lib/services/skill-catalog-service', () => ({
 vi.mock('@/features/plugins/server/directory/memory-cache', () => ({
   getPluginDirectoryRecords: snapshotRecordsMock,
   findPluginDirectoryRecord: findRecordMock,
+  findPublicPluginDirectoryRecord: findRecordMock,
 }));
 
 import { NextRequest } from 'next/server';

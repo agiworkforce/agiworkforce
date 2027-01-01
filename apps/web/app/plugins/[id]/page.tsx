@@ -133,7 +133,7 @@ export default async function PluginDetailPage({ params }: Props) {
     );
   }
 
-  const { entry, manifest } = result;
+  const { entry, manifestPublished } = result;
   const releases = await loadPluginReleaseHistory(entry.id);
   const installable = isPluginEntryInstallable(entry);
   const webInstallable = isPluginEntryWebInstallable(entry);
@@ -237,7 +237,7 @@ export default async function PluginDetailPage({ params }: Props) {
               ) : (
                 <Names caption={`Skills in ${entry.name}`} names={entry.declaredSkills} />
               )}
-              {manifest === null ? (
+              {!manifestPublished ? (
                 <p>
                   These are the pack&apos;s declared contents. No manifest has been published yet,
                   so the exact commands, agents, and MCP servers are not final.

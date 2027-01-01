@@ -13,6 +13,7 @@ const {
   suspendPluginVersionMock,
   rollbackPluginMock,
   recordAuditEventMock,
+  expireRenderCacheMock,
 } = vi.hoisted(() => ({
   requirePlatformAdminMock: vi.fn(),
   csrfMock: vi.fn(),
@@ -26,9 +27,11 @@ const {
   suspendPluginVersionMock: vi.fn(),
   rollbackPluginMock: vi.fn(),
   recordAuditEventMock: vi.fn(),
+  expireRenderCacheMock: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/render-cache-expiry', () => ({ expireRenderCache: expireRenderCacheMock }));
 vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: requirePlatformAdminMock }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: csrfMock }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: rateLimitMock }));
@@ -105,6 +108,21 @@ describe('GET /api/plugins/[id]/lifecycle', () => {
 });
 
 describe('POST /api/plugins/[id]/lifecycle', () => {
+  it.each([
+    ['done', () => suspendPluginVersionMock.mockResolvedValue({ version: { version: '1.1.0' } })],
+    [
+      'half done',
+      () => suspendPluginVersionMock.mockRejectedValue(new Error('second write failed')),
+    ],
+  ])('drops the public pages of the registry when a suspension is %s', async (_state, arrange) => {
+    arrange();
+    await POST(
+      post(PLUGIN_ID, { action: 'suspend', version: '1.1.0', reason: 'Leaks its token.' }),
+      params(PLUGIN_ID),
+    );
+    expect(expireRenderCacheMock).toHaveBeenCalledWith('plugin-catalog');
+  });
+
   it('submits a version for review', async () => {
     submitPluginVersionForReviewMock.mockResolvedValue({ version: '1.1.0', status: 'in_review' });
     const response = await POST(

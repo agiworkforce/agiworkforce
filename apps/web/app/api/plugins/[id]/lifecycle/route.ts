@@ -10,6 +10,8 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
+import { expireRenderCache } from '@/lib/server/render-cache-expiry';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   deprecatePluginVersion,
@@ -140,15 +142,27 @@ async function handlePost(
     return badRequest('Choose publish, submit, deprecate, suspend or rollback.');
   }
 
-  const db = getNeonDb();
-  const pluginId = parsedId.data;
-  const actorUserId = auth.userId;
+  try {
+    return await applyLifecycleAction(request, parsed.data, parsedId.data, auth.userId);
+  } finally {
+    // After a failure too: a suspension is several writes, and the first may already stand.
+    expireRenderCache(RENDER_CACHE_TAGS.pluginCatalog);
+  }
+}
 
-  switch (parsed.data.action) {
+async function applyLifecycleAction(
+  request: NextRequest,
+  input: z.infer<typeof ActionSchema>,
+  pluginId: string,
+  actorUserId: string,
+): Promise<NextResponse> {
+  const db = getNeonDb();
+
+  switch (input.action) {
     case 'submit': {
       const version = await submitPluginVersionForReview(db, {
         pluginId,
-        version: parsed.data.version,
+        version: input.version,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -162,15 +176,13 @@ async function handlePost(
     case 'publish': {
       const version = await publishPluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
+        version: input.version,
         actorUserId,
-        ...(parsed.data.manifestUrl !== undefined ? { manifestUrl: parsed.data.manifestUrl } : {}),
-        ...(parsed.data.sha256 !== undefined ? { sha256: parsed.data.sha256 } : {}),
-        ...(parsed.data.declaredSkills !== undefined
-          ? { declaredSkills: parsed.data.declaredSkills }
-          : {}),
-        ...(parsed.data.permissions !== undefined ? { permissions: parsed.data.permissions } : {}),
-        ...(parsed.data.changelog !== undefined ? { changelog: parsed.data.changelog } : {}),
+        ...(input.manifestUrl !== undefined ? { manifestUrl: input.manifestUrl } : {}),
+        ...(input.sha256 !== undefined ? { sha256: input.sha256 } : {}),
+        ...(input.declaredSkills !== undefined ? { declaredSkills: input.declaredSkills } : {}),
+        ...(input.permissions !== undefined ? { permissions: input.permissions } : {}),
+        ...(input.changelog !== undefined ? { changelog: input.changelog } : {}),
       });
       await auditLifecycleAction(request, {
         userId: actorUserId,
@@ -183,8 +195,8 @@ async function handlePost(
     case 'deprecate': {
       const version = await deprecatePluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
-        reason: parsed.data.reason,
+        version: input.version,
+        reason: input.reason,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -192,15 +204,15 @@ async function handlePost(
         pluginId,
         action: 'deprecate',
         version: version.version,
-        reason: parsed.data.reason,
+        reason: input.reason,
       });
       return NextResponse.json({ version });
     }
     case 'suspend': {
       const result = await suspendPluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
-        reason: parsed.data.reason,
+        version: input.version,
+        reason: input.reason,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -208,7 +220,7 @@ async function handlePost(
         pluginId,
         action: 'suspend',
         version: result.version.version,
-        reason: parsed.data.reason,
+        reason: input.reason,
         count: result.installationsStopped,
       });
       return NextResponse.json(result);
@@ -217,8 +229,8 @@ async function handlePost(
       const result = await rollbackPlugin(db, {
         pluginId,
         actorUserId,
-        from: parsed.data.from,
-        to: parsed.data.to,
+        from: input.from,
+        to: input.to,
       });
       await auditLifecycleAction(request, {
         userId: actorUserId,

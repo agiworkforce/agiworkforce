@@ -139,6 +139,24 @@ export async function listPluginVersions(
   return rows.map(mapVersion);
 }
 
+const PUBLIC_HISTORY_LIMIT = 1_000;
+
+/** The release history of several plugins at once, newest first within each. */
+export async function listVersionsOfPlugins(
+  db: DatabaseAdapter,
+  pluginIds: readonly string[],
+): Promise<PluginVersionRecord[]> {
+  if (pluginIds.length === 0) return [];
+  const rows = await db.query<PluginVersionRow>(
+    `select ${VERSION_COLUMNS} from public.plugin_registry_versions
+      where plugin_id = any($1::text[])
+      order by coalesce(published_at, created_at) desc, version desc
+      limit $2`,
+    [pluginIds, PUBLIC_HISTORY_LIMIT],
+  );
+  return rows.map(mapVersion);
+}
+
 export async function listPublishedPluginVersions(
   db: DatabaseAdapter,
   userId: string,

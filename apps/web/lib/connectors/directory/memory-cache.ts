@@ -8,6 +8,7 @@ import {
   readSyncState,
   encodeStoredJson,
   decodeStoredJson,
+  type DirectorySyncState,
 } from '@/lib/connectors/directory/snapshot-cache';
 import {
   computeDirectoryCounts,
@@ -16,7 +17,13 @@ import {
   type DirectoryCounts,
 } from '@/lib/connectors/directory/snapshot-view';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
+import { deploymentId } from '@/lib/server/hosting';
 import { cachedPublicText } from '@/lib/server/public-text-cache';
+import {
+  cachedRenderInput,
+  RENDER_CACHE_SECONDS,
+  RENDER_CACHE_TAGS,
+} from '@/lib/server/render-cache';
 
 const readStoredSnapshot = cachedPublicText(async (_stamp) => {
   const records = await readSnapshotRecords();
@@ -26,6 +33,35 @@ const readStoredIconIndex = cachedPublicText(async (_stamp) => {
   const index = await readIconIndex();
   return index ? encodeStoredJson(index) : null;
 }, 'connector-directory-icon-index');
+
+/** Where the directory stands: which snapshot is current and how far the last refresh came. */
+interface DirectoryState {
+  readonly stamp: number | null;
+  readonly sync: DirectorySyncState;
+}
+
+/**
+ * The state for pages anyone can open, kept outside Postgres because a crawler
+ * that names one connector would otherwise wake it. The refresh job drops it as
+ * it writes. Whatever connects, dials or installs reads the store itself.
+ */
+const readPublicState = cachedRenderInput(
+  async (): Promise<DirectoryState> => {
+    const [stamp, sync] = await Promise.all([readSnapshotStamp(), readSyncState()]);
+    return { stamp, sync };
+  },
+  {
+    keyParts: ['connector-directory', 'state', deploymentId() ?? 'local'],
+    tags: [RENDER_CACHE_TAGS.connectorDirectory],
+    revalidate: RENDER_CACHE_SECONDS.publishedList,
+  },
+);
+
+const readPublicIconStamp = cachedRenderInput(readIconIndexStamp, {
+  keyParts: ['connector-directory', 'icon-stamp', deploymentId() ?? 'local'],
+  tags: [RENDER_CACHE_TAGS.connectorDirectory],
+  revalidate: RENDER_CACHE_SECONDS.publishedList,
+});
 
 interface CachedSnapshot {
   readonly stamp: number;
@@ -49,8 +85,7 @@ interface CachedIconIndex {
 
 let cachedIconIndex: CachedIconIndex | null = null;
 
-async function loadSnapshot(): Promise<Omit<CachedSnapshot, 'stamp'>> {
-  const stamp = await readSnapshotStamp();
+async function loadSnapshot(stamp: number | null): Promise<Omit<CachedSnapshot, 'stamp'>> {
   if (stamp === null) {
     cached = null;
     return EMPTY_SNAPSHOT;
@@ -65,7 +100,7 @@ async function loadSnapshot(): Promise<Omit<CachedSnapshot, 'stamp'>> {
 }
 
 export async function getSnapshotRecords(): Promise<readonly DirectoryRecord[]> {
-  return (await loadSnapshot()).records;
+  return (await loadSnapshot(await readSnapshotStamp())).records;
 }
 
 export interface DirectorySnapshotView {
@@ -75,18 +110,31 @@ export interface DirectorySnapshotView {
   readonly lastSyncAt: string | null;
 }
 
-export async function getSnapshotView(): Promise<DirectorySnapshotView> {
-  const [snapshot, syncState] = await Promise.all([loadSnapshot(), readSyncState()]);
+function snapshotView(
+  snapshot: Omit<CachedSnapshot, 'stamp'>,
+  sync: DirectorySyncState,
+): DirectorySnapshotView {
   return {
     records: snapshot.records,
     counts: snapshot.counts,
-    bootstrapComplete: snapshot.stored && syncState.bootstrapComplete,
-    lastSyncAt: syncState.lastSyncAt,
+    bootstrapComplete: snapshot.stored && sync.bootstrapComplete,
+    lastSyncAt: sync.lastSyncAt,
   };
 }
 
+export async function getSnapshotView(): Promise<DirectorySnapshotView> {
+  const [stamp, sync] = await Promise.all([readSnapshotStamp(), readSyncState()]);
+  return snapshotView(await loadSnapshot(stamp), sync);
+}
+
+/** The directory for a public page: no database read while the last one still stands. */
+export async function getPublicSnapshotView(): Promise<DirectorySnapshotView> {
+  const { stamp, sync } = await readPublicState();
+  return snapshotView(await loadSnapshot(stamp), sync);
+}
+
 export async function getDirectoryIconUrl(connectorId: string): Promise<string | null> {
-  const stamp = await readIconIndexStamp();
+  const stamp = await readPublicIconStamp();
   if (stamp !== null) {
     if (cachedIconIndex?.stamp !== stamp) {
       const encoded = await readStoredIconIndex(stamp);
@@ -99,7 +147,7 @@ export async function getDirectoryIconUrl(connectorId: string): Promise<string |
         : null;
     }
   }
-  const records = await getSnapshotRecords();
+  const { records } = await loadSnapshot((await readPublicState()).stamp);
   return records.find((entry) => entry.id === connectorId)?.iconUrl ?? null;
 }
 

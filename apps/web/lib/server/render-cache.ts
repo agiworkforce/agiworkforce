@@ -23,7 +23,8 @@ export const RENDER_CACHE_TAGS = {
   statusHealth: 'status-health',
   sloAttainment: 'slo-attainment',
   pluginCatalog: 'plugin-catalog',
-  pluginEntry: (id: string) => `plugin-entry:${id}`,
+  pluginDirectory: 'plugin-directory',
+  connectorDirectory: 'connector-directory',
   freeQuotaCatalogue: 'free-quota-catalogue',
 } as const;
 
@@ -37,6 +38,11 @@ export const RENDER_CACHE_SECONDS = {
   /** Catalogue content that only changes when someone publishes. */
   catalog: 300,
   publicAsset: 24 * 60 * 60,
+  /**
+   * Lists whose writers drop them by tag at once (`expireRenderCache`), so the
+   * time is only a bound on a change made past those writers.
+   */
+  publishedList: 24 * 60 * 60,
 } as const;
 
 const LIVE_SIGNAL_STALE_AFTER_WINDOWS = 2;

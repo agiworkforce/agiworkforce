@@ -7,7 +7,7 @@ import { Action } from '@/features/site/components/Action';
 import { SitePage } from '@/features/site/components/SitePage';
 import styles from '@/features/site/organisations/directory.module.css';
 import { DIRECTORY_CATEGORIES } from '@/lib/connectors/directory/categorize';
-import { getSnapshotView } from '@/lib/connectors/directory/memory-cache';
+import { getPublicSnapshotView } from '@/lib/connectors/directory/memory-cache';
 import {
   DEFAULT_LIST_SHORT_BELOW,
   isEligibleForListing,
@@ -110,7 +110,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
   const community = firstValue(params[VIEW_PARAM]) === COMMUNITY_VIEW;
   const filtered = Boolean(search || category);
 
-  const view = await getSnapshotView();
+  const view = await getPublicSnapshotView();
   const selected = view.records.filter(
     (record) =>
       isConnectableNow(record) &&

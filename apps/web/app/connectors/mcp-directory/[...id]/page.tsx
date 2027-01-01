@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { buildMetadata } from '@/lib/seo/metadata';
-import { getSnapshotRecords, getSnapshotView } from '@/lib/connectors/directory/memory-cache';
+import { getPublicSnapshotView } from '@/lib/connectors/directory/memory-cache';
 import { isConnectableNow, networkRemoteUrl } from '@/lib/connectors/directory/snapshot-view';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
 import { Action } from '@/features/site/components/Action';
@@ -48,7 +48,7 @@ function findRecord(records: readonly DirectoryRecord[], segments: readonly stri
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const record = findRecord(await getSnapshotRecords(), id);
+  const record = findRecord((await getPublicSnapshotView()).records, id);
   if (!record) notFound();
 
   return buildMetadata({
@@ -85,7 +85,7 @@ function refreshLabel(value: string | null): string {
 
 export default async function ConnectorDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const snapshot = await getSnapshotView();
+  const snapshot = await getPublicSnapshotView();
   const record = findRecord(snapshot.records, id);
   if (!record) notFound();
   // Read after the record is found: an address no record answers, such as an
