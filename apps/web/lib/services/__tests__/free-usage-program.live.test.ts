@@ -244,7 +244,6 @@ async function openFreePlan(): Promise<void> {
 const OWN_ACCOUNTS = 'ea-%';
 const OWN_ROWS = [
   'managed_usage_plan_breaker_holds',
-  'managed_usage_plan_daily_accounts',
   'subscriptions',
   'managed_usage_requests',
   'free_daily_usage_reservations',
@@ -265,6 +264,8 @@ const SHARED_SETTINGS = [
   'managed_usage_plan_breakers',
 ];
 const SHARED_TOTALS = [
+  // Every account that spent today widens its plan's day, also those of the suites that ran before.
+  'managed_usage_plan_daily_accounts',
   'managed_usage_plan_daily_spend',
   'managed_usage_plan_daily_spend_changes',
   'managed_usage_plan_breaker_alerts',
