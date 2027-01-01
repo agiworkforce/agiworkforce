@@ -31,6 +31,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { logger } from '@/lib/logger';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
+import { checkoutPinnedClosed } from '@/lib/feature-flags/platform-levers';
 import { currentStripePriceRegistry, loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { isNotificationEmailConfigured } from '@/lib/services/notification-email-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
@@ -304,11 +305,15 @@ async function checkIdentity(): Promise<CapabilityCheck> {
   }
 }
 
+/** No payment provider while the deployment sells nothing: said in the check, and no fault of the service. */
+const NOTHING_SOLD = 'checkout_closed';
+
 async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
   let step = 'client';
   try {
     const stripe = getStripeClientOrNull();
     if (!stripe) {
+      if (checkoutPinnedClosed()) return { status: 'unhealthy', message: NOTHING_SOLD };
       logger.error({ step }, 'Stripe health check failed');
       return { status: 'unhealthy', message: 'unavailable' };
     }
@@ -490,19 +495,15 @@ export async function runHealthChecks(
     checks.environment.status === 'healthy' &&
     checks.cache.status === 'healthy';
 
-  const nonCoreHealthy = [
-    checks.stripe,
-    chat,
-    work,
-    voice,
-    checks.search,
-    checks.vector,
-    identity,
-  ].every((check) => check.status === 'healthy');
+  const billingHealthy =
+    checks.stripe.status === 'healthy' || checks.stripe.message === NOTHING_SOLD;
+  const nonCoreHealthy = [chat, work, voice, checks.search, checks.vector, identity].every(
+    (check) => check.status === 'healthy',
+  );
 
   const status: HealthCheckResult['status'] = !coreHealthy
     ? 'unhealthy'
-    : nonCoreHealthy
+    : nonCoreHealthy && billingHealthy
       ? 'healthy'
       : 'degraded';
 
