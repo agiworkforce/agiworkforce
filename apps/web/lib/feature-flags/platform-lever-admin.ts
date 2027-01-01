@@ -16,6 +16,7 @@ import {
   platformLever,
   platformLeverDefinition,
   readStoredLever,
+  rememberStoredLever,
   resolveLever,
   type LeverResolution,
   type LeverSetting,
@@ -150,6 +151,7 @@ export async function setPlatformLever(
     ? prepared
     : await updateFlagDefinition({ ...stored, defaultVariant, killSwitch: false }, version);
   if (!updated) throw createError.conflict('The lever changed while it was being written.');
+  await rememberStoredLever(lever.key, setting);
 
   await recordAuditEvent({
     userId: actor.userId,

@@ -9,15 +9,15 @@ vi.mock('@/lib/server/localized-pricing-service', () => ({
   getLocalizedPricingCatalog: (...args: unknown[]) => mockGetLocalizedPricingCatalog(...args),
 }));
 
-const checkoutChargesEnabled = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/billing/checkout-switch', () => ({ checkoutChargesEnabled }));
+const checkoutShownOpen = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/billing/checkout-shown', () => ({ checkoutShownOpen }));
 
 import { GET } from './route';
 
 describe('GET /api/pricing/localized', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    checkoutChargesEnabled.mockResolvedValue(false);
+    checkoutShownOpen.mockResolvedValue(false);
     mockGetLocalizedPricingCatalog.mockResolvedValue({
       country: 'IN',
       requestedCurrency: 'inr',
@@ -39,7 +39,7 @@ describe('GET /api/pricing/localized', () => {
   });
 
   it.each([true, false])('says whether the server takes a checkout: %j', async (open) => {
-    checkoutChargesEnabled.mockResolvedValue(open);
+    checkoutShownOpen.mockResolvedValue(open);
 
     const response = await GET(new NextRequest('http://localhost/api/pricing/localized'));
 
@@ -59,7 +59,7 @@ describe('GET /api/pricing/localized', () => {
 
   it('still answers the prices, with checkout closed, when the switch cannot be read in time', async () => {
     vi.useFakeTimers();
-    checkoutChargesEnabled.mockReturnValue(new Promise(() => undefined));
+    checkoutShownOpen.mockReturnValue(new Promise(() => undefined));
     try {
       const pending = GET(new NextRequest('http://localhost/api/pricing/localized'));
       await vi.advanceTimersByTimeAsync(2_000);

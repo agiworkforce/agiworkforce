@@ -4,6 +4,8 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { logger } from '@/lib/logger';
+import { dbLowPowerEnabled } from '@/lib/server/cron-low-power';
+import { getKeyValueStore } from '@/lib/server/key-value';
 import { getNeonDb } from '@/lib/server/neon-db';
 
 import {
@@ -253,4 +255,52 @@ export async function readPlatformLever(
 
 export async function platformLeverOn(key: PlatformLeverKey): Promise<boolean> {
   return (await readPlatformLever(key)).effective === 'on';
+}
+
+const REMEMBERED_LEVER_KEY_PREFIX = 'agi-platform-lever:stored:';
+const REMEMBERED_LEVER_TTL_SECONDS = 6 * 60 * 60;
+
+/** Keeps a stored value beside the database, for the pages that only show it. */
+export async function rememberStoredLever(
+  key: PlatformLeverKey,
+  stored: LeverSetting | 'absent',
+): Promise<void> {
+  if (!dbLowPowerEnabled()) return;
+  try {
+    await getKeyValueStore()?.set(`${REMEMBERED_LEVER_KEY_PREFIX}${key}`, stored, {
+      ttlSeconds: REMEMBERED_LEVER_TTL_SECONDS,
+    });
+  } catch (error) {
+    logger.warn({ error, lever: key }, '[platform-levers] stored value could not be remembered');
+  }
+}
+
+async function recallStoredLever(key: PlatformLeverKey): Promise<StoredLever | null> {
+  if (!dbLowPowerEnabled()) return null;
+  try {
+    const value = await getKeyValueStore()?.get<string>(`${REMEMBERED_LEVER_KEY_PREFIX}${key}`);
+    return value === 'on' || value === 'off' || value === 'absent' ? value : null;
+  } catch (error) {
+    logger.warn({ error, lever: key }, '[platform-levers] remembered value unreadable');
+    return null;
+  }
+}
+
+/**
+ * What a public page says about a lever. In database low power it may come from
+ * the last stored value, which a change replaces at once, so that a visit does
+ * not wake the database. Whatever acts on a lever asks {@link platformLeverOn}.
+ */
+export async function platformLeverShownOn(key: PlatformLeverKey): Promise<boolean> {
+  const recalled = await recallStoredLever(key);
+  const lever = LEVERS_BY_KEY.get(key);
+  if (recalled !== null && lever) {
+    return resolveLever(lever, lever.envValue(), recalled).effective === 'on';
+  }
+  const resolution = await readPlatformLever(key);
+  if (resolution.source === 'runtime') await rememberStoredLever(key, resolution.effective);
+  else if (resolution.source === 'default' || resolution.source === 'env_default') {
+    await rememberStoredLever(key, 'absent');
+  }
+  return resolution.effective === 'on';
 }
