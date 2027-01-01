@@ -77,14 +77,14 @@ pub fn admit(session: &ManagedSession) -> Result<(), String> {
     match (mode, recorded) {
         (Some(PrivacyMode::Managed), None | Some(DeveloperSessionTrustMode::Managed)) => Ok(()),
         (Some(PrivacyMode::Managed), Some(_)) | (None, _) => Err(format!(
-            "Session {} has no readable Managed mode, so it stays on this machine and nothing \
+            "Session {} has no readable AGI Cloud mode, so it stays on this machine and nothing \
              was handed off.",
             session.session_id
         )),
         (Some(mode), _) => Err(format!(
             "Session {id} runs in {} mode, so it stays on this machine and nothing was handed \
              off. To move its work to your account, open it with `agi resume {id}`, run \
-             /continue-with-cloud and send the draft you review there; that starts a Managed \
+             /continue-with-cloud and send the draft you review there; that starts an AGI Cloud \
              session you can hand off.",
             mode.trust_word(),
             id = session.session_id

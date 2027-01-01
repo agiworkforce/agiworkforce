@@ -606,7 +606,7 @@ pub fn save_message(
 /// store so the existing resume path can open it.
 ///
 /// The routing authority is Managed because that is the boundary the
-/// conversation already lives on: it was pulled from AGI cloud, so resuming it
+/// conversation already lives on: it was pulled from AGI Cloud, so resuming it
 /// there sends nothing anywhere it has not already been.
 pub fn import_hosted_session(
     conn: &Connection,
@@ -1060,7 +1060,7 @@ impl MigrationReport {
 
 /// The route a legacy conversation may be resumed on: only a model this
 /// device runs, because a legacy file does not record whether a hosted model
-/// ran on the person's own key or on AGI cloud, and resuming would choose
+/// ran on the person's own key or on AGI Cloud, and resuming would choose
 /// that trust boundary for them.
 fn local_route_for_legacy_model(
     model: &str,

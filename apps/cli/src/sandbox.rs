@@ -226,8 +226,7 @@ impl SandboxType {
     }
 }
 
-/// The word `/status` and the TUI status bar show for the active sandbox
-/// backend. An absent detection result reads the same as an explicit
+/// The word `/sandbox` shows for the active sandbox backend; `/status` says only on or off. An absent detection result reads the same as an explicit
 /// `SandboxType::None`: either way nothing is enforced.
 pub fn status_word(sandbox_type: Option<SandboxType>) -> &'static str {
     match sandbox_type {

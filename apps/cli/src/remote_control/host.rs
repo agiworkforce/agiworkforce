@@ -44,7 +44,7 @@ const TOO_MANY_RUNNING: &str =
     "Several sessions started from the phone are still running. Stop one, or wait for one to finish.";
 const RUNTIME_STOPPED: &str = "AGI Code stopped in this terminal. Start it there again.";
 const TASK_FAILED: &str = "The task failed in this terminal. Open it there to see why.";
-const NOT_SHARED: &str = "This folder starts Local or Your key sessions, and Remote Control shares only Managed ones. Start it in the terminal.";
+const NOT_SHARED: &str = "This folder starts Local or Your key sessions, and Remote Control shares only AGI Cloud ones. Start it in the terminal.";
 const HELD_FOR_THE_TERMINAL: &str =
     "This request is too long to show on the phone. Allow it in the terminal, where all of it is shown.";
 const HELD_CUT_IN_THE_TERMINAL_TOO: &str =

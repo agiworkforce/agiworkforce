@@ -980,7 +980,7 @@ fn core_tool_definitions() -> Vec<ToolDefinition> {
         def(
             "cron_create",
             "Create a scheduled task on the signed-in AGI account. The task runs in \
-             AGI cloud on the account's own schedule, not on this machine and not in this \
+             AGI Cloud on the account's own schedule, not on this machine and not in this \
              session, so it keeps firing after the CLI exits and is visible on every surface. \
              The schedule is a standard 5-field cron expression (minute hour day month weekday). \
              Requires `agi login`, and cannot schedule local-only work. Returns the account-wide \

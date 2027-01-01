@@ -157,14 +157,14 @@ impl AccessMode {
     }
 
     /// The trust-boundary word shown to a person in the welcome banner and the
-    /// status-bar chip: "Local" / "Your key" / "Managed", the same vocabulary
+    /// status-bar chip: "Local" / "Your key" / "AGI Cloud", the same vocabulary
     /// the VS Code extension uses. `label`/`tagline` stay full-sentence forms
     /// for the model picker's section headers.
     pub fn trust_word(self) -> &'static str {
         match self {
             AccessMode::Local => "Local",
             AccessMode::Byok => "Your key",
-            AccessMode::Cloud => "Managed",
+            AccessMode::Cloud => "AGI Cloud",
         }
     }
 
@@ -556,7 +556,7 @@ mod tests {
     fn access_mode_trust_words_have_no_jargon() {
         assert_eq!(AccessMode::Local.trust_word(), "Local");
         assert_eq!(AccessMode::Byok.trust_word(), "Your key");
-        assert_eq!(AccessMode::Cloud.trust_word(), "Managed");
+        assert_eq!(AccessMode::Cloud.trust_word(), "AGI Cloud");
         for &mode in AccessMode::ORDER {
             assert!(!mode.trust_word().to_uppercase().contains("BYOK"));
         }

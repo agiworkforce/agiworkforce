@@ -152,7 +152,7 @@ pub(super) async fn execute_cron_list(
     }
 }
 
-/// A scheduled task runs in AGI cloud on the account's own ledger, so the
+/// A scheduled task runs in AGI Cloud on the account's own ledger, so the
 /// prompt and its results leave the device. A Local or BYOK session must not
 /// reach it, and a signed-out session must not be told a schedule was created.
 fn hosted_schedules(
@@ -303,7 +303,7 @@ mod hosted_schedule_tests {
         ])
     }
 
-    /// A scheduled task runs in AGI cloud, so a Local or BYOK session must be
+    /// A scheduled task runs in AGI Cloud, so a Local or BYOK session must be
     /// refused before the prompt reaches the network, and must never be told
     /// a schedule was created.
     #[tokio::test]
@@ -456,7 +456,7 @@ pub(super) async fn execute_advisor(
             success: false,
             output: "advisor is unavailable in Local privacy mode: \
                      context must not leave this device. \
-                     Switch to Your key or Managed mode to use the advisor tool."
+                     Switch to Your key or AGI Cloud mode to use the advisor tool."
                 .into(),
         });
     }
@@ -1249,7 +1249,7 @@ mod advisor_privacy_tests {
 
         assert!(!result.success, "{}", result.output);
         assert!(
-            result.output.contains("Managed"),
+            result.output.contains("AGI Cloud"),
             "the refusal names the session's boundary: {}",
             result.output
         );

@@ -729,7 +729,7 @@ fn print_status(status: RemoteControlStatus) {
             println!("  {pairing_line}");
             println!();
             println!("Anyone with this code can control sessions in this folder until you stop. Press Ctrl+C to stop.");
-            println!("Only Managed sessions are shared over Remote Control. Local and Your key sessions stay off the phone.");
+            println!("Only AGI Cloud sessions are shared over Remote Control. Local and Your key sessions stay off the phone.");
         }
         RemoteControlStatus::Connected { phone } => {
             println!("Remote Control: connected to {phone}.")

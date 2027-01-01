@@ -551,7 +551,7 @@ fn openai_compat_spec(
 /// attached, closing the configuration-based credential-exfiltration path.
 fn managed_cloud_url_for_base(raw_base: &str, path: &str) -> Result<String> {
     let base = crate::tier_cache::resolve_agi_api_base(raw_base).ok_or_else(|| {
-        CliError::config("Managed cloud requires a trusted AGI Workforce HTTPS host.".to_string())
+        CliError::config("AGI Cloud requires a trusted AGI Workforce HTTPS host.".to_string())
     })?;
     let base = base.trim_end_matches('/');
     Ok(if base.ends_with("/api") {

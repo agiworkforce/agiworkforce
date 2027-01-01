@@ -46,7 +46,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `/model` | "/model" is marked | 2 s |
-| 2 | Press Return | A box "Models Local · Your key · Managed" with "/ type to filter by name or provider...", a part "Local · on-device · private · free" holding `agi-test-model`, and a part "Your key · billed by your provider" | 5 s |
+| 2 | Press Return | A box "Models Local · Your key · AGI Cloud" with "/ type to filter by name or provider...", a part "Local · on-device · private · free" holding `agi-test-model`, and a part "Your key · billed by your provider" | 5 s |
 | 3 | Press Escape | The box closes and the model is unchanged | 2 s |
 | 4 | Type `/model nope` | "/model nope" stands at the top of the list | 2 s |
 | 5 | Press Return | "Model switch failed: Unknown model 'nope'." and the commands `agi models scan` and `agi models list` | 3 s |
@@ -85,7 +85,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 38 | Type `/stats` | "/stats" is marked | 2 s |
 | 39 | Press Return | "Session stats" with "turns", "input tokens", "output tokens" and "checkpoints" | 3 s |
 | 40 | Type `/usage` | "/usage" is marked | 2 s |
-| 41 | Press Return | A panel "Usage" with "Account usage", "Unavailable: Local: nothing is sent to your AGI cloud account in this mode." and "Session estimate (priced locally, not the billed figure)" | 5 s |
+| 41 | Press Return | A panel "Usage" with "Account usage", "Unavailable: Local: nothing is sent to your AGI Cloud account in this mode." and "Session estimate (priced locally, not the billed figure)" | 5 s |
 | 42 | Press Escape | The panel closes | 2 s |
 | 43 | Type `/context` | "/context" is marked | 2 s |
 | 44 | Press Return | "Context:" with a bar and token count, and "In context:" with "System prompt" and "Conversation" | 3 s |
@@ -100,11 +100,11 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 53 | Type `/privacy-mode local` | "/privacy-mode local" stands at the top of the list | 2 s |
 | 54 | Press Return | "Privacy mode unchanged: Local" | 3 s |
 | 55 | Type `/privacy-mode cloud` | "/privacy-mode cloud" stands at the top of the list | 2 s |
-| 56 | Press Return | "Privacy mode was not changed." and that Local to Managed Cloud needs `/continue-with-cloud` | 3 s |
+| 56 | Press Return | "Privacy mode was not changed." and that Local to AGI Cloud needs `/continue-with-cloud` | 3 s |
 | 57 | Type `/continue-with-your-key` | "/continue-with-your-key" is marked | 2 s |
 | 58 | Press Return | "Unable to draft a continuation with your key: Selected provider routes through Local mode, not Your key mode" | 3 s |
 | 59 | Type `/continue-with-cloud` | "/continue-with-cloud" is marked | 2 s |
-| 60 | Press Return | "Unable to create a Managed Cloud continuation draft: Selected provider routes through Local mode, not Managed mode" | 3 s |
+| 60 | Press Return | "Choose an AGI Cloud model with /model first, then try again." | 3 s |
 | 61 | Type `/model MODEL-CLOUD` | "/model" with the id stands at the top of the list | 2 s |
 | 62 | Press Return | "Switched to", the name of the model and "(Anthropic)", and the bottom line reads "Local≠Your key" | 5 s |
 | 63 | Type `QA short` | The words are in the box | 2 s |
@@ -195,13 +195,13 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 8 | Press Return | A box "Sessions" with rows and "↑↓ navigate Enter resume r rename Esc close" | 5 s |
 | 9 | Press Escape | The box closes | 2 s |
 | 10 | Type `/save` | "/save" is marked | 2 s |
-| 11 | Press Return | "Managed session saved:" and a long code | 3 s |
+| 11 | Press Return | "Session saved:" and a long code | 3 s |
 | 12 | Type `/tag sprint` | "/tag sprint" stands at the top of the list | 2 s |
 | 13 | Press Return | "Session tagged: sprint" | 3 s |
 | 14 | Type `/tag` | "/tag" is marked | 2 s |
 | 15 | Press Return | "Current session tag: sprint" | 3 s |
 | 16 | Type `/fork` | "/fork" is marked | 2 s |
-| 17 | Press Return | "Branched conversation" with a name, "as managed session" with a code, and "Resume with: agi --resume" with that code | 3 s |
+| 17 | Press Return | "Branched conversation" with a name, "as session" with a code, and "Resume with: agi --resume" with that code | 3 s |
 | 18 | Type `/thread QA short` | "/thread QA short" stands at the top of the list | 2 s |
 | 19 | Press Return | "Started thread" with a code and "/threads shows progress and /gather brings finished results back here." | 10 s |
 | 20 | Type `/threads` | "/threads" is marked | 2 s |
@@ -235,7 +235,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 48 | Type `/feedback` | "/feedback" is marked | 2 s |
 | 49 | Press Return | "Describe it after the command, for example /bug the diff view hangs on large files" and that it goes to the AGI Workforce team | 3 s |
 | 50 | Type `/feedback the box is small` | "/feedback the box is small" stands at the top of the list | 2 s |
-| 51 | Press Return | In a Local chat: "Local: nothing is sent to your AGI cloud account in this mode." Nothing is sent | 5 s |
+| 51 | Press Return | In a Local chat: "Local: nothing is sent to your AGI Cloud account in this mode." Nothing is sent | 5 s |
 | 52 | Type `/team-onboarding` | "/team-onboarding" is marked | 2 s |
 | 53 | Press Return | "No team-onboarding guide found." and the file to create | 3 s |
 | 54 | Type `/terminal-setup` | "/terminal-setup" is marked | 2 s |
@@ -352,7 +352,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 36 | Type `/team` | "/team needs agent teams, which are off in this session" is marked | 2 s |
 | 37 | Press Return | "/team needs agent teams, which are off in this session. Start agi with --team (or AGI_TEAM=1) and ask for teammates; the lead spawns them." | 3 s |
 | 38 | Type `/control` | "/control" is marked | 2 s |
-| 39 | Press Return | "Session" with a code "is being written by no client right now" and `/control release` and `/control take` | 3 s |
+| 39 | Press Return | "Session" with a code "is in use by no app right now" and `/control release` and `/control take` | 3 s |
 | 40 | Type `/memory` | "/memory" is marked | 2 s |
 | 41 | Press Return | "Memory Hierarchy:" with "[Global]", "[Project]" and "[Local]" files and whether each was found | 3 s |
 | 42 | Type `/chrome` | "/chrome" is marked | 2 s |
@@ -362,9 +362,9 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 46 | Type `/files` | "/files" is marked | 2 s |
 | 47 | Press Return | "Context files", "attached: none" and "additional directories: 1" with `/tmp` | 3 s |
 | 48 | Type `/voice` | "/voice" is marked | 2 s |
-| 49 | Press Return | "Voice mode failed:" that this build has no voice support, or recording starts. Write which | 5 s |
+| 49 | Press Return | "Voice mode failed:" that voice isn't available in this version, or recording starts. Write which | 5 s |
 | 50 | Type `/schedule` | "/schedule" is marked | 2 s |
-| 51 | Press Return | "Local: nothing is sent to your AGI cloud account in this mode. Switch to Cloud mode with /model to use this." | 3 s |
+| 51 | Press Return | "Local: nothing is sent to your AGI Cloud account in this mode. Switch to Cloud mode with /model to use this." | 3 s |
 | 52 | Type `/create-skill` | "/create-skill" is marked | 2 s |
 | 53 | Press Return | A request that begins "Create a reusable skill." and an answer | 15 s |
 | 54 | Type `/save-skill` | "/save-skill" is marked | 2 s |

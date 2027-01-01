@@ -424,7 +424,7 @@ impl std::fmt::Display for UsageFetchError {
                 detail,
             } => match detail {
                 Some(detail) => f.write_str(detail),
-                None => f.write_str("this account cannot read managed usage"),
+                None => f.write_str("this account cannot read AGI Cloud usage"),
             },
             UsageFetchError::EntitlementChanged { status, .. } => write!(f, "HTTP {status}"),
             UsageFetchError::Other(error) => write!(f, "{error}"),
@@ -447,7 +447,7 @@ pub fn usage_mode() -> UsageMode {
         }
         Some(UserTier::LocalOnly) => {
             return UsageMode::LocalOnly(
-                "this account runs in Local Mode, so it has no managed usage".into(),
+                "this account runs in Local Mode, so it has no AGI Cloud usage".into(),
             )
         }
         _ => {}
@@ -477,7 +477,7 @@ pub(crate) async fn fetch_account_usage_for(
         parse_account_usage(&body).map_err(|e| UsageFetchError::Other(anyhow::anyhow!(e)))?;
     tier_cache::adopt_server_plan(context, usage.entitled_plan_tier());
     context.with_current(|| usage).ok_or_else(|| {
-        UsageFetchError::Other(anyhow::anyhow!("Managed account changed; retry usage"))
+        UsageFetchError::Other(anyhow::anyhow!("Your AGI account changed; retry usage"))
     })
 }
 
@@ -580,7 +580,7 @@ async fn fetch_account_body_for(
     let jwt = context
         .jwt
         .as_deref()
-        .ok_or_else(|| UsageFetchError::Other(anyhow::anyhow!("Managed account is signed out")))?;
+        .ok_or_else(|| UsageFetchError::Other(anyhow::anyhow!("Your AGI account is signed out")))?;
     let base = &context.base;
     let client = reqwest::Client::builder()
         .timeout(USAGE_FETCH_TIMEOUT)
@@ -619,7 +619,7 @@ async fn fetch_account_body_for(
         .await
         .map_err(|e| UsageFetchError::Other(anyhow::anyhow!("{e}")))?;
     context.with_current(|| body).ok_or_else(|| {
-        UsageFetchError::Other(anyhow::anyhow!("Managed account changed; retry usage"))
+        UsageFetchError::Other(anyhow::anyhow!("Your AGI account changed; retry usage"))
     })
 }
 
@@ -1648,7 +1648,7 @@ mod tests {
     #[test]
     fn a_cached_free_plan_replaces_any_refusal_lines() {
         let report = AccountReport::unavailable_for(
-            unavailable_lines("Your key: nothing is sent to your AGI cloud account"),
+            unavailable_lines("Your key: nothing is sent to your AGI Cloud account"),
             Some(&UserTier::Free),
         );
         assert_eq!(report, AccountReport::free_plan());
