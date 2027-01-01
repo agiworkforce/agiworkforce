@@ -26,7 +26,8 @@ const PERSONAL_BUCKETS_SQL = `select distinct floor(extract(epoch from m.created
     and c.deleted_at is null
     and m.deleted_at is null
     and c.updated_at > now() - make_interval(mins => $3::int)
-    and m.role = 'user'
+    and m.role = 'assistant'
+    and m.model = $5
     and m.created_at > now() - make_interval(mins => $3::int)`;
 
 const SHARED_BUCKETS_SQL = `select distinct floor(extract(epoch from occurred_at) / $2::numeric)::bigint as bucket
@@ -67,8 +68,9 @@ async function sessionsFor(
 
 /**
  * How often this turn's cached prefixes were needed afresh in the provider's
- * trailing long lifetime: this user's own sessions, from their stored
- * messages, and every chat session on the model, from the cost ledger. Each
+ * trailing long lifetime: this user's own sessions, from the replies this model
+ * gave them, and every chat session on the model, from the cost ledger. A cache
+ * belongs to one model, so turns on another one do not count. Each
  * session is a run of activity with no gap longer than the short lifetime, so
  * steady traffic reads as one. Read for a standard turn only, and never fails
  * a turn: without a reading the adapter keeps its default lifetime.
@@ -89,13 +91,13 @@ export async function readPromptCacheReuse(
   try {
     const [personal, shared] = await Promise.all([
       sessionsFor(
-        `p:${input.dialect}:${input.userId}:${input.organizationId ?? 'personal'}`,
+        `p:${input.dialect}:${input.model}:${input.userId}:${input.organizationId ?? 'personal'}`,
         PERSONAL_BUCKETS_SQL,
         input.userId,
         input.dialect,
         db,
         now,
-        [input.organizationId],
+        [input.organizationId, input.model],
       ),
       sessionsFor(
         `s:${input.dialect}:${input.model}`,
