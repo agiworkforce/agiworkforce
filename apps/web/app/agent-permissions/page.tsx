@@ -214,7 +214,7 @@ export default function AgentPermissionsPage() {
             items={[
               {
                 title: 'Pasted text is not counted',
-                body: 'Untrusted content is recognised when a tool fetched it (a web page, a search result, a pull-request diff), when you attach a file or image, and when a project knowledge file or connector context you selected enters the chat. Text you paste yourself is not counted, and that is a real injection vector this check does not see.',
+                body: 'Untrusted content is recognized when a tool fetched it (a web page, a search result, a pull-request diff), when you attach a file or image, and when a project knowledge file or connector context you selected enters the chat. Text you paste yourself is not counted, and that is a real injection vector this check does not see.',
               },
               {
                 title: 'It over-triggers on purpose',

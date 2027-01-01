@@ -64,7 +64,7 @@ export function SignedOutSkills({ skills }: { skills: readonly PublicSkill[] | n
             {title}
             <p role="status">
               {skills === null
-                ? 'The skill catalogue is temporarily unreachable. Reload in a moment.'
+                ? 'The skill catalog is temporarily unreachable. Reload in a moment.'
                 : 'No built-in skills are published right now.'}
             </p>
           </section>

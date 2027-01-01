@@ -60,7 +60,7 @@ const FOLLOW_UP_MS = 2_000;
 const NOTHING_HEARD = 'Nothing was heard.';
 const SIGNED_OUT = 'Sign in to the app to use Quick Write.';
 const LANGUAGE_NOT_READY =
-  'This Mac cannot recognise that language yet. Choose another in Settings, Desktop app, Quick Write.';
+  'This Mac cannot recognize that language yet. Choose another in Settings, Desktop app, Quick Write.';
 const MICROPHONE_FAILED = 'The microphone could not be started.';
 const MICROPHONE_REFUSED =
   'Microphone access is off for this app. Turn it on in System Settings, Privacy & Security.';

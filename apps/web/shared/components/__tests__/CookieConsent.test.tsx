@@ -230,7 +230,7 @@ describe('CookieConsent banner drives the gate', () => {
       ).toEqual([
         'Necessary only',
         'Allow analytics',
-        'Customise',
+        'Customize',
         'Close and reject non-essential cookies',
       ]);
       expect(buttons.map((button) => button.getAttribute('data-variant'))).toEqual([

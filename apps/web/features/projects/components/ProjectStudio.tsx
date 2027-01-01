@@ -100,7 +100,7 @@ const STUDIO_OUTPUTS: readonly StudioOutput[] = [
     id: 'infographic',
     label: 'Infographic',
     icon: PanelsTopLeft,
-    prompt: `Make a one-page infographic of this project's sources as a single self-contained HTML artifact: a headline, the five to seven most important numbers or facts as large labelled figures, one simple chart drawn in inline SVG where the sources give data, and short sections with icons drawn in CSS or inline SVG. No external images, fonts or scripts. List the sources in a small footer. Reply with one \`\`\`html fenced block whose first line is <!-- @artifact -->. ${PROJECT_STUDIO_GROUNDING}`,
+    prompt: `Make a one-page infographic of this project's sources as a single self-contained HTML artifact: a headline, the five to seven most important numbers or facts as large labeled figures, one simple chart drawn in inline SVG where the sources give data, and short sections with icons drawn in CSS or inline SVG. No external images, fonts or scripts. List the sources in a small footer. Reply with one \`\`\`html fenced block whose first line is <!-- @artifact -->. ${PROJECT_STUDIO_GROUNDING}`,
     officeCreationEnabled: false,
   },
   {

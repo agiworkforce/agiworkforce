@@ -32,7 +32,7 @@ export const MODEL_CAPABILITY_FILTERS: readonly ModelCapabilityFilter[] =
 
 export const MODEL_COLLECTIONS: readonly { key: ModelCollection; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'favourites', label: 'Favourites' },
+  { key: 'favourites', label: 'Favorites' },
   { key: 'recent', label: 'Recent' },
 ];
 
