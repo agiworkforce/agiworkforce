@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4719,
+   "words": 4722,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"
@@ -15088,7 +15088,7 @@
    "type": "setup",
    "title": "Running the Mobile app locally",
    "path": "70-qa/setup/mobile.md",
-   "words": 1875,
+   "words": 1874,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

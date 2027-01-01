@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 Applies to: `com.agiworkforce.app`, version 0.0.1
 
 `store-listing/LISTING-METADATA-IOS.json` points
@@ -146,8 +146,8 @@ iOS offers age features, the app asks the Declared Age Range API
 (`expo-age-range`) only whether the person is 18 or over
 (`src/features/age-assurance/ageAssurance.ts`); an unavailable, declined or
 inconclusive answer falls through to **Your age**: "This service is for
-adults. You must be at least 18 years old to use it. Enter your age to
-continue.", a number field and **Continue**. The device keeps the outcome
+adults. You must be at least 18 years old to use it.", a number field and
+**Continue**. An empty field gets "Enter your age in years to continue.". The device keeps the outcome
 and the threshold, never the age, and does not ask again; a result stored
 under the earlier 13 or 16 rule is not accepted. An age under 18 shows
 **Age requirement** ("This device recorded an

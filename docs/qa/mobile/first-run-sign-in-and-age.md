@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 The first launch of AGI Mobile, the age question, signing in and up to AGI Cloud, password recovery, App Lock, and the screens shown when the app cannot open. Adding a second account and account security settings are in the settings files.
 
@@ -49,7 +49,7 @@ These add to the shared steps of the README. Every flow starts with the app alre
 - **PHONE-KILL.** iPhone: swipe up from the bottom edge and pause, then swipe the AGI card up off the screen. Android: tap the square overview button, then swipe the AGI card away.
 - **PHONE-BACKGROUND.** iPhone: swipe up from the bottom edge. Android: tap the home button. Tap the AGI icon to return.
 - GATE steps cut only the traffic to the test server. The sign-in service (Clerk) is not behind the gate, so codes and passwords still work with the gate offline.
-- Web pages inside the app (Terms, Privacy, recovery) open only for an https AGI address. Against `http://localhost:3000` a tap on them opens nothing.
+- Web pages inside the app (Terms, Privacy) open from the address the app was built for, `http://localhost:3000` included.
 - **PHONE-WELCOME.** Set up FRESH-APP, type `30` on "Your age", tap "Continue", tap "Continue with AGI Cloud".
 - **PHONE-LOG-OUT.** Tap the menu button, "Settings", "Log out" at the bottom, then "Log out" in the question.
 - **FRESH-APP.** iPhone: Run `xcrun simctl uninstall booted com.agiworkforce.app`, then Run `xcrun simctl keychain booted reset`, then install and start the app again. Android: Run `adb shell pm clear com.agiworkforce.app`, then tap the AGI icon. This removes only the test app's data.
@@ -76,9 +76,9 @@ First run: to confirm
 | 4 | Tap "Continue" | The welcome page: "Stop switching AI apps", "Your models and chats in one place.", a blue button "Continue with AGI Cloud" with "On all your devices. Messages go to AGI Cloud and the AI provider that answers." | 5 s |
 | 5 | Look at the rest of the page | A second button, "Chat on this device" with "No account needed. Chats stay here, encrypted.". On a phone where no local model runs it is "Continue without an account" with "This device can't run an AI model, but you can look around."; write which, it depends on the phone. Under the line "You are chatting with an AI, and it can make mistakes.", "By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy." and "Your data and this notice" with an arrow | 5 s |
 | 6 | Tap "Your data and this notice" | "On this device", "AGI Cloud", "No tracking" and "Why we show this" with a line each, a web address and "India DPDP notice" open under it; the arrow points up | 2 s |
-| 7 | Tap "Terms of Use" ("Read the terms of use") | Nothing opens and the page stays (local address). On a build with an https address the page opens in a browser sheet | 5 s |
-| 8 | Tap "Privacy Policy" ("Read the privacy policy") | Nothing opens and the page stays | 5 s |
-| 9 | Tap "India DPDP notice" ("Read the India DPDP notice") | Nothing opens and the page stays | 5 s |
+| 7 | Tap "Terms of Use" ("Read the terms of use") | A browser sheet with the Terms opens; close it with its x | 15 s |
+| 8 | Tap "Privacy Policy" ("Read the privacy policy") | A browser sheet with the privacy policy opens; close it with its x | 15 s |
+| 9 | Tap "India DPDP notice" ("Read the India DPDP notice") | A browser sheet with the India notice opens; close it with its x | 15 s |
 | 10 | Tap "Chat on this device" ("Continue without an account" when that is its name) | A model already on the phone, or none that runs here: a new chat with the message box at the bottom, no sign-in was asked; go to the edge cases. A model to download: "Download a model" with "Download one model to chat on this device.", the model's name, its size with "Wi-Fi recommended", "Change", a switch "Download over cellular too", a blue button "Download" with the model's name, and "Skip for now" | 10 s |
 | 11 | Tap "Change" ("Choose another model") | A sheet of local models slides up | 3 s |
 | 12 | Swipe the sheet from its handle to the bottom edge | The sheet closes and the same card is shown. A model already on the phone changes the button to "Start chatting" | 2 s |
@@ -104,7 +104,7 @@ First run: to confirm
 | 27 | Repeated press | Tap the x ("Close Cloud sign in") | A chat in Local mode, not a second sign-in page. On Android the phone's back key does the same. While adding an account the x is "Close add account" | 5 s |
 | 28 | Session ends while idle | Look | No account name is shown anywhere: nobody is signed in, so no session can end here | 5 s |
 | 29 | Session ends mid-action | Set up FRESH-APP | "Welcome to AGI", with no sign-in: nothing typed here is tied to an account that could end | 30 s |
-| 30 | Input limits | Look | "Continue" is greyed out with the field empty | 2 s |
+| 30 | Input limits | Tap the greyed out "Continue" with the field empty | Red words "Enter your age in years to continue." and the screen stays | 2 s |
 | 31 | Input limits | Type `0` | "0" is in the field | 2 s |
 | 32 | Input limits | Tap "Continue" | Red words "Please enter a valid age." and the screen stays | 3 s |
 | 33 | Input limits | Clear the field | The field is empty | 3 s |
@@ -175,8 +175,8 @@ First run: to confirm
 | 14 | Tap "Hide" ("Hide password") | Dots again | 2 s |
 | 15 | Tap "Continue" | A ring with "Checking your AGI Cloud access…", then "Review the Terms for AGI Cloud" | 20 s |
 | 16 | Look | "Version dated" and a date, "Your agreement will be recorded with your account.", a checkbox "I agree to the Terms of Service, including the arbitration clause and class-action waiver, and acknowledge the Privacy Policy.", "Read Terms", "Read Privacy Policy", a faded "Agree and continue" and "Continue in Local Mode" | 5 s |
-| 17 | Tap "Read Terms" | Nothing opens (local address); the Terms question stays | 5 s |
-| 18 | Tap "Read Privacy Policy" | Nothing opens; the Terms question stays | 5 s |
+| 17 | Tap "Read Terms" | A browser sheet with the Terms opens; close it with its x | 15 s |
+| 18 | Tap "Read Privacy Policy" | A browser sheet with the privacy policy opens; close it with its x | 15 s |
 | 19 | Tap the checkbox | It is ticked and "Agree and continue" is bright | 2 s |
 | 20 | Tap "Agree and continue" | A ring, then the chat screen in AGI Cloud. If "Protect AGI with App Lock" shows, tap "Skip for now" before the next flow step | 20 s |
 
