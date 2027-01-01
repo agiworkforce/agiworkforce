@@ -214,7 +214,7 @@ describe('public billing truth', () => {
   });
 
   it('aligns both locales with the canonical paid-plan usage ratios', () => {
-    expect(managedUsageMultiplier('premium', 'free')).toBeNull();
+    expect(managedUsageMultiplier('premium', 'free')).toBe(5);
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
 
     for (const locale of ['en', 'es']) {

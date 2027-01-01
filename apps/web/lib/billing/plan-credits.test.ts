@@ -4,9 +4,9 @@ import { PLAN_CREDIT_ALLOWANCES, getPlanCreditAllowance } from '@agiworkforce/ty
 describe('PLAN_CREDIT_ALLOWANCES', () => {
   it('pins the public free-tier allowance', () => {
     expect(getPlanCreditAllowance('free')).toEqual({
-      monthly: 2_000,
-      weekly: 1_800,
-      fiveHour: 1_500,
+      monthly: 400,
+      weekly: 100,
+      fiveHour: 50,
       flagshipWeekly: null,
       unlimited: false,
     });

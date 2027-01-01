@@ -22,7 +22,7 @@ import {
 } from './managed-usage-policy';
 
 const PLAN_TABLE = {
-  free: { fiveHour: 1_500, weekly: 1_800, monthly: 2_000 },
+  free: { fiveHour: 50, weekly: 100, monthly: 400 },
   premium: { fiveHour: 250, weekly: 500, monthly: 2_000 },
   max: { fiveHour: 1_250, weekly: 2_500, monthly: 10_000 },
   ultra: { fiveHour: 0, weekly: 5_000, monthly: 20_000 },
@@ -39,9 +39,9 @@ describe('managed usage policy', () => {
   });
 
   it('meters Free on its own windows in microUSD', () => {
-    expect(getPlanMonthlyUsageBudgetMicrousd('free')).toBe(2_000 * MICROUSD_PER_CREDIT);
-    expect(getPlanWeeklyUsageBudgetMicrousd('free')).toBe(1_800 * MICROUSD_PER_CREDIT);
-    expect(getPlanFiveHourUsageBudgetMicrousd('free')).toBe(1_500 * MICROUSD_PER_CREDIT);
+    expect(getPlanMonthlyUsageBudgetMicrousd('free')).toBe(400 * MICROUSD_PER_CREDIT);
+    expect(getPlanWeeklyUsageBudgetMicrousd('free')).toBe(100 * MICROUSD_PER_CREDIT);
+    expect(getPlanFiveHourUsageBudgetMicrousd('free')).toBe(50 * MICROUSD_PER_CREDIT);
   });
 
   it('converts paid allowances to the cents ledger at two credits a cent', () => {

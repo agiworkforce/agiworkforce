@@ -1549,7 +1549,7 @@ describe('PricingPage', () => {
       sandboxes: '2 at once, 60 min each',
     });
     column('premium', {
-      usage: INCLUDED,
+      usage: '5x more usage than Free',
       projects: 'noSetLimit',
       storage: '20 GB',
       downloads: '3 GB',
@@ -1919,8 +1919,9 @@ describe('PricingPage', () => {
 
     const cardOf = (name: string) =>
       within(screen.getByRole('heading', { name }).closest('article')!);
-    expect(cardOf('Premium').queryByText(/than Free/)).toBeNull();
-    expect(comparisonRow('compareRowManagedUsage').cells['Premium']).toBe(INCLUDED);
+    expect(comparisonRow('compareRowManagedUsage').cells['Premium']).toBe(
+      '5x more usage than Free',
+    );
     expect(screen.queryByText(/more usage per session than Free/)).toBeNull();
     expect(cardOf('Premium').queryByText('cardExpandedUsage')).toBeNull();
     expect(cardOf('Max').getByText('cardExtendedUsage')).toBeVisible();
