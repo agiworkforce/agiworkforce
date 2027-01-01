@@ -28,6 +28,24 @@ const FENCES: ReadonlyArray<{ language: string; body: string; text: string }> = 
 ];
 
 describe('remaining answer surfaces', () => {
+  it.each([
+    ['chrome', 'Open the chat on the web, or answer in a message.'],
+    ['vscode', 'Answer in a message.'],
+  ] as const)('reads a form as its questions in %s, not as its source', (mode, way) => {
+    const source =
+      'title: T-shirt\ntext: Name | Sample\nselect: Size | Small | *Medium | Large\nsubmit: Send it | send';
+    const template = document.createElement('template');
+    template.innerHTML = renderClassifiedFenceHtml(classifyAssistantFence('form', source), mode)!;
+    expect(template.content.querySelector('p')?.textContent).toBe(
+      `This form can't be filled in here. ${way}`,
+    );
+    expect([...template.content.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
+      'Name',
+      'Size: Small, Medium, Large',
+    ]);
+    expect(template.content.textContent).not.toMatch(/select:|submit:|\*Medium/u);
+  });
+
   describe.each(['chrome', 'vscode'] as const)('%s HTML construction', (mode) => {
     const payload = 'invalid" data-injected="true"><img src=x onerror="alert(1)"> & "quotes"';
 
@@ -90,7 +108,9 @@ describe('remaining answer surfaces', () => {
 
         expect(template.content.textContent).toContain(text);
         expect(template.content.querySelector('svg, img, script, [onload], [onerror]')).toBeNull();
-        if (language === 'chart') {
+        if (language === 'form') {
+          expect(template.content.querySelector('li')?.textContent).toBe('Name');
+        } else if (language === 'chart') {
           expect(
             Array.from(template.content.querySelectorAll('tbody td'), (cell) => cell.textContent),
           ).toEqual(['Jan', '10', 'Feb', '20']);
