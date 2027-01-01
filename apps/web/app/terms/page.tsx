@@ -250,7 +250,6 @@ export default function TermsPage() {
     <Paper>
       <PaperHead
         id="agi-terms-title"
-        eyebrow="Legal"
         title="Terms of service."
         lede={
           <>

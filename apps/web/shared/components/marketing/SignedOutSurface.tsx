@@ -11,7 +11,6 @@ import {
 } from '@/features/marketing/components/system/nav';
 
 export interface SignedOutSurfaceProps {
-  eyebrow?: string;
   heading: string;
   /** One paragraph saying what the surface is and why it needs an account. */
   children: ReactNode;
@@ -27,7 +26,6 @@ export interface SignedOutSurfaceProps {
  * performing it, so visitors and crawlers never get a blank redirect.
  */
 export function SignedOutSurface({
-  eyebrow,
   heading,
   children,
   redirectTo,
@@ -38,7 +36,6 @@ export function SignedOutSurface({
   return (
     <SitePage>
       <section className={`s-wrap ${styles['head']}`} aria-labelledby="agi-signed-out-title">
-        {eyebrow ? <p className={styles['shelf']}>{eyebrow}</p> : null}
         <h1 className="s-hero" id="agi-signed-out-title">
           {heading}
         </h1>

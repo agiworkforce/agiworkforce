@@ -20,12 +20,9 @@ function AuthErrorBody() {
 
   return (
     <EntryCard labelledBy="auth-error-title">
-      <div>
-        <p className={styles['kicker']}>Authentication error</p>
-        <h1 className="s-h2" id="auth-error-title">
-          Sign-in didn&rsquo;t complete.
-        </h1>
-      </div>
+      <h1 className="s-h2" id="auth-error-title">
+        Sign-in didn&rsquo;t complete.
+      </h1>
       <p className="s-copy">
         Something went wrong while authenticating you. Most issues clear up on retry.
       </p>

@@ -26,7 +26,6 @@ export default function OpenSourceLicensesPage() {
     <Paper>
       <PaperHead
         id="agi-open-source-title"
-        eyebrow="Legal"
         title="Open source licenses."
         lede={summary ? lede(summary) : 'Third-party notices for bundled dependencies.'}
       />

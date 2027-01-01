@@ -87,7 +87,6 @@ export default function GovernmentRequestsPage() {
     <Paper>
       <PaperHead
         id="agi-government-requests-title"
-        eyebrow="Legal"
         title="Government and law-enforcement requests."
         lede={
           <>

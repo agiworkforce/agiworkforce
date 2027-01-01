@@ -63,7 +63,6 @@ export default async function HelpCollectionPage({ params, searchParams }: Colle
       <Paper>
         <PaperHead
           id="agi-help-collection-title"
-          eyebrow="Help"
           title={HELP_UNAVAILABLE_ON_PHONE_TITLE}
           lede={HELP_UNAVAILABLE_ON_PHONE_BODY}
         >
