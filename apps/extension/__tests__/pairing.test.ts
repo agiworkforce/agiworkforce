@@ -547,7 +547,7 @@ describe('requestPairing, failure paths', () => {
 
     const state = await requestPairing();
     expect(state.phase).toBe('error');
-    expect(state.error).toContain('ECONNREFUSED');
+    expect(state.error).toBe("Couldn't reach AGI Desktop. Open it, then try again.");
   });
 
   it('transitions to error when desktop returns non-ok status', async () => {

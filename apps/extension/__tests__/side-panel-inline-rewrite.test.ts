@@ -86,6 +86,7 @@ function setup(allowed = true) {
     renderMessages: vi.fn(),
     dispatchTurn,
     managedQuickModeActive: () => false,
+    onboardingPrompt: null,
   };
   const compiled = ts.transpileModule(
     `let composerContextNotice = null;\n${fn.getText(program)}\nreturn { run: startSelectionRewrite, notice: () => composerContextNotice };`,

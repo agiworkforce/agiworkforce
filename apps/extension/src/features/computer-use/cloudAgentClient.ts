@@ -121,7 +121,7 @@ export function resolveManagedComputerUseModel(
     metadata.status === 'deprecated' ||
     !isManagedTrafficPermitted(metadata.id)
   ) {
-    throw new Error('The selected model is unavailable for Managed Cloud browser actions.');
+    throw new Error('The selected model is unavailable for AGI Cloud browser actions.');
   }
   if (
     !access.modelIds.includes(metadata.id) ||

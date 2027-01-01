@@ -15,14 +15,14 @@ import { platformRequestHeaders } from '../../platformHeaders';
 import { MAX_HISTORY_ERROR_TEXT_CHARS } from '../background/conversation-history';
 
 export class ManagedCloudOwnerChangedError extends Error {
-  constructor(message = 'The Managed Cloud account changed while this request was in progress.') {
+  constructor(message = 'The AGI Cloud account changed while this request was in progress.') {
     super(message);
     this.name = 'ManagedCloudOwnerChangedError';
   }
 }
 
 export class ManagedCloudSignedOutError extends Error {
-  constructor(message = 'Managed Cloud session is not available.') {
+  constructor(message = 'AGI Cloud session is not available.') {
     super(message);
     this.name = 'ManagedCloudSignedOutError';
   }

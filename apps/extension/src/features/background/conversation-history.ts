@@ -622,7 +622,7 @@ function isSafeConversationId(value: unknown): value is string {
 }
 
 function assertManagedCloudOwner(owner: ManagedCloudOwner): void {
-  if (!normalizeManagedCloudOwner(owner)) throw new Error('Invalid Managed Cloud owner');
+  if (!normalizeManagedCloudOwner(owner)) throw new Error('Invalid AGI Cloud owner');
 }
 
 function normalizeRoutingState(value: unknown): ConversationRoutingState {

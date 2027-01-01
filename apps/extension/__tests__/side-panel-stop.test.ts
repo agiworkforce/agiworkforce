@@ -357,6 +357,21 @@ describe('side panel Stop confirmation', () => {
     expect(chats()).toHaveLength(1);
   }
 
+  it('takes the pin hint off the panel when a message is sent, and leaves the data note', async () => {
+    const prompt = document.getElementById('sp-onboarding-prompt')!;
+    prompt.classList.add('visible');
+    prompt.dataset['kind'] = 'pin';
+    await startRun();
+    expect(prompt.classList.contains('visible')).toBe(false);
+
+    document.getElementById('sp-new-chat-btn')!.click();
+    chromeMock.runtime.sendMessage.mockClear();
+    prompt.classList.add('visible');
+    prompt.dataset['kind'] = 'review';
+    await startRun();
+    expect(prompt.classList.contains('visible')).toBe(true);
+  });
+
   describe('quick presses on Stop', () => {
     const button = (id: string): HTMLButtonElement =>
       document.getElementById(id) as HTMLButtonElement;

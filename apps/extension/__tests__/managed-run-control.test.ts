@@ -762,7 +762,7 @@ describe('Chrome managed run control', () => {
     });
 
     await expect(findChromeManagedRunByRequestId('bad key', deps)).rejects.toThrow(
-      'Invalid Managed Cloud request identity',
+      'Invalid AGI Cloud request identity',
     );
     expect(deps.getAuthToken).not.toHaveBeenCalled();
   });

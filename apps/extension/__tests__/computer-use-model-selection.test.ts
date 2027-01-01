@@ -73,10 +73,10 @@ describe('Managed Cloud browser model admission', () => {
 
   it('rejects unknown model selections instead of replacing them with the default', () => {
     expect(() => resolveManagedComputerUseModel(access, 'unknown-test-model')).toThrow(
-      'unavailable for Managed Cloud browser actions',
+      'unavailable for AGI Cloud browser actions',
     );
     expect(() => resolveManagedComputerUseModel(access, '')).toThrow(
-      'unavailable for Managed Cloud browser actions',
+      'unavailable for AGI Cloud browser actions',
     );
   });
 

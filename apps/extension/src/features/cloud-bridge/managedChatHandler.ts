@@ -411,7 +411,7 @@ function validateRequest(request: ChromeManagedChatRequest): string | null {
     request.idempotencyKey !== undefined &&
     !IDEMPOTENCY_KEY_PATTERN.test(request.idempotencyKey)
   ) {
-    return 'Invalid Managed Cloud request identity.';
+    return 'Invalid AGI Cloud request identity.';
   }
   if (
     request.agiWorkPlan !== undefined &&
@@ -440,13 +440,13 @@ function validateRequest(request: ChromeManagedChatRequest): string | null {
     request.completionMode !== 'interactive' &&
     request.completionMode !== 'unattended'
   ) {
-    return 'Invalid Managed Cloud completion mode.';
+    return 'Invalid AGI Cloud completion mode.';
   }
   if (request.conversationId !== undefined && !UUID_PATTERN.test(request.conversationId)) {
-    return 'Invalid Managed Cloud conversation identifier.';
+    return 'Invalid AGI Cloud conversation identifier.';
   }
   if (request.assistantMessageId !== undefined && !UUID_PATTERN.test(request.assistantMessageId)) {
-    return 'Invalid Managed Cloud assistant message identifier.';
+    return 'Invalid AGI Cloud assistant message identifier.';
   }
   if (
     request.currentModelKey !== undefined &&
@@ -686,7 +686,7 @@ export async function executeChromeManagedChat(
     return {
       status: 'error',
       code: 'plan_required',
-      message: 'Managed Cloud chat is not available for this AGI account.',
+      message: 'AGI Cloud chat is not available for this AGI account.',
     };
   }
   if (
@@ -1389,7 +1389,7 @@ export async function executeChromeManagedApproval(
     return {
       status: 'error',
       code: 'invalid_request',
-      message: 'Invalid Managed Cloud approval request.',
+      message: 'Invalid AGI Cloud approval request.',
     };
   }
 
@@ -1406,7 +1406,7 @@ export async function executeChromeManagedApproval(
     return {
       status: 'error',
       code: 'auth_required',
-      message: 'Sign in to continue this Managed Cloud approval.',
+      message: 'Sign in to continue this AGI Cloud approval.',
     };
   }
 
@@ -1443,7 +1443,7 @@ export async function executeChromeManagedToolInput(
     return {
       status: 'error',
       code: 'invalid_request',
-      message: 'Invalid Managed Cloud input response.',
+      message: 'Invalid AGI Cloud input response.',
     };
   }
 
@@ -1460,7 +1460,7 @@ export async function executeChromeManagedToolInput(
     return {
       status: 'error',
       code: 'auth_required',
-      message: 'Sign in to answer this Managed Cloud request.',
+      message: 'Sign in to answer this AGI Cloud request.',
     };
   }
 

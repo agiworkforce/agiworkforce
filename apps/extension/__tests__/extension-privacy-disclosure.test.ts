@@ -202,7 +202,7 @@ describe('options data-handling disclosure', () => {
       'AGI reads only your agiworkforce.com sign-in, so you are signed in here too. It never sets cookies or reads them from other sites.',
     );
     expect(text).toContain(
-      'Chats on AGI Managed Cloud are copied to your account, so they appear on the web and in the mobile app. Turn this off to keep them in this browser only. AGI Cloud still answers them, and keeps a working record of answers that use a web tool or Deep Research for up to three days.',
+      'Chats on AGI Cloud are copied to your account, so they appear on the web and in the mobile app. Turn this off to keep them in this browser only. AGI Cloud still answers them, and keeps a working record of answers that use a web tool or Deep Research for up to three days.',
     );
   });
 

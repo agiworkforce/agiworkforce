@@ -10,7 +10,7 @@ export interface PairingState {
   expiresAt: number | null;
 }
 
-import { isBridgePairingCode, normalizePairingCode } from '@agiworkforce/types';
+import { isBridgePairingCode, normalizePairingCode, PRODUCT_NAMES } from '@agiworkforce/types';
 import { DEFAULT_AGI_BRIDGE_URL, validateBridgeUrl } from '../../background/policy';
 import { normalizeManagedCloudOwner } from '../cloud-bridge/managedCloudAuthority';
 
@@ -30,6 +30,8 @@ const STORAGE_KEY_PAIRED_DESKTOP = 'agi_paired_desktop';
 export const STORAGE_KEY_PENDING_DESKTOP_REVOCATION = 'agi_pending_desktop_revocation';
 const PENDING_REVOCATION_NOTICE =
   "Unpaired here, but not in Desktop yet. It clears when both are open, or remove it in Desktop's settings.";
+
+const DESKTOP_UNREACHABLE = `Couldn't reach ${PRODUCT_NAMES.desktop}. Open it, then try again.`;
 
 const PAIRING_TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const PAIRING_FINGERPRINT_RE = /^[A-Za-z0-9_-]{4,32}$/;
@@ -362,6 +364,8 @@ async function postToBridge(
     body: JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  }).catch(() => {
+    throw new Error(DESKTOP_UNREACHABLE);
   });
 
   if (!resp.ok) {

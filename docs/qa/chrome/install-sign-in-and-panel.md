@@ -111,17 +111,17 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the AGI icon in the toolbar | The AGI mark, the heading "Sign in to chat", "Chat beside the page you’re viewing." and the button "Sign in". No message box, no clock button, no new-chat button, no model name | 10 s |
-| 2 | Look | A card: "Before you start, here is what AGI can reach and what it keeps.", six lines from "A content script loads on every page" to "How long chats are kept", "Got it" and "Read the details" | 2 s |
+| 2 | Look | A card: "Before you start, here is what AGI can reach and what it keeps.", six lines from "AGI adds its own code to every page you open" to "How long chats are kept", "Got it" and "Read the details" | 2 s |
 | 3 | Click "Read the details" | A settings tab opens at "Privacy and data handling" | 5 s |
 | 4 | Close that tab | The panel again | 3 s |
 | 5 | Click "Got it" | The card is gone | 2 s |
-| 6 | Click the three-dot button ("More"), top right of the panel | A menu: "Close tabs…", "Extension settings", "Shortcuts", "Help", and "AGI Extension v0.0.6" at the bottom. No name, no "Log out" | 2 s |
+| 6 | Click the three-dot button ("More"), top right of the panel | A menu: "Close tabs…", "Extension settings", "Shortcuts", "Help", and "AGI Extension v0.0.6" at the bottom. No name, no "Sign out" | 2 s |
 | 7 | Press Escape | The menu closes | 2 s |
 | 8 | Click "Sign in" | One new tab on the local site opens; the panel says "Finish sign-in in the new tab, then return here." with "Check sign-in" | 5 s |
 | 9 | Set up SIGN-IN lane-chrome, in that new tab | The page "Signed in to AGI Cloud." with "Return to the AGI side panel in Chrome to continue with your account." | 30 s |
 | 10 | Look | The start of a new chat: "New chat" at the top left; above the message box "What do you need from this page?", a card with the page's name, and four cards ("Summarize", "Find the facts", "Explain", "Translate"), or a greeting with the first name on a page AGI cannot read; the message box with "How can I help you today?"; at the top right the clock ("Recent chats"), new chat ("New chat") and three dots. Later steps call either start "the greeting" | 15 s |
 | 11 | Look | A short card about the open tab ends with "Next"; if it shows, the old "Sign in" line is gone | 3 s |
-| 12 | Click the three-dot button | The name, the plan, "Settings", "Usage", "Tasks", "Memory", then "Close tabs…", "Extension settings", "Shortcuts", "Help", "Log out" | 3 s |
+| 12 | Click the three-dot button | The name, the plan, "Settings", "Usage", "Tasks", "Memory", then "Close tabs…", "Extension settings", "Shortcuts", "Help", "Sign out" | 3 s |
 | 13 | Press Escape | The menu closes | 2 s |
 
 ### Edge cases
@@ -132,9 +132,9 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 15 | Loading | Close the panel with its x | The panel is gone | 2 s |
 | 16 | Loading | Click the AGI icon in the toolbar | "Checking your AGI Cloud account…" first, then the greeting; nothing else jumps | 25 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 18 | Repeated press | Click the three-dot button | The menu with "Log out" | 2 s |
-| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." and "Cancel" | 2 s |
-| 20 | Repeated press | Click "Cancel" | "Log out" again; still signed in | 2 s |
+| 18 | Repeated press | Click the three-dot button | The menu with "Sign out" | 2 s |
+| 19 | Repeated press | Click "Sign out" | The row becomes "Yes, sign out", with "Sign out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." and "Cancel" | 2 s |
+| 20 | Repeated press | Click "Cancel" | "Sign out" again; still signed in | 2 s |
 | 21 | Session ends while idle | Set up SESSION-END | The panel changes by itself to "Sign in to chat"; the old messages are gone | 15 s |
 | 22 | Session ends while idle | Rapid-click "Sign in" | One new tab only | 5 s |
 | 23 | Session ends while idle | Set up SIGN-IN lane-chrome, in that tab | The panel shows the greeting again by itself | 30 s |
@@ -170,7 +170,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ### Reset
 
-1. Choose "Cancel" on any open "Log out" question. Stay signed in for the next flows.
+1. Choose "Cancel" on any open "Sign out" question. Stay signed in for the next flows.
 
 ## Flow CHROME-CHAT-01: Write, send, stop and queue a message
 

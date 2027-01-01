@@ -451,7 +451,7 @@ If the installed Desktop predates this release, skip checks 17 to 23 and note th
 
 ### Saving and sharing chats
 
-26. In **Extension settings** turn off **Save Managed Cloud chats to my account**, start a chat,
+26. In **Extension settings** turn off **Save AGI Cloud chats to my account**, start a chat,
     then turn the setting back on. In **Recent chats**, open that chat's menu. **Share** is greyed,
     and clicking it shows "Only chats saved to your account can be shared." Note whether hovering
     over **Share** shows the same sentence.

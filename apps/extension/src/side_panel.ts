@@ -484,7 +484,10 @@ import {
 } from './features/side-panel/pageCommands';
 import { SHORTCUTS_STORAGE_KEY } from './features/background/shortcuts';
 import { DOWNLOAD_OUTCOME_MESSAGE, DownloadCards } from './features/side-panel/downloadCards';
-import { mountOnboardingPrompt } from './features/side-panel/onboardingPrompt';
+import {
+  mountOnboardingPrompt,
+  type OnboardingPrompt,
+} from './features/side-panel/onboardingPrompt';
 import {
   describePageTextWindow,
   parsePageTextWindowRequest,
@@ -850,7 +853,7 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'New chat',
-      detail: 'Managed Cloud chats sync to your account after the first message.',
+      detail: 'AGI Cloud chats sync to your account after the first message.',
       cloudIcon: false,
     };
   }
@@ -1106,6 +1109,7 @@ interface UsageBanner {
 }
 
 let usageBanner: UsageBanner | null = null;
+let onboardingPrompt: OnboardingPrompt | null = null;
 const quotaWarnedStreamIds = new Set<string>();
 
 function renderUsageBanner(next: UsageBanner | null): void {
@@ -6920,6 +6924,7 @@ function sendCardAnswer(text: string): void {
     timestamp: Date.now(),
     runtime: 'managed-cloud',
   };
+  onboardingPrompt?.closePin();
   _ctx.messages.push(userMsg);
   turnPayloadByMessageId.set(userMsg.id, payload);
   trimLiveMessages();
@@ -7616,6 +7621,7 @@ async function runVideoTurn(
 function startVideoTurn(prompt: string): void {
   const owner = _ctx.managedCloudOwner;
   if (!owner) return;
+  onboardingPrompt?.closePin();
   advanceConversationGeneration();
   const userMsg: ChatMessage = {
     id: `u-${Date.now()}`,
@@ -7874,6 +7880,7 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
   updateContextButton();
   updateAttachmentPreview();
 
+  onboardingPrompt?.closePin();
   const startId = crypto.randomUUID();
   const question: ChatMessage = {
     id: `u-${Date.now()}`,
@@ -8995,7 +9002,7 @@ async function requestStreamCancellation(streamId: string): Promise<void> {
     ownerByStreamId.get(streamId) ??
     (previous && ownsStreamCancellation(previous) ? previous.owner : undefined) ??
     (existingAssistant?.streamCancellation ? _ctx.managedCloudOwner : undefined);
-  if (!owner) throw new Error('Managed Cloud stream owner is unavailable.');
+  if (!owner) throw new Error('AGI Cloud stream owner is unavailable.');
   const assistant = existingAssistant ?? {
     id: streamId,
     role: 'assistant' as const,
@@ -9203,7 +9210,7 @@ function startManagedChatKeepalive(): void {
 
 function beginManagedStream(quickMode: boolean): string {
   const owner = _ctx.managedCloudOwner;
-  if (!owner) throw new Error('Managed Cloud authority is unavailable.');
+  if (!owner) throw new Error('AGI Cloud authority is unavailable.');
   const streamId = `stream-${crypto.randomUUID()}`;
   ownerByStreamId.set(streamId, { ...owner });
   pendingManagedAdmissions.add(streamId);
@@ -10371,6 +10378,7 @@ function startComposerBrowserTask(
   composerBrowserRuns.set(runId, run);
   browserTaskStatusChanged();
   if (!nested) {
+    onboardingPrompt?.closePin();
     _ctx.isStreaming = true;
     run.holdsComposer = true;
     _ctx.messages.push(
@@ -12690,6 +12698,7 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(pages.length > 0 && payload.pageText ? { pages } : {}),
   };
+  onboardingPrompt?.closePin();
   _ctx.messages.push(userMsg);
   turnPayloadByMessageId.set(userMsg.id, payload);
   trimLiveMessages();
@@ -13600,7 +13609,7 @@ function sendChatTurn(
       if (chrome.runtime.lastError) {
         handleStreamError(streamId, chrome.runtime.lastError.message ?? 'Extension error');
       } else if (response?.success === false) {
-        handleStreamError(streamId, response.error ?? 'Managed Cloud request was rejected.');
+        handleStreamError(streamId, response.error ?? 'AGI Cloud request was rejected.');
       }
     },
   );
@@ -21153,7 +21162,7 @@ function buildUI(): void {
   });
   renderUsageBanner(usageBanner);
 
-  mountOnboardingPrompt(inputArea);
+  onboardingPrompt = mountOnboardingPrompt(inputArea);
 
   composerShell.addEventListener('dragover', (event: DragEvent) => {
     if (!dataTransferCarriesFiles(event.dataTransfer)) return;
@@ -22008,6 +22017,7 @@ async function startSelectionRewrite(value: unknown): Promise<void> {
       runtime: 'managed-cloud',
       pages: [{ url: target.url, title: target.label }],
     };
+    onboardingPrompt?.closePin();
     _ctx.messages.push(userMsg);
     turnPayloadByMessageId.set(userMsg.id, payload);
     trimLiveMessages();

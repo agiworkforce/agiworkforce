@@ -283,7 +283,7 @@ describe('in-page panel UI', () => {
     controller.open();
 
     expect(shadow.querySelector('.agi-provider-pill')?.textContent).toBe('Cloud, Auto');
-    expect(shadow.querySelector('.agi-disclosure')?.textContent).toContain('AGI Managed Cloud');
+    expect(shadow.querySelector('.agi-disclosure')?.textContent).toContain('AGI Cloud');
     expect(shadow.querySelector('.agi-disclosure')?.textContent).toContain(
       'Each response replaces the previous one',
     );
@@ -338,7 +338,7 @@ describe('in-page panel UI', () => {
 
   it.each([
     ['signed_out', 'Sign in to continue', 'Open side panel to sign in'],
-    ['plan_required', 'Managed Cloud is unavailable', 'Open side panel'],
+    ['plan_required', 'AGI Cloud is unavailable', 'Open side panel'],
     ['quota_exceeded', 'Usage limit reached', 'Open side panel'],
   ] as const)(
     'renders %s as an account state rather than an assistant answer',
