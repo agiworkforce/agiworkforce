@@ -111,7 +111,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Nine catalogued notices are raised by nothing: new_device, new_location, passkey_added, passkey_removed, api_key_created, api_key_revoked, identity_linked, sso_connection_changed, account_deletion_scheduled (apps/web/lib/server/__tests__/security-event-coverage.test.ts:56-66).
+- Six catalogued notices are raised by nothing: new_device, new_location, passkey_added, passkey_removed, identity_linked, sso_connection_changed (apps/web/lib/server/__tests__/security-event-coverage.test.ts:56-66).
 - The device-approval and compromise-containment notices are in-app only; no email is sent for them (account-activity-notifications.ts:98-139).
 - Email is silently not delivered when the transport variables are not set; the result is 'not_configured' and nothing is logged as a failure (notification-email-service.ts:145-151, 168).
 
