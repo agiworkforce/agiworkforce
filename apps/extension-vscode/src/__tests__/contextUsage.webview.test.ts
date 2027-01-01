@@ -192,7 +192,7 @@ describe('composer context usage chip', () => {
 
     expect(chip().textContent).toBe('1.0k tok');
     expect(chip().classList.contains('visible')).toBe(true);
-    expect(chip().title).toContain('not known here');
+    expect(chip().title).toContain("limit isn't known here");
   });
 
   it('hides rather than showing a zero when a turn reported no tokens', () => {

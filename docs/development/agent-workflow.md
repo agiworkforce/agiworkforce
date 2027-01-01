@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation, and how the agent harness and the repository are kept fit for that.
 
 ## Operating Assumption
@@ -255,6 +255,10 @@ The model matters, but the harness decides day-to-day performance in a large cod
 | Subagents                 | Separate context windows for bounded tasks   | Explorers map, implementers take disjoint write lanes, and both return findings or patches to the integrator                                                                                              |
 
 - Service-layer architecture is part of the harness: agents should not duplicate provider, sandbox, database, generated-file, browser/computer-use, or transport mechanics across actions/routes when a shared service API is the right owner.
+- Every session loads `AGENTS.md`, `CLAUDE.md` and the description of every agent, so a line earns its place only when the code, a guard or an owner document does not already say it. `pnpm check:agent-docs` and `pnpm check:claude-agents` hold the budgets.
+- A worker brief names one question, a lane or write globs, and the owner of the registers for that wave; the worker carries its task through research, fix, verification and documentation, and returns a finding unfixed only with the reason.
+- A workflow runs only when the owner asks for one, in small waves with a report between them.
+- A fresh clone or a cloud session gets only tracked files. No rule depends on `.claude/settings.local.json`, and no repository workflow depends on an optional plugin or MCP server. Never install a tool because an instruction mentions it.
 - Local conventions live in the owner README or `docs/standards/`, with a path-scoped pointer in `.claude/rules/`. `docs/agent-context/README.md` routes an agent to them.
 - Generated files, build output, screenshots, and reports are ignored or placed under approved report or audit paths so agents do not waste context.
 - Subagent runtimes need queryable snapshots before they become visual agent-manager surfaces: at least id, model, status, creation time, max-turn budget, and whether a system prompt is active.

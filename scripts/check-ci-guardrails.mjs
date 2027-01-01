@@ -96,7 +96,7 @@ requireIncludes(
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:audit-inventory');
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:ui-gaps');
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:ui-gaps:monotonic');
-requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 -sign');
+requireIncludes('.github/workflows/repo-operability.yml', 'sign-release-manifest.mjs');
 requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 -verify');
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:llm-operability');
 

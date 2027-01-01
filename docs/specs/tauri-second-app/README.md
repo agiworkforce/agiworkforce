@@ -34,7 +34,7 @@ checked; about 4,500 Rust tests.
   beside the shared ones: about 111,000 lines in `core/llm`, `core/agent`, `core/agi`, `core/mcp` and
   `sys/security` cover the ground of `crates/`.
 - **Libraries.** Most are current. Far behind: `windows`, `cpal`, `sysinfo`, `tokio-tungstenite`, `keyring`
-  (CLI-KEYRING-OLD-ZBUS-01) and `oauth2`.
+  and `oauth2`.
 - **Release.** Its update key counts as exposed, both release workflows are off, no signed build was ever
   checked, and the last recorded native run is from 2026-10-17.
 

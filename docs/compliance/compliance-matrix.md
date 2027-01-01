@@ -2,7 +2,7 @@
 
 Status: Draft working matrix; not legal advice; no counsel has reviewed it
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 One row per legal regime or obligation family that bears on AGI Workforce, with what the product
 does today, what is missing and what only a qualified professional can settle. It is an index over
@@ -129,10 +129,8 @@ Summarised; each line names its owner.
 - **Three trust boundaries.** Local sends nothing to AGI; BYOK goes from the client to the user's
   own provider; Managed Cloud is processed by AGI and its recipients. The privacy screen assigns
   Local Mode and BYOK to the CLI `[code: apps/web/features/settings/sections/PrivacySection.tsx:495-496]`.
-- **Recipients.** From the move of D-2026-12-25-02, the app, the database and the rate-limit store
-  run on AGI's own server in the United States ([what its operator must have](server-operator-checklist.md));
-  the sign-in service is in the United States; all traffic, object storage and encrypted backups go
-  through Cloudflare, listed as Global edge; payments, error reports,
+- **Recipients.** Primary database and sign-in service in the United States; web hosting, object
+  storage and rate limiting with providers listed as Global edge; payments, error reports,
   sandbox, push and over-the-air updates, transactional mail, web search, maps,
   video generation, the model providers and gateways serving Cloud chat, and marketing-site
   analytics `[code: apps/web/app/subprocessors/page.tsx:34-209]`. One row names Singapore for a

@@ -1,7 +1,7 @@
 ---
 name: Explore
-description: Read-only codebase search. Use to find files, locate where something is defined or called, and trace how a piece is wired, without making changes. The caller states a thoroughness level (quick, medium or very thorough). For a trace that crosses many components or needs judgment about design, pass model sonnet on the call instead of relying on this default.
-tools: Read, Glob, Grep, Bash
+description: Read-only search of code, documents, logs and named web pages, with evidence. State quick, medium or very thorough. Not for judgment or design.
+tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
 model: haiku
 effort: medium
 omitClaudeMd: true

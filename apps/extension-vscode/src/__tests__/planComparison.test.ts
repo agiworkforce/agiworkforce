@@ -31,8 +31,7 @@ describe('plan comparison', () => {
   });
 
   it('states each plan relative to the plan below it, never in credits or dollars', () => {
-    expect(planUsagePhrase('premium')).toBe('');
-    expect(planUsagePhrase('premium')).toBe('');
+    expect(planUsagePhrase('premium')).toBe('5x more usage than Free');
     expect(planUsagePhrase('max')).toBe(`5x more usage than ${PRO}`);
     expect(planUsagePhrase('ultra')).toBe(`10x more weekly usage than ${PRO}`);
     expect(planUsagePhrase('team')).toBe(`Same usage as ${PRO} for every seat`);

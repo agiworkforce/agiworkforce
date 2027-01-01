@@ -49,7 +49,7 @@ const EMPTY_WINDOWS = {
   monthly_used_microusd: '0',
   five_hour_half_used_at: null,
   weekly_half_used_at: null,
-  account_period_end: '2026-10-20T00:00:00.000Z',
+  account_period_end: '2027-10-20T00:00:00.000Z',
 };
 
 const BEGIN = {

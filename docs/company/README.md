@@ -124,7 +124,7 @@ migration (D-2026-12-24-06, `docs/runbooks/release-rollback.md`).
 - **`docs/work/`** is temporary. Never cite it as the only source of a fact.
 - **Git** holds history. Documents describe the present.
 
-`AGENTS.md` section 11 says where each kind of knowledge goes. If two documents contradict each
+`docs/standards/documentation.md` says where each kind of knowledge goes. If two documents contradict each
 other, do not pick the convenient one: tell the owner of the subject, or record it in
 `audit/registers/contradictions.md`.
 

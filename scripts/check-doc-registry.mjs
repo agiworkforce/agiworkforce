@@ -128,7 +128,7 @@ function classify(file) {
     const tier = file.split('/')[1];
     return DOC_TIERS.has(tier)
       ? null
-      : `docs/${tier}/ is not a documentation tier; use one of ${[...DOC_TIERS].join(', ')} (see the AGENTS.md table)`;
+      : `docs/${tier}/ is not a documentation tier; use one of ${[...DOC_TIERS].join(', ')} (see the table in docs/standards/documentation.md)`;
   }
 
   // Surface- and package-local documentation.
@@ -193,8 +193,8 @@ function checkArchiveDirectories(files) {
 }
 
 // Two indexes a merge has left behind before. Five decision records reached main without a line
-// in the decision index, so nobody who opened the index could know Basic had ended; and a role
-// with no line on its department page has no recorded decision rights.
+// in the decision index, so nobody who opened the index could know Basic had ended; and an
+// agent missing from the role page leaves nobody knowing whose work it does.
 const INDEXED = [
   {
     entry: /^docs\/decisions\/(?!README\.md$)[^/]+\.md$/,
@@ -202,9 +202,9 @@ const INDEXED = [
     what: 'decision record',
   },
   {
-    entry: /^\.claude\/agents\/([^/]+)\/[^/]+\.md$/,
-    index: (match) => `docs/company/roles/${match[1]}.md`,
-    what: 'specialist role',
+    entry: /^\.claude\/agents\/(?:[^/]+\/)*[^/]+\.md$/,
+    index: () => 'docs/company/roles/README.md',
+    what: 'coding agent',
   },
 ];
 
@@ -252,7 +252,9 @@ for (const tier of DOC_TIERS) {
 if (errors.length > 0) {
   console.error('Documentation registry check failed:');
   for (const error of errors) console.error(`- ${error}`);
-  console.error('\nEvery document has exactly one owner. See the taxonomy table in AGENTS.md §11.');
+  console.error(
+    '\nEvery document has exactly one owner. See the table in docs/standards/documentation.md.',
+  );
   process.exit(1);
 }
 

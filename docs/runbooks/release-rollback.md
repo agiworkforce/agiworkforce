@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -102,10 +102,8 @@ fresh instance rather than on one route. Apply 0453 first, as part of the single
 onward, and confirm it with `pnpm db:migrate -- verify` before step 3.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
-through 0486 on 2026-12-21, so production has 0453; the order matters again for any
-environment that has not applied it. Migrations 0487 and later are on `main` and not applied. The database is
-recorded as paused until about 2027-01-01, so they cannot be applied before it answers again, and no code that
-needs them may be promoted until then.
+through 0522 on 2027-01-01, so production has everything named below; the order matters again for any
+other environment.
 
 Migration 0488 (`usage_credits_without_a_plan`) comes before the code that ships with it, even
 though the feature is switched off, and the order is as load-bearing as with 0453. Every step of a

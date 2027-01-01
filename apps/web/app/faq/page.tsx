@@ -73,7 +73,7 @@ const QA: Question[] = [
   {
     topic: 'data',
     title: 'Who can read my conversations?',
-    body: 'In Local mode, nobody but you. They never reach us. In cloud we store them, so people at AGI can access them, but only those who need it to operate or support the service, and every request is scoped to the account that owns it by two layers of access control. The privacy policy states what those layers are and, more usefully, where each one stops.',
+    body: 'In Local mode, nobody but you. They never reach us. In cloud we store them, so people at AGI can access them, but only those who need it to operate or support the service, and our code limits every request to the account that owns the data, and on some routes the database checks it a second time. The privacy policy states what those layers are and, more usefully, where each one stops.',
   },
   {
     topic: 'data',
@@ -113,7 +113,7 @@ const QA: Question[] = [
   {
     topic: 'data',
     title: 'Where do you host data?',
-    body: 'Our primary database and sign-in service are in the United States. We run the database ourselves, on one server that is not in a commercial data centre. The other providers that handle your hosted data, and the region each one gives, are listed at /subprocessors; some are listed as Global edge. We do not offer data residency in the EU, the UK or India, and we are not publishing a date for one: if residency is a requirement for you, we do not meet it today. Local conversations never leave your device in the first place, and requests on your own key go from your client straight to your provider.',
+    body: 'Our primary database and sign-in service are in the United States. The other providers that handle your hosted data, and the region each one gives, are listed at /subprocessors; some are listed as Global edge. We do not offer data residency in the EU, the UK or India, and we are not publishing a date for one: if residency is a requirement for you, we do not meet it today. Local conversations never leave your device in the first place, and requests on your own key go from your client straight to your provider.',
   },
 ];
 

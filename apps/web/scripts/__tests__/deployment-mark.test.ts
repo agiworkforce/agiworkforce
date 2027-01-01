@@ -10,8 +10,9 @@ import { deploymentMark } from '../deployment-mark.mjs';
 
 const COMMIT = 'a'.repeat(40);
 const WEB = path.resolve(__dirname, '../..');
-// The config pulls in every plugin that wraps it, which is slow on a cold module graph.
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
+// The config pulls in every plugin that wraps it. On a cold module graph, measured for
+// coverage on a shared machine, one load took over 15 seconds, and one test loads it twice.
+const CONFIG_LOAD_TIMEOUT_MS = 120_000;
 
 type ConfigExport =
   NextConfig | ((phase: string, context: object) => NextConfig | Promise<NextConfig>);

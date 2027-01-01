@@ -26,7 +26,7 @@ const MULTIPLIER_CLAIM =
 
 describe('published usage multipliers are derived, not asserted', () => {
   it('computes the multipliers from the governing usage table', () => {
-    expect(managedUsageMultiplier('premium', 'free')).toBeNull();
+    expect(managedUsageMultiplier('premium', 'free')).toBe(5);
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
     expect(managedUsageMultiplier('ultra', 'premium')).toBeNull();
     expect(MANAGED_USAGE_LIMITS.ultra.fiveHourCredits).toBeNull();
@@ -88,7 +88,8 @@ describe('published usage multipliers are derived, not asserted', () => {
   });
 
   it('refuses to publish a comparison the table cannot support', () => {
-    expect(managedUsageComparisonLabel('premium', 'free', 'Free')).toBeNull();
+    expect(managedUsageComparisonLabel('free', 'premium', 'Premium')).toBeNull();
+    expect(managedUsageComparisonLabel('premium', 'free', 'Free')).toBe('5x more usage than Free');
     const weeklyMultiple =
       MANAGED_USAGE_LIMITS.ultra.weeklyCredits / MANAGED_USAGE_LIMITS.premium.weeklyCredits;
     expect(managedUsageComparisonLabel('ultra', 'premium', 'Premium')).toBe(

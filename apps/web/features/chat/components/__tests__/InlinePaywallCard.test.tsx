@@ -98,10 +98,9 @@ describe('InlinePaywallCard', () => {
       expect(screen.queryByText(/credits per 5 hours/)).toBeNull();
     });
 
-    it('compares Premium with no plan, since Free now has as much usage', () => {
+    it('compares Premium with Free', () => {
       render(<InlinePaywallCard {...makeProps({ requiredTier: 'premium' })} />);
-      expect(screen.queryByText(/more usage/)).toBeNull();
-      expect(screen.queryByText(/than Free/)).toBeNull();
+      expect(screen.getByText('5x more usage than Free.')).toBeInTheDocument();
     });
 
     it('states no plan usage when the way out is not a plan', () => {
@@ -339,13 +338,13 @@ describe('InlinePaywallCard', () => {
     it('does not render a reason paragraph when reason is omitted', () => {
       const { container } = render(<InlinePaywallCard {...makeProps()} />);
       const paras = [...container.querySelectorAll('p.text-muted-foreground')];
-      expect(paras.map((para) => para.textContent)).toEqual([]);
+      expect(paras.map((para) => para.textContent)).toEqual(['5x more usage than Free.']);
     });
 
     it('does not render a reason paragraph when reason is an empty string', () => {
       const { container } = render(<InlinePaywallCard {...makeProps({ reason: '' })} />);
       const paras = [...container.querySelectorAll('p.text-muted-foreground')];
-      expect(paras.map((para) => para.textContent)).toEqual([]);
+      expect(paras.map((para) => para.textContent)).toEqual(['5x more usage than Free.']);
     });
 
     it('renders reason text when reason is a non-empty string', () => {

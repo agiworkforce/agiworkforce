@@ -3,7 +3,7 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-12-26 (the record table, its states, and the locked decisions named in a "Later" line)
-Last updated: 2026-12-30
+Last updated: 2027-01-01
 
 This is the index of every decision record and the list of locked product and architecture decisions
 that settle a conflict between documents. It is intentionally shorter than the archived PRD corpus.
@@ -77,6 +77,7 @@ switched on is in `docs/architecture/release-architecture.md`.
 | [2026-12-30-releases-through-cloudflare](2026-12-30-releases-through-cloudflare.md)                     | D-2026-12-30-01: GitHub builds and checks, the owner's Mac signs, Cloudflare delivers AGI Desktop and the CLI                                                                                                                                              | Current                                                                                                                                                                                                                                                                          |
 | [2026-12-30-desktop-frameworks](2026-12-30-desktop-frameworks.md)                                       | D-2026-12-30-02 to -05: Electron stays AGI Desktop, Tauri becomes the small second app with Local and own-key chats, GPUI waits, Rattle is not used                                                                                                        | Current                                                                                                                                                                                                                                                                          |
 | [2026-12-30-questions-need-no-permission](2026-12-30-questions-need-no-permission.md)                   | D-2026-12-30-06: AGI's question to the person is shown at once under every approval setting                                                                                                                                                                |
+| [2027-01-01-vercel-first-private-repository](2027-01-01-vercel-first-private-repository.md)             | D-2027-01-01-01 and -02: `main` goes live on Vercel and Neon before any move, and the repository goes private with its checks on laptops and in cloud sessions                                                                                             |
 | [wire-or-cut](wire-or-cut.md)                                                                           | A running list of code without an entry point: wired or deleted, with the evidence                                                                                                                                                                         | Current; entries carry their own dates                                                                                                                                                                                                                                           |
 
 ### Identifiers that name more than one decision
@@ -149,7 +150,7 @@ Archived source material:
 13. Enterprise managed compute requires organization policy, audit logs, support workflow, usage ledger, provider cost snapshots, managed-credit controls, and release-fix traceability before public claims.
     Evidence: `docs/product/commercial.md`, `packages/contracts/types/src/enterprise/`, `apps/web/db/neon/` (the enterprise control-plane doc was removed from the working tree; git history only).
 
-14. Documentation is current by default and lives in the `docs/` taxonomy described in `AGENTS.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
+14. Documentation is current by default and lives in the `docs/` taxonomy described in `docs/standards/documentation.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
     Evidence: `docs/README.md`, `docs/development/agent-workflow.md`.
 
 15. The primary CLI command is `agi`. `agiworkforce` remains a compatibility alias, not the preferred user-facing command. User docs and command examples should prefer `agi`; packages, crates, release archives, repo URLs, and existing `~/.agiworkforce` state paths keep `agiworkforce` unless a separate migration plan is approved.

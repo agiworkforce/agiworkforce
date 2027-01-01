@@ -4,7 +4,7 @@ Temporary operational material that is not a feature spec, such as store listing
 state of a long task.
 
 Everything here is expected to become stale and be deleted. Nothing here is a source of truth: if a
-fact needs to outlive the work, move it to its owner in `AGENTS.md` section 11 first. How to retire a
+fact needs to outlive the work, move it to its owner in `docs/standards/documentation.md` first. How to retire a
 page is in `docs/standards/documentation.md`, "Retiring a document".
 
 Read on 2026-12-26 from each file's own header, not from a full read:

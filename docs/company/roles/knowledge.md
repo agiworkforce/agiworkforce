@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: project-knowledge-manager
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 Knowledge keeps what the company knows findable and true, so that nobody has to learn the same thing
 twice. This matters more here than in most companies: an AI specialist starts each task with no memory,
@@ -10,12 +10,11 @@ so only what is written down exists for it. Health is checked, not scored. `pnpm
 `pnpm check:doc-freshness` pass or fail, and `knowledge-base/90-meta/coverage.md` counts what has been
 documented and seen. No target is recorded.
 
-This page adds what the agent files do not say. How to read it is in [README.md](README.md). The
+A role is a responsibility; its link opens the agent that does the work. How to read it is in [README.md](README.md). The
 general approval and escalation rules are in
 [decisions-and-approvals.md](../decisions-and-approvals.md). The writing rules are in
-`docs/standards/documentation.md`, and `AGENTS.md` section 11 says where each kind of knowledge lives.
-Titles such as "technical writer" are mapped in the "Founder title map" of
-`.agents/skills/agent-workforce/references/roster.md`.
+`docs/standards/documentation.md`, which also says where each kind of knowledge lives.
+Titles such as "technical writer" are mapped in [titles.md](titles.md).
 
 ## Who keeps which documents
 
@@ -29,18 +28,18 @@ Five roles write documents here, and other departments write theirs. Start with 
 | What the product is, feature by feature  | project-knowledge-manager                                                                                                             |
 | The rules the code follows               | engineering-process-manager writes them ([leadership.md](leadership.md)); engineering-standards-auditor checks that they are followed |
 | What the product must do                 | product-manager ([product.md](product.md))                                                                                            |
-| How to carry out an operation            | The role the roster names for each runbook (rule 16)                                                                                  |
+| How to carry out an operation            | devops-engineer; a billing, store or support runbook by the role it names                                                             |
 | Help and API pages for users             | documentation-specialist ([support.md](support.md)) and developer-advocate ([marketing.md](marketing.md))                             |
 
 ## Roles
 
-| Role                                                                                                      | Accountable for                                                              | Documents it maintains                                                                                                                                                                                 | Needs from others                                                                                                     | Done when                                                                                                                                         |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [project-knowledge-manager](../../../.claude/agents/knowledge/project-knowledge-manager.md)               | The product reference, and that work can resume after an interruption        | `docs/README.md`, `docs/company/documentation-map.md`; `knowledge-base/`, except the parts of `knowledge-base/70-qa/` that the quality roles own                                                       | Status changes in the capability ledger; test results from test-evidence-analyst; corrections from the engineers      | Each rebuilt page traces to its data, the build reports no failure, and each promoted note is found in its new home before the old one is deleted |
-| [technical-documentation-engineer](../../../.claude/agents/knowledge/technical-documentation-engineer.md) | That architecture documents describe the code as it is today                 | `ARCHITECTURE.md`; `docs/architecture/`, except `docs/architecture/trust-boundaries.md`; `docs/generated/` through `pnpm generate:doc-matrices`; package and service READMEs when the brief names them | The architect's decision; the engineer who changed the code; application-security-engineer for trust boundary wording | Every changed statement points to the code, contract or decision that makes it true, and `pnpm docs:check` passes                                 |
-| [technical-decision-recorder](../../../.claude/agents/knowledge/technical-decision-recorder.md)           | That no decision lives only in a chat                                        | `docs/decisions/`, with its index                                                                                                                                                                      | A decision that somebody with the right to make it has made, with its date and evidence                               | The record has an ID, the older record it replaces is marked, the index lists it, and each follow-up has an owner                                 |
-| [developer-experience-engineer](../../../.claude/agents/knowledge/developer-experience-engineer.md)       | That a fresh clone becomes a working setup, and that known traps are written | `CONTRIBUTING.md`; `docs/development/`, except `docs/development/ci-and-deploys.md`                                                                                                                    | Reports of what failed, with the exact error; changes to root commands from devops-engineer                           | The documented step was run and worked, or the report says it was only checked as text                                                            |
-| [engineering-standards-auditor](../../../.claude/agents/knowledge/engineering-standards-auditor.md)       | An honest answer to "does this change follow our rules?"                     | None. It writes nothing                                                                                                                                                                                | A fixed scope: a diff, a range or a folder                                                                            | Each finding cites the rule and the code, and each check it relies on is proven to have read those files                                          |
+| Role                                                                          | Accountable for                                                              | Documents it maintains                                                                                                                                                                                 | Needs from others                                                                                                     | Done when                                                                                                                                         |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [project-knowledge-manager](../../../.claude/agents/orch-principal.md)        | The product reference, and that work can resume after an interruption        | `docs/README.md`, `docs/company/documentation-map.md`; `knowledge-base/`, except the parts of `knowledge-base/70-qa/` that the quality roles own                                                       | Status changes in the capability ledger; test results from test-evidence-analyst; corrections from the engineers      | Each rebuilt page traces to its data, the build reports no failure, and each promoted note is found in its new home before the old one is deleted |
+| [technical-documentation-engineer](../../../.claude/agents/orch-principal.md) | That architecture documents describe the code as it is today                 | `ARCHITECTURE.md`; `docs/architecture/`, except `docs/architecture/trust-boundaries.md`; `docs/generated/` through `pnpm generate:doc-matrices`; package and service READMEs when the brief names them | The architect's decision; the engineer who changed the code; application-security-engineer for trust boundary wording | Every changed statement points to the code, contract or decision that makes it true, and `pnpm docs:check` passes                                 |
+| [technical-decision-recorder](../../../.claude/agents/orch-principal.md)      | That no decision lives only in a chat                                        | `docs/decisions/`, with its index                                                                                                                                                                      | A decision that somebody with the right to make it has made, with its date and evidence                               | The record has an ID, the older record it replaces is marked, the index lists it, and each follow-up has an owner                                 |
+| [developer-experience-engineer](../../../.claude/agents/devops-engineer.md)   | That a fresh clone becomes a working setup, and that known traps are written | `CONTRIBUTING.md`; `docs/development/`, except `docs/development/ci-and-deploys.md`                                                                                                                    | Reports of what failed, with the exact error; changes to root commands from devops-engineer                           | The documented step was run and worked, or the report says it was only checked as text                                                            |
+| [engineering-standards-auditor](../../../.claude/agents/orch-assessor.md)     | An honest answer to "does this change follow our rules?"                     | None. It writes nothing                                                                                                                                                                                | A fixed scope: a diff, a range or a folder                                                                            | Each finding cites the rule and the code, and each check it relies on is proven to have read those files                                          |
 
 Three details save time:
 
@@ -50,7 +49,7 @@ Three details save time:
 - **Work state is shared.** `docs/work/` belongs to technical-program-manager. The knowledge manager writes
   only the state file its brief names.
 - **The auditor's read-only rule is a promise, not a lock.** It has a shell, so the main session checks the
-  tree after each run (roster, note above "Write-scope precedence").
+  tree after each run.
 
 ## Decisions
 

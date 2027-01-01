@@ -200,14 +200,9 @@ const RETENTION: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Backups',
+    label: 'Server logs and database history',
     value:
-      'Up to 35 days. Every night we store an encrypted copy of the database in Cloudflare R2, where a storage rule deletes old copies. Data you delete can stay in a backup for that long. We do not open backups to take one person out. If we ever restore one, we carry out again the account deletions made since that copy, before we open the service. Neon, which ran our database before we moved it to our own server, still holds the copy from the day of the move until we delete it.',
-  },
-  {
-    label: 'Server logs',
-    value:
-      'By size, not by days. Each program on our server keeps about 100 MB of logs and then deletes the oldest part. Cloudflare, which carries our traffic, keeps its own connection records for the time it sets.',
+      'Set by the companies that run them. Vercel keeps the logs of our servers, and Neon keeps a history of the database so that we can go back to an earlier moment, each for the time it is set to keep. We do not operate a process that removes one person from it, and we will not claim a number we do not set.',
   },
 ];
 
@@ -359,10 +354,10 @@ export default function IndiaDpdpNoticePage() {
             The published list, with what each one receives and where it runs, is at{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink>. In
             summary: an identity provider holds your login, and Stripe holds your payments, or Apple
-            or Google for a purchase in a phone app. What you store in Cloud is in a database on a
-            server we run ourselves. Cloudflare carries all traffic to that server and stores your
-            files and our encrypted backups. Error and analytics vendors receive what section 02
-            describes; the reports from your browser are sent only with your consent.
+            or Google for a purchase in a phone app. Vercel runs our web app, Neon holds what you
+            store in Cloud, and Cloudflare stores your files. Error and analytics vendors receive
+            what section 02 describes; the reports from your browser are sent only with your
+            consent.
           </p>
           <p className="s-small">
             <strong>An earlier version of this notice said that list was incomplete.</strong> It
@@ -411,9 +406,8 @@ export default function IndiaDpdpNoticePage() {
             06 &middot; Where it goes, and out of India.
           </ClauseTitle>
           <p>
-            <strong>Our primary database and sign-in service are in the United States.</strong> We
-            run the database ourselves, on one server. The other providers that receive your data
-            are listed on{' '}
+            <strong>Our primary database and sign-in service are in the United States.</strong> The
+            other providers that receive your data are listed on{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink> with
             the region each one gives; some are listed as Global edge, and some are outside the
             United States. AGI does not offer data residency in India, so using this service means

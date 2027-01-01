@@ -20,7 +20,7 @@ import {
 import { planSharePercent } from '@/lib/services/usage-funding';
 
 import type { CouncilModel } from './lineup';
-import { callEffort, listCostMicrousd } from './pricing';
+import { callEffort, COUNCIL_TOOL_STEPS, listCostMicrousd, toolWorkMicrousd } from './pricing';
 import { answerTokensFor, effortFor } from './prompts';
 import type { CouncilState, CouncilTaskState } from './state';
 
@@ -163,6 +163,12 @@ export interface CouncilCost {
   necessaryMicrousd: number;
   /** What no council of this make-up can do without, by the seat that does it. */
   necessaryBySeat: Map<string, number>;
+  /**
+   * What its workers, and every agent it may still add, need at least to search or
+   * run code. The usual cost counts words, and on a cheap model the searches cost
+   * more than the words.
+   */
+  toolRoomMicrousd: number;
   /** The part of the usual cost that proprietary models take. */
   proprietaryMicrousd: number;
   unpriced: string[];
@@ -210,11 +216,30 @@ export function priceCouncil(input: {
     necessaryBySeat.set(call.seatId, (necessaryBySeat.get(call.seatId) ?? 0) + (costs[index] ?? 0));
   });
   const addable = config.delegation ? Math.max(0, config.limits.maxAgents - seats.length) : 0;
-  if (input.added) {
-    most +=
-      addable *
-      price(input.added.id, (input.sharedTokens + INSTRUCTION_TOKENS) * TOOL_STEPS * 2, 12_000);
-  }
+  const read = input.sharedTokens + INSTRUCTION_TOKENS;
+  if (input.added) most += addable * price(input.added.id, read * TOOL_STEPS * 2, 12_000);
+  const workers =
+    config.webResearch || config.codeExecution
+      ? [
+          ...seats
+            .filter((seat) => seat.function === 'specialist' || seat.function === 'verifier')
+            .flatMap((seat) => seat.model ?? []),
+          ...(input.added ? Array<string>(addable).fill(input.added.id) : []),
+        ]
+      : [];
+  const toolWork = (model: string, steps: number) => {
+    try {
+      return toolWorkMicrousd(model, read, config.codeExecution, steps);
+    } catch {
+      unpriced.add(model);
+      return 0;
+    }
+  };
+  const toolRoom = workers.reduce(
+    (total, model) => total + toolWork(model, COUNCIL_TOOL_STEPS.least),
+    0,
+  );
+  most += workers.reduce((total, model) => total + toolWork(model, COUNCIL_TOOL_STEPS.most), 0);
   return {
     typicalMicrousd: Math.round(costs.reduce((total, cost) => total + cost, 0)),
     mostMicrousd: Math.round(most),
@@ -222,6 +247,7 @@ export function priceCouncil(input: {
       calls.reduce((total, call, index) => total + (call.necessary ? (costs[index] ?? 0) : 0), 0),
     ),
     necessaryBySeat,
+    toolRoomMicrousd: Math.round(toolRoom),
     proprietaryMicrousd: Math.round(
       calls.reduce(
         (total, call, index) => total + (isFlagshipModel(call.model) ? (costs[index] ?? 0) : 0),
@@ -277,8 +303,8 @@ export function limitAmount(microusd: number, payer: CouncilPayer): CouncilAmoun
 }
 
 /**
- * What the council stops at when the person sets nothing: room above the usual cost, within
- * bounds. A plan’s week is one of them: more than all of it cannot be stated or promised.
+ * What the council stops at when the person sets nothing: room above the usual cost and for the
+ * searches it plans, within bounds. A plan’s week is one of them: more than all of it cannot be stated or promised.
  */
 export function defaultLimitMicrousd(
   cost: CouncilCost,
@@ -291,7 +317,8 @@ export function defaultLimitMicrousd(
       ? (payer.weeklyBudgetMicrousd ?? runCeilingMicrousd)
       : runCeilingMicrousd,
   );
-  const wanted = Math.max(cost.typicalMicrousd * HEADROOM, cost.necessaryMicrousd * 2);
+  const wanted =
+    Math.max(cost.typicalMicrousd * HEADROOM, cost.necessaryMicrousd * 2) + cost.toolRoomMicrousd;
   return Math.max(
     1,
     Math.round(

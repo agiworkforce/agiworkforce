@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 The "Privacy" entry of the settings window with "Safety" under it, archived chats, recently deleted chats, shared links, published pages and the lockdown switch. Memory is in `settings/personalization-and-memory.md`; the data export is in `settings/account-and-deletion.md`.
 
@@ -46,7 +46,7 @@ First run: to confirm
 | 1 | Click "View" beside "Privacy Policy" | A new tab with the privacy policy | 15 s |
 | 2 | Close the new tab | The settings window | 3 s |
 | 3 | Click "How we protect your data" | It opens: text about Local Mode, your key, encryption, how long data is kept, and a link "/subprocessors" | 3 s |
-| 4 | Click "Where your data goes" | It opens: a list from "Chat" to "Connectors", "Cloud runs on our own server in the United States." and a link "/subprocessors" | 3 s |
+| 4 | Click "Where your data goes" | It opens: a list from "Chat" to "Connectors", "Our Cloud database is in the United States." and a link "/subprocessors" | 3 s |
 | 5 | Click "How we use your data" | It opens: "Browser crash reports help us fix bugs faster, and product analytics, when you allow it, shows which parts of the product work." | 3 s |
 | 6 | Click the switch "Share crash and error reports" | "Updating account settings...", then "Your privacy setting was saved." and the switch on the other side; under it "Send error reports, with sensitive fields removed." | 10 s |
 | 7 | Click the switch "Only use models that don’t train on your chats" | "Your privacy setting was saved." and the switch on the other side; under it "Skips models whose provider may train on your chats." | 10 s |

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-02
+Last updated: 2026-12-31
 
 How to work in this repository, whatever the task. `AGENTS.md` wins where it is
 more specific.
@@ -49,6 +49,8 @@ more specific.
   conclusion. Needs a runtime check: run it and decide on the result. No change
   needed: keep the code with its evidence. Refuted: keep the refuting evidence.
   Never checked: check it.
+- **A second opinion needs its own question.** One that shares the first one's
+  question catches invention, not a premise both assumed.
 - **Dependencies are a decision.** Use what the workspace already has, then the
   platform. Say why a new package is needed; change the manifest and let the
   package manager write the lockfile (`AGENTS.md` section 12).

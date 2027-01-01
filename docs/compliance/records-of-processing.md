@@ -2,7 +2,7 @@
 
 Status: Draft. Not reviewed by counsel
 Owner: Legal/compliance
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 What we do with personal data, one row per purpose: whose data, which data, where it is stored, who else
 receives it, how long it stays and how it is protected. Read it to answer a customer's or an authority's
@@ -43,16 +43,12 @@ statement and adds nothing:
 | Cloud    | Processor for the customer's content. The model providers and other vendors are our subprocessors                                    |
 | Any      | Independent controller for account administration, billing records, security and audit logs, and service telemetry                   |
 
-## Two versions of the privacy page
+## Which privacy page this follows
 
-The live site printed the privacy page of 2026-12-21 when it was last read, on 2026-12-25. `main` holds the
-version of 2026-12-25. It describes our own server, which does not run yet, and is recorded as not to be
-published before the move (`docs/compliance/policy-versions.json`, `documents.privacy`). The same record says that
-the product improvement engine must not be switched on before this version is live.
-
-This record takes purposes and bases from the version on `main`. Where data is stored, the tables below say
-what is true **today**: the database is at Neon and the app and its logs are at Vercel. After the move
-(D-2026-12-25-02) both are on our own machine in the United States, and encrypted backups go to Cloudflare.
+This record takes purposes and bases from the version of 2027-01-01 on `main`, which says what is true
+today: the database is at Neon and the app and its logs are at Vercel. The version ledger
+(`docs/compliance/policy-versions.json`, `documents.privacy`) says that the product improvement engine must not
+be switched on before that version is live.
 
 ## Kinds of people
 

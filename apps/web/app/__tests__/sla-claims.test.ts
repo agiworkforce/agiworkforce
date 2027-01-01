@@ -38,10 +38,10 @@ describe('/sla claims', () => {
     }
   });
 
-  it('gives no uptime figure and no credit formula, because Cloud runs on one server', () => {
+  it('gives no uptime figure and no credit formula, because nothing we run can carry one', () => {
     expect(sla).toContain('We give no uptime figure');
-    expect(sla).toContain('no second server takes over');
-    expect(sla).toContain('We have withdrawn both.');
+    expect(sla).toContain('no second one takes over when either is down');
+    expect(sla).toContain('We have withdrawn both,');
     // The one figure left names the target that was withdrawn.
     expect(sla.match(/\d+(?:\.\d+)?%/gu)).toEqual(['99.9%']);
     expect(sla).not.toContain('formatObjective');

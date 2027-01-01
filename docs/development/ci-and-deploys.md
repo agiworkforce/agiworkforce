@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 "Current state" and "Schema prerequisites" were read on 2026-12-26; the rest was last read on 2026-12-24.
 
@@ -20,8 +20,8 @@ migrations, then `vercel promote`, verification and the deployment record. The o
 commit it serves, and the migration high-water mark, which is null while the database does not answer.
 
 What production's database has applied is recorded in `scripts/config/production-migrations-applied.json`
-(`appliedThrough`, `recordedAt`, `ledgerCommit`), which owns that fact. On 2026-12-21 it
-records every migration through 0486 as applied. `main` merges
+(`appliedThrough`, `recordedAt`, `ledgerCommit`), which owns that fact. On 2027-01-01 it
+records every migration through 0522 as applied. `main` merges
 through the merge queue (see "Merge queue"). The sections below describe the contract the
 disabled workflows enforce, and what re-enabling them restores; they are not the path
 production takes today.
@@ -80,8 +80,8 @@ dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
 Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
-than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`; on
-2026-12-26, 0487 and later were waiting. A migration that code reads is applied
+than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`. None was
+waiting on 2027-01-01. A migration that code reads is applied
 before that code is promoted, never after.
 
 The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so

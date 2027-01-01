@@ -11,12 +11,15 @@ import {
   priceCouncil,
   type CouncilPayer,
 } from '../estimate';
+import type { CouncilModel } from '../lineup';
 import {
+  COUNCIL_TOOL_STEPS,
   listCostMicrousd,
   promptTokens,
   roomWithin,
   shapeOf,
   stepCeilingMicrousd,
+  toolWorkMicrousd,
 } from '../pricing';
 import { buildCouncilPrompt } from '../prompts';
 import { newCouncil, play, quietScript, testConfig, testModel } from './council-world';
@@ -70,6 +73,45 @@ describe('what a council is expected to use', () => {
       expect(limit).toBeLessThanOrEqual(cost.mostMicrousd);
       expect(defaultLimitMicrousd(cost, 5_000, PLAN)).toBe(5_000);
     }
+  });
+
+  it('leaves room for the searches it plans, also where the words cost almost nothing', () => {
+    const config = { ...testConfig(undefined, 'low-cost'), webResearch: true, delegation: true };
+    const model = testModel(0);
+    const price = (webResearch: boolean) =>
+      priceCouncil({
+        config: { ...config, webResearch },
+        seats: seatsOf(config),
+        sharedTokens: 300,
+        planTier: 'max',
+        maxEffort: null,
+        added: { id: model } as CouncilModel,
+      });
+    const search = toolWorkMicrousd(model, 1_500, false, COUNCIL_TOOL_STEPS.least);
+    const limit = (webResearch: boolean) =>
+      defaultLimitMicrousd(price(webResearch), 1_000_000_000, PLAN);
+    expect(limit(true) - limit(false)).toBeGreaterThanOrEqual(search);
+    expect(price(true).toolRoomMicrousd).toBeGreaterThanOrEqual(search);
+    expect(price(false).toolRoomMicrousd).toBe(0);
+  });
+
+  it('makes that room for every agent it may still add, not for the first one only', () => {
+    const config = { ...testConfig(undefined, 'low-cost'), webResearch: true, delegation: true };
+    const seats = seatsOf(config);
+    const model = testModel(0);
+    const room = (addable: number) =>
+      priceCouncil({
+        config: { ...config, limits: { ...config.limits, maxAgents: seats.length + addable } },
+        seats,
+        sharedTokens: 300,
+        planTier: 'max',
+        maxEffort: null,
+        added: { id: model } as CouncilModel,
+      });
+    const one = room(1).toolRoomMicrousd - room(0).toolRoomMicrousd;
+    expect(one).toBeGreaterThan(0);
+    expect(room(2).toolRoomMicrousd - room(0).toolRoomMicrousd).toBe(2 * one);
+    expect(room(2).mostMicrousd).toBeGreaterThan(room(1).mostMicrousd + one);
   });
 
   it('gives shares that add up, by agent and by model', () => {

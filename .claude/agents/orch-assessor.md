@@ -1,6 +1,6 @@
 ---
 name: orch-assessor
-description: Independent assessor. Use for a second, unanchored read of a consequential decision, plan, diagnosis or change before it is acted on, or for a hard investigation where a first approach has stalled and a different one is wanted. Give it the material and the question, not the conclusion already reached. Read-only.
+description: Independent read-only second opinion on a decision, plan, finished change or release readiness. Give it the question, not the conclusion.
 tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
 model: fable
 effort: high

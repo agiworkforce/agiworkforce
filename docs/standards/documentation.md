@@ -2,15 +2,46 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 How documents in this repository are written, kept true, replaced and removed. It is for everybody who
 changes a document or changes code that a document describes.
 
-This page does not say where a subject lives: that is the table in `AGENTS.md` section 11 and the
-subject index in `docs/company/documentation-map.md`. It does not own the words a user reads in the product
+The table below gives each kind of knowledge its home. Which document owns one subject is in
+`docs/company/documentation-map.md`. It does not own the words a user reads in the product
 ([`product-copy.md`](product-copy.md)) or the way the knowledge base is built
 (`knowledge-base/90-meta/maintenance-guide.md`).
+
+## Where each kind of knowledge lives
+
+Do not create arbitrary Markdown: update the owner. Delete a stale or contradictory copy once any
+finding, decision, evidence or open issue it holds is in its owner. A new document that fits no row
+needs an owner first.
+
+| Kind of knowledge                                              | Home                                                                                         |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Permanent agent rule                                           | `AGENTS.md`                                                                                  |
+| Tool-specific agent behavior                                   | `CLAUDE.md` (and pointers in `.claude/rules/`)                                               |
+| Company: organization, roles, decision rights, document map    | `docs/company/`                                                                              |
+| Architecture                                                   | `docs/architecture/`                                                                         |
+| Product requirements                                           | `docs/product/`                                                                              |
+| Decision record                                                | `docs/decisions/`                                                                            |
+| Standards, path-scoped rules                                   | `docs/standards/`                                                                            |
+| Setup, commands, testing, CI                                   | `docs/development/`; test steps for people and computer-use agents in `docs/qa/`             |
+| Security                                                       | `docs/security/security.md`                                                                  |
+| Platform and legal policy                                      | `docs/compliance/`                                                                           |
+| Operational procedure                                          | `docs/runbooks/`; production on the Mac Studio in `docs/MAC_STUDIO_SETUP.md`                 |
+| Marketing, content, search and AI visibility                   | `docs/marketing/`                                                                            |
+| Feature under development                                      | a directory under `docs/specs/`                                                              |
+| Dated external research                                        | `docs/research/`                                                                             |
+| Generated from the repo                                        | `docs/generated/`                                                                            |
+| Machine-readable agent context                                 | `docs/agent-context/`; query with `pnpm kg`                                                  |
+| Temporary operational work                                     | `docs/work/`                                                                                 |
+| Audits, gaps, contradictions, open work; verification evidence | `audit/` only, read `audit/README.md`; evidence in `audit/ledger/verification-records.jsonl` |
+| Product and feature reference                                  | `knowledge-base/`; read its README                                                           |
+| Released user-facing change                                    | `CHANGELOG.md`                                                                               |
+
+An agent's memory or session is never the only home of a rule, a decision or a state.
 
 ## Why this page exists
 
@@ -236,7 +267,7 @@ Delete a document when what it describes is gone, when another document owns its
 work is finished. There is no archive folder: Git is the archive.
 
 1. List what is still true in it: facts, decisions, evidence, open issues.
-2. Move each item to its home in `AGENTS.md` section 11, and check that it is there.
+2. Move each item to its home in the table above, and check that it is there.
 3. Find who cites it: `git grep -n "<file name>"`. Point each citation at the new home.
 4. Remove its index rows and its entry in `docs/agent-context/doc-status.json`.
 5. Delete the file in the same change and run `pnpm check:reference-integrity`.
