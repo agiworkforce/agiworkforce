@@ -15,9 +15,15 @@ const PNPM = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')
   .split('+')[0];
 
 /** A cloud session made of stand-ins: each program the script calls writes down what it was given. */
-function session(t, { kernel = 'Linux', fail = '' } = {}) {
+function session(t, { kernel = 'Linux', fail = '', daemons = false } = {}) {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'cloud-setup-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  t.after(() => {
+    const daemons = path.join(root, 'daemons');
+    if (fs.existsSync(daemons))
+      for (const pid of fs.readFileSync(daemons, 'utf8').split('\n').filter(Boolean))
+        spawnSync('kill', ['-KILL', pid]);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   const place = (name) => path.join(root, name);
   const repo = place('repo');
   for (const file of [
@@ -54,7 +60,6 @@ function session(t, { kernel = 'Linux', fail = '' } = {}) {
   stub('uname', `echo ${kernel}`);
   for (const name of [
     'chmod',
-    'flock',
     'apt-get',
     'useradd',
     'usermod',
@@ -64,6 +69,32 @@ function session(t, { kernel = 'Linux', fail = '' } = {}) {
     'curl',
   ])
     stub(name);
+  if (daemons) {
+    // Programs that stay alive behind the script and keep every file they were given, as dockerd
+    // and a Postgres that its package starts do.
+    const daemon = `sleep 120 & echo $! >> "${place('daemons')}"`;
+    stub('docker', 'exit 1');
+    stub('service', daemon);
+    stub('apt-get', `[ "$1" != install ] || { ${daemon}; }`);
+  }
+  // macOS has no flock. This one takes the same real lock, and keeps it open in the command unless
+  // it is told to close it, as the one of Ubuntu does.
+  if (!fs.existsSync('/usr/bin/flock')) {
+    fs.writeFileSync(
+      path.join(bin, 'flock'),
+      [
+        '#!/usr/bin/env python3',
+        'import fcntl, os, subprocess, sys',
+        'words = sys.argv[1:]',
+        "close = words[0] == '--close'",
+        'name, *command = words[close:]',
+        'lock = os.open(name, os.O_CREAT | os.O_RDWR)',
+        'fcntl.flock(lock, fcntl.LOCK_EX)',
+        'sys.exit(subprocess.call(command, pass_fds=() if close else (lock,)))',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+  }
   stub('dpkg', 'exit 1');
   stub('id', 'exit 1');
   stub('runuser');
@@ -90,11 +121,11 @@ function session(t, { kernel = 'Linux', fail = '' } = {}) {
     repo,
     place,
     calls: () => fs.readFileSync(log, 'utf8'),
-    run: (argument, changes = {}) =>
+    run: (argument, changes = {}, timeout = 60_000) =>
       spawnSync('bash', [path.join(repo, SCRIPT), argument], {
         encoding: 'utf8',
         env: { ...environment, ...changes },
-        timeout: 60_000,
+        timeout,
       }),
   };
 }
@@ -140,6 +171,25 @@ test('a second run installs nothing, and a changed lockfile installs again', (t)
   const third = machine.run('--wait');
   assert.equal(third.status, 0, third.stdout + fs.readFileSync(machine.place('setup.log'), 'utf8'));
   assert.equal(installs(), 2);
+});
+
+test('a program that stays alive behind the script holds neither its lock nor its output', (t) => {
+  const machine = session(t, { daemons: true });
+  // A reader of the output waits until every holder of it is gone, so a time limit catches both.
+  const first = machine.run('--wait', {}, 20_000);
+  assert.equal(first.error, undefined, 'the first run never ended');
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  const alive = fs
+    .readFileSync(machine.place('daemons'), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .filter((pid) => spawnSync('kill', ['-0', pid]).status === 0);
+  assert.ok(alive.length >= 3, 'the service and the packages started something');
+  for (const argument of ['--wait', '--hook', '--wait']) {
+    const next = machine.run(argument, {}, 20_000);
+    assert.equal(next.error, undefined, `${argument} waits for a lock nobody gives back`);
+    assert.match(next.stdout, /^Cloud session ready/);
+  }
 });
 
 test('a part that fails is named, the others still run, and nothing is called ready', (t) => {

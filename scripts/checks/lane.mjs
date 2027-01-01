@@ -16,7 +16,14 @@ import {
   slug,
   workflowLanes,
 } from '../remote-ci/lanes.mjs';
-import { fixedPorts, laneFolders, localHost, prepareHome } from './host.mjs';
+import {
+  fixedPorts,
+  laneFolders,
+  localHost,
+  needsSimulator,
+  prepareHome,
+  simulatorModel,
+} from './host.mjs';
 import { freePorts, startPostgres } from './postgres.mjs';
 
 const TAIL_BYTES = 8_000;
@@ -29,6 +36,7 @@ const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const folders = laneFolders(input.slot);
 const groups = new Set();
 let stopService = null;
+let simulator = null;
 let stopping = false;
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -48,9 +56,34 @@ function endProcesses() {
   spawnSync('pkill', ['-KILL', '-f', `${input.slot}/`], { stdio: 'ignore' });
 }
 
+/** A new simulator for one lane. The open ones may belong to another session, so none is reused. */
+function makeSimulator() {
+  const list = JSON.parse(
+    execFileSync('xcrun', ['simctl', 'list', '-j', 'runtimes', 'devicetypes'], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
+  const model = simulatorModel(list);
+  if (!model) throw new Error('this Mac has no iOS simulator with a Pro iPhone; add one in Xcode');
+  return execFileSync(
+    'xcrun',
+    ['simctl', 'create', `AGI checks ${process.pid}`, model.device, model.runtime],
+    { encoding: 'utf8' },
+  ).trim();
+}
+
+function removeSimulator() {
+  if (!simulator) return;
+  for (const action of ['shutdown', 'delete'])
+    spawnSync('xcrun', ['simctl', action, simulator], { stdio: 'ignore', timeout: 120_000 });
+  simulator = null;
+}
+
 function stopEverything() {
   if (stopService) stopService();
   stopService = null;
+  removeSimulator();
   endProcesses();
 }
 
@@ -68,7 +101,13 @@ function git(args, options = {}) {
     cwd: folders.repoDir,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_NO_REPLACE_OBJECTS: '1' },
+    env: {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_NO_REPLACE_OBJECTS: '1',
+    },
     ...options,
   });
 }
@@ -187,6 +226,7 @@ async function runLane(job, context) {
   let outputs = {};
   let result = 'error';
   let error = '';
+  let outOfTime = null;
   try {
     const [postgres, proxy] = await freePorts(2);
     const find = (ports) => {
@@ -227,6 +267,13 @@ async function runLane(job, context) {
       });
     }
 
+    const own = {};
+    if (needsSimulator(lane)) {
+      simulator = makeSimulator();
+      own.DETOX_IOS_UDID = simulator;
+      log(`simulator ${simulator}, made for this lane`);
+    }
+
     const deadline = Date.now() + lane.timeoutMinutes * TIMEOUT_FACTOR * 60_000;
     let state = initialState();
     for (const entry of lane.steps) {
@@ -260,7 +307,12 @@ async function runLane(job, context) {
       const { exitCode, timedOut } = await runCommand({
         command: rendered.command,
         cwd: rendered.cwd,
-        envs: { ...rendered.envs, AGI_CHECKS_ARTIFACTS: input.artifacts, ...job.environment },
+        envs: {
+          ...rendered.envs,
+          AGI_CHECKS_ARTIFACTS: input.artifacts,
+          ...job.environment,
+          ...own,
+        },
         logFile,
         deadline: Math.min(deadline, limit),
       });
@@ -284,9 +336,14 @@ async function runLane(job, context) {
           ? {}
           : { tail: tailOf(logFile, from), continueOnError: !!entry.step['continue-on-error'] }),
       });
-      if (timedOut && Date.now() >= deadline) break;
+      if (timedOut && Date.now() >= deadline) {
+        // The steps behind this one never ran, so it does not matter that this one may fail.
+        outOfTime = entry.label;
+        break;
+      }
     }
-    if (steps.some((step) => step.result === 'error')) result = 'error';
+    if (outOfTime !== null) result = 'timeout';
+    else if (steps.some((step) => step.result === 'error')) result = 'error';
     else if (steps.some((step) => step.result === 'timeout' && !step.continueOnError))
       result = 'timeout';
     else result = state.status === 'success' ? 'passed' : 'failed';
@@ -308,7 +365,7 @@ async function runLane(job, context) {
     result,
     outputs,
     minutes: (Date.now() - started) / 60_000,
-    failingStep: failing?.label ?? (error ? 'before the first step' : null),
+    failingStep: failing?.label ?? outOfTime ?? (error ? 'before the first step' : null),
     exitCode: failing?.exitCode ?? null,
     tail: failing?.tail ?? error,
     log: logFile,

@@ -14,6 +14,7 @@ import { WORKFLOWS, allLanes, slug } from '../remote-ci/lanes.mjs';
 import {
   LANE_USER,
   REPLACED_LANES,
+  SIMULATOR_NAME,
   localHost,
   machineName,
   needsMachineAlone,
@@ -24,6 +25,7 @@ import {
   findRecordByTree,
   loadRecord,
   mergeRecord,
+  outdated,
   report,
   saveRecord,
   sortLanes,
@@ -59,7 +61,10 @@ const HELP = `Usage: pnpm checks [options]
   --list           what would run here, what would not, and why
   --status         the recorded result of the commit; starts nothing
   --json           the result as JSON on stdout
-Exit: 0 when every lane this machine can run passed, 1 when one did not, 2 when nothing could start.
+Exit of a run: 0 when every lane asked for passed, 1 when one did not, 2 when nothing could start.
+With --lane only those lanes are asked for, so 0 can stand under a table that says NOT GREEN.
+Exit of --status: 0 only when every lane this machine can run passed and the commit is up to date
+with origin/main. Whether a commit may be merged is the answer of --status and of nothing else.
 A lane this machine cannot run is listed as not checked and never counts as passed.`;
 
 export function parseArgs(argv) {
@@ -87,10 +92,6 @@ export function parseArgs(argv) {
   return options;
 }
 
-function stateRoot(machine) {
-  return process.env.AGI_CHECKS_HOME || path.join(machine.home, '.cache/agi-checks');
-}
-
 /**
  * Where the copies live. No folder on the way starts with a dot: tools that match paths leave such
  * folders out, and a test that passes on GitHub then fails here.
@@ -107,7 +108,7 @@ class Checks {
   constructor(options) {
     this.options = options;
     this.machine = probeMachine();
-    this.state = stateRoot(this.machine);
+    this.state = this.machine.state;
     this.running = new Set();
     const read = (args) => git(args, { cwd: this.root }).trim();
     this.root = git(['rev-parse', '--show-toplevel']).trim();
@@ -192,19 +193,69 @@ class Checks {
     return `${JSON.parse(this.git(['show', `${this.sha}:package.json`])).repository.url}`;
   }
 
+  /** Why a record does not speak for a merge into the base of today. */
+  stale(plan) {
+    const baseRef = this.options.base;
+    const isAncestor = (older, newer) => {
+      try {
+        this.git(['merge-base', '--is-ancestor', older, newer]);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    let base;
+    try {
+      base = this.git(['rev-parse', '--verify', `refs/remotes/origin/${baseRef}^{commit}`]).trim();
+    } catch {
+      return `origin/${baseRef} is unknown here; run git fetch origin ${baseRef}`;
+    }
+    return outdated(plan, {
+      baseRef,
+      mergeBase: this.git(['merge-base', base, this.sha]).trim(),
+      onBase: isAncestor(this.sha, base),
+      behind: !isAncestor(base, this.sha),
+    });
+  }
+
+  /** Simulators of a run that was killed. Those of anybody else have other names. */
+  sweepSimulators() {
+    if (this.machine.platform !== 'darwin' || !this.machine.xcode) return;
+    let devices = [];
+    try {
+      const list = execFileSync('xcrun', ['simctl', 'list', '-j', 'devices'], { encoding: 'utf8' });
+      devices = Object.values(JSON.parse(list).devices).flat();
+    } catch {
+      return;
+    }
+    for (const { name, udid } of devices) {
+      const pid = name.match(SIMULATOR_NAME)?.[1];
+      if (!pid || this.isAlive(Number(pid))) continue;
+      for (const action of ['shutdown', 'delete']) {
+        try {
+          execFileSync('xcrun', ['simctl', action, udid], { stdio: 'ignore' });
+        } catch {
+          // It was not running.
+        }
+      }
+    }
+  }
+
+  isAlive(pid) {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      return error.code === 'EPERM';
+    }
+  }
+
   /** Removes what a run that was killed left behind. */
   sweep() {
     const folder = workRoot(this.machine);
     if (!fs.existsSync(folder)) return;
     for (const entry of fs.readdirSync(folder).filter((name) => /^\d+-\d+$/.test(name))) {
-      const pid = Number(entry.split('-')[0]);
-      try {
-        process.kill(pid, 0);
-        continue;
-      } catch (error) {
-        if (error.code === 'EPERM') continue;
-      }
-      this.removeWork(path.join(folder, entry));
+      if (!this.isAlive(Number(entry.split('-')[0]))) this.removeWork(path.join(folder, entry));
     }
   }
 
@@ -446,12 +497,14 @@ function showStatus(checks) {
     checks.say(`no result is recorded for ${checks.sha}; run pnpm checks`);
     return 1;
   }
+  const stale = checks.stale(record.plan);
+  const green = standing(record).green && !stale;
   console.log(
     checks.options.json
-      ? JSON.stringify({ ...record, sameFilesAs, green: standing(record).green }, null, 2)
-      : report(record, { sameFilesAs }),
+      ? JSON.stringify({ ...record, sameFilesAs, green, stale }, null, 2)
+      : report(record, { sameFilesAs, stale }),
   );
-  return standing(record).green ? 0 : 1;
+  return green ? 0 : 1;
 }
 
 async function main() {
@@ -473,6 +526,7 @@ async function main() {
   if (options.commit === 'HEAD' && checks.git(['status', '--porcelain']).trim())
     checks.say('only the committed HEAD is checked; uncommitted changes are not part of it');
   checks.sweep();
+  checks.sweepSimulators();
   checks.makeWork();
   try {
     const plans = await checks.decide();
@@ -493,6 +547,10 @@ async function main() {
     }
     checks.plan.wanted = sorted.wanted.map((lane) => lane.id);
     const { key: _key, ...plan } = checks.plan;
+    const todo = sorted.wanted.filter(
+      (lane) =>
+        matches(lane.id) && (options.fresh || !covers(previous?.lanes[lane.id], checks.plan.key)),
+    );
     const record = mergeRecord(previous, {
       commit: checks.sha,
       tree: checks.tree,
@@ -504,16 +562,18 @@ async function main() {
         replaced: sorted.replaced,
       },
       lanes: {},
+      again: todo.map((lane) => lane.id),
       at: now(),
     });
-    const todo = sorted.wanted.filter(
-      (lane) =>
-        matches(lane.id) && (options.fresh || !covers(record.lanes[lane.id], checks.plan.key)),
-    );
     saveRecord(checks.state, record);
     if (todo.length) await checks.execute(plans, todo, record);
     if (checks.stopping) return 130;
-    console.log(options.json ? JSON.stringify(record, null, 2) : `\n${report(record)}`);
+    const stale = checks.stale(record.plan);
+    console.log(
+      options.json
+        ? JSON.stringify({ ...record, stale }, null, 2)
+        : `\n${report(record, { stale })}`,
+    );
     const asked = standing(record).rows.filter((row) => matches(row.id));
     return asked.length > 0 && asked.every((row) => row.state === 'passed') ? 0 : 1;
   } finally {

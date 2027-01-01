@@ -52,25 +52,39 @@ const INHERITED = [
   'GIT_SSL_CAINFO',
 ];
 
-// Folders of tools and downloads a lane's empty home borrows from the real one.
+// What a lane's empty home links from the real one: downloads that hold no
+// sign-in. The folders around them do (Cargo's and pnpm's tokens), so only the
+// parts named here are linked, never their parents.
 const SHARED_CACHES = {
-  darwin: [
-    'Library/pnpm',
-    'Library/Caches/ms-playwright',
-    '.cache/node',
-    '.cargo',
-    '.rustup',
-    '.cache/uv',
-  ],
-  linux: [
-    '.local/share/pnpm',
-    '.cache/ms-playwright',
-    '.cache/node',
-    '.cargo',
-    '.rustup',
-    '.cache/uv',
-  ],
+  darwin: ['Library/pnpm/store', '.cache/node/corepack', '.cache/uv'],
+  linux: ['.local/share/pnpm/store', '.cache/node/corepack', '.cache/uv'],
 };
+const BROWSERS = { darwin: 'Library/Caches/ms-playwright', linux: '.cache/ms-playwright' };
+// The two lock files go with the folders they protect, which the user's own
+// Cargo may be writing at the same moment.
+const CARGO_DOWNLOADS = ['registry', 'git', '.package-cache', '.package-cache-mutate'];
+const RUST_PROGRAMS = [
+  'cargo',
+  'cargo-clippy',
+  'cargo-fmt',
+  'clippy-driver',
+  'rustc',
+  'rustdoc',
+  'rustfmt',
+  'rustup',
+];
+
+// Programs that install software or change the system. On a person's machine a
+// lane finds these instead, each of which only refuses.
+const REFUSED_PROGRAMS = ['sudo', 'brew', 'apt', 'apt-get'];
+
+// The lane's own Git configuration. Apple's Git asks the keychain for a password
+// and ssh reads the keys of the account whatever HOME says, so both are off.
+const LANE_GITCONFIG = `[credential]
+\thelper =
+[core]
+\tsshCommand = false
+`;
 
 export function inheritedEnvironment(environment) {
   return Object.fromEntries(
@@ -79,11 +93,11 @@ export function inheritedEnvironment(environment) {
 }
 
 /** The user's PATH without the package folders `pnpm run` adds, which belong to another tree. */
-export function toolPath(environment, first = []) {
-  const entries = [...first, ...String(environment.PATH ?? '').split(path.delimiter)];
-  return [...new Set(entries.filter((entry) => entry && !entry.includes('node_modules')))].join(
-    path.delimiter,
-  );
+export function toolPath(environment, first = [], without = []) {
+  const entries = String(environment.PATH ?? '')
+    .split(path.delimiter)
+    .filter((entry) => entry && !entry.includes('node_modules') && !without.includes(entry));
+  return [...new Set([...first, ...entries])].join(path.delimiter);
 }
 
 function answer(command, args, options = {}) {
@@ -115,6 +129,11 @@ function postgresFolders(home) {
       if (/^postgresql(@\d+)?$/.test(entry)) folders.push(path.join(opt, entry, 'bin'));
   }
   return folders;
+}
+
+/** Where `pnpm checks` keeps what outlives a run: results, logs, and the browsers lanes download. */
+export function stateRoot(home, environment = process.env) {
+  return environment.AGI_CHECKS_HOME || path.join(home, '.cache/agi-checks');
 }
 
 /** Postgres servers on this machine that carry pgvector, by major version. */
@@ -156,15 +175,14 @@ export function probeMachine(environment = process.env) {
     // removed by a lane: it is thrown away after the session.
     disposable: cloud && platform === 'linux',
     home,
+    state: stateRoot(home, environment),
+    rustupHome: (!root && environment.RUSTUP_HOME) || path.join(home, '.rustup'),
+    // What the iOS lane needs and would otherwise install.
+    programs: ['applesimutils', 'pod'].filter(
+      (program) => answer('/usr/bin/which', [program]) !== null,
+    ),
     node: path.dirname(process.execPath),
     python: python ?? { command: 'python3', version: '' },
-    rustup:
-      answer('rustup', ['--version'], {
-        env: {
-          ...environment,
-          PATH: `${home}/.cargo/bin${path.delimiter}${environment.PATH ?? ''}`,
-        },
-      }) !== null,
     docker: answer('docker', ['info', '--format', '{{.ServerVersion}}']) !== null,
     postgres: findPostgres(os.homedir()),
     xcode: xcode ? Number(xcode) : 0,
@@ -186,6 +204,7 @@ export function laneFolders(slot) {
     workDir: path.join(slot, 'job'),
     runnerTemp: path.join(slot, 'job', 'runner-temp'),
     home: path.join(slot, 'home'),
+    cargo: path.join(slot, 'home', '.cargo'),
     tmp: path.join(slot, 'tmp'),
     bin: path.join(slot, 'bin'),
     turbo: path.join(path.dirname(slot), 'turbo'),
@@ -194,6 +213,15 @@ export function laneFolders(slot) {
 
 const INSTALLS_PACKAGES = /\bapt(?:-get)?\s+(?:[^\n;&|]*\s)?install\b/;
 const USES_SUDO = /\bsudo\b(?!\s+-n\b)/;
+const USES_BREW = /\bbrew\s+(?:tap|trust|install|upgrade|reinstall|link|update)\b/;
+
+/** A step that installs a program only when it is missing installs nothing when it is there. */
+function brewReason(script, machine) {
+  if (!USES_BREW.test(script)) return '';
+  const wanted = script.match(/if ! command -v ([\w.-]+)/)?.[1];
+  if (wanted && machine.programs.includes(wanted)) return '';
+  return `needs ${wanted ?? 'software from Homebrew'}, which you install yourself (docs/runbooks/private-repository.md, Part 2)`;
+}
 
 function commandReasons(script, machine) {
   const reasons = [];
@@ -206,6 +234,13 @@ function commandReasons(script, machine) {
   } else if (USES_SUDO.test(script) && !machine.disposable) {
     reasons.push('uses sudo, which only a cloud session may do');
   }
+  const brew = brewReason(script, machine);
+  if (brew) reasons.push(brew);
+  // Expo installs CocoaPods by itself when it does not find it.
+  if (/\bexpo\s+prebuild\b[^\n]*\bios\b/.test(script) && !machine.programs.includes('pod'))
+    reasons.push(
+      'needs CocoaPods, which you install yourself (docs/runbooks/private-repository.md, Part 2)',
+    );
   if (/playwright\s+install\b[^\n]*--with-deps/.test(script) && linux && !machine.disposable)
     reasons.push('installs system packages, which only a cloud session may do');
   if (
@@ -271,9 +306,11 @@ export function localHost(machine, { folders = laneFolders('/checks'), ports = {
       TZ: 'UTC',
       HOME: folders.home,
       TMPDIR: folders.tmp,
-      CARGO_HOME: `${machine.home}/.cargo`,
-      RUSTUP_HOME: `${machine.home}/.rustup`,
-      // A lane reads the commit it was given, never another remote or prompt.
+      CARGO_HOME: folders.cargo,
+      RUSTUP_HOME: machine.rustupHome,
+      ...(machine.disposable ? {} : { RUSTUP_AUTO_INSTALL: '0' }),
+      // Apple's Git brings a configuration of its own, which asks the keychain.
+      GIT_CONFIG_NOSYSTEM: '1',
       GIT_TERMINAL_PROMPT: '0',
       HUSKY: '0',
       PLAYWRIGHT_SKIP_BROWSER_GC: '1',
@@ -281,12 +318,16 @@ export function localHost(machine, { folders = laneFolders('/checks'), ports = {
       TURBO_CACHE_DIR: folders.turbo,
       TURBO_TELEMETRY_DISABLED: '1',
       ...(ports.proxy ? { AGI_DATABASE_WS_PROXY_PORT: String(ports.proxy) } : {}),
-      PATH: toolPath({ PATH: machine.path }, [
-        folders.bin,
-        machine.node,
-        `${machine.home}/.cargo/bin`,
-        ...(ports.bin ? [ports.bin] : []),
-      ]),
+      PATH: toolPath(
+        { PATH: machine.path },
+        [
+          folders.bin,
+          machine.node,
+          path.join(folders.cargo, 'bin'),
+          ...(ports.bin ? [ports.bin] : []),
+        ],
+        [path.join(machine.home, '.cargo/bin')],
+      ),
     },
     runnerReason(labels) {
       const label = labels.join(', ');
@@ -308,9 +349,15 @@ export function localHost(machine, { folders = laneFolders('/checks'), ports = {
     commandReasons: (script) => commandReasons(script, machine),
     services: services(machine),
     runsAfter: (id) => LANES_AFTER_OTHERS.has(id),
-    rustSetup: (toolchain) =>
-      `rustup toolchain list | grep -q '^${toolchain}' || ` +
-      `rustup toolchain install ${toolchain} --profile minimal --component clippy,rustfmt`,
+    rustSetup: (toolchain) => {
+      const install = `rustup toolchain install ${toolchain} --profile minimal --component clippy,rustfmt`;
+      return (
+        `rustup toolchain list | grep -q '^${toolchain}' || ` +
+        (machine.disposable
+          ? install
+          : `{ echo "Rust ${toolchain} is not installed here. Install it yourself: ${install}"; exit 1; }`)
+      );
+    },
     /** Keeps one folder a later lane asks for. Other uploads stay in the lane. */
     keepArtifact({ name, path: kept }) {
       if (!/^[\w./-]+$/.test(name) || !/^[\w./-]+$/.test(kept ?? '')) return null;
@@ -356,28 +403,80 @@ export function needsMachineAlone(lane) {
   );
 }
 
-/** An empty home that borrows the tool caches, so no lane reads the user's own settings. */
-export function prepareHome(folders, machine) {
-  for (const folder of [folders.home, folders.tmp, folders.bin, folders.turbo])
-    fs.mkdirSync(folder, { recursive: true });
-  for (const shared of SHARED_CACHES[machine.platform] ?? []) {
-    const source = path.join(machine.home, shared);
-    if (!fs.existsSync(source)) {
-      if (!shared.includes('cache') && !shared.includes('Caches') && !shared.includes('pnpm'))
-        continue;
-      fs.mkdirSync(source, { recursive: true });
-    }
-    const link = path.join(folders.home, shared);
-    fs.mkdirSync(path.dirname(link), { recursive: true });
-    fs.rmSync(link, { force: true });
-    fs.symlinkSync(source, link);
+/** Whether a lane drives an iOS simulator. It gets one of its own, made for it and deleted after it. */
+export function needsSimulator(lane) {
+  return lane.steps.some(
+    ({ step, skipped }) => !skipped && /\bsimctl\b|\bdetox\s+test\b/.test(String(step.run ?? '')),
+  );
+}
+
+/** The newest iOS of this Mac and a current Pro iPhone that runs it, as simctl names them. */
+export function simulatorModel({ runtimes, devicetypes }) {
+  const number = (text) => text.split('.').map(Number);
+  const newer = (a, b) => {
+    const [left, right] = [number(a.version), number(b.version)];
+    return right[0] - left[0] || (right[1] ?? 0) - (left[1] ?? 0);
+  };
+  const pro = ({ name }) => Number(name.match(/^iPhone (\d+) Pro$/)?.[1] ?? 0);
+  for (const runtime of runtimes
+    .filter((entry) => entry.isAvailable && /SimRuntime\.iOS-/.test(entry.identifier))
+    .sort(newer)) {
+    const supported = new Set((runtime.supportedDeviceTypes ?? []).map((type) => type.identifier));
+    const [device] = devicetypes
+      .filter((type) => supported.has(type.identifier) && pro(type))
+      .sort((a, b) => pro(b) - pro(a));
+    if (device) return { runtime: runtime.identifier, device: device.identifier };
   }
-  if (!machine.disposable) {
-    // No lane asks for administrator rights on a person's machine.
+  return null;
+}
+
+/** The name of a lane's simulator carries its process, so a later run can tell one left behind. */
+export const SIMULATOR_NAME = /^AGI checks (\d+)$/;
+
+function linkInto(folder, source, name = path.basename(source)) {
+  fs.mkdirSync(folder, { recursive: true });
+  const link = path.join(folder, name);
+  fs.rmSync(link, { recursive: true, force: true });
+  fs.symlinkSync(source, link);
+}
+
+/** An empty home that links downloads and programs, and none of the user's settings or sign-ins. */
+export function prepareHome(folders, machine) {
+  const { home, cargo, tmp, bin, turbo } = folders;
+  // What an earlier lane left in its home is gone before the next one starts.
+  fs.rmSync(home, { recursive: true, force: true });
+  for (const folder of [home, tmp, bin, turbo]) fs.mkdirSync(folder, { recursive: true });
+  const share = (source, target) => {
+    fs.mkdirSync(source, { recursive: true });
+    linkInto(path.join(home, path.dirname(target)), source, path.basename(target));
+  };
+  for (const shared of SHARED_CACHES[machine.platform] ?? [])
+    share(path.join(machine.home, shared), shared);
+  // A cloud session has downloaded its browser already. Elsewhere lanes keep their own, so that
+  // the browsers of the user are neither added to nor replaced.
+  const browsers = BROWSERS[machine.platform];
+  share(
+    machine.disposable
+      ? path.join(machine.home, browsers)
+      : path.join(machine.state, 'ms-playwright'),
+    browsers,
+  );
+  const realCargo = path.join(machine.home, '.cargo');
+  for (const shared of CARGO_DOWNLOADS) {
+    const source = path.join(realCargo, shared);
+    if (fs.existsSync(source)) linkInto(cargo, source);
+  }
+  for (const program of RUST_PROGRAMS) {
+    const source = path.join(realCargo, 'bin', program);
+    if (fs.existsSync(source)) linkInto(path.join(cargo, 'bin'), source);
+  }
+  if (fs.existsSync(machine.rustupHome)) linkInto(home, machine.rustupHome, '.rustup');
+  fs.writeFileSync(path.join(home, '.gitconfig'), LANE_GITCONFIG);
+  if (machine.disposable) return;
+  for (const program of REFUSED_PROGRAMS)
     fs.writeFileSync(
-      path.join(folders.bin, 'sudo'),
-      '#!/bin/sh\necho "pnpm checks never uses sudo on this machine" >&2\nexit 1\n',
+      path.join(bin, program),
+      `#!/bin/sh\necho "pnpm checks never runs ${program} on this machine" >&2\nexit 1\n`,
       { mode: 0o755 },
     );
-  }
 }

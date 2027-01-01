@@ -16,7 +16,9 @@ import {
   laneFolders,
   localHost,
   needsMachineAlone,
+  needsSimulator,
   prepareHome,
+  simulatorModel,
   toolPath,
 } from './host.mjs';
 import { freePorts, startPostgres } from './postgres.mjs';
@@ -48,6 +50,9 @@ const mac = {
   cloud: false,
   disposable: false,
   home: '/Users/someone',
+  state: '/Users/someone/.cache/agi-checks',
+  rustupHome: '/Users/someone/.rustup',
+  programs: ['applesimutils', 'pod'],
   node: '/node/bin',
   python: { command: 'python3.12', version: '3.12' },
   docker: false,
@@ -123,6 +128,52 @@ jobs:
       only(packages, { ...cloud, cloud: false, disposable: false }).reasons[0],
       /only a cloud session may do/,
     );
+  });
+
+  it('installs nothing on a Mac that lacks what the iOS job needs', () => {
+    const simulator = job('xcode-27', [
+      'if ! command -v applesimutils >/dev/null; then\n  brew tap wix/brew\n  brew install applesimutils\nfi',
+      'pnpm exec expo prebuild --platform ios --clean',
+    ]);
+    assert.equal(only(simulator, mac).supported, true);
+    assert.match(
+      only(simulator, { ...mac, programs: ['pod'] }).reasons[0],
+      /needs applesimutils, which you install yourself/,
+    );
+    assert.match(
+      only(simulator, { ...mac, programs: ['applesimutils'] }).reasons[0],
+      /needs CocoaPods, which you install yourself/,
+    );
+    assert.match(
+      only(job('macos-15', ['brew install cmake']), mac).reasons[0],
+      /needs software from Homebrew, which you install yourself/,
+    );
+  });
+
+  it('makes a simulator for a lane that needs one, of the newest iOS', () => {
+    const type = (name) => ({ name, identifier: `type.${name}` });
+    const runtime = (version, types, isAvailable = true) => ({
+      version,
+      isAvailable,
+      identifier: `com.apple.CoreSimulator.SimRuntime.iOS-${version}`,
+      supportedDeviceTypes: types.map(type),
+    });
+    const devicetypes = ['iPhone 17 Pro', 'iPhone 18 Pro', 'iPhone 19 Pro', 'iPhone Duo'].map(type);
+    const list = {
+      devicetypes,
+      runtimes: [
+        runtime('27.2', ['iPhone 18 Pro', 'iPhone 17 Pro']),
+        runtime('27.10', ['iPhone 17 Pro', 'iPhone 18 Pro', 'iPhone Duo']),
+        runtime('28.0', ['iPhone 19 Pro'], false),
+      ],
+    };
+    assert.deepEqual(simulatorModel(list), {
+      runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27.10',
+      device: 'type.iPhone 18 Pro',
+    });
+    assert.equal(simulatorModel({ devicetypes, runtimes: [] }), null);
+    assert.equal(needsSimulator(only(job('xcode-27', ['xcrun simctl list']), mac)), true);
+    assert.equal(needsSimulator(only(job('macos-15', ['cargo check']), mac)), false);
   });
 
   it('says why macOS and Windows jobs cannot run', () => {
@@ -233,16 +284,34 @@ describe('what a lane sees of this machine', () => {
     assert.equal(toolPath({ PATH: mac.path }, ['/first']), '/first:/usr/bin:/bin');
   });
 
-  it('gets an empty home with the tool caches, and a sudo that refuses', (t) => {
+  it('gets an empty home that links downloads and never the folders with sign-ins', (t) => {
     const folder = temporary(t);
     const home = path.join(folder, 'home');
-    fs.mkdirSync(path.join(home, '.cargo'), { recursive: true });
-    fs.writeFileSync(path.join(home, '.npmrc'), 'token');
+    fs.mkdirSync(path.join(home, '.cargo/registry'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.cargo/bin'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.cargo/bin/cargo'), '');
+    fs.writeFileSync(path.join(home, '.cargo/credentials.toml'), 'token');
     const folders = laneFolders(path.join(folder, 'work/1'));
-    prepareHome(folders, { ...mac, home });
-    assert.equal(fs.realpathSync(path.join(folders.home, '.cargo')), path.join(home, '.cargo'));
-    assert.equal(fs.existsSync(path.join(folders.home, '.npmrc')), false);
-    assert.equal(spawnSync(path.join(folders.bin, 'sudo'), ['true']).status, 1);
+    const machine = { ...mac, home, state: path.join(folder, 'state'), rustupHome: '/none' };
+    prepareHome(folders, machine);
+    const real = (...names) => fs.realpathSync(path.join(folders.home, ...names));
+    assert.equal(real('.cargo/registry'), path.join(home, '.cargo/registry'));
+    assert.equal(real('.cargo/bin/cargo'), path.join(home, '.cargo/bin/cargo'));
+    assert.deepEqual(fs.readdirSync(path.join(folders.home, '.cargo')).sort(), ['bin', 'registry']);
+    assert.equal(real('Library/pnpm/store'), path.join(home, 'Library/pnpm/store'));
+    assert.equal(fs.lstatSync(path.join(folders.home, 'Library/pnpm')).isSymbolicLink(), false);
+    assert.equal(
+      real('Library/Caches/ms-playwright'),
+      path.join(folder, 'state/ms-playwright'),
+      'lanes download browsers of their own',
+    );
+    for (const program of ['sudo', 'brew'])
+      assert.equal(spawnSync(path.join(folders.bin, program), ['install']).status, 1);
+
+    fs.writeFileSync(path.join(folders.home, 'left behind'), '');
+    prepareHome(folders, machine);
+    assert.equal(fs.existsSync(path.join(folders.home, 'left behind')), false);
+    assert.ok(fs.existsSync(path.join(home, '.cargo/credentials.toml')), 'the real home is intact');
   });
 });
 
