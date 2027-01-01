@@ -1,5 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MermaidModule = typeof import('mermaid');
 
@@ -16,6 +16,15 @@ import { clearMermaidSvgCache, MermaidDiagram } from '../MermaidDiagram';
 
 const ATTACKER_HOST = 'attacker.example';
 const DRAWN_SVG = '<svg><g><text>Start</text></g></svg>';
+
+const LIBRARY_LOAD_TIMEOUT_MS = 60_000;
+
+// Reading the library takes seconds on a busy machine, which is not what the first case measures.
+beforeAll(async () => {
+  const { default: mermaid } = await import('mermaid');
+  await mermaid.parse('flowchart TD\n  A --> B');
+  await mermaid.parse('sequenceDiagram\n  Alice->>Bob: hi');
+}, LIBRARY_LOAD_TIMEOUT_MS);
 
 beforeEach(() => {
   renderMock.mockReset();
