@@ -164,8 +164,9 @@ export interface CouncilCost {
   /** What no council of this make-up can do without, by the seat that does it. */
   necessaryBySeat: Map<string, number>;
   /**
-   * What its workers need at least to search or run code. The usual cost counts
-   * words, and on a cheap model the searches cost more than the words.
+   * What its workers, and every agent it may still add, need at least to search or
+   * run code. The usual cost counts words, and on a cheap model the searches cost
+   * more than the words.
    */
   toolRoomMicrousd: number;
   /** The part of the usual cost that proprietary models take. */
@@ -223,7 +224,7 @@ export function priceCouncil(input: {
           ...seats
             .filter((seat) => seat.function === 'specialist' || seat.function === 'verifier')
             .flatMap((seat) => seat.model ?? []),
-          ...(input.added && addable > 0 ? [input.added.id] : []),
+          ...(input.added ? Array<string>(addable).fill(input.added.id) : []),
         ]
       : [];
   const toolWork = (model: string, steps: number) => {

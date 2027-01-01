@@ -4,7 +4,7 @@ Status: Current
 Owner: Founder, with the engineering owner named on each risk
 Last updated: 2026-12-26
 
-Risks to the public Free launch (two calm weeks after the move to the Mac Studio, D-2026-12-29-01, not yet announced)
+Risks to the public Free launch (on Vercel and Neon since 2027-01-01, D-2027-01-01-01, not yet announced)
 and to the business behind it. A defect lives in
 `known-flaws.md`, a release blocker in `../blockers/`, a founder step in
 `../decisions/founder-actions.md`; this register only names the exposure those items add up to,
@@ -206,8 +206,8 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Likelihood: High. Impact: High (a stop reaches every signed-in surface, and up to a day of data can be
   lost).
 - Owner: Founder for the machine; Platform lead for the server software.
-- Rests on: the web app, database, cache and relay are to run on one Mac Studio by 2027-01-01
-  (D-2026-12-25-02). It is prepared, and nothing of it has run on a Mac
+- Rests on: the web app, database, cache and relay are to run on one Mac Studio at a later date the
+  founder names (D-2026-12-25-02, D-2027-01-01-01). It is prepared, and nothing of it has run on a Mac
   (`docs/work/mac-studio-first-run.md`). No second machine takes over, a power cut lasts until somebody
   types the password, and copies are made once a night (`docs/runbooks/self-host.md`, "What is weaker
   than today"). Its open gaps are in `../blockers/34-business-continuity-open-gaps.md`. The operator

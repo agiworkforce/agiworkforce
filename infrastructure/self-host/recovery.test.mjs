@@ -1109,3 +1109,21 @@ onLinux('a new machine takes the settings of the app out of a stored backup', (t
   assert.doesNotMatch(result.stdout + result.stderr, /from-backup/);
   assert.deepEqual(readdirSync(path.join(host.state, 'work')), []);
 });
+
+test('each nightly copy is restored on the server before it is encrypted and sent away', () => {
+  const host = readFileSync(new URL('./host.sh', import.meta.url), 'utf8');
+  assert.match(host, /OnCalendar=\*-\*-\* 02:35:00 UTC/);
+  const backup = host.slice(host.indexOf('\nbackup() {'), host.indexOf('\nfetch_backup() {'));
+  const steps = [
+    'agi-db dump /work/database.dump',
+    'agi-db restore /work/database.dump agi_restore_check',
+    'age --encrypt',
+    'store put',
+  ].map((step) => backup.indexOf(step));
+  assert.ok(steps[0] > -1, 'the nightly copy is made');
+  assert.deepEqual(
+    steps,
+    [...steps].sort((a, b) => a - b),
+    'copy, restore, encrypt, send, in that order',
+  );
+});

@@ -95,6 +95,25 @@ describe('what a council is expected to use', () => {
     expect(price(false).toolRoomMicrousd).toBe(0);
   });
 
+  it('makes that room for every agent it may still add, not for the first one only', () => {
+    const config = { ...testConfig(undefined, 'low-cost'), webResearch: true, delegation: true };
+    const seats = seatsOf(config);
+    const model = testModel(0);
+    const room = (addable: number) =>
+      priceCouncil({
+        config: { ...config, limits: { ...config.limits, maxAgents: seats.length + addable } },
+        seats,
+        sharedTokens: 300,
+        planTier: 'max',
+        maxEffort: null,
+        added: { id: model } as CouncilModel,
+      });
+    const one = room(1).toolRoomMicrousd - room(0).toolRoomMicrousd;
+    expect(one).toBeGreaterThan(0);
+    expect(room(2).toolRoomMicrousd - room(0).toolRoomMicrousd).toBe(2 * one);
+    expect(room(2).mostMicrousd).toBeGreaterThan(room(1).mostMicrousd + one);
+  });
+
   it('gives shares that add up, by agent and by model', () => {
     const config = testConfig(undefined, 'research');
     const cost = costOf(config);

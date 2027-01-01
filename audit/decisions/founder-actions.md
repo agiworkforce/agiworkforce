@@ -648,7 +648,7 @@ stand on the site for 30 days first. Then follow `docs/MAC_STUDIO_SETUP.md`. You
 **Needed first** `/subprocessors`, the privacy pages and `/trust` must say where data lives before customer data moves (agent; the wording is in git at `f44d43ee25`).
 **How to verify completion** `bash infrastructure/self-host/live.sh check` names no problem, `test-backup` succeeds, and
 the product returned after one real power cut.
-**Impact** RELEASE-BLOCKING (the public launch waits for it). It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
+**Impact** NON-BLOCKING: the launch happens on Vercel and Neon (D-2027-01-01-01). It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
