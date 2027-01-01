@@ -22,7 +22,9 @@ vi.mock('@/lib/logger', () => ({
 const GMAIL_REQUEST = ['gmail.readonly', 'gmail.compose'].map(
   (name) => `https://www.googleapis.com/auth/${name}`,
 );
-vi.mock('@/lib/connectors/oauth-registry', () => ({
+type RegistryModule = typeof import('@/lib/connectors/oauth-registry');
+vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
+  ...(await importOriginal<RegistryModule>()),
   getConnectorOAuthProvider: (connectorId: string) =>
     connectorId === 'gmail' ? { scopes: GMAIL_REQUEST } : null,
 }));
