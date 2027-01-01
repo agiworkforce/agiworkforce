@@ -14,6 +14,15 @@ const UNGATED_FREQUENT_CRONS: Readonly<Record<string, string>> = {
     'each run counts only the window since the previous run, so skipping one loses alerts; its Redis marker already skips Postgres while idle',
 };
 
+/** Jobs on a minute a public page prints, each with why that costs the database little. */
+const PUBLISHED_MINUTE_CRONS: Readonly<Record<string, string>> = {
+  '/api/cron/purge-security-audit-logs':
+    '/privacy, /privacy/india and /security print its time; it runs once a day',
+  '/api/cron/purge-deleted-accounts': '/security prints its time; it runs once a day',
+  '/api/cron/reclaim-sandboxes':
+    '/security prints its minute; it asks the database nothing while no sandbox or agent needs it (its route.test.ts)',
+};
+
 function scheduledCrons(): Array<{ path: string; schedule: string }> {
   const config = JSON.parse(readFileSync(join(REPO_ROOT, 'vercel.json'), 'utf8')) as {
     crons?: Array<{ path: string; schedule: string }>;
@@ -43,6 +52,35 @@ describe('crons fit the database low-power window', () => {
           (minute) => minute < LOW_POWER_CRON_WINDOW_MINUTES,
         ),
     );
+
+    expect(outside.map(({ path }) => path).sort()).toEqual(
+      Object.keys(PUBLISHED_MINUTE_CRONS).sort(),
+    );
+  });
+
+  it('never gates a job whose published minute is outside the window, which would end it', () => {
+    for (const path of Object.keys(PUBLISHED_MINUTE_CRONS)) {
+      expect(routeSource(path).includes('lowPowerCronSkip()'), path).toBe(false);
+    }
+  });
+
+  it('keeps the launch-day schedules inside the window too, so low power can stay on', () => {
+    const rows = [
+      ...readFileSync(
+        join(REPO_ROOT, 'docs', 'runbooks', 'pre-launch-cost-posture.md'),
+        'utf8',
+      ).matchAll(/^\| `(\/api\/cron\/[a-z-]+)`\s*\| `[^`]+`\s*\| `([^`]+)`/gmu),
+    ];
+    expect(rows.length).toBeGreaterThan(0);
+    const outside = rows
+      .filter(([, path]) => !(path! in PUBLISHED_MINUTE_CRONS))
+      .filter(
+        ([, , schedule]) =>
+          !minutesOf(schedule!.split(' ')[0]!).some(
+            (minute) => minute < LOW_POWER_CRON_WINDOW_MINUTES,
+          ),
+      )
+      .map(([, path, schedule]) => `${path} ${schedule}`);
 
     expect(outside).toEqual([]);
   });
@@ -77,6 +115,7 @@ describe('crons fit the database low-power window', () => {
 
   it('runs every cron that is not gated only inside the window, so it shares the hourly wake', () => {
     const late = scheduledCrons()
+      .filter(({ path }) => !(path in PUBLISHED_MINUTE_CRONS))
       .filter(({ schedule }) => {
         const [minute, hour] = schedule.split(' ');
         return hour !== '*' || minutesOf(minute!).length === 1;

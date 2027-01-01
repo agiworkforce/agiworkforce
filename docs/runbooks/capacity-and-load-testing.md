@@ -113,15 +113,20 @@ Both limits read on 2026-12-05 at https://neon.com/docs/introduction/plans.
   so repeat visits are served by the CDN, not the database.
 - **Compute.** Set `AGI_DB_LOW_POWER=1` in Production. Crons that run more than
   once an hour then do their work only in the first
-  `LOW_POWER_CRON_WINDOW_MINUTES` (15) minutes of each UTC hour and answer
+  `LOW_POWER_CRON_WINDOW_MINUTES` (5) minutes of each UTC hour and answer
   `{"skipped":"db_low_power"}` otherwise, and every hourly or daily cron is
   scheduled inside that window, so the database wakes once an hour.
-  `apps/web/__tests__/cron-low-power-window.test.ts` keeps new crons inside it.
+  `apps/web/__tests__/cron-low-power-window.test.ts` keeps new crons inside it
+  and names the three whose minute a public page prints. What else can wake it,
+  and how to read the month's pace, is in
+  `docs/runbooks/pre-launch-cost-posture.md`.
 - **What users notice in low-power mode.** Scheduled tasks can start up to an
   hour late; the missed-run grace widens to two hours, so a late run still
   runs, though the schedule screen still describes the 15-minute cadence.
-  Background jobs and reapers do their work only in that first quarter hour,
-  and the health probe runs only at :00 and :10, so an outage can go unpaged
+  A queued background job runs within five minutes of falling due; what the drain
+  finds by itself (a job whose worker died, an overdue support case) and the
+  reapers wait for the next hour. The health probe runs only at :00, and at :10
+  to confirm a miss, so an outage can go unpaged
   for up to about 70 minutes (`docs/runbooks/incident-response.md`). Reservation recovery
   runs hourly too, so a reservation stranded by a dead turn can hold a user's
   quota and show "limit reached" for up to an hour; turn the mode off for

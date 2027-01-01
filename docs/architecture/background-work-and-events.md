@@ -78,9 +78,11 @@ Each call carries `Authorization: Bearer` with `CRON_SECRET`. `verifyCronRequest
 the secret is missing, on a developer's laptop too.
 
 **Low-power mode.** With `AGI_DB_LOW_POWER=1`, almost every job that runs more than once an hour answers
-`{"skipped":"db_low_power"}` after the first 15 minutes of each hour, so the database can sleep
-(`apps/web/lib/server/cron-low-power.ts`). A skipped run is not a fault. Its last recorded value in Production is on, from the release preparation of 31 October
-(`audit/live-check/neon-free-plan-readiness.md`). It has not been read again since.
+`{"skipped":"db_low_power"}` after the first 5 minutes of each hour, so the database can sleep
+(`apps/web/lib/server/cron-low-power.ts`). A skipped run is not a fault. The mode was seen working in Production on
+2027-01-01. Three jobs still run outside those minutes when a note in the key-value store says there is work:
+`drain-background-jobs` when a queued job is due, `drain-audit-streams` when a workspace streams, and `health-probe` to
+confirm a first miss. `docs/runbooks/pre-launch-cost-posture.md` says how long the database is awake and how to check it.
 `docs/runbooks/capacity-and-load-testing.md` says what users notice.
 
 ### Add a scheduled job
@@ -89,7 +91,7 @@ the secret is missing, on a developer's laptop too.
    it refuses. Declare `runtime` and `maxDuration`, limit every loop with a named constant the code reads, and
    write one log line for each run.
 2. Make it safe to run twice and to stop halfway: take rows that are due, in batches, and commit each batch.
-3. Add it to `crons` in `vercel.json` with five fields. Give it a minute below 15, so low-power mode never
+3. Add it to `crons` in `vercel.json` with five fields. Give it a minute from 0 to 3, so low-power mode never
    starves it, and a time no other long job uses. If it runs more than once an hour, call
    `lowPowerCronSkip()`. Housekeeping runs once a day or less. A job that runs more often than once a day must also be
    added to `PRODUCT_CADENCE_CRONS` (a promise to customers) or `MONITORING_CRONS` (never more often than the interval
@@ -155,6 +157,9 @@ stateDiagram-v2
 - **Running.** `drain-background-jobs` calls `drainBackgroundJobs` in `apps/web/lib/jobs/job-drain.ts`. It returns jobs
   whose lease ran out, claims work with `for update skip locked`, shares turns between customers, and starts only
   what fits in its remaining time.
+- **In low-power mode.** `enqueueJob`, a failed attempt and a retry by staff note when the job falls due
+  (`apps/web/lib/jobs/due-marks.ts`, in the key-value store). The drain reads those notes every five minutes and opens
+  the database outside the hourly window only when one is due. A note that is lost costs a wait until the next hour.
 - **Before the drain.** The same route also runs one tick of the improvement engine (`advanceImprovement` in
   `apps/web/lib/improvement/advance.ts`): it queues reports, tasks and notices, ends expired work and closes finished
   watches. Switched off, it only ends expired work and tells running tasks to stop.
@@ -360,7 +365,7 @@ These jobs exist because a process can die at any moment. Each one finds work no
 1. **Is the timer calling?** On Vercel, open the project's scheduled jobs and their logs. On our own machine,
    `bash infrastructure/self-host/live.sh logs scheduler`. No call at all, for every job, means the timer or the secret.
 2. **What did the route answer?** 401: `CRON_SECRET` is missing or differs. `skipped` with `db_low_power`: low-power mode,
-   wait for the next hour. 500 or 503: read the log line; the database may be paused.
+   and nothing was known to be due; wait for the next hour. 500 or 503: read the log line; the database may be paused.
 3. **Is it one queue?** The staff console has a background jobs panel at `/admin#operations`, fed by `/api/admin/background-jobs`. It shows
    waiting, running and dead jobs for each queue, the reason a job died, and a retry button. Fix the cause before you
    retry. Only the platform administrator can open it ([`administration.md`](administration.md)). With the Engineering
@@ -407,9 +412,7 @@ These jobs exist because a process can die at any moment. Each one finds work no
 - `WEB-PR-REVIEW-DEBOUNCE-RACE-01`: two deliveries for one pull request at the same moment can start two reviews.
 - No code opens the Google Calendar watch channel that a calendar trigger waits for, so that trigger cannot fire until
   somebody registers the channel.
-- `AGI_DB_LOW_POWER` was last recorded as on in Production on 31 October
-  (`audit/live-check/neon-free-plan-readiness.md`) and not read again since. The state of each webhook at its sender was
-  not read. The project's environment and the sender's settings page settle them.
+- The state of each webhook at its sender was not read. The sender's settings page settles it.
 - The checks above read source text and have known blind spots: `AUDIT-CRON-ROUTE-TEXT-CREDIT-01`,
   `AUDIT-CRON-SCHEDULE-VALIDATION-GAP-01`, `AUDIT-RETRY-REGISTRY-EMPTY-OBLIGATIONS-01`,
   `AUDIT-UNSAFE-RETRY-CALL-ARGUMENT-BINDING-01` and `AUDIT-IDEMPOTENCY-FENCE-NOOP-CREDIT-01`. A green check is not a
