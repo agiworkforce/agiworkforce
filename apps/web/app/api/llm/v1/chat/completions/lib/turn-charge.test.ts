@@ -577,7 +577,6 @@ describe.each([
             tokenMicrousd: priceOf(ANSWER_USAGE),
             toolMicrousd: 0,
             absorbedMicrousd: expect.any(Number),
-            oneCallMicrousd: expect.any(Number),
           },
         }),
       );
