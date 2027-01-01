@@ -87,6 +87,7 @@ export { settingsSections } from './turn/settings-pages';
 const MAX_OUTPUT_TOKENS = 1000;
 
 const MIN_QUERY_TERMS = 3;
+const OFFERED_ARTICLES = 3;
 
 const ACCOUNT_TOOLS_FOR_FINDINGS: ReadonlySet<string> = new Set([
   'billing.transactions',
@@ -394,7 +395,7 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
       COPY.withheld,
       'malformed_model_output',
       state.checks,
-      [],
+      articlesFor(chunks),
       route,
       'schema',
       context.thread,
@@ -516,7 +517,7 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
       COPY.withheld,
       'unverifiable_citation',
       state.checks,
-      [],
+      articlesFor(chunks),
       route,
       rejection,
       context.thread,
@@ -656,6 +657,16 @@ function caseHistoryReply(findings: SupportToolFindings): string {
         ? '1 has an open case'
         : `${open} have an open case`;
   return `I checked your support history: you have ${conversations}, and ${cases}. Each conversation shows its case status in the support messenger. If you were given a reference I can't match here, a person on the support team can look it up.`;
+}
+
+/** The articles found for the question, one link each, for the reader to open. */
+function articlesFor(chunks: readonly RetrievedChunk[]): SupportAssistantPayload['citations'] {
+  const byTitle = new Map<string, SupportAssistantPayload['citations'][number]>();
+  for (const chunk of chunks) {
+    const citation = chunkCitation(chunk);
+    if (!byTitle.has(citation.title)) byTitle.set(citation.title, citation);
+  }
+  return [...byTitle.values()].slice(0, OFFERED_ARTICLES);
 }
 
 function withheldResult(

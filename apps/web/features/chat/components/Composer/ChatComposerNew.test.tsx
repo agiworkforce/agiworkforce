@@ -93,6 +93,7 @@ const chatComposerMocks = vi.hoisted(() => ({
   mediaAvailability: {
     status: 'ready' as 'loading' | 'ready' | 'error',
     error: null as string | null,
+    admissions: [] as Array<{ model_id: string; kind: string; state: string }>,
     admissionFor: vi.fn(),
     retry: vi.fn(),
   },
@@ -1694,7 +1695,7 @@ describe('ChatComposerNew', () => {
       await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
       expect(screen.getByTestId('composer-council-pill')).toHaveTextContent('Council');
       expect(await screen.findByTestId('council-composer-cost')).toHaveTextContent(
-        'Very high cost',
+        'Very high cost: uses much more of your limit',
       );
       // The council chooses its models, so none is named beside it.
       expect(screen.queryByTestId('composer-footer')).not.toBeInTheDocument();
@@ -2211,7 +2212,7 @@ describe('ChatComposerNew', () => {
     expandPlusMenuMore();
     fireEvent.click(screen.getByText('Skills'));
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage skills' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'See skills' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('skills');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -2262,9 +2263,9 @@ describe('ChatComposerNew', () => {
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
     expect(screen.getByRole('group', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
-    expect(screen.getByText('No connectors connected yet.')).toBeInTheDocument();
+    expect(screen.getByText('Connect an app so AGI can use it.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage connectors' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Connect an app' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -3419,6 +3420,33 @@ describe('ChatComposerNew', () => {
         });
       });
       expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('starts with the video model the server names first, until the person picks another', async () => {
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
+      const leading = VIDEO_MODELS.at(-1)!;
+      const other = VIDEO_MODELS[0]!;
+      expect(leading.id).not.toBe(other.id);
+      chatComposerMocks.mediaAvailability.admissions = [leading, other].map((model) => ({
+        model_id: model.id,
+        kind: 'video',
+        state: 'enabled',
+      }));
+      try {
+        render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+        expandPlusMenuMore();
+        fireEvent.click(screen.getByText('Create video'));
+
+        const picker = screen.getByRole('button', { name: 'Select video model' });
+        await waitFor(() => expect(picker).toHaveTextContent(leading.label));
+
+        fireEvent.click(picker);
+        fireEvent.click(screen.getByRole('button', { name: other.label }));
+        await waitFor(() => expect(picker).toHaveTextContent(other.label));
+      } finally {
+        chatComposerMocks.mediaAvailability.admissions = [];
+      }
     });
 
     it('explains that the deployment is not ready when video storage is not configured', () => {

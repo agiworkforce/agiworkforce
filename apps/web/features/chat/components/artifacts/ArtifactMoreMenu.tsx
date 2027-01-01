@@ -144,7 +144,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
                     item.onSelect();
                   }}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9',
+                    'flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9',
                     item.className,
                   )}
                   aria-label={item.ariaLabel}

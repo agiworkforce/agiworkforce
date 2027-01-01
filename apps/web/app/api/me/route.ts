@@ -329,7 +329,6 @@ async function handleGetMe(request: NextRequest) {
       ...(subscriptionSource === 'unverified' ? {} : { subscription_source: subscriptionSource }),
       billing_owner: resolveBillingOwner({
         holdsOrganizationSeat: entitlement.seatSource !== null,
-        planTier: subscription?.plan_tier,
       }),
     };
 

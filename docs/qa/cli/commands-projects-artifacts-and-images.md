@@ -54,7 +54,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 12 | Loading | Run `agi projects list` | A result within the wait | 30 s |
 | 13 | Repeated press | Run `agi projects create QA --description test` | "Created 'QA' in your account (" | 30 s |
 | 14 | Repeated press | Run `agi projects create QA --description test` | A second project of that name with another id, or a refusal. Write which | 30 s |
-| 15 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 15 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 16 | Session ends while idle | Run `agi projects list` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 17 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 18 | Session ends mid-action | Run `agi projects list` | The projects of before | 30 s |
@@ -113,7 +113,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Run `agi artifacts list` | A result within the wait | 30 s |
 | 12 | Repeated press | Run `agi artifacts publish ID --audience workspace` | The same address as before, not a second page. Write which | 30 s |
-| 13 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 13 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 14 | Session ends while idle | Run `agi artifacts list` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 15 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 16 | Session ends mid-action | Run `agi artifacts published` | What was published before is still published | 30 s |
@@ -168,7 +168,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | --- | --- | --- | --- | --- |
 | 9 | Loading | Run `agi image "a blue square" --out qa2.png` | Nothing is half written: the path prints when the picture is saved | 120 s |
 | 10 | Repeated press | Run `agi image --again` | One new file for one run | 120 s |
-| 11 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 11 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 12 | Session ends while idle | Run `agi image "a blue square" --out no.png` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 13 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 14 | Session ends mid-action | Run `agi image "a blue square" --out qa3.png` | The run starts | 10 s |

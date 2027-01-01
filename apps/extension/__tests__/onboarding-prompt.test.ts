@@ -223,6 +223,20 @@ describe('side panel tour', () => {
 describe('slim onboarding prompt', () => {
   beforeEach(() => chromeWith({}));
 
+  it('does not show the pin hint over a chat that started before it was ready', async () => {
+    const dismissPin = vi.fn();
+    const prompt = mountOnboardingPrompt(document.createElement('div'), {
+      kind: async () => 'pin',
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
+      dismissPin,
+    });
+    prompt.closePin();
+    await prompt.shown;
+    expect(prompt.element.classList.contains('visible')).toBe(false);
+    expect(dismissPin).not.toHaveBeenCalled();
+  });
+
   it('shows nothing when there is nothing to ask', async () => {
     const parent = document.createElement('div');
     const prompt = mountOnboardingPrompt(parent, {

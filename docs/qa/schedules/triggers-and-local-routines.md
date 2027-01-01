@@ -224,14 +224,14 @@ First run: to confirm
 
 - Start: AGI Desktop against the local stack, signed in as `lane-desktop`, on the "Scheduled" page. The test model server is running.
 - State: no local routines. An empty folder `agi-qa-files/routine` exists.
-- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. After a restart, allow the agent in the folder again. The model may run in the cloud." and the button "New local routine".
+- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. After a restart, allow the agent in the folder again. The model may run in the cloud." and the button "New task on this computer".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "No local routines on this device." | 10 s |
-| 2 | Click "New local routine" | A dialog "New local routine" with "Tool approvals stay on. It never moves to the cloud.", "Project folder" with "Choose an approved folder", "Model" with "Choose a model" and a greyed out "Allow and create routine". If a folder was approved before, the lists are already filled | 3 s |
+| 1 | Look | "No tasks on this computer yet." | 10 s |
+| 2 | Click "New task on this computer" | A dialog "New task on this computer" with "Tool approvals stay on. It never moves to the cloud.", "Project folder" with "Choose an approved folder", "Model" with "Choose a model" and a greyed out "Allow and create task". If a folder was approved before, the lists are already filled | 3 s |
 | 3 | Type `QA local` in "Name" | The words stand in the field | 2 s |
 | 4 | Click "Choose folder" | The Mac's window for choosing a folder | 5 s |
 | 5 | Choose `agi-qa-files/routine` | "Project folder" shows the folder's name | 5 s |
@@ -251,7 +251,7 @@ First run: to confirm
 | 19 | Click the list "If a run is missed" | "Run once when available" and "Skip missed runs" | 2 s |
 | 20 | Press Escape | The list closes, the dialog stays | 2 s |
 | 21 | Scroll to the bottom of the dialog | Switches "Keep this computer awake while running" (off), "Desktop notifications", "Notify on success", "Notify on failure" and "Notify when approval is needed" (on) | 2 s |
-| 22 | Click "Allow and create routine" | "Saving…", the dialog closes and a row "QA local" with "Scheduled", "Next:" a date and the buttons "Pause" and "Remove" | 15 s |
+| 22 | Click "Allow and create task" | "Saving…", the dialog closes and a row "QA local" with "Scheduled", "Next:" a date and the buttons "Pause" and "Remove" | 15 s |
 | 23 | Click "Pause" | The row says "Paused" and the button "Resume" | 5 s |
 | 24 | Click "Resume" | "Scheduled" and "Next:" again | 5 s |
 
@@ -262,18 +262,18 @@ First run: to confirm
 | 25 | Refresh | Quit AGI Desktop | The app is closed | 5 s |
 | 26 | Refresh | Open AGI Desktop on the "Scheduled" page | The row "QA local" says "Waiting for permission" with the button "Allow agent" and "Allow the agent in this folder again to run this routine. The permission ends when the app quits." It is not "Paused". Bring another program to the front: the Mac shows one notification, "A local routine is waiting in routine", that names the routine | 30 s |
 | 27 | Refresh | Click "Allow agent" and answer the program's question with the choice that allows it | "Waiting for permission" and "Allow agent" are gone, and "Next:" shows a date | 15 s |
-| 28 | Input limits | Click "New local routine" | An empty dialog | 3 s |
-| 29 | Input limits | Click "Allow and create routine" | The browser's message under "Name" asks you to fill in the field, and nothing is made | 10 s |
+| 28 | Input limits | Click "New task on this computer" | An empty dialog | 3 s |
+| 29 | Input limits | Click "Allow and create task" | The browser's message under "Name" asks you to fill in the field, and nothing is made | 10 s |
 | 30 | Input limits | Type 200 letters `a` in "Name" | The field takes 200 and not one more | 15 s |
 | 31 | Input limits | Clear the field "Name" | The field is empty | 2 s |
 | 32 | Input limits | Type `QA <b>😀 سلام` in "Name" | The characters stand as typed | 2 s |
 | 33 | Loading | Type `QA short` in "Instructions" | The words stand in the box | 2 s |
 | 34 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
 | 35 | Input limits | Type `0` in "Minutes" | The field shows 0 | 2 s |
-| 36 | Input limits | Click "Allow and create routine" | The browser's message under "Minutes" says the number is too small, and nothing is made | 3 s |
+| 36 | Input limits | Click "Allow and create task" | The browser's message under "Minutes" says the number is too small, and nothing is made | 3 s |
 | 37 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
 | 38 | Input limits | Type `60` in "Minutes" | The field shows 60 | 2 s |
-| 39 | Repeated press | Rapid-click "Allow and create routine" | One row "QA <b>😀 سلام" only, its name shown as text | 15 s |
+| 39 | Repeated press | Rapid-click "Allow and create task" | One row "QA <b>😀 سلام" only, its name shown as text | 15 s |
 | 40 | Empty | Click "Remove" on that row | A question Remove QA <b>😀 سلام? with "The active run stops. Its session stays in Code." and "Remove routine" | 3 s |
 | 41 | Empty | Click "Remove routine" | The row is gone | 5 s |
 | 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |

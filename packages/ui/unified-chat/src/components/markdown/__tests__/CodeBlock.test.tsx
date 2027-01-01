@@ -17,6 +17,7 @@ vi.mock('../MermaidDiagram', () => ({
 }));
 
 const { CodeBlock } = await import('../CodeBlock');
+const { CodeBlockEditorContext } = await import('../codeBlockEditor');
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -284,5 +285,51 @@ describe('CodeBlock language token', () => {
       'shell-session',
     );
     view.unmount();
+  });
+});
+
+describe('CodeBlock with a sheet', () => {
+  const SHEET = 'Item,Count\nPencil,12\n"Note, large",3\n';
+
+  it('draws a CSV block as a table, never as comma text', () => {
+    const { container, unmount } = mountClient(
+      <CodeBlock className="language-csv">{SHEET}</CodeBlock>,
+    );
+    const cells = (selector: string) =>
+      Array.from(container.querySelectorAll(selector), (cell) => cell.textContent);
+    expect(cells('thead th')).toEqual(['Item', 'Count']);
+    expect(cells('tbody td')).toEqual(['Pencil', '12', 'Note, large', '3']);
+    expect(container.querySelector('pre')).toBeNull();
+    unmount();
+  });
+
+  it('opens beside the chat only where the surface has a panel for it', () => {
+    const open = vi.fn();
+    const { container, unmount } = mountClient(
+      <CodeBlockEditorContext.Provider value={open}>
+        <CodeBlock className="language-csv">{SHEET}</CodeBlock>
+      </CodeBlockEditorContext.Provider>,
+    );
+    const button = container.querySelector<HTMLButtonElement>(
+      '[aria-label="Open this table beside the chat"]',
+    );
+    act(() => button!.click());
+    expect(open).toHaveBeenCalledWith(SHEET.trimEnd());
+    unmount();
+
+    const without = mountClient(<CodeBlock className="language-csv">{SHEET}</CodeBlock>);
+    expect(
+      without.container.querySelector('[aria-label="Open this table beside the chat"]'),
+    ).toBeNull();
+    without.unmount();
+  });
+
+  it('keeps text that is no table as code', () => {
+    const { container, unmount } = mountClient(
+      <CodeBlock className="language-csv">{'only one line'}</CodeBlock>,
+    );
+    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('pre')).not.toBeNull();
+    unmount();
   });
 });

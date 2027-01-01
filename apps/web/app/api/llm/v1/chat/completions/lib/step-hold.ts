@@ -233,11 +233,13 @@ export function expectedStepCost(input: {
 }): StepCost {
   const { provider, request, previous } = input;
   const metadata = getModelMetadataById(request.model);
+  // The counts below are ours, built the way the maker counts.
+  const maker = metadata?.provider ?? provider;
   const speed = request.speed === 'fast' ? { speed: 'fast' as const } : {};
   const price = (usage: Partial<TokenUsage>): number => {
     const full = { promptTokens: 0, completionTokens: 0, totalTokens: 0, ...speed, ...usage };
     return (
-      LLMCostCalculator.calculateListCostMicrousd(request.model, full) ??
+      LLMCostCalculator.calculateListCostMicrousd(maker, request.model, full) ??
       LLMCostCalculator.calculateCostMicrousd(provider, request.model, full)
     );
   };
@@ -249,9 +251,7 @@ export function expectedStepCost(input: {
       ? prompt - known
       : 0;
   const callMicrousd = price({
-    promptTokens: isCacheTokensDisjointFromInput(metadata?.provider ?? provider)
-      ? prompt - written
-      : prompt,
+    promptTokens: isCacheTokensDisjointFromInput(maker) ? prompt - written : prompt,
     cacheCreationInputTokens: written,
     completionTokens: request.max_tokens,
     totalTokens: prompt + request.max_tokens,

@@ -97,12 +97,12 @@ describe('cost events carry the task they bought and how it ended', () => {
     const db = fakeDb([
       {
         delivered_tasks: 4,
-        delivered_task_cost_cents: 200,
+        delivered_microusd: 2_000_000,
         repeated_tasks: 1,
-        repeat_cost_cents: 60,
+        repeat_microusd: 600_000,
         undelivered_events: 2,
-        undelivered_cost_cents: 25,
-        unattributed_cost_cents: 5,
+        undelivered_microusd: 250_000,
+        unattributed_microusd: 50_000,
       },
     ]);
 

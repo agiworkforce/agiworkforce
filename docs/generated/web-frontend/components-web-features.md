@@ -580,6 +580,20 @@ Built from: `Metric`, `Section`, `Spinner`.
 
 No props.
 
+### ServicesPanel
+
+Which service does each job, with what one use costs us.
+
+File: [`SettingsRegistryPanel.tsx`](../../../apps/web/features/admin/components/SettingsRegistryPanel.tsx). Imported by 1 file of the web app. Tested in `SettingsRegistryPanel.test.tsx`.
+
+Used in: `features/admin/pages/OperatorDashboardPage.tsx`.
+
+Shown on: `/admin`.
+
+Built from: `SettingsRegistryPanel`.
+
+No props.
+
 ### SettingsRegistryPanel
 
 Every tunable value of the platform in one place: its value, where that came from, its bounds and default, who changed it last, and a rollback to what it replaced.
@@ -590,9 +604,13 @@ Used in: `app/admin/staff/StaffRoleShell.tsx`, `features/admin/pages/OperatorDas
 
 Shown on: `/admin`, `/admin/staff/[role]`.
 
-Built from: `SettingCard`, `Spinner`; the hooks `useConfirmAction`, `useStepUp`.
+Built from: `ServiceRow`, `SettingCard`, `Spinner`; the hooks `useConfirmAction`, `useStepUp`.
 
-No props.
+| Prop | Type | Default |
+| --- | --- | --- |
+| `title` | `string` | `'Settings'` |
+| `intro` | `string` | `'Values you can change without a deploy. Every change is rec...` |
+| `areas` | `readonly SettingArea[]` | `GENERAL_AREAS` |
 
 ### StaffAccessPanel
 
@@ -698,7 +716,7 @@ Used in: `app/admin/page.tsx`.
 
 Shown on: `/admin`.
 
-Built from: `AccountLookupPanel`, `ActionAnswer`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel` and 34 more; the hooks `useActionAnswer`, `useConfirmAction`, `useStepUp`.
+Built from: `AccountLookupPanel`, `ActionAnswer`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel` and 35 more; the hooks `useActionAnswer`, `useConfirmAction`, `useStepUp`.
 
 Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
@@ -7630,6 +7648,7 @@ Described in: [pages-account-settings.md](../../../docs/architecture/web-fronten
 | --- | --- | --- |
 | `emailEditorActive` | `boolean` | `true` |
 | `deletionActionsActive` | `boolean` | `true` |
+| `endOfPage` | `HTMLElement \| null` | `null` |
 
 ### AppearanceSection
 
@@ -7900,6 +7919,7 @@ Described in: [pages-account-settings.md](../../../docs/architecture/web-fronten
 | --- | --- | --- |
 | `active` | `boolean` | `true` |
 | `showHeader` | `boolean` | `true` |
+| `belowHeader` | `ReactNode` | `null` |
 
 ### TimeFocusSection
 
@@ -7973,7 +7993,7 @@ Used in: `app/workspace/policy/page.tsx`.
 
 Shown on: `/workspace/policy`.
 
-Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`.
+Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`.
 
 No props.
 
@@ -8207,7 +8227,7 @@ Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `Button`, `Dialog`, `DialogContent`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogTitle`, `Input` and 3 more; the hooks `useConfirmAction`, `useUnsavedChangesGuard`.
+Built from: `Button`, `Dialog`, `DialogContent`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogTitle`, `FieldError` and 4 more; the hooks `useConfirmAction`, `useUnsavedChangesGuard`.
 
 Described in: [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
 
@@ -8604,11 +8624,11 @@ Built from: `MessageSupportLink`.
 
 An inline "Message support" control for page copy.
 
-File: [`MessageSupportLink.tsx`](../../../apps/web/features/support/components/MessageSupportLink.tsx). Imported by 6 files of the web app. No test imports it.
+File: [`MessageSupportLink.tsx`](../../../apps/web/features/support/components/MessageSupportLink.tsx). Imported by 7 files of the web app. No test imports it.
 
-Used in: `app/billing/UpgradeWelcome.tsx`, `app/help/page.tsx`, `features/docs/components/ArticleSupportCards.tsx`, `features/site/reading/SupportPanel.tsx` and 2 more.
+Used in: `app/billing/UpgradeWelcome.tsx`, `app/contact/page.tsx`, `app/help/page.tsx`, `features/docs/components/ArticleSupportCards.tsx` and 3 more.
 
-Shown on: 7 pages (1 account, 6 public).
+Shown on: 8 pages (1 account, 7 public).
 
 Built from: `PageAnchor`; the hook `useEmbeddedPage`.
 
@@ -8996,6 +9016,22 @@ Built from: `AlertDialog`, `AlertDialogAction`, `AlertDialogCancel`, `AlertDialo
 
 ## `apps/web/features/workspace-console/components`
 
+### ConsoleField
+
+A console control under a name that stays on screen once something is typed.
+
+File: [`ConsoleField.tsx`](../../../apps/web/features/workspace-console/components/ConsoleField.tsx). Imported by 7 files of the web app. No test imports it.
+
+Used in: `features/workspace-console/components/WorkspaceApiKeys.tsx`, `features/workspace-console/components/WorkspaceAuditStreaming.tsx`, `features/workspace-console/components/WorkspaceConnectorPolicy.tsx`, `features/workspace-console/components/WorkspaceDataControls.tsx` and 3 more.
+
+Shown on: 5 account pages, such as `/workspace/audit`, `/workspace/connectors`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `label` | `string` | required |
+| `style` | `CSSProperties` |  |
+| `children` | `ReactNode` | required |
+
 ### ConsolePage
 
 File: [`ConsolePage.tsx`](../../../apps/web/features/workspace-console/components/ConsolePage.tsx). Imported by 14 files of the web app. No test imports it.
@@ -9021,7 +9057,7 @@ Used in: `app/workspace/audit/page.tsx`.
 
 Shown on: `/workspace/audit`.
 
-Built from: `KeyRow`, `NewKeyNotice`, `Spinner`; the hooks `useConfirmAction`, `useCreateWorkspaceApiKey`, `useRevokeWorkspaceApiKey`, `useWorkspaceApiKeys`.
+Built from: `ConsoleField`, `KeyRow`, `NewKeyNotice`, `Spinner`; the hooks `useConfirmAction`, `useCreateWorkspaceApiKey`, `useRevokeWorkspaceApiKey`, `useWorkspaceApiKeys`.
 
 No props.
 
@@ -9033,7 +9069,7 @@ Used in: `app/workspace/audit/page.tsx`.
 
 Shown on: `/workspace/audit`.
 
-Built from: `SigningSecretNotice`, `Spinner`; the hooks `useAuditDestination`, `useConfirmAction`, `useDeleteAuditDestination`, `useSaveAuditDestination`, `useToggleAuditDestination`.
+Built from: `ConsoleField`, `SigningSecretNotice`, `Spinner`; the hooks `useAuditDestination`, `useConfirmAction`, `useDeleteAuditDestination`, `useSaveAuditDestination`, `useToggleAuditDestination`.
 
 No props.
 
@@ -9115,7 +9151,7 @@ Used in: `app/workspace/data/page.tsx`.
 
 Shown on: `/workspace/data`.
 
-Built from: `BacklogStrip`, `HoldRow`, `MemberPicker`, `OutcomeChip`; the hooks `useConfirmAction`, `useCreateLegalHold`, `useLegalHolds`, `useReleaseLegalHold`, `useTeamMembers`.
+Built from: `BacklogStrip`, `ConsoleField`, `HoldRow`, `MemberPicker`, `OutcomeChip`; the hooks `useConfirmAction`, `useCreateLegalHold`, `useLegalHolds`, `useReleaseLegalHold`, `useTeamMembers`.
 
 No props.
 
@@ -9205,7 +9241,7 @@ Used in: `app/workspace/mcp/page.tsx`.
 
 Shown on: `/workspace/mcp`.
 
-Built from: `Spinner`; the hooks `useChangeWorkspaceMcpServer`, `useConfirmAction`, `usePublishWorkspaceMcpServer`, `useWorkspaceMcpServers`.
+Built from: `ConsoleField`, `Spinner`; the hooks `useChangeWorkspaceMcpServer`, `useConfirmAction`, `usePublishWorkspaceMcpServer`, `useWorkspaceMcpServers`.
 
 No props.
 
@@ -9291,7 +9327,7 @@ Used in: `features/workspace-console/components/WorkspaceUsageAnalytics.tsx`.
 
 Shown on: `/workspace/usage`.
 
-Built from: the hooks `useConfirmAction`, `useServerDraftSync`; the package `@tanstack/react-query`.
+Built from: the hooks `useConfirmAction`, `useServerDraftSync`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`; the package `@tanstack/react-query`.
 
 No props.
 

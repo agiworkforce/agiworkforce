@@ -197,7 +197,11 @@ function fromGrid(
   return { columns, rows, numericColumns: computeNumericColumns(columns, rows), source, delimiter };
 }
 
-export function parseTabular(content: string): TabularData | null {
+/** `known` names the separator when the caller knows it; otherwise the first line decides. */
+export function parseTabular(
+  content: string,
+  known?: TabularData['delimiter'],
+): TabularData | null {
   const source = stripBom(content ?? '');
   const trimmed = source.trim();
   if (!trimmed) return null;
@@ -232,7 +236,7 @@ export function parseTabular(content: string): TabularData | null {
   }
 
   const text = source.replace(LEADING_BLANK_LINES_RE, '');
-  const delimiter = sniffDelimiter(text);
+  const delimiter = known ?? sniffDelimiter(text);
   const grid = parseDelimited(text, delimiter);
   if (grid.length < 2 && (grid[0]?.length ?? 0) < 2) return null;
   return fromGrid(grid, 'delimited', delimiter);

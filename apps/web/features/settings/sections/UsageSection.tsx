@@ -38,6 +38,7 @@ import {
 } from '@agiworkforce/types';
 import type { PersonalSpendLimitResponse } from '@/app/api/settings/spend-limit/route';
 import { AutoReloadSettingsSchema } from '@/features/billing/lib/billing-account-types';
+import { creditCostHint } from '@/features/billing/lib/credit-cost';
 import { OTHER_USAGE_LABEL } from '@/lib/billing/usage-labels';
 import { usageWorkloadLabel } from '@/lib/billing/usage-attribution';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -330,7 +331,7 @@ function UsageBar({
         indicatorClassName={
           urgency === 'critical' ? 'bg-[var(--chat-destructive)]' : 'bg-[var(--chat-text-primary)]'
         }
-        style={{ background: 'var(--chat-border-strong)' }}
+        style={{ background: 'var(--chat-border)' }}
       />
       <span style={DETAIL}>{unavailable ?? detail}</span>
       {note ? <span style={DETAIL}>{note}</span> : null}
@@ -607,6 +608,7 @@ function SpendLimitEditor({
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const credits = Number(value);
   const valid = value.trim() !== '' && Number.isInteger(credits) && credits >= 1;
+  const costHint = creditCostHint(credits);
 
   const send = async (method: 'PUT' | 'DELETE') => {
     setPending(method === 'PUT' ? 'save' : 'remove');
@@ -675,9 +677,18 @@ function SpendLimitEditor({
           onChange={(event) => setValue(event.target.value)}
           disabled={pending !== null}
           aria-invalid={error !== null}
-          aria-describedby={error ? 'usage-spend-limit-error' : undefined}
+          aria-describedby={
+            [costHint && 'usage-spend-limit-cost', error && 'usage-spend-limit-error']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           className={`${FIELD_CLASS} max-w-xs`}
         />
+        {costHint && (
+          <span id="usage-spend-limit-cost" style={DETAIL}>
+            {costHint}
+          </span>
+        )}
         {error && (
           <p id="usage-spend-limit-error" role="alert" style={{ ...CRITICAL_DETAIL, margin: 0 }}>
             {error}

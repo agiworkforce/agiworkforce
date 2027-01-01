@@ -243,7 +243,7 @@ export async function handleCreateScheduledTask(
     if (requiresManagedBoundary && !isSafeManagedCloudAccountId(managedCloudAccountId)) {
       return {
         success: false,
-        error: 'Sign in to bind this Managed Cloud schedule to your account.',
+        error: 'Sign in to bind this AGI Cloud schedule to your account.',
       } as ExtensionResponse;
     }
     const task: ScheduledTask = {
@@ -256,7 +256,7 @@ export async function handleCreateScheduledTask(
     if (isCommitAuthorized && !isCommitAuthorized(task)) {
       return {
         success: false,
-        error: 'The Managed Cloud account changed before this schedule was saved.',
+        error: 'The AGI Cloud account changed before this schedule was saved.',
       } as ExtensionResponse;
     }
     tasks.push(task);
@@ -329,7 +329,7 @@ export async function handleUpdateScheduledTask(
       if (!isSafeManagedCloudAccountId(managedCloudAccountId)) {
         return {
           success: false,
-          error: 'Sign in to authorize changes to this Managed Cloud schedule.',
+          error: 'Sign in to authorize changes to this AGI Cloud schedule.',
         } as ExtensionResponse;
       }
       updated.managedCloudAccountId = managedCloudAccountId;
@@ -339,14 +339,14 @@ export async function handleUpdateScheduledTask(
     if (isCommitAuthorized && !isCommitAuthorized(tasks[idx]!)) {
       return {
         success: false,
-        error: 'The Managed Cloud account changed before this schedule was saved.',
+        error: 'The AGI Cloud account changed before this schedule was saved.',
       } as ExtensionResponse;
     }
     await beforeAuthorizedCommit?.(tasks[idx]!);
     if (isCommitAuthorized && !isCommitAuthorized(tasks[idx]!)) {
       return {
         success: false,
-        error: 'The Managed Cloud account changed before this schedule was saved.',
+        error: 'The AGI Cloud account changed before this schedule was saved.',
       } as ExtensionResponse;
     }
     tasks[idx] = updated;
@@ -375,14 +375,14 @@ export async function handleDeleteScheduledTask(
     if (isCommitAuthorized && !isCommitAuthorized(target)) {
       return {
         success: false,
-        error: 'The Managed Cloud account changed before this schedule was deleted.',
+        error: 'The AGI Cloud account changed before this schedule was deleted.',
       } as ExtensionResponse;
     }
     await beforeAuthorizedCommit?.(target);
     if (isCommitAuthorized && !isCommitAuthorized(target)) {
       return {
         success: false,
-        error: 'The Managed Cloud account changed before this schedule was deleted.',
+        error: 'The AGI Cloud account changed before this schedule was deleted.',
       } as ExtensionResponse;
     }
     const updated = tasks.filter((t) => t.id !== message.taskId);

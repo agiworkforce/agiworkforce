@@ -175,7 +175,7 @@ describe('PrivacyRequestsPanel', () => {
     await screen.findByText(OPEN_REQUEST.reference);
     await submitErasure();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Erased 4 row(s)');
+    expect(await screen.findByRole('status')).toHaveTextContent('Erased 4 rows.');
     expect(screen.getByText('consent_records')).toBeInTheDocument();
     await waitFor(() => {
       const post = mocks.fetch.mock.calls.find(

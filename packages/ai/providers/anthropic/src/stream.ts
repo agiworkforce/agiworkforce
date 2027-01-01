@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { EmptyStreamError } from '@agiworkforce/provider-runtime';
-import type { StreamChunk, StreamChunkStop } from '@agiworkforce/types';
+import type { OpeningPromptUsage, StreamChunk, StreamChunkStop } from '@agiworkforce/types';
 
 type MessageStreamEvent = Anthropic.MessageStreamEvent;
 
@@ -67,8 +67,28 @@ const KNOWN_BLOCK_START_TYPES: ReadonlySet<string> = new Set([
   'web_fetch_tool_result',
 ]);
 
+/**
+ * Anthropic counts the prompt in `message_start` and the call's usage only in its
+ * last event, so a stream cut in between would lose the counts it already sent.
+ * They go out just ahead of the first output and never before a failure, which
+ * the caller must still see first to try another route.
+ */
 export async function* translateAnthropicStream(
   stream: AsyncIterable<MessageStreamEvent>,
+): AsyncIterable<StreamChunk> {
+  const opening: { usage?: OpeningPromptUsage } = {};
+  for await (const chunk of translateEvents(stream, opening)) {
+    if (opening.usage && chunk.type !== 'usage' && chunk.type !== 'stop') {
+      yield { type: 'response-meta', openingUsage: opening.usage };
+      delete opening.usage;
+    }
+    yield chunk;
+  }
+}
+
+async function* translateEvents(
+  stream: AsyncIterable<MessageStreamEvent>,
+  opening: { usage?: OpeningPromptUsage },
 ): AsyncIterable<StreamChunk> {
   const blocksByIndex = new Map<number, BlockState>();
   let inputTokens: number | undefined;
@@ -93,6 +113,12 @@ export async function* translateAnthropicStream(
           cacheWriteTokens = usage.cache_creation_input_tokens ?? undefined;
           cacheWrite1hTokens = usage.cache_creation?.ephemeral_1h_input_tokens ?? undefined;
           speed = servedSpeed(usage) ?? speed;
+          opening.usage = {
+            inputTokens,
+            ...(cacheReadTokens !== undefined ? { cacheReadTokens } : {}),
+            ...(cacheWriteTokens !== undefined ? { cacheWriteTokens } : {}),
+            ...(cacheWrite1hTokens !== undefined ? { cacheWrite1hTokens } : {}),
+          };
         }
         break;
       }

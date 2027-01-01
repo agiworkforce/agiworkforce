@@ -501,7 +501,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
 
     expect(res.status).toBe(400);
     const json = (await res.json()) as { error?: { message?: string } };
-    expect(json.error?.message ?? '').toMatch(/larger than the 25 MiB/i);
+    expect(json.error?.message ?? '').toMatch(/larger than the 25 MB/i);
   });
 
   it('returns 400 for a disallowed mimeType with no recognized extension', async () => {

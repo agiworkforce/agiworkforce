@@ -16,7 +16,8 @@ A skill is a saved set of instructions the assistant can load for a task. On the
 web and in AGI Desktop, type `/` or `@` in the message box and choose a skill
 from the list. The `/` list groups your own skills under **Your skills** and the
 built-in ones under **Skills**. The plus menu has a **Skills** row too, and
-**Manage skills** opens your skill settings.
+**Manage skills** opens your skill settings. Until you have a skill of your own, that
+row says **See skills**.
 
 Choosing a skill adds a chip with its name to your message. Use the chip's remove
 button if you change your mind, then send the message as usual.

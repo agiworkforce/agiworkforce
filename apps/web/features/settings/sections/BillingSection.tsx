@@ -337,7 +337,9 @@ export function BillingSection() {
         (OverageBody & { error?: { message?: string } }) | null;
       if (!response.ok) throw new Error(body?.error?.message ?? 'Could not update the setting.');
       setOverageEnabled(body?.enabled === true);
-      setOverageAvailableCredits(overageAvailableCreditsOf(body ?? {}));
+      if (typeof body?.available_microusd === 'number') {
+        setOverageAvailableCredits(overageAvailableCreditsOf(body));
+      }
     } catch (error) {
       setOverageEnabled(previous);
       setOverageError(toUserMessage(error, 'Could not update the setting.'));
@@ -1279,12 +1281,13 @@ export function BillingSection() {
       ) : null}
 
       {overageRead === 'failed' ? (
-        <p
-          role="alert"
-          style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
-        >
-          Your credit balance could not be read. What you bought has not changed.{' '}
-          <button type="button" onClick={() => setBillingDetailsRefresh((value) => value + 1)}>
+        <p role="status" style={{ margin: 0, color: 'var(--text-2)', fontSize: 14 }}>
+          Your credit balance is not available right now. What you bought has not changed.{' '}
+          <button
+            type="button"
+            className="underline underline-offset-4"
+            onClick={() => setBillingDetailsRefresh((value) => value + 1)}
+          >
             Try again
           </button>
         </p>

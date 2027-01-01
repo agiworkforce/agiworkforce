@@ -273,7 +273,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 15 | Run `agi --plain "QA short"` | "Thinking..." then the answer, with no colour | 20 s |
 | 16 | Run `agi --screen-reader "QA short"` | "Thinking..." then the answer, with no colour | 20 s |
 | 17 | Run `agi --daemon` | "daemon: No triggers.json found at ~/.agiworkforce/triggers.json", an example, and the shell prompt | 10 s |
-| 18 | Run `agi --no-tui` | A line-based chat: "agiworkforce 0.0.11 · provider: lmstudio · credentials: owner-only credential file" and "Type /help for commands, /exit to quit." | 10 s |
+| 18 | Run `agi --no-tui` | A line-based chat: "agiworkforce 0.0.11 · provider: lmstudio · credentials: a private file on this computer" and "Type /help for commands, /exit to quit." | 10 s |
 | 19 | Type `/exit` | The word is on the line | 2 s |
 | 20 | Press Return | "Session Summary" and the shell prompt | 5 s |
 | 21 | Run `agi --auto "QA short"` | Signed out: "--auto lets AGI Cloud choose the model for each message, and you are not signed in. Sign in with `agi login`, or name a model with --model." Nothing is sent | 10 s |

@@ -163,7 +163,7 @@ export function evaluateModelCompatibility(
         ? [
             {
               code: 'unknown_model',
-              message: 'This model is not in the catalogue, so its limits cannot be checked.',
+              message: 'This model is not in the catalog, so its limits cannot be checked.',
             },
           ]
         : [],

@@ -153,7 +153,7 @@ export function DeckMenu({
                     (returnFocusRef ?? triggerRef).current?.focus();
                     item.onSelect();
                   }}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9"
                   data-testid={`deck-menu-${item.id}`}
                 >
                   {item.leading ??

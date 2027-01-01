@@ -42,7 +42,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PALETTE `AGI Code: Open Conversation` | A note "AGI Code: No developer sessions in this window." | 20 s |
+| 1 | Set up PALETTE `AGI Code: Open Conversation` | A note "AGI Code: No chats in this window." | 20 s |
 | 2 | Set up PALETTE `AGI Code: Continue CLI Session Here` | A note "AGI Code: the AGI CLI has no session in this folder to continue." | 20 s |
 | 3 | Set up PALETTE `AGI Code: Checkpoints` | A note "AGI Code: this chat has no checkpoints yet. Send a prompt first; a checkpoint is saved with each one." | 10 s |
 | 4 | Set up PALETTE `AGI Code: Summarize Session to Free Context` | A note "AGI Code: there is nothing to summarize yet. Send a prompt first." | 10 s |
@@ -70,16 +70,16 @@ First run: to confirm
 | 26 | Choose "QA short" | That chat is open in the view | 10 s |
 | 27 | Press Command N with the cursor in the message box | "Start a conversation" again | 5 s |
 | 28 | Set up PALETTE `AGI Code: Archive Conversation` | A list with "Archive which session?" | 10 s |
-| 29 | Choose "QA short (fork)" | A question `Archive developer session "QA short (fork)"?` with "Archive" | 5 s |
+| 29 | Choose "QA short (fork)" | A question `Archive the chat "QA short (fork)"?` with "Archive" | 5 s |
 | 30 | Click "Archive" | "QA short (fork)" is gone from "Recent chats" | 10 s |
 | 31 | Set up PALETTE `AGI Code: Archived Sessions` | A list "Archived sessions" with "QA short (fork)" | 15 s |
 | 32 | Click "Restore", the small clock button at the right of that line | The list closes and a note says `AGI Code: "QA short (fork)" is back in your sessions.` with "Open" | 15 s |
 | 33 | Set up PALETTE `AGI Code: Permanently Delete Conversation` | A list with "Permanently delete which session?" | 10 s |
-| 34 | Choose "QA short (fork)" | A question that says "This cannot be undone." with "Delete Permanently" | 5 s |
+| 34 | Choose "QA short (fork)" | A question that says "Your own files stay as they are. This can't be undone." with "Delete permanently" | 5 s |
 | 35 | Press Escape | The question closes | 5 s |
 | 36 | Set up PALETTE `AGI Code: Permanently Delete Conversation` | The list still holds "QA short (fork)" | 10 s |
 | 37 | Choose "QA short (fork)" | The question again | 5 s |
-| 38 | Click "Delete Permanently" | "QA short (fork)" is gone from "Recent chats" | 15 s |
+| 38 | Click "Delete permanently" | "QA short (fork)" is gone from "Recent chats" | 15 s |
 | 39 | Set up PALETTE `AGI Code: Show Sessions History` | A list "Sessions history" with the field "Search sessions by title or message text", "QA short" and, last, "Archived sessions" | 15 s |
 | 40 | Type `test model` | "QA short" is listed with the words of its answer under it | 10 s |
 | 41 | Press Escape | The list closes | 5 s |

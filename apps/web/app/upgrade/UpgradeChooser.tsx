@@ -1,12 +1,12 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check } from 'lucide-react';
 import {
   isFreeBillingPlanTier,
-  isUltraPlanTier,
   managedUsageBucketLabel,
-  upgradeOfferTier,
+  upgradeOfferTiers,
 } from '@agiworkforce/types';
 import { Badge, Button, Progress, Spinner } from '@agiworkforce/ui';
 import { PlanOwnerNotice } from '@features/billing/components/PlanOwnerNotice';
@@ -18,11 +18,10 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { sessionStanding } from '@shared/stores/session-standing';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
-  WEB_PAID_PLAN_ORDER,
   getBillingPlanDisplay,
   formatCatalogPrice,
+  planProgrammerFeatures,
   planUsageComparisonLabel,
-  type SelectablePaidPlan,
 } from '@features/billing/lib/plan-display';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 import {
@@ -84,18 +83,22 @@ export function UpgradeChooser() {
     ['past_due', 'unpaid'].includes(held.status);
 
   const currentDisplay = getBillingPlanDisplay(currentPlan ?? 'free');
-  const nextTier = ready ? upgradeOfferTier(currentPlan) : null;
+  const [nextTier = null, ...secondaryTiers] = ready ? upgradeOfferTiers(currentPlan) : [];
   const nextDisplay = nextTier ? getBillingPlanDisplay(nextTier) : null;
   const newFeatures = nextDisplay
     ? nextDisplay.features.filter((feature) => !currentDisplay.features.includes(feature))
     : [];
+  const programmerFeatures = nextTier
+    ? planProgrammerFeatures(nextTier).filter((feature) => newFeatures.includes(feature))
+    : [];
+  const changes = [
+    {
+      title: 'What changes',
+      features: newFeatures.filter((feature) => !programmerFeatures.includes(feature)),
+    },
+    { title: 'Tools for programmers', features: programmerFeatures },
+  ];
   const nextUsageComparison = nextTier ? planUsageComparisonLabel(nextTier) : null;
-
-  const nextIndex = nextTier ? WEB_PAID_PLAN_ORDER.indexOf(nextTier) : -1;
-  const secondaryTiers: readonly SelectablePaidPlan[] =
-    nextIndex === -1
-      ? []
-      : WEB_PAID_PLAN_ORDER.slice(nextIndex + 1).filter((plan) => !isUltraPlanTier(plan));
 
   const showProrationNote = ready && !ownerBlocked && hasActivePaidPlan && nextTier !== null;
 
@@ -262,16 +265,22 @@ export function UpgradeChooser() {
 
                 {newFeatures.length > 0 ? (
                   <ul className="mt-5 flex flex-col gap-2 text-sm text-muted-foreground">
-                    <li className="text-xs font-medium text-muted-foreground">What changes</li>
-                    {newFeatures.map((feature) => (
-                      <li key={feature} className="flex gap-2.5">
-                        <Check
-                          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
+                    {changes
+                      .filter(({ features }) => features.length > 0)
+                      .map(({ title, features }) => (
+                        <Fragment key={title}>
+                          <li className="text-xs font-medium text-muted-foreground">{title}</li>
+                          {features.map((feature) => (
+                            <li key={feature} className="flex gap-2.5">
+                              <Check
+                                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <span>{feature}</span>
+                            </li>
+                          ))}
+                        </Fragment>
+                      ))}
                   </ul>
                 ) : null}
 
@@ -288,10 +297,14 @@ export function UpgradeChooser() {
                   <span className="text-muted-foreground">Or jump ahead:</span>
                   {secondaryTiers.map((plan) => {
                     const display = getBillingPlanDisplay(plan);
+                    const usage = planUsageComparisonLabel(plan);
                     return (
-                      <Link key={plan} href={`/upgrade/${plan}`} className={secondaryLinkClassName}>
-                        {display.pricing.label}, {priceLabel(display.monthlyPriceUsd)}
-                      </Link>
+                      <span key={plan} className="text-muted-foreground">
+                        <Link href={`/upgrade/${plan}`} className={secondaryLinkClassName}>
+                          {display.pricing.label}, {priceLabel(display.monthlyPriceUsd)}
+                        </Link>
+                        {usage ? ` ${usage}` : null}
+                      </span>
                     );
                   })}
                 </div>

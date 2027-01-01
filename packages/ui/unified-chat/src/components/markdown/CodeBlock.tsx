@@ -14,6 +14,7 @@ import { spreadsheetSafeExport } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
 import { useCodeBlockEditor } from './codeBlockEditor';
 import { codeFileFor, codeLanguageLabel } from './codeFileName';
+import { DelimitedTable, delimitedTableFrom } from './DelimitedTable';
 import { downloadTextFile } from './downloadTextFile';
 import { ChartArtifact } from '../artifact-components/ChartArtifact';
 import { InlineChart } from './AnswerSurface';
@@ -328,6 +329,9 @@ export const CodeBlock = ({
   if (!match) {
     return <InlineCode>{children}</InlineCode>;
   }
+
+  const table = isStreamTail ? null : delimitedTableFrom(language, code);
+  if (table) return <DelimitedTable data={table} code={code} language={language} />;
 
   return (
     <FencedCodeBlock

@@ -318,6 +318,7 @@ function harness(activePersistenceEntry?: {
     updateSendButton: vi.fn(),
     updateContextButton: vi.fn(),
     updateAgentPageIndicator: vi.fn(),
+    onboardingPrompt: null,
     clearPendingPageContext: vi.fn(),
     trimLiveMessages: vi.fn(),
     classifyTaskLocally,

@@ -1126,7 +1126,7 @@ File: [`ScrollEdgeCue.tsx`](../../../packages/ui/unified-chat/src/components/Scr
 
 Used in: `packages/ui/unified-chat/src/components/artifact-components/SpreadsheetArtifact.tsx`, `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`, `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`, `packages/ui/unified-chat/src/components/markdown/MarkdownTable.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1453,7 +1453,7 @@ Described in: [pages-chat-message-box.md](../../../docs/architecture/web-fronten
 | --- | --- | --- |
 | `warning` | `ManagedUsageWarning \| null` | required |
 | `onUpgrade` | `() => void` |  |
-| `upgradeLabel` | `string` | `'Get more usage'` |
+| `upgradeLabel` | `string` | `'See plans'` |
 | `onDismiss` | `() => void` |  |
 | `attached` | `boolean` | `false` |
 | `className` | `string` |  |
@@ -1634,7 +1634,7 @@ File: [`ArtifactSandboxFrame.tsx`](../../../packages/ui/unified-chat/src/compone
 
 Used in: `packages/ui/unified-chat/src/components/ArtifactPanel.tsx`, `packages/ui/unified-chat/src/components/artifact-components/ReactPreview.tsx`, `packages/ui/unified-chat/src/components/markdown/HtmlCodePreview.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1675,7 +1675,7 @@ File: [`ChartArtifact.tsx`](../../../packages/ui/unified-chat/src/components/art
 
 Used in: `features/chat/components/artifacts/ArtifactPreview.tsx`, `features/chat/components/artifacts/presentation/SlideView.tsx`, `packages/ui/unified-chat/src/components/ArtifactPanel.tsx`, `packages/ui/unified-chat/src/components/ArtifactRenderer.tsx` and 2 more.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `ChartCanvas`, `ChartErrorBoundary`, `ChartFallback`, `ChartViewControls`; the hooks `useDocumentTheme`, `useReducedMotion`.
 
@@ -1691,7 +1691,7 @@ File: [`ChartCanvas.tsx`](../../../packages/ui/unified-chat/src/components/artif
 
 Used in: `packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx`, `packages/ui/unified-chat/src/components/artifact-components/ChartSpecView.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `CategoryTick`, `ChartHover`; the package `recharts`.
 
@@ -1709,7 +1709,7 @@ File: [`ChartControls.tsx`](../../../packages/ui/unified-chat/src/components/art
 
 Used in: `features/chat/components/messages/cards/answer-ui/AnswerUiChart.tsx`, `packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`; the hooks `useDocumentTheme`, `useUiTranslation`.
 
@@ -1732,7 +1732,7 @@ File: [`ChartSpecView.tsx`](../../../packages/ui/unified-chat/src/components/art
 
 Used in: `packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1898,7 +1898,7 @@ File: [`AnswerForm.tsx`](../../../packages/ui/unified-chat/src/components/markdo
 
 Used in: `packages/ui/unified-chat/src/components/markdown/AnswerSurface.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`, `Checkbox`, `Input`, `Label`, `Textarea`; the hooks `useFollowUpAction`, `useUiTranslation`.
 
@@ -1914,7 +1914,7 @@ File: [`AnswerGallery.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/AnswerSurface.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `AnswerImage`, `Button`, `ResourceActions`; the hook `useUiTranslation`.
 
@@ -1929,7 +1929,7 @@ File: [`AnswerGallery.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/AnswerSurface.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `AnswerImage`, `ResourceActions`; the hook `useUiTranslation`.
 
@@ -1944,7 +1944,7 @@ File: [`AnswerImage.tsx`](../../../packages/ui/unified-chat/src/components/markd
 
 Used in: `packages/ui/unified-chat/src/components/markdown/AnswerGallery.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `GatedImage`.
 
@@ -1962,7 +1962,7 @@ File: [`AnswerMap.tsx`](../../../packages/ui/unified-chat/src/components/markdow
 
 Used in: `features/chat/components/messages/cards/ItineraryCard.tsx`, `packages/ui/unified-chat/src/components/markdown/AnswerSurface.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `MapFrame`; the hooks `useDocumentTheme`, `useMapTileConfig`, `useUiTranslation`.
 
@@ -1978,7 +1978,7 @@ File: [`AnswerSurface.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `AnswerCarousel`, `AnswerForm`, `AnswerGallery`, `AnswerMap`, `CheckList`, `CopyAction`, `DropdownCard`, `FollowUpList` and 3 more; the hook `useUiTranslation`.
 
@@ -1995,7 +1995,7 @@ File: [`AnswerSurface.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `ChartArtifact`.
 
@@ -2009,7 +2009,7 @@ File: [`CitationChip.tsx`](../../../packages/ui/unified-chat/src/components/mark
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `CitationFavicon`, `SourceRow`; the package `@radix-ui/react-popover`.
 
@@ -2025,9 +2025,9 @@ File: [`CodeBlock.tsx`](../../../packages/ui/unified-chat/src/components/markdow
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
-Built from: `ChartArtifact`, `FencedCodeBlock`, `InlineChart`, `InlineCode`, `MermaidDiagram`; the hook `useIsStreamTail`.
+Built from: `ChartArtifact`, `DelimitedTable`, `FencedCodeBlock`, `InlineChart`, `InlineCode`, `MermaidDiagram`; the hook `useIsStreamTail`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
@@ -2036,13 +2036,29 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | `className` | `string` |  |
 | `children` | `React.ReactNode` | required |
 
+### DelimitedTable
+
+File: [`DelimitedTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/DelimitedTable.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/DelimitedTable.test.tsx`.
+
+Used in: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
+
+Shown on: 103 pages (67 account, 29 chat, 7 public).
+
+Built from: `MarkdownTable`, `TableActionButton`; the hooks `useCodeBlockEditor`, `useUiTranslation`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `data` | `TabularData` | required |
+| `code` | `string` | required |
+| `language` | `string` | required |
+
 ### EmailBlock
 
 File: [`EmailBlock.tsx`](../../../packages/ui/unified-chat/src/components/markdown/EmailBlock.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/EmailBlock.send.test.tsx`.
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`, `Input`, `Spinner`, `Textarea`; the hooks `useAutoHeight`, `useConfirmAction`, `useEmailCardRef`, `useEmailSendCapability`, `usePriorSend`, `useRichBlockCopy` and 2 more.
 
@@ -2058,7 +2074,7 @@ File: [`FollowUpAction.tsx`](../../../packages/ui/unified-chat/src/components/ma
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `FollowUpActionContext`.
 
@@ -2088,7 +2104,7 @@ File: [`HtmlCodePreview.tsx`](../../../packages/ui/unified-chat/src/components/m
 
 Used in: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `ArtifactSandboxFrame`, `Button`, `SameDocumentHtmlPreview`, `Spinner`, `StaticHtmlPreview`; the hook `useUiTranslation`.
 
@@ -2104,7 +2120,7 @@ File: [`ImageTrust.tsx`](../../../packages/ui/unified-chat/src/components/markdo
 
 Used in: `packages/ui/unified-chat/src/components/markdown/AnswerImage.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`, `Spinner`; the hook `useUiTranslation`.
 
@@ -2144,11 +2160,11 @@ Built from: `InlineCode`.
 
 ### MarkdownContent
 
-File: [`MarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx). Imported by 14 files of the web app and 6 files elsewhere. Tested in `MarkdownContent.finishedAnswer.test.tsx`, `MarkdownContent.render.test.tsx`, `MarkdownContent.test.tsx`.
+File: [`MarkdownContent.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx). Imported by 15 files of the web app and 6 files elsewhere. Tested in `MarkdownContent.finishedAnswer.test.tsx`, `MarkdownContent.render.test.tsx`, `MarkdownContent.test.tsx`.
 
-Used in: `app/dev/rich-blocks-probe/page.tsx`, `app/shared-artifact/[token]/PublishedArtifactView.tsx`, `features/chat/components/artifacts/ArtifactPreview.tsx`, `features/chat/components/artifacts/study/StudyDocument.tsx` and 16 more.
+Used in: `app/dev/rich-blocks-probe/page.tsx`, `app/shared-artifact/[token]/PublishedArtifactView.tsx`, `features/chat/components/artifacts/ArtifactPreview.tsx`, `features/chat/components/artifacts/study/StudyDocument.tsx` and 17 more.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `CitationsContext`, `EmailFenceOffsetContext`, `FollowUpActionProvider`, `RichBlockEditContext`, `StreamTailContext`, `SvgConceptGallery`, `TaskToggleContext`, `TrustedImagesContext`; the hook `useGeneratedFileLinks`; the packages `@radix-ui/react-tooltip`, `react-markdown`.
 
@@ -2173,19 +2189,38 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 ### MarkdownTable
 
-File: [`MarkdownTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownTable.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+File: [`MarkdownTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownTable.tsx). Imported by 0 files of the web app and 2 files elsewhere. No test imports it.
 
-Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
+Used in: `packages/ui/unified-chat/src/components/markdown/DelimitedTable.tsx`, `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
-Built from: `Button`, `Dialog`, `DialogClose`, `DialogContent`, `DialogTitle`, `ScrollEdgeCues`, `TableActions`; the hooks `useScrollEdges`, `useUiTranslation`.
+Built from: `Button`, `Dialog`, `DialogClose`, `DialogContent`, `DialogTitle`, `ScrollEdgeCues`, `TableActionButton`, `TableActions`; the hooks `useScrollEdges`, `useUiTranslation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `children` | `React.ReactNode` |  |
+| `actions` | `React.ReactNode` |  |
+| `text` | `string` |  |
+| `onDownload` | `() => void` |  |
+
+### TableActionButton
+
+File: [`MarkdownTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/MarkdownTable.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+
+Used in: `packages/ui/unified-chat/src/components/markdown/DelimitedTable.tsx`.
+
+Shown on: 103 pages (67 account, 29 chat, 7 public).
+
+Built from: `Button`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `label` | `string` | required |
+| `onClick` | `() => void` | required |
+| `children` | `React.ReactNode` | required |
 
 ### MermaidDiagram
 
@@ -2193,7 +2228,7 @@ File: [`MermaidDiagram.tsx`](../../../packages/ui/unified-chat/src/components/ma
 
 Used in: `app/gallery/GalleryClient.tsx`, `features/chat/components/artifacts/ArtifactPreview.tsx`, `features/chat/components/artifacts/presentation/SlideView.tsx`, `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`, `Dialog`, `DialogClose`, `DialogContent`, `DialogTitle`, `DialogTrigger`, `MermaidDrawing`; the hooks `useRichBlockCopy`, `useUiTranslation`.
 
@@ -2230,7 +2265,7 @@ File: [`RichBlockCard.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/WritingBlock.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2246,7 +2281,7 @@ File: [`RichBlockEdit.tsx`](../../../packages/ui/unified-chat/src/components/mar
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `RichBlockCommitContext`.
 
@@ -2283,7 +2318,7 @@ File: [`StreamRevealSpan.tsx`](../../../packages/ui/unified-chat/src/components/
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Described in: [design-system.md](../../../docs/architecture/web-frontend/design-system.md).
 
@@ -2322,7 +2357,7 @@ File: [`SvgConceptGallery.tsx`](../../../packages/ui/unified-chat/src/components
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2334,7 +2369,7 @@ File: [`WritingBlock.tsx`](../../../packages/ui/unified-chat/src/components/mark
 
 Used in: `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx`.
 
-Shown on: 41 pages (12 account, 27 chat, 2 public).
+Shown on: 103 pages (67 account, 29 chat, 7 public).
 
 Built from: `Button`, `CopyButton`, `Dialog`, `DialogClose`, `DialogContent`, `DialogTitle`, `RichBlockCard`, `Textarea`; the hooks `useAutoHeight`, `useConfirmAction`, `useRichBlockCopy`, `useRichBlockEdit`, `useUiTranslation`, `useWritingLineage`.
 

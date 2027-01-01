@@ -234,6 +234,56 @@ describe('buildAdapterStreamResponse · wire bytes', () => {
   });
 });
 
+describe('buildAdapterStreamResponse · a reader who stops', () => {
+  const OPENING: StreamChunk = {
+    type: 'response-meta',
+    openingUsage: { inputTokens: 12, cacheReadTokens: 40_000, cacheWriteTokens: 9_000 },
+  };
+
+  async function stopAfter(...sent: StreamChunk[]) {
+    async function* stream(): AsyncIterable<StreamChunk> {
+      yield* sent;
+      await new Promise(() => {});
+    }
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as any,
+      stream(),
+      makeProcessed(),
+      'user-stop',
+      1_700_000_000_000,
+      'legacy-web',
+    );
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    await vi.waitFor(() => expect(mockFinalizeManagedUsageRequest).toHaveBeenCalledTimes(1));
+    return mockFinalizeManagedUsageRequest.mock.calls[0]![0] as Record<string, any>;
+  }
+
+  it('settles the answer it kept on the prompt counts the provider had sent', async () => {
+    const settled = await stopAfter(OPENING, { type: 'text-delta', delta: 'Half an answer' });
+
+    expect(settled['outcome']).toBe('completed');
+    expect(settled['usage']).toMatchObject({
+      inputTokens: 12,
+      cacheReadTokens: 40_000,
+      cacheWriteTokens: 9_000,
+    });
+  });
+
+  it('charges nothing when only thinking had arrived, and records what that cost', async () => {
+    const settled = await stopAfter(OPENING, { type: 'thinking-delta', delta: 'Let me see.' });
+
+    expect(settled).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: 40_000,
+      absorbedReason: 'attempt_abandoned',
+    });
+    expect(settled['usage']).toMatchObject({ inputTokens: 0, outputTokens: 0 });
+  });
+});
+
 describe('buildAdapterStreamResponse · billing reconciliation', () => {
   it('calculates accumulated usage and finalizes the actual cost', async () => {
     const chunks: StreamChunk[] = [

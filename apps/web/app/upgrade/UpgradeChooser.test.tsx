@@ -2,6 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
+import {
+  planProgrammerFeatures,
+  planUsageComparisonLabel,
+} from '@features/billing/lib/plan-display';
 
 const billingState = vi.hoisted(() => ({
   plan: 'free' as string,
@@ -178,7 +182,40 @@ describe('UpgradeChooser offer', () => {
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).toContain('/upgrade/max');
     expect(hrefs).not.toContain('/upgrade/basic');
+    expect(hrefs).not.toContain('/upgrade/ultra');
     expect(screen.queryByRole('link', { name: /^Basic/ })).toBeNull();
+  });
+
+  it('offers both plans above Premium, each with what it gives in usage', () => {
+    billingState.plan = 'premium';
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-recommended-max')).toHaveTextContent(
+      planUsageComparisonLabel('max')!,
+    );
+    const ultra = screen.getByRole('link', { name: /^Ultra/ });
+    expect(ultra).toHaveAttribute('href', '/upgrade/ultra');
+    expect(ultra.parentElement).toHaveTextContent(planUsageComparisonLabel('ultra')!);
+  });
+
+  it('says what the more expensive plan gives beside its price', () => {
+    render(<UpgradeChooser />);
+
+    expect(screen.getByRole('link', { name: /^Max/ }).parentElement).toHaveTextContent(
+      planUsageComparisonLabel('max')!,
+    );
+  });
+
+  it('puts what only programmers use last, under its own title', () => {
+    render(<UpgradeChooser />);
+
+    const rows = within(screen.getByTestId('upgrade-recommended-premium'))
+      .getAllByRole('listitem')
+      .map((row) => row.textContent);
+    expect(rows.slice(rows.indexOf('Tools for programmers'))).toEqual([
+      'Tools for programmers',
+      ...planProgrammerFeatures('premium'),
+    ]);
   });
 
   it('lists Code, image generation and multi-step tasks under what changes for a Free account', () => {

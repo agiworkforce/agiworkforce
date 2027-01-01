@@ -65,6 +65,23 @@ export async function readOrganizationName(
   }
 }
 
+/** The inviter as the invited person can check them: the name they chose and the address they sign in with. */
+async function readInviter(sender: InvitationEmailInput['sender']): Promise<string | null> {
+  try {
+    const [row] = await sender.db.query<{ display_name: string | null; email: string | null }>(
+      `select display_name, email from public.profiles where id = $1 limit 1`,
+      [sender.userId],
+    );
+    const email = row?.email?.trim();
+    if (!email) return null;
+    const name = row?.display_name?.replace(/\s+/g, ' ').trim();
+    return name && name !== email ? `${name} (${email})` : email;
+  } catch (error) {
+    logger.warn({ error }, '[team-invitations] inviter could not be read for the invite');
+    return null;
+  }
+}
+
 function workspaceLabel(name: string | null): string {
   return name?.trim() ? name.trim() : 'an AGI workspace';
 }
@@ -107,9 +124,15 @@ export async function sendInvitationEmail(
     ? 'soon'
     : expires.toISOString().slice(0, 10);
 
+  const inviter = await readInviter(input.sender);
+  const role = `${/^[aeiou]/i.test(input.role) ? 'an' : 'a'} ${input.role}`;
+  const statement = inviter
+    ? `${inviter} invited you to join ${workspace} as ${role}.`
+    : `You have been invited to join ${workspace} as ${role}.`;
+
   const subject = `You have been invited to ${workspace}`;
   const text = [
-    `You have been invited to join ${workspace} as a ${input.role}.`,
+    statement,
     '',
     `Accept the invitation: ${url}`,
     '',
@@ -120,7 +143,7 @@ export async function sendInvitationEmail(
     .join('\n');
 
   const html = [
-    `<p>You have been invited to join ${escapeHtml(workspace)} as a ${escapeHtml(input.role)}.</p>`,
+    `<p>${escapeHtml(statement)}</p>`,
     `<p><a href="${escapeHtml(url)}">Accept the invitation</a></p>`,
     `<p style="${TRANSACTIONAL_EMAIL_FOOTER_STYLE}">The link expires on ${escapeHtml(expiresLabel)} and only works for ${escapeHtml(input.to)}.</p>`,
     input.replacesPreviousLink

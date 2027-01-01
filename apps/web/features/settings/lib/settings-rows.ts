@@ -122,8 +122,8 @@ export const SETTINGS_ROWS = {
   },
   logOutEverywhere: {
     section: 'security',
-    label: 'Log out of all devices',
-    keywords: ['sign out everywhere'],
+    label: 'Sign out of all devices',
+    keywords: ['sign out everywhere', 'log out everywhere'],
   },
   securityActivity: { section: 'security', label: 'Security activity', keywords: ['audit log'] },
   deviceCodeSignIn: {

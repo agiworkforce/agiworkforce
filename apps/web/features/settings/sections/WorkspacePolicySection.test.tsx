@@ -8,7 +8,11 @@ import {
   type AdminPolicy,
 } from '@agiworkforce/types';
 
-const { mockOverview, mockUpdate, mockTwoFactorStatus } = vi.hoisted(() => ({
+type SpendLimitModule =
+  typeof import('@/features/workspace-console/hooks/use-workspace-spend-limit');
+
+const { mockOverview, mockUpdate, mockTwoFactorStatus, mockSpendLimit } = vi.hoisted(() => ({
+  mockSpendLimit: vi.fn(),
   mockOverview: vi.fn(),
   mockUpdate: vi.fn(),
   mockTwoFactorStatus: vi.fn(),
@@ -17,6 +21,11 @@ const { mockOverview, mockUpdate, mockTwoFactorStatus } = vi.hoisted(() => ({
 vi.mock('../hooks/use-settings-queries', () => ({
   useWorkspacePolicy: () => mockOverview(),
   useUpdateWorkspacePolicy: () => ({ mutate: mockUpdate, isPending: false }),
+}));
+
+vi.mock('@/features/workspace-console/hooks/use-workspace-spend-limit', async (importOriginal) => ({
+  ...(await importOriginal<SpendLimitModule>()),
+  useWorkspaceSpendLimit: () => ({ data: mockSpendLimit() }),
 }));
 
 vi.mock('../hooks/use-mfa-readers', async (importOriginal) => ({
@@ -175,6 +184,19 @@ describe('WorkspacePolicySection security controls', () => {
     expect(screen.getByText(/no cap/i)).toBeInTheDocument();
     const input = screen.getByLabelText('Monthly spend cap in credits') as HTMLInputElement;
     expect(input.value).toBe('');
+  });
+
+  it('names the limit in Usage and which of the two stops work', () => {
+    mockSpendLimit.mockReturnValue({
+      canManageLimit: true,
+      state: { configured: true, monthlyCapCredits: 4_000, enforcement: 'block' },
+    });
+    mockOverview.mockReturnValue(overview({ policy: policy({ monthlySpendCapCents: 5000 }) }));
+    renderSection();
+
+    expect(
+      screen.getByText(/The limit in Usage is lower, 4,000 credits, so it stops work first\./),
+    ).toBeInTheDocument();
   });
 
   it('converts a credit amount into ledger cents when a spend cap is set', async () => {

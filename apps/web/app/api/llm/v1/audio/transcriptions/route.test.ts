@@ -17,12 +17,15 @@ type EnvModule = typeof import('@shared/utils/env');
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type AttemptsModule = typeof import('@/lib/services/managed-usage-attempts');
+type TranscriptionModelsModule = typeof import('@/lib/voice/transcription-models');
+type PlatformServicesModule = typeof import('@/lib/server/platform-services');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
 type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
 
 const TRANSCRIPTION_MODEL = getModelMetadataById(getRoutingSlotModel('voice_transcription'))!;
+const CONSOLE_MODEL = { ...TRANSCRIPTION_MODEL, id: 'console-speech-fixture' };
 
 const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
@@ -39,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   settleFree: vi.fn(),
   settleDictation: vi.fn(),
   providerCost: vi.fn(),
+  chosenModel: vi.fn<() => string | null>(() => null),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -83,6 +87,18 @@ beforeEach(() => {
   ageDecision.unreadable = false;
   ageDecision.asked = [];
 });
+vi.mock('@/lib/voice/transcription-models', async (importOriginal) => {
+  const actual = await importOriginal<TranscriptionModelsModule>();
+  return {
+    ...actual,
+    servedTranscriptionModel: (id: string | null) =>
+      id === CONSOLE_MODEL.id ? CONSOLE_MODEL : actual.servedTranscriptionModel(id),
+  };
+});
+vi.mock('@/lib/server/platform-services', async (importOriginal) => ({
+  ...(await importOriginal<PlatformServicesModule>()),
+  chosenMediaModel: async () => mocks.chosenModel(),
+}));
 vi.mock('@/lib/csrf', async () => ({
   ...(await vi.importActual<CsrfModule>('@/lib/csrf')),
   requireCsrfToken: vi.fn(async () => null),
@@ -203,11 +219,13 @@ function transcriptionRequest(
   headers: Record<string, string> = {},
   mimeType = 'audio/webm',
   bytes?: Uint8Array,
+  model?: string,
 ): NextRequest {
   const webmMagic = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
   const content = bytes ?? new Uint8Array([...webmMagic, ...new Uint8Array(32)]);
   const body = new FormData();
   body.append('file', new Blob([content.slice().buffer], { type: mimeType }), 'a.webm');
+  if (model) body.append('model', model);
   return new NextRequest('http://localhost/api/llm/v1/audio/transcriptions', {
     method: 'POST',
     body,
@@ -286,6 +304,35 @@ describe('POST /api/llm/v1/audio/transcriptions, managed usage accounting', () =
     expect(
       (mocks.reserve.mock.calls[0]![0] as { estimatedCostMicrousd: number }).estimatedCostMicrousd,
     ).toBeGreaterThan(0);
+  });
+
+  it('runs the model of the founder’s console for an app, which names only the usual one', async () => {
+    providerReturns({ text: 'hello' });
+    mocks.chosenModel.mockReturnValue(CONSOLE_MODEL.id);
+
+    await POST(transcriptionRequest({}, 'audio/webm', undefined, TRANSCRIPTION_MODEL.id));
+    expect(mocks.reserve.mock.lastCall![0]).toMatchObject({ model: CONSOLE_MODEL.id });
+
+    await POST(transcriptionRequest());
+    expect(mocks.reserve.mock.lastCall![0]).toMatchObject({ model: CONSOLE_MODEL.id });
+  });
+
+  it('keeps the model a developer names, and the usual one when the chosen one cannot run', async () => {
+    providerReturns({ text: 'hello' });
+    mocks.chosenModel.mockReturnValue(CONSOLE_MODEL.id);
+    await POST(
+      transcriptionRequest(
+        { authorization: 'Bearer sk_live_abc123' },
+        'audio/webm',
+        undefined,
+        TRANSCRIPTION_MODEL.id,
+      ),
+    );
+    expect(mocks.reserve.mock.lastCall![0]).toMatchObject({ model: TRANSCRIPTION_MODEL.id });
+
+    mocks.chosenModel.mockReturnValue('no-such-model');
+    await POST(transcriptionRequest());
+    expect(mocks.reserve.mock.lastCall![0]).toMatchObject({ model: TRANSCRIPTION_MODEL.id });
   });
 
   it('records the estimated audio seconds on the outstanding reservation for the monthly allowance', async () => {

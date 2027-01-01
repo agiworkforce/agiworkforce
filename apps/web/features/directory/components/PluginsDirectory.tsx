@@ -4,10 +4,15 @@ import { ArrowLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DirectoryPanel } from '@agiworkforce/ui';
+import { MarkdownContent } from '@agiworkforce/unified-chat';
 import type { DirectoryAdapter, DirectorySection, DirectorySectionKey } from '@agiworkforce/ui';
 import type { PluginsFilter } from '@/features/settings/lib/web-settings-sections';
 import type { PluginsRoute } from '../lib/plugins-pane-route';
-import { PLUGINS_DIRECTORY_BACK_LABEL, PLUGINS_DIRECTORY_TITLE } from '../plugins-pane-copy';
+import {
+  PLUGINS_DIRECTORY_BACK_LABEL,
+  PLUGINS_DIRECTORY_TITLE,
+  PLUGINS_ENTRY_BACK_LABEL,
+} from '../plugins-pane-copy';
 import { PluginsDirectoryOverview } from './PluginsDirectoryOverview';
 import { PluginsFilterControl } from './PluginsFilterControl';
 
@@ -31,6 +36,7 @@ export function browseAdapterFor(adapter: DirectoryAdapter): DirectoryAdapter {
   return {
     ...adapter,
     openEntry: null,
+    renderMarkdown: (content) => <MarkdownContent content={content} />,
     ...(skills ? { skills } : {}),
     ...(plugins ? { plugins } : {}),
   };
@@ -78,8 +84,10 @@ export function PluginsDirectory({
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={onBack}
-            aria-label={PLUGINS_DIRECTORY_BACK_LABEL}
+            onClick={panel && route.entryId !== null ? () => onEntryChange(panel, null) : onBack}
+            aria-label={
+              route.entryId === null ? PLUGINS_DIRECTORY_BACK_LABEL : PLUGINS_ENTRY_BACK_LABEL
+            }
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
           >
             <ArrowLeft aria-hidden className="size-4" />
@@ -113,6 +121,7 @@ export function PluginsDirectory({
           section={panel}
           adapter={browseAdapter}
           openEntryId={route.entryId}
+          hostShowsBack
           onOpenEntryChange={(entryId) => onEntryChange(panel, entryId)}
         />
       )}

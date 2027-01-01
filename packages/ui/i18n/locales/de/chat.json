@@ -579,7 +579,8 @@
     "copied": "Tabelle kopiert",
     "copyFailed": "Kopieren fehlgeschlagen, Zwischenablage nicht verfügbar",
     "download": "Als CSV herunterladen",
-    "close": "Vergrößerte Tabelle schließen"
+    "close": "Vergrößerte Tabelle schließen",
+    "open": "Diese Tabelle neben dem Chat öffnen"
   },
   "markdown": {
     "copy": "Kopieren",
@@ -1269,7 +1270,7 @@
       "used": "{{amount}} verbraucht"
     },
     "menu": {
-      "cost": "Sehr hohe Kosten",
+      "about": "Mehrere Modelle antworten gemeinsam. Sehr hohe Kosten: verbraucht viel mehr von Ihrem Limit.",
       "local": "Council läuft in der Cloud. Starten Sie einen neuen Chat mit einem Cloud-Modell.",
       "temporary": "Council braucht einen gespeicherten Chat. Schalten Sie den temporären Chat aus."
     },

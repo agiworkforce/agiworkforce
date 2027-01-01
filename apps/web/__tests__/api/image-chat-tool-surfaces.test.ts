@@ -34,11 +34,9 @@ vi.mock('@/app/api/media/image/lib/image-generation-provider', async (importOrig
   const actual = await importOriginal<ProviderModule>();
   return {
     ...actual,
-    getDefaultProvider: () => 'openai' as const,
-    isProviderAvailable: () => false,
-    resolveImageCatalogModel: () =>
+    automaticImageModel: () =>
       ({ id: 'fixture-image-model', imageApi: 'openai' }) as ReturnType<
-        ProviderModule['resolveImageCatalogModel']
+        ProviderModule['automaticImageModel']
       >,
   };
 });

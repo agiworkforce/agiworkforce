@@ -1848,6 +1848,7 @@ Shown on: 27 pages (1 account, 25 chat, 1 public).
 | Prop | Type | Default |
 | --- | --- | --- |
 | `type` | `ArtifactData['type']` | required |
+| `language` | `string \| undefined` |  |
 | `className` | `string` |  |
 
 ### ArtifactMoreMenu

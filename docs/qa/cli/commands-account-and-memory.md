@@ -61,7 +61,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 18 | Loading | Run `agi library` | A result within the wait, never a half list | 30 s |
 | 19 | Repeated press | Run `agi keys revoke ID` | The question with [y/N] | 30 s |
 | 20 | Repeated press | Press Return | "Left the key active.": Return alone is no | 5 s |
-| 21 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 21 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 22 | Session ends while idle | Run `agi devices` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 23 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 24 | Session ends mid-action | Run `agi keys` | Your keys again, the same as before | 30 s |
@@ -124,7 +124,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 15 | Loading | Run `agi memory list` | A result within the wait, never a half list | 30 s |
 | 16 | Repeated press | Run `agi memory add "QA likes tea"` | "Remembered in your account, on every client." | 30 s |
 | 17 | Repeated press | Run `agi memory add "QA likes tea"` | The same text is not stored twice: `agi memory list` shows one | 30 s |
-| 18 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 18 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 19 | Session ends while idle | Run `agi memory list` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 20 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 21 | Session ends mid-action | Run `agi memory list` | The memories of before, none lost and none added | 30 s |

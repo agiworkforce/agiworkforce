@@ -2413,6 +2413,16 @@
           ],
           "summary": "The three permission choices are described in one to three short sentences. They now say in the same place that a tool you already allowed no longer asks, and that spending and permanent deletes always ask.",
           "note": "Wording only, recorded 2026-12-30. The rows come from packages/contracts/types/src/tool-approval-policy.ts (in copySources). Every rule and the date of this page are unchanged."
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "2d02dbe2afaeb2e4",
+          "note": "Editorial, recorded 2027-01-01. American spelling (\"recognized\"). No right, duty or behavior changes, so the date does not move.",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ]
         }
       ]
     },

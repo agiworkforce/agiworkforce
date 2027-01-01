@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 The download, status, release notes, sitemap, countries, compare and documentation pages that sit with them, the application forms, and the pages a visitor meets when offline, refused or connecting a device. Operator emails are in messages/emails.md.
 
@@ -47,7 +47,7 @@ First run: to confirm
 | 13 | Open `http://localhost:3000/supported-countries` | "Supported countries and regions.", "Where it is offered.", "Where it is not offered." with a table | 15 s |
 | 14 | Look | Links "terms", "EU representative page", "/privacy/india", "data processing addendum" and the address "contact@agiworkforce.com" | 5 s |
 | 15 | Open `http://localhost:3000/compare/chatgpt` | A side by side comparison with "Try it free", "See plans", questions and the link "LLM API cost calculator" | 15 s |
-| 16 | Open `http://localhost:3000/compare/claude` | The same kind of page about Claude | 15 s |
+| 16 | Open `http://localhost:3000/compare/claude`, then `/compare/gemini` at the same address | The same kind of page about Claude, and one about Gemini | 15 s |
 | 17 | Open `http://localhost:3000/docs/byok-env` | "Provider-key configuration", a table of "Provider" and "Environment variable", and "See which apps take your own key" | 15 s |
 | 18 | Open `http://localhost:3000/docs` | The documentation home | 15 s |
 | 19 | Click the first guide in its list | A guide page with its own heading | 10 s |
@@ -207,7 +207,7 @@ First run: to confirm
 | 35 | Offline | Click "Apply to test" | "Your application was not recorded, so nothing was stored." | 10 s |
 | 36 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
 | 37 | Offline | Click "Apply to test" | "Application updated." or "Application received." | 20 s |
-| 38 | Refresh | Open `http://localhost:3000/waitlist` | "Enterprise access, by contract.", a letter with "sign in and start", "pricing", "apply to the beta programme", "/privacy/requests", an email form and "Available routes and release status." | 20 s |
+| 38 | Refresh | Open `http://localhost:3000/waitlist` | "Enterprise access, by contract.", a letter with "sign in and start", "pricing", "apply to the beta program", "/privacy/requests", an email form and "Available routes and release status." | 20 s |
 
 ### Pass
 

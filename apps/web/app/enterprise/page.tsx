@@ -285,7 +285,7 @@ export default function EnterprisePage() {
             {
               label: 'SOC 2 Type II',
               value:
-                'Not held. No report exists, no auditor is engaged, and no audit is in progress. We are not going to describe internal work as an audit programme.',
+                'Not held. No report exists, no auditor is engaged, and no audit is in progress. We are not going to describe internal work as an audit program.',
             },
             {
               label: 'GDPR: data subject rights',

@@ -109,6 +109,8 @@ export interface GeminiStreamChunk {
     totalTokenCount?: number;
     cachedContentTokenCount?: number;
     thoughtsTokenCount?: number;
+    /** Tokens Gemini's own tools added to the prompt. `promptTokenCount` leaves them out. */
+    toolUsePromptTokenCount?: number;
   };
   modelVersion?: string;
 }

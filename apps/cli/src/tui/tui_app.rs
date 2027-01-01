@@ -2972,7 +2972,7 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
         let (mode_tail, mode_color) = match ctx.access_mode {
             AccessMode::Local => ("on-device & private", ui_success()),
             AccessMode::Byok => ("billed by your provider", ui_accent()),
-            AccessMode::Cloud => ("AGI cloud subscription", ui_cloud()),
+            AccessMode::Cloud => ("AGI Cloud subscription", ui_cloud()),
         };
         let mode_label = match (&ctx.plan_without_cloud, ctx.chrome.plan) {
             (Some(_), _) => "Cloud in the CLI is not in this plan · /upgrade".to_string(),
@@ -3026,7 +3026,7 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
             if ctx.plan_without_cloud.is_some() {
                 "  Choose Local or Your key with /model."
             } else {
-                "  Choose Local, Your key, or Managed with /model."
+                "  Choose Local, Your key, or AGI Cloud with /model."
             },
             Style::default().fg(ui_muted()),
         )));
@@ -5235,7 +5235,7 @@ fn release_unbound_remote_control(app: &mut TuiApp) -> bool {
     app.remote_turn_ids.clear();
     app.chat_messages.push(ChatMessage {
         role: ChatRole::System,
-        text: "Remote Control stopped: this terminal moved to another session or out of Managed mode, so the phone can no longer see or control it.".to_string(),
+        text: "Remote Control stopped: this terminal moved to another session or out of AGI Cloud mode, so the phone can no longer see or control it.".to_string(),
     });
     true
 }
@@ -6274,10 +6274,11 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                     app.plan_without_cloud().as_deref(),
                 ),
                 app.mode.label(),
-                crate::sandbox::status_word(
-                    app.sandbox_type
-                        .filter(|_| !crate::sandbox::sandbox_disabled())
-                ),
+                match app.sandbox_type {
+                    None | Some(crate::sandbox::SandboxType::None) => "off",
+                    Some(_) if crate::sandbox::sandbox_disabled() => "off",
+                    Some(_) => "on",
+                },
                 app.session.turn_count,
                 app.session.total_input_tokens,
                 app.session.total_output_tokens,
@@ -7229,7 +7230,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                         "Drafted {} continuation for provider `{provider}`. Review the exact payload before pressing Enter; edits require a fresh preview.",
                         match destination {
                             crate::agent::PrivacyMode::Byok => destination.trust_word(),
-                            crate::agent::PrivacyMode::Managed => "Managed Cloud",
+                            crate::agent::PrivacyMode::Managed => "AGI Cloud",
                             crate::agent::PrivacyMode::Local => "Local",
                         }
                     ))
@@ -8007,13 +8008,13 @@ async fn run_event_loop(
                                     Ok(()) => {
                                         app.chat_messages.push(ChatMessage {
                                             role: ChatRole::System,
-                                            text: "Login complete. Credentials saved.".to_string(),
+                                            text: "Signed in. Your sign-in is saved.".to_string(),
                                         });
                                     }
                                     Err(e) => {
                                         app.chat_messages.push(ChatMessage {
                                             role: ChatRole::System,
-                                            text: format!("Login failed: {e}"),
+                                            text: format!("Sign-in failed: {e}"),
                                         });
                                     }
                                 }
@@ -8294,7 +8295,7 @@ async fn run_event_loop(
                             SlashResult::RunLogout => {
                                 let text = match crate::sign_out_of_account_keeping_keys().await {
                                     Ok(message) => message,
-                                    Err(error) => format!("Could not log out: {error:#}"),
+                                    Err(error) => format!("Could not sign out: {error:#}"),
                                 };
                                 app.chat_messages.push(ChatMessage {
                                     role: ChatRole::System,
@@ -11023,12 +11024,12 @@ mod tests {
 
         match handle_slash("/continue-with-cloud full", &mut app) {
             SlashResult::SystemMessage(message) => {
-                assert!(message.contains("Managed Cloud"));
+                assert!(message.contains("AGI Cloud"));
                 assert!(message.contains("managed_cloud"));
             }
-            _ => panic!("expected Managed Cloud review message"),
+            _ => panic!("expected AGI Cloud review message"),
         }
-        assert!(app.input.contains("Local chat in Managed Cloud mode"));
+        assert!(app.input.contains("Local chat in AGI Cloud mode"));
         assert!(app.input.contains("Destination provider: managed_cloud"));
     }
 
@@ -12615,16 +12616,16 @@ mod tests {
     }
 
     /// The sandbox backend moved out of the footer (see
-    /// `footer_keeps_tokens_and_turns_at_every_width`) into `/status`, using
-    /// the same word `crate::sandbox::status_word` gives the rest of the app.
+    /// `footer_keeps_tokens_and_turns_at_every_width`) into `/status`, which
+    /// says only whether it is on; `/sandbox` names the backend.
     #[test]
-    fn status_reports_the_sandbox_backend() {
+    fn status_says_whether_the_sandbox_is_on() {
         let mut app = minimal_app();
 
         app.sandbox_type = Some(crate::sandbox::SandboxType::MacosSeatbelt);
         match handle_slash("/status", &mut app) {
             SlashResult::StatusReport(message) => {
-                assert!(message.contains("Sandbox: seatbelt"), "{message}");
+                assert!(message.contains("Sandbox: on"), "{message}");
             }
             _ => panic!("/status must report in place"),
         }
@@ -12632,7 +12633,7 @@ mod tests {
         app.sandbox_type = None;
         match handle_slash("/status", &mut app) {
             SlashResult::StatusReport(message) => {
-                assert!(message.contains("Sandbox: no sandbox"), "{message}");
+                assert!(message.contains("Sandbox: off"), "{message}");
             }
             _ => panic!("/status must report in place"),
         }
@@ -13087,7 +13088,7 @@ mod tests {
                     crate::model_catalog::display_name(&app.session.model).as_str(),
                     "Provider:",
                     "AGI Cloud",
-                    "Managed",
+                    "AGI Cloud",
                 ] {
                     assert!(!message.contains(leak), "the status must not show {leak}");
                 }
@@ -13240,7 +13241,7 @@ mod tests {
             assert!(header.contains("/upgrade"), "{width}: {header}");
             let footer = frame.lines().last().expect("footer row");
             assert!(footer.contains("◉ Free"), "{width}: {footer}");
-            assert!(!footer.contains("Managed"), "{width}: {footer}");
+            assert!(!footer.contains("AGI Cloud"), "{width}: {footer}");
         }
     }
 
@@ -13253,10 +13254,10 @@ mod tests {
             frame.contains("Choose Local or Your key with /model."),
             "{frame}"
         );
-        assert!(!frame.contains("or Managed"), "{frame}");
+        assert!(!frame.contains("or AGI Cloud"), "{frame}");
         assert!(frame.contains("/upgrade"), "{frame}");
         assert!(!frame.contains("Model  "), "{frame}");
-        assert!(!frame.contains("AGI cloud subscription"), "{frame}");
+        assert!(!frame.contains("AGI Cloud subscription"), "{frame}");
     }
 
     #[test]
@@ -13265,7 +13266,7 @@ mod tests {
         let frame = draw_app(&app, 120, 24);
         assert!(frame.contains(app.model_name.as_str()), "{frame}");
         assert!(frame.contains("AGI Cloud"), "{frame}");
-        assert!(frame.contains("Managed"), "{frame}");
+        assert!(frame.contains("AGI Cloud"), "{frame}");
         assert!(frame.contains("effort"), "{frame}");
     }
 
@@ -13440,7 +13441,7 @@ mod tests {
     #[test]
     fn wrapped_body_text_keeps_a_left_gutter() {
         let line = Line::from(Span::raw(
-            "  unavailable: no credential, so this session runs a local model or uses your key. Run login to see usage",
+            "  unavailable: no credential, so this session runs a local model or uses your key. Sign in to see usage",
         ));
         let rows = crate::tui::wrap_styled_line(line, 40, 2);
         assert!(rows.len() > 1, "the fixture must actually wrap");
@@ -13937,7 +13938,7 @@ mod tests {
         let app = minimal_app();
         let rendered = draw_app(&app, 120, 40);
         for hint in [
-            "Choose Local, Your key, or Managed with /model.",
+            "Choose Local, Your key, or AGI Cloud with /model.",
             "Type a message and press Enter to send.",
             "Type / for commands · Shift+Tab to change how much AGI does alone.",
             "Esc clears · Ctrl+D twice to quit · /keys for all keys.",
@@ -15071,10 +15072,10 @@ mod tests {
             "Account usage",
             "  Plan: Premium",
             "  Subscription: active",
-            "  5-hour window: 5% used, resets in 4h 33m",
-            "  Weekly: 11% used, resets in 6d 5h",
-            "  Monthly: 6% used, resets in 19d 14h",
-            "  Advanced models: 20% used, resets in 6d 5h",
+            "  Current session: 5% used, resets in 4h 33m",
+            "  This week: 11% used, resets in 6d 5h",
+            "  This billing period: 6% used, resets in 19d 14h",
+            "  Proprietary models: 20% used, resets in 6d 5h",
             "  Purchased credits: 0 credits, overage off",
             "  Requests by model and day: run agi usage in a terminal.",
         ];
@@ -15095,7 +15096,7 @@ mod tests {
         });
         let followed = draw_app(&app, 80, 24);
         assert!(
-            !followed.contains("5-hour window"),
+            !followed.contains("Current session"),
             "the fixture must overflow the view: {followed}"
         );
 
@@ -15103,10 +15104,10 @@ mod tests {
         app.push_command_report(premium_usage_report());
         let opened = draw_app(&app, 80, 24);
         for window in [
-            "5-hour window: 5% used",
-            "Weekly: 11% used",
-            "Monthly: 6% used",
-            "Advanced models: 20% used",
+            "Current session: 5% used",
+            "This week: 11% used",
+            "This billing period: 6% used",
+            "Proprietary models: 20% used",
         ] {
             assert!(opened.contains(window), "{window}: {opened}");
         }

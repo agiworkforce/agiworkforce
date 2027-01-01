@@ -725,7 +725,7 @@ export function PresentationWorkspace({
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <ol
-              className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1"
+              className="flex min-w-0 flex-1 gap-3 overflow-x-auto p-1"
               data-testid="deck-thumbnails"
             >
               {deck.slides.map((candidate, position) => (
@@ -737,10 +737,10 @@ export function PresentationWorkspace({
                     aria-current={position === current ? 'true' : undefined}
                     aria-label={`Slide ${position + 1}: ${slideTitle(candidate, position)}`}
                     className={cn(
-                      'block w-full overflow-hidden rounded-md border-2 transition-colors disabled:cursor-not-allowed',
+                      'block w-full overflow-hidden rounded-md border border-[var(--chat-border)] text-start transition-colors disabled:cursor-not-allowed',
                       position === current
-                        ? 'border-foreground'
-                        : 'border-transparent hover:border-[var(--chat-border-strong)]',
+                        ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+                        : 'hover:border-[var(--chat-border-strong)]',
                     )}
                   >
                     <SlideView

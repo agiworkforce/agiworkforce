@@ -27,7 +27,7 @@ const CLAIMS_THE_PRODUCT_CANNOT_BACK = [
   /teams run on agi/i,
   /source behind every claim/i,
   /approval as the default/i,
-  /every provider the catalogue compiles in/i,
+  /every provider the catalog(?:ue)? compiles in/i,
 ];
 
 const footerHrefs = () =>

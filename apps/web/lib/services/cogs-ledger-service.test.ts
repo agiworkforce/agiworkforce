@@ -450,7 +450,7 @@ describe('cogs ledger · retail-equivalent cost and value multiplier', () => {
       discounted.routeId,
     );
     expect(retail).toBe(
-      LLMCostCalculator.calculateListCost(discounted.modelKey, {
+      LLMCostCalculator.calculateListCost(discounted.provider, discounted.modelKey, {
         promptTokens: usage.inputTokens,
         completionTokens: usage.outputTokens,
         totalTokens: 2_000_000,
@@ -733,6 +733,8 @@ describe('cogs ledger · aggregation', () => {
     const db = fakeDb([
       {
         provider_cost_cents: '1000',
+        provider_cost_microusd: '10400000',
+        absorbed_provider_cost_microusd: '4000',
         billed_cents: '1500',
         stripe_fee_cents: '60',
         refund_cents: '100',
@@ -751,12 +753,14 @@ describe('cogs ledger · aggregation', () => {
       db as never,
     );
 
-    expect(db.query).toHaveBeenCalledWith('select * from public.cogs_summary($1, $2)', [
-      '2026-06-01T00:00:00.000Z',
-      '2026-07-01T00:00:00.000Z',
-    ]);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('from public.cogs_summary($1, $2)'),
+      ['2026-06-01T00:00:00.000Z', '2026-07-01T00:00:00.000Z'],
+    );
+    // The exact cost is 40 cents above the sum of rounded rows, and the margin gives them up.
     expect(summary).toMatchObject({
-      providerCostCents: 1000,
+      providerCostCents: 1040,
+      absorbedProviderCostCents: 0,
       billedCents: 1500,
       stripeFeeCents: 60,
       refundCents: 100,
@@ -765,7 +769,7 @@ describe('cogs ledger · aggregation', () => {
       discountCents: 10,
       supportAdjustmentCents: 5,
       taxCents: 0,
-      grossMarginCents: 250,
+      grossMarginCents: 210,
     });
   });
 });

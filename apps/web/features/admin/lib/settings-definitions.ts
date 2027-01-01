@@ -7,6 +7,17 @@ import {
   COUNCIL_FAMILY_LIST_OPTIONS,
   COUNCIL_FAMILY_SLOTS,
 } from './council-families';
+import {
+  SERVICE_AUTOMATIC,
+  SERVICE_CHAT_OPTIONS,
+  SERVICE_MEDIA_KEYS,
+  SERVICE_RESEARCH_SEARCH_OPTIONS,
+  SERVICE_SEARCH_DEFAULT,
+  SERVICE_SEARCH_KEYS,
+  SERVICE_SEARCH_OPTIONS,
+  serviceMediaOptions,
+  type ServiceChatKey,
+} from './platform-service-options';
 import { roleHasCapability, type Capability, type StaffRole } from './staff-capabilities';
 import { REFUND_POLICY_DEFAULTS } from '@/lib/billing/refund-requests';
 import { DEFAULT_RESPONSE_TARGETS } from '@/lib/support/sla/policy';
@@ -35,6 +46,7 @@ import {
 
 export const SETTING_AREAS = [
   'staff_limits',
+  'services',
   'routing',
   'ads',
   'privacy',
@@ -49,6 +61,7 @@ export type SettingArea = (typeof SETTING_AREAS)[number];
 
 export const SETTING_AREA_LABEL: Readonly<Record<SettingArea, string>> = {
   staff_limits: 'Staff limits',
+  services: 'Services',
   routing: 'Routing',
   ads: 'Ads',
   privacy: 'Privacy and retention',
@@ -465,6 +478,33 @@ function councilFamilies<const K extends string>(
   };
 }
 
+const SERVICE_SETTING = {
+  area: 'services',
+  unit: null,
+  type: 'enum',
+  manageCapability: 'model_routing.apply',
+  viewCapability: 'model_routing.read',
+  stepUp: true,
+  auditLabel: 'service changed',
+  store: 'platform_settings',
+} as const;
+
+function chatService<const K extends ServiceChatKey>(
+  key: K,
+  label: string,
+  description: string,
+): EnumSetting & { readonly key: K } {
+  return {
+    ...SERVICE_SETTING,
+    key,
+    label,
+    description,
+    options: SERVICE_CHAT_OPTIONS,
+    default: SERVICE_AUTOMATIC,
+    consumer: 'Auto on the paid plans, before each answer (lib/server/platform-services.ts)',
+  };
+}
+
 export const SUPPORT_ANONYMOUS_MODEL_SHARE_KEY = 'support_anonymous_model_share_percent';
 export const SUPPORT_SECOND_TRY_KEY = 'support_assistant_second_try';
 export const SUPPORT_SIGNED_OUT_RETENTION_KEY = 'AGI_SUPPORT_HANDOFF_RETENTION_DAYS';
@@ -497,6 +537,77 @@ const IMPROVEMENT_SETTING = {
 } as const;
 
 const STORED_SETTINGS = [
+  {
+    ...SERVICE_SETTING,
+    key: SERVICE_SEARCH_KEYS.chat,
+    label: 'Web search in chat',
+    description: 'How a search is bought when a chat needs the web.',
+    options: SERVICE_SEARCH_OPTIONS,
+    default: SERVICE_SEARCH_DEFAULT,
+    consumer: 'The web search tool of a chat turn (lib/web-search)',
+  } as const satisfies EnumSetting,
+  {
+    ...SERVICE_SETTING,
+    key: SERVICE_SEARCH_KEYS.research,
+    label: 'Web search in Deep Research',
+    description: 'How the searches of a research run are bought.',
+    options: SERVICE_RESEARCH_SEARCH_OPTIONS,
+    default: SERVICE_SEARCH_DEFAULT,
+    consumer: 'The web search tool of a research run (lib/web-search)',
+  } as const satisfies EnumSetting,
+  chatService(
+    'service_chat_everyday',
+    'Everyday answers',
+    'The model Auto tries first for normal questions and writing.',
+  ),
+  chatService(
+    'service_chat_hard',
+    'Hard questions',
+    'The model Auto tries first when a question needs reasoning.',
+  ),
+  chatService('service_chat_coding', 'Coding', 'The model Auto tries first for code.'),
+  chatService(
+    'service_chat_agents',
+    'Tasks with many steps',
+    'The model Auto tries first for work it does step by step.',
+  ),
+  chatService(
+    'service_chat_files',
+    'Pictures and long files',
+    'The model Auto tries first to read a picture or a long file.',
+  ),
+  chatService(
+    'service_chat_research',
+    'Research answers',
+    'The model Auto tries first when an answer is built from the web.',
+  ),
+  {
+    ...SERVICE_SETTING,
+    key: SERVICE_MEDIA_KEYS.image,
+    label: 'Making pictures',
+    description: 'The model used when a person has not chosen one.',
+    options: serviceMediaOptions('image'),
+    default: SERVICE_AUTOMATIC,
+    consumer: 'Picture requests without a chosen model (api/media/image)',
+  } as const satisfies EnumSetting,
+  {
+    ...SERVICE_SETTING,
+    key: SERVICE_MEDIA_KEYS.video,
+    label: 'Making videos',
+    description: 'The model used when a person has not chosen one.',
+    options: serviceMediaOptions('video'),
+    default: SERVICE_AUTOMATIC,
+    consumer: 'Video requests without a chosen model (api/media/video)',
+  } as const satisfies EnumSetting,
+  {
+    ...SERVICE_SETTING,
+    key: SERVICE_MEDIA_KEYS.transcription,
+    label: 'Speech to text',
+    description: 'The model that writes down what a person says.',
+    options: serviceMediaOptions('transcription'),
+    default: SERVICE_AUTOMATIC,
+    consumer: 'Dictation and voice notes (api/llm/v1/audio/transcriptions)',
+  } as const satisfies EnumSetting,
   gateSetting(
     'route_health_max_success_rate_drop',
     'Route health gate: success rate drop',
@@ -1222,6 +1333,30 @@ export function encodeSettingValue(value: SettingValue): string {
 }
 
 /** The text of a value in a form a person reads. */
+const UNIT_WORDS: Partial<
+  Record<NonNullable<SettingDefinition['unit']>, readonly [one: string, many: string]>
+> = {
+  count_per_day: ['a day', 'a day'],
+  days: ['day', 'days'],
+  minutes: ['minute', 'minutes'],
+  seconds: ['second', 'seconds'],
+  chars: ['character', 'characters'],
+};
+
+const settingNumber = (value: number): string =>
+  value.toLocaleString('en-US', { maximumFractionDigits: 20 });
+
+/** The range a setting allows, its unit said once, as in "1 to 3,650 days". */
+export function describeSettingRange(
+  definition: SettingDefinition,
+  min: number,
+  max: number,
+): string {
+  const from =
+    definition.unit === 'microusd' ? describeSettingValue(definition, min) : settingNumber(min);
+  return `${from} to ${describeSettingValue(definition, max)}`;
+}
+
 export function describeSettingValue(definition: SettingDefinition, value: SettingValue): string {
   if (Array.isArray(value)) return value.length === 0 ? 'none' : value.join(', ');
   if (typeof value === 'boolean') return value ? 'on' : 'off';
@@ -1229,19 +1364,8 @@ export function describeSettingValue(definition: SettingDefinition, value: Setti
     return `$${(value / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   }
   if (typeof value === 'number') {
-    const unit =
-      definition.unit === 'count_per_day'
-        ? ' a day'
-        : definition.unit === 'days'
-          ? ' days'
-          : definition.unit === 'minutes'
-            ? ' minutes'
-            : definition.unit === 'seconds'
-              ? ' seconds'
-              : definition.unit === 'chars'
-                ? ' characters'
-                : '';
-    return `${value}${unit}`;
+    const words = definition.unit ? UNIT_WORDS[definition.unit] : undefined;
+    return words ? `${settingNumber(value)} ${words[value === 1 ? 0 : 1]}` : settingNumber(value);
   }
   return String(value);
 }

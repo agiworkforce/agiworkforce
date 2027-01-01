@@ -5,13 +5,16 @@ import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
+type SettingsQueriesModule = typeof import('@/features/settings/hooks/use-settings-queries');
+
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock('../../hooks/use-workspace-usage', () => ({
   useWorkspaceUsage: mocks.query,
   WORKSPACE_USAGE_QUERY_KEY: ['workspace', 'usage-analytics'],
 }));
 vi.mock('../WorkspaceSpendLimit', () => ({ WorkspaceSpendLimit: () => null }));
-vi.mock('@/features/settings/hooks/use-settings-queries', () => ({
+vi.mock('@/features/settings/hooks/use-settings-queries', async (importOriginal) => ({
+  ...(await importOriginal<SettingsQueriesModule>()),
   useTeamMembers: () => ({
     data: [{ userId: 'user_2qa', name: 'Ada Admin', email: 'ada@acme.test' }],
   }),

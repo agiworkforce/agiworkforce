@@ -156,6 +156,44 @@ describe('translateAnthropicStream, usage of a turn that did not finish', () => 
     expect(usageChunks(chunks)).toEqual([]);
   });
 
+  const CACHED_START = {
+    type: 'message_start',
+    message: {
+      usage: {
+        input_tokens: 12,
+        cache_read_input_tokens: 40_000,
+        cache_creation_input_tokens: 9_000,
+        cache_creation: { ephemeral_1h_input_tokens: 5_000 },
+      },
+    },
+  } as unknown as Event;
+
+  it('names the prompt counts the turn opened with, ahead of what it wrote', async () => {
+    const { chunks } = await collect(
+      translateAnthropicStream(abortedAfter([CACHED_START, textDelta('Half'), textDelta(' an')])),
+    );
+
+    expect(chunks).toEqual([
+      {
+        type: 'response-meta',
+        openingUsage: {
+          inputTokens: 12,
+          cacheReadTokens: 40_000,
+          cacheWriteTokens: 9_000,
+          cacheWrite1hTokens: 5_000,
+        },
+      },
+      { type: 'text-delta', delta: 'Half' },
+      { type: 'text-delta', delta: ' an' },
+    ]);
+  });
+
+  it('keeps a failure ahead of any output the first thing the caller sees', async () => {
+    const { chunks } = await collect(translateAnthropicStream(abortedAfter([CACHED_START])));
+
+    expect(chunks).toEqual([]);
+  });
+
   it('reports nothing when the stream stopped before the provider measured anything', async () => {
     const { chunks } = await collect(translateAnthropicStream(abortedAfter([])));
 

@@ -177,7 +177,7 @@ fn format_preferences(settings: &Map<String, Value>, base: &str) -> String {
     }
     lines.push(String::new());
     lines.push(format!(
-        "Managed Cloud chats on every surface follow these. Custom instructions: {base}/settings/general"
+        "AGI Cloud chats on every surface follow these. Custom instructions: {base}/settings/general"
     ));
     lines.join("\n")
 }

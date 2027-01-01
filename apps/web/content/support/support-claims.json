@@ -886,7 +886,7 @@
       "doc": "memory",
       "section": "What memory is designed not to keep",
       "kind": "prose",
-      "sentence": "AGI is designed not to save some details, even if you ask, and refuses them when it recognises them: passwords, keys and tokens, payment card and bank account details, government ID numbers, biometric identifiers, street addresses and map coordinates, criminal history and immigration status.",
+      "sentence": "AGI is designed not to save some details, even if you ask, and refuses them when it recognizes them: passwords, keys and tokens, payment card and bank account details, government ID numbers, biometric identifiers, street addresses and map coordinates, criminal history and immigration status.",
       "implementation": [
         "packages/contracts/context/src/memory-content-policy.ts",
         "apps/web/lib/services/managed-memory-context-service.ts"
@@ -2274,7 +2274,7 @@
       "doc": "delete-your-account",
       "section": "What is deleted and what is kept",
       "kind": "prose",
-      "sentence": "Organisation audit log entries have no automatic end date: a separate privileged routine exists to purge them, and it is not part of the automatic path.",
+      "sentence": "Organization audit log entries have no automatic end date: a separate privileged routine exists to purge them, and it is not part of the automatic path.",
       "implementation": ["apps/web/app/privacy/page.tsx", "vercel.json"],
       "proof": [
         {
@@ -2317,7 +2317,7 @@
       "doc": "delete-your-account",
       "section": "What is deleted and what is kept",
       "kind": "prose",
-      "sentence": "Rows that belong to an organisation rather than to you, such as its billing ledger row with your user id removed.",
+      "sentence": "Rows that belong to an organization rather than to you, such as its billing ledger row with your user id removed.",
       "implementation": ["apps/web/lib/server/account-erasure.ts"],
       "proof": [
         {
@@ -5123,7 +5123,7 @@
       "doc": "account-security",
       "section": "Active sessions",
       "kind": "prose",
-      "sentence": "**Log out of all devices**, in Settings, Account, Security, ends every session including this one, so you will need to sign in again.",
+      "sentence": "**Sign out of all devices**, in Settings, Account, Security, ends every session including this one, so you will need to sign in again.",
       "implementation": ["apps/web/app/api/settings/sessions/route.ts"],
       "proof": [
         {
@@ -8826,7 +8826,7 @@
       "doc": "models-and-reasoning",
       "section": "What the badges mean",
       "kind": "prose",
-      "sentence": "**Coming soon, not yet available**: it is in the catalogue but not live.",
+      "sentence": "**Coming soon, not yet available**: it is in the catalog but not live.",
       "implementation": ["apps/web/features/chat/lib/model-plan-admission.ts#COMING_SOON_REASON"],
       "proof": [
         {
@@ -9464,7 +9464,7 @@
       "doc": "report-a-problem",
       "section": "Send a report from the web app or AGI Desktop",
       "kind": "prose",
-      "sentence": "A screenshot can be PNG, JPEG or WebP and must be under 4 MiB.",
+      "sentence": "A screenshot can be PNG, JPEG or WebP and must be under 4 MB.",
       "implementation": [
         "apps/web/lib/server/feedback-screenshot-store.ts#storeFeedbackScreenshot",
         "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"
@@ -9478,7 +9478,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/server/feedback-screenshot-store.ts",
-          "text": "Screenshot must be under 4 MiB"
+          "text": "Screenshot must be under 4 MB"
         },
         {
           "kind": "copy",
@@ -10606,7 +10606,7 @@
       "doc": "troubleshooting",
       "section": "A response is stuck or never finishes",
       "kind": "prose",
-      "sentence": "While a reply is being written, the send button becomes a stop button labelled \"Stop the current response\".",
+      "sentence": "While a reply is being written, the send button becomes a stop button labeled \"Stop the current response\".",
       "implementation": ["packages/ui/unified-chat/src/components/SendButton.tsx"],
       "proof": [
         {
@@ -12194,7 +12194,7 @@
       "doc": "account-security",
       "section": "Active sessions",
       "kind": "prose",
-      "sentence": "Revoke anything you do not recognise.",
+      "sentence": "Revoke anything you do not recognize.",
       "implementation": ["apps/web/app/api/settings/sessions/route.ts"],
       "why": "reader-instruction"
     },

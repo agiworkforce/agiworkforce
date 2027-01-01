@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_DELETION_CANCELLATION_WINDOW_MS } from '@/lib/account-deletion-window';
+type ActivityNotificationsModule = typeof import('@/lib/services/account-activity-notifications');
 type ScanModule0 = typeof import('@/lib/server/account-erasure');
 
 vi.mock('server-only', () => ({}));
@@ -10,6 +11,7 @@ const {
   mockEraseUserAccountData,
   mockDeleteUser,
   mockGetSubscription,
+  mockNotify,
   stripeMocks,
 } = vi.hoisted(() => ({
   mockExecute: vi.fn(),
@@ -17,6 +19,7 @@ const {
   mockEraseUserAccountData: vi.fn(),
   mockDeleteUser: vi.fn(),
   mockGetSubscription: vi.fn(),
+  mockNotify: vi.fn(),
   stripeMocks: { retrieve: vi.fn(), update: vi.fn(), schedule: vi.fn(), release: vi.fn() },
 }));
 
@@ -56,6 +59,11 @@ vi.mock('@/lib/security-audit', () => ({
   logAuthFailure: vi.fn(async () => undefined),
   getClientIp: vi.fn(),
   logRateLimitExceeded: vi.fn(),
+}));
+
+vi.mock('@/lib/services/account-activity-notifications', async (importOriginal) => ({
+  ...(await importOriginal<ActivityNotificationsModule>()),
+  notifyIdentitySecurityEvent: (...args: unknown[]) => mockNotify(...args),
 }));
 
 vi.mock('@/lib/server/pseudonymize', () => ({
@@ -282,6 +290,35 @@ describe('DELETE /api/user/delete-account', () => {
       status: 'pending',
       reason: expect.stringContaining(body.scheduledFor),
     });
+  });
+
+  it('tells the account holder when it starts and how to stop it', async () => {
+    mockExecute.mockResolvedValue(1);
+
+    const { scheduledFor } = await (await DELETE(deleteRequest())).json();
+
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    const notice = mockNotify.mock.calls[0]![1] as Record<string, string>;
+    const day = new Date(scheduledFor).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    expect(notice).toMatchObject({
+      userId: 'user_deleting',
+      event: 'account_deletion_scheduled',
+      subjectRef: scheduledFor,
+    });
+    expect(notice['context']).toContain(`Deletion starts on ${day}`);
+    expect(notice['context']).toMatch(/UTC\. To cancel before then, open Settings > Account\.$/);
+  });
+
+  it('keeps the schedule when the notice cannot be sent', async () => {
+    mockExecute.mockResolvedValue(1);
+    mockNotify.mockRejectedValueOnce(new Error('notifications down'));
+
+    expect((await DELETE(deleteRequest())).status).toBe(200);
   });
 
   it('sets the cancellation deadline from the window the dialog states', async () => {

@@ -123,13 +123,13 @@ fn advisor_route(
                 Some(model) => model,
                 None => best_managed_model(account).ok_or_else(|| {
                     anyhow::anyhow!(
-                        "advisor: no model on this account's plan can answer from a Managed session."
+                        "advisor: no model on this account's plan can answer from an AGI Cloud session."
                     )
                 })?,
             };
             if !account.runs_managed(&model) {
                 bail!(
-                    "advisor: model '{}' is not on this account's plan, and a Managed session's question never goes to a provider key.",
+                    "advisor: model '{}' is not on this account's plan, and an AGI Cloud session's question never goes to a provider key.",
                     model
                 );
             }
@@ -319,7 +319,7 @@ mod tests {
         for model in [Some(vendor_model), None] {
             let error = advisor_route(model, PrivacyMode::Managed, &signed_out())
                 .expect_err("a Managed session's question stays on the account");
-            assert!(error.to_string().contains("Managed"), "{error}");
+            assert!(error.to_string().contains("AGI Cloud"), "{error}");
         }
     }
 

@@ -41,7 +41,7 @@ reporting itself as live.
 ## What an unattended run means
 
 The form states it plainly: an unattended run can fail or be skipped, and
-behaviour may change. Treat a scheduled task as something to check the history
+behavior may change. Treat a scheduled task as something to check the history
 of, not something to rely on silently.
 
 ## Editing and deleting

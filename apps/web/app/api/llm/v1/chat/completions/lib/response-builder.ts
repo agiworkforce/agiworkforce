@@ -126,7 +126,7 @@ export async function buildNonStreamResponse(
     : tokenProviderCostMicrousd + serverTools.providerMicrousd;
   const billedCostMicrousd = freeTrial
     ? 0
-    : (LLMCostCalculator.calculateListCostMicrousd(llmResponse.model, tokenUsage) ??
+    : (LLMCostCalculator.calculateListCostMicrousd(provider, llmResponse.model, tokenUsage) ??
         tokenProviderCostMicrousd) + serverTools.chargeMicrousd;
 
   const cpstUsage = buildCpstUsageFields(processed, { billingOutcome: 'completed' });

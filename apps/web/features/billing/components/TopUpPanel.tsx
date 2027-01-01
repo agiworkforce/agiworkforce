@@ -64,9 +64,8 @@ function formatHighlights(highlights: readonly string[]): string {
 }
 
 /**
- * Free's usage is not less than the next plan's until the plan numbers are revised
- * (D-2026-12-02-05), so a Free account is told what the offered plan adds,
- * never that it carries more usage.
+ * Tells a Free account which features the offered plan adds. How much more usage
+ * it gives stands on the upgrade page.
  */
 function FreeUpgradePrompt() {
   const next = upgradeOfferTier('free');

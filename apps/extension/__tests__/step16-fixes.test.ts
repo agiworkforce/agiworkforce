@@ -334,7 +334,7 @@ describe('CX-06: two open tabs, said in other words', () => {
   );
 });
 
-describe('CX-08: Log out asks once and says what it ends', () => {
+describe('CX-08: Sign out asks once and says what it ends', () => {
   function control(signOut = vi.fn(async () => ({ profileCleared: true }))) {
     const status = document.createElement('div');
     const signedOut = vi.fn();
@@ -354,12 +354,12 @@ describe('CX-08: Log out asks once and says what it ends', () => {
     expect(c.cancel.hidden).toBe(false);
   });
 
-  it('logs out on the second press, and cancel puts it back', async () => {
+  it('signs out on the second press, and cancel puts it back', async () => {
     const c = control();
     c.button.click();
     c.cancel.click();
     expect(c.signOut).not.toHaveBeenCalled();
-    expect(c.button.textContent).toBe('Log out');
+    expect(c.button.textContent).toBe('Sign out');
     c.button.click();
     c.button.click();
     await new Promise((resolve) => setTimeout(resolve, 0));

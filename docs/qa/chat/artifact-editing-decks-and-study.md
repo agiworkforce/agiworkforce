@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 Decks and charts, quizzes and flashcards, design briefs and saved templates. The document editor and comments are in `chat/artifact-editing.md`. Opening the panel, versions and publishing are in `chat/artifacts-panel.md`.
 
@@ -327,7 +327,7 @@ First run: to confirm
 | 31 | Press Return | "Create design" can be pressed: only the goal is needed | 3 s |
 | 32 | Type `QA audience` in "Who will see it?" | The box holds it | 3 s |
 | 33 | Click "Minimal" | "Minimal" is marked and the box "Style notes" reads "Minimal" | 2 s |
-| 34 | Type `, calm` in "Or describe it: colours, references, mood" | The box reads "Minimal, calm" | 3 s |
+| 34 | Type `, calm` in "Or describe it: colors, references, mood" | The box reads "Minimal, calm" | 3 s |
 | 35 | Type `one title` in "Headlines, sections, copy, data" | The box holds it | 3 s |
 | 36 | Type `one column` in "Single column, hero then three sections, mobile first" | The box holds it | 3 s |
 | 37 | Click "Create design" | The dialog closes and the request is in the chat | 15 s |

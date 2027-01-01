@@ -23,7 +23,7 @@ import { translateDaysAgoLabel } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
 
 const FAVOURITES_RAIL_KEY = 'favourites';
-const FAVOURITES_RAIL_LABEL = 'Favourites';
+const FAVOURITES_RAIL_LABEL = 'Favorites';
 const RECENTS_RAIL_KEY = 'recents';
 const RECENTS_RAIL_LABEL = 'Recent';
 const NEW_TAG_WINDOW_DAYS = 30;
@@ -622,8 +622,8 @@ export function ModelCatalogue({
           aria-pressed={isFavourite}
           aria-label={
             isFavourite
-              ? `Remove ${entry.displayName} from favourites`
-              : `Add ${entry.displayName} to favourites`
+              ? `Remove ${entry.displayName} from favorites`
+              : `Add ${entry.displayName} to favorites`
           }
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted"
         >

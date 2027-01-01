@@ -36,7 +36,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/team` | Settings on "Workspace" with "Manage workspace details and the AGI accounts with access." and "How workspaces work" | 30 s |
-| 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team), Owner" | 10 s |
+| 2 | Look at the top | The title "Workspace", under it "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team), Owner" | 10 s |
 | 3 | Look at "Workspace details" | "Plan: Team", "Workspace name", "Workspace slug" and "Save workspace" | 5 s |
 | 4 | Look at "Seats & billing" | "Licensed" 2, "In use" 2, "Available" 0, "Change seats", "Manage billing" and "Active members and pending invitations each reserve one seat." | 5 s |
 | 5 | Scroll to "Invite teammate" | "Invitations expire after 7 days.", "Email address", "Role" showing "Member role", a greyed out "Create invitation" and "No seats left. Revoke an invitation, remove a member or buy more." | 5 s |

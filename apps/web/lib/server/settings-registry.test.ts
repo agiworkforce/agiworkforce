@@ -365,6 +365,20 @@ describe('changing a setting', () => {
     });
   });
 
+  it('refuses a service this server has no key for, and stores one it can run', async () => {
+    vi.stubEnv('PERPLEXITY_API_KEY', '');
+    await expect(setSetting(act(ceo), 'service_web_search', 'perplexity-standard')).rejects.toThrow(
+      'needs a key on this server. Nothing changed.',
+    );
+    expect(state.rows.size).toBe(0);
+    expect(state.audits).toHaveLength(0);
+
+    vi.stubEnv('PERPLEXITY_API_KEY', 'test-key');
+    const view = await setSetting(act(ceo), 'service_web_search', 'perplexity-standard');
+    expect(view.choices?.find((choice) => choice.value === view.value)?.cost).toBe('0.5¢ a search');
+    vi.unstubAllEnvs();
+  });
+
   it('refuses a value outside the bounds and writes nothing', async () => {
     await expect(setSetting(act(ceo), GATE, 9)).rejects.toThrow('from 1 to 3');
     await expect(setSetting(act(ceo), GATE, '1.5')).rejects.toThrow('must be a number');
@@ -595,9 +609,14 @@ describe('listing the settings a person may see', () => {
       (entry) => entry.key,
     );
     expect(councilKeys.length).toBeGreaterThan(0);
+    // Which service does each job: Engineering reads it, only the CEO changes it.
+    const serviceKeys = SETTING_DEFINITIONS.filter((entry) => entry.area === 'services').map(
+      (entry) => entry.key,
+    );
     const forEngineer = (await listSettings(engineer)).settings;
     expect(forEngineer.map((entry) => entry.key)).toEqual([
       'test_account_override_days',
+      ...serviceKeys,
       'route_health_max_success_rate_drop',
       'route_health_max_error_rate_rise',
       'route_health_max_ttft_p95_ratio',

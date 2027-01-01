@@ -4839,11 +4839,11 @@ describe('CloudCodePage', () => {
     failing = true;
     await user.click(picker);
 
-    expect(await screen.findByText('Repositories could not be loaded.')).toBeInTheDocument();
+    expect(await screen.findByText(CODE_COPY.repositoryLoadFailed)).toBeInTheDocument();
     expect(await screen.findByLabelText('Repository URL')).toBeInTheDocument();
 
     failing = false;
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('button', { name: /owner\/public-one/ })).toBeInTheDocument();
   });

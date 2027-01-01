@@ -7,7 +7,7 @@ import { getCsrfToken } from '@/lib/client/csrf';
 
 const PREFERENCES_ENDPOINT = '/api/settings/preferences';
 const DEVICE_STORAGE_KEY = 'agi-model-picker-favourites';
-const SAVE_FAILED_COPY = 'Your favourite models could not be saved. Try again.';
+const SAVE_FAILED_COPY = 'Your favorite models could not be saved. Try again.';
 
 function readDeviceFavourites(): string[] {
   try {

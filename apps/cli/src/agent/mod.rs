@@ -1462,7 +1462,7 @@ impl AgentSession {
             && self.pending_image_blocks.is_empty();
         if !already_managed && !fresh_session {
             anyhow::bail!(
-                "Cannot carry an established {} transcript into Managed Cloud; start a fresh Managed session or use a reviewed continuation",
+                "Cannot carry an established {} transcript into AGI Cloud; start a fresh AGI Cloud session or use a reviewed continuation",
                 self.privacy_mode.trust_word()
             );
         }
@@ -1902,13 +1902,16 @@ impl AgentSession {
 
     fn arm_privacy_handoff(&mut self, draft: &str, destination: PrivacyMode) -> Result<()> {
         if self.privacy_mode != PrivacyMode::Local {
-            anyhow::bail!("Only a Local session can create a reviewed cloud continuation");
+            anyhow::bail!("This only works from a Local chat. Start one with `agi --model` and a local model, then try again.");
         }
         if destination == PrivacyMode::Local || self.provider_privacy_mode() != destination {
             anyhow::bail!(
-                "Selected provider routes through {} mode, not {} mode",
-                self.provider_privacy_mode().trust_word(),
-                destination.trust_word()
+                "Choose {} with /model first, then try again.",
+                match destination {
+                    PrivacyMode::Byok => "a model that runs on your key",
+                    PrivacyMode::Managed => "an AGI Cloud model",
+                    PrivacyMode::Local => "a cloud model",
+                }
             );
         }
         if !self.session_persistence {
@@ -2637,7 +2640,7 @@ impl AgentSession {
             .as_ref()
             .filter(|_| self.session_persistence)
         else {
-            return vec!["Session: not saved, so no other client can open it".to_string()];
+            return vec!["Session: not saved, so no other app can open it".to_string()];
         };
         let mut lines = vec![format!("Session: {}", managed.session_id)];
         if let Some(state) = managed.auto_routing.as_ref() {
@@ -2645,7 +2648,7 @@ impl AgentSession {
         }
         if let Some(path) = self.managed_session_path.as_deref() {
             lines.push(format!(
-                "Writing: {}",
+                "In use by: {}",
                 writer_lease::holder_summary(
                     writer_lease::read(path).as_ref(),
                     writer_lease::process_writer(crate::PRODUCT_NAME),
@@ -2716,7 +2719,7 @@ impl AgentSession {
             || !matches!(self.provider, models::Provider::ManagedCloud)
         {
             return format!(
-                "Routing profiles choose among your plan's cloud models, and this session runs {}. Switch to Managed with /model first.",
+                "Routing profiles choose among your plan's cloud models, and this session runs {}. Switch to AGI Cloud with /model first.",
                 self.privacy_mode.trust_word()
             );
         }
@@ -2789,7 +2792,7 @@ impl AgentSession {
         };
         match arg.trim() {
             "" | "status" => format!(
-                "Session {id} is being written by {}.\n/control release hands it to another client; /control take takes it from whoever is writing it.",
+                "Session {id} is in use by {}.\n/control release hands it to another client; /control take takes it from whoever is writing it.",
                 holder()
             ),
             "release" | "handoff" | "hand-off" => match writer_lease::release(path, own) {
@@ -2797,7 +2800,7 @@ impl AgentSession {
                     "This terminal stopped writing session {id}. Continue it in the desktop app or VS Code, or with `agi resume {id}` in another terminal. Sending a message here takes it back."
                 ),
                 Ok(None) => format!(
-                    "This terminal was not writing session {id}; it is being written by {}.",
+                    "This terminal was not writing session {id}; it is in use by {}.",
                     holder()
                 ),
                 Err(error) => format!("Could not release session {id}: {error:#}"),
@@ -6399,7 +6402,7 @@ mod tests {
         let (_temp_dir, store, mut session, source_path) =
             durable_local_handoff_session(PrivacyMode::Managed);
         let source_before = std::fs::read(&source_path).expect("read Local source");
-        let draft = "You are continuing an AGI Local chat in Managed Cloud mode.\nPrivacy boundary: the user explicitly selected this handoff.";
+        let draft = "You are continuing an AGI Local chat in AGI Cloud mode.\nPrivacy boundary: the user explicitly selected this handoff.";
         session
             .arm_managed_handoff(draft)
             .expect("arm Managed Cloud preview");

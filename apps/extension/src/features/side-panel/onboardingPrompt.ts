@@ -25,6 +25,8 @@ import { OPTIONS_DESTINATION, openOptionsDestination } from './optionsLinks';
 export interface OnboardingPrompt {
   element: HTMLElement;
   shown: Promise<OnboardingPromptKind | null>;
+  /** Takes the pin hint off a chat that has started. It is not recorded as dismissed. */
+  closePin(): void;
 }
 
 export interface OnboardingPromptDependencies {
@@ -98,6 +100,11 @@ export function mountOnboardingPrompt(
   const close = (): void => {
     element.classList.remove('visible');
   };
+  let pinClosed = false;
+  const closePin = (): void => {
+    pinClosed = true;
+    if (element.dataset['kind'] === 'pin') close();
+  };
   dismiss.addEventListener('click', () => {
     const kind = element.dataset['kind'];
     if (kind === 'pin') dependencies.dismissPin();
@@ -145,7 +152,7 @@ export function mountOnboardingPrompt(
     .kind()
     .catch(() => null)
     .then((kind) => {
-      if (!kind) return null;
+      if (!kind || (kind === 'pin' && pinClosed)) return null;
       element.dataset['kind'] = kind;
       if (kind === 'tour') {
         dismiss.textContent = t('obTourSkip');
@@ -169,5 +176,5 @@ export function mountOnboardingPrompt(
       return kind;
     });
 
-  return { element, shown };
+  return { element, shown, closePin };
 }

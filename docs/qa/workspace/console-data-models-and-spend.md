@@ -335,10 +335,10 @@ First run: to confirm
 | 1 | Open `http://localhost:3000/workspace/data` | "Loading legal holds…", then "No legal holds" and "No sweep has run" | 30 s |
 | 2 | Click "policy" in the sweeps card | The Policy page | 20 s |
 | 3 | Go back | The Data page | 20 s |
-| 4 | Type `QA hold` in "Legal hold name" (hint "Matter name") | "Place hold" is ready | 3 s |
-| 5 | Choose "One member" in "Legal hold scope" (first line "Whole workspace") | A list "Held member" appears and "Place hold" greys out | 3 s |
+| 4 | Type `QA hold` in "Matter name" | "Place hold" is ready | 3 s |
+| 5 | Choose "One member" in "Who it covers" (first line "Whole workspace") | A list "Held member" appears and "Place hold" greys out | 3 s |
 | 6 | Choose `team-member` in "Held member" | "Place hold" is ready | 3 s |
-| 7 | Type `test` in "Legal hold reason" (hint "Reason (recorded with the hold)") | The word shows | 3 s |
+| 7 | Type `test` in "Reason, recorded with the hold" | The word shows | 3 s |
 | 8 | Click "Place hold" | "Placing…", then the hold with "Member" and the name, the date, and "Export records" | 30 s |
 | 9 | Click "Export records" (read as "Export records held by QA hold") | A file downloads | 30 s |
 | 10 | Click "Release hold" | "Release the hold "QA hold"?" saying the records become eligible for the sweep, with "Keep hold" | 5 s |
@@ -360,16 +360,16 @@ First run: to confirm
 | 21 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
 | 22 | Loading | Reload | "Loading legal holds…", never "No legal holds" first | 40 s |
 | 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 24 | Repeated press | Type `QA hold 2` in "Legal hold name" | "Place hold" is ready | 3 s |
+| 24 | Repeated press | Type `QA hold 2` in "Matter name" | "Place hold" is ready | 3 s |
 | 25 | Repeated press | Rapid-click "Place hold" | One hold, one request on the gate | 30 s |
 | 26 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
 | 27 | Session ends while idle | Click "Release hold" | The question | 3 s |
 | 28 | Session ends while idle | Click "Release hold" in the question | "Your session has expired. Sign in again to continue." and the hold stays | 30 s |
 | 29 | Session ends mid-action | Set up SIGN-IN team | Signed in, on the Data page | 60 s |
-| 30 | Session ends mid-action | Type `QA half` in "Legal hold name" | "Place hold" is ready | 3 s |
+| 30 | Session ends mid-action | Type `QA half` in "Matter name" | "Place hold" is ready | 3 s |
 | 31 | Session ends mid-action | Set up SESSION-END | The field is still filled or the tab moved to sign-in | 30 s |
 | 32 | Session ends mid-action | Click "Place hold" | No "QA half" hold exists after signing in | 30 s |
-| 33 | Input limits | Type `   ` in "Legal hold name" | "Place hold" greyed out | 3 s |
+| 33 | Input limits | Type `   ` in "Matter name" | "Place hold" greyed out | 3 s |
 | 34 | Input limits | Type `0` in a number of days | That row's "Save" is greyed out | 3 s |
 | 35 | Empty | Look at a workspace with no hold | "No legal holds" | 5 s |
 | 36 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
@@ -377,7 +377,7 @@ First run: to confirm
 | 38 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 39 | Error | Click "Try again" on the holds | The holds | 30 s |
 | 40 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 41 | Offline | Type `QA offline` in "Legal hold name" | "Place hold" is ready | 3 s |
+| 41 | Offline | Type `QA offline` in "Matter name" | "Place hold" is ready | 3 s |
 | 42 | Offline | Click "Place hold" | "Placing…" and no new hold | 10 s |
 | 43 | Offline | Set up BROWSER-ONLINE | One hold appears by itself | 30 s |
 | 44 | Refresh | Reload | The holds with their state | 30 s |

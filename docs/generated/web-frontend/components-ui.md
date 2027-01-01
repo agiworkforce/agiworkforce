@@ -78,7 +78,7 @@ Built from: `ComingSoonStatus`, `ConnectorLogoTile`, `DesktopAvailability`, `Det
 | Prop | Type | Default |
 | --- | --- | --- |
 | `detail` | `DirectoryConnectorDetail` | required |
-| `onBack` | `() => void` | required |
+| `onBack` | `(() => void) \| undefined` |  |
 | `onConnect` | `() => void` |  |
 | `onRequestCredentials` | `() => void` |  |
 | `credentialForm` | `ReactNode` |  |
@@ -308,6 +308,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | `openEntryId` | `string \| null` |  |
 | `onOpenEntryChange` | `(entryId: string \| null) => void` |  |
 | `headerActions` | `ReactNode` |  |
+| `hostShowsBack` | `boolean` |  |
 
 ### DirectoryToolbar
 
@@ -356,7 +357,7 @@ Built from: `ComponentsSummary`, `ContentsTabs`, `DetailMonogram`, `DetailRow`, 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `detail` | `DirectoryPluginDetail` | required |
-| `onBack` | `() => void` | required |
+| `onBack` | `(() => void) \| undefined` |  |
 | `onInstall` | `() => void` |  |
 | `onUninstall` | `() => void` |  |
 | `onCopyLink` | `() => void` |  |
@@ -389,7 +390,7 @@ Built from: `DirectoryBackLink`, `DirectoryDetailHeader`, `SkillAccessSummary`, 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `detail` | `DirectorySkillDetail` | required |
-| `onBack` | `() => void` | required |
+| `onBack` | `(() => void) \| undefined` |  |
 | `onInstall` | `() => void` |  |
 | `onUninstall` | `() => void` |  |
 | `onDelete` | `() => void` |  |
@@ -400,6 +401,7 @@ Built from: `DirectoryBackLink`, `DirectoryDetailHeader`, `SkillAccessSummary`, 
 | `onSetEnabled` | `(enabled: boolean) => Promise<void> \| void` |  |
 | `onTryInChat` | `() => void` |  |
 | `onOpenConnector` | `(connectorId: string) => void` |  |
+| `renderMarkdown` | `((content: string) => ReactNode) \| undefined` |  |
 | `busy` | `boolean` |  |
 
 ### CodeBlock
@@ -437,6 +439,7 @@ Built from: `CodeBlock`, `RenderedBody`.
 | `previewable` | `boolean` | required |
 | `onCopy` | `(content: string) => void` |  |
 | `onDownload` | `() => void` |  |
+| `renderMarkdown` | `((content: string) => ReactNode) \| undefined` |  |
 
 ### SkillFileTree
 
@@ -1124,7 +1127,7 @@ File: [`Dialog.tsx`](../../../packages/ui/ui/src/primitives/Dialog.tsx). Importe
 
 Used in: `features/code/CloudCodePage.tsx`, `features/desktop-host/components/DesktopBrowserSignIn.tsx`, `packages/ui/unified-chat/src/components/markdown/MermaidDiagram.tsx`.
 
-Shown on: 44 pages (15 account, 27 chat, 2 public).
+Shown on: 106 pages (70 account, 29 chat, 7 public).
 
 Props: those of `DialogPrimitive.Trigger`.
 

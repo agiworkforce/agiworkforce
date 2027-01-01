@@ -22,12 +22,17 @@ pub fn muted(text: impl Into<String>) -> ColoredString {
     clean(text).dimmed()
 }
 
+/// Text in the terminal's own color: cleaned like the rest, and readable on any background.
+pub fn plain(text: impl Into<String>) -> ColoredString {
+    clean(text).normal()
+}
+
 pub fn accent(text: impl Into<String>) -> ColoredString {
     clean(text).cyan()
 }
 
 pub fn accent_header(text: impl Into<String>) -> ColoredString {
-    clean(text).cyan().bold()
+    clean(text).bold()
 }
 
 pub fn brand(text: impl Into<String>) -> ColoredString {
@@ -108,6 +113,7 @@ mod tests {
     fn every_style_helper_strips_escapes_from_its_argument() {
         let cases: Vec<(&str, ColoredString)> = vec![
             ("muted", muted(OSC52)),
+            ("plain", plain(OSC52)),
             ("accent", accent(OSC52)),
             ("accent_header", accent_header(OSC52)),
             ("brand", brand(OSC52)),
@@ -143,5 +149,15 @@ mod tests {
             &*accent("plain, ünïcødé ✅\n\tindented"),
             "plain, ünïcødé ✅\n\tindented"
         );
+    }
+
+    /// What a person must read keeps the terminal's own text color: a fixed one is unreadable on
+    /// some background.
+    #[test]
+    fn headings_codes_and_plain_text_carry_no_fixed_color() {
+        for styled in [plain("x"), header("x"), accent_header("x"), code("x")] {
+            assert_eq!(styled.fgcolor, None);
+        }
+        assert!(!plain("x").style.contains(colored::Styles::Dimmed));
     }
 }

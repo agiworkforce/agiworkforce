@@ -93,6 +93,8 @@ export interface WebSearchProviderRequest {
   domainFilter?: readonly string[];
   /** ISO 639-1 code the results should be written in, when the caller names one. */
   language?: string;
+  /** The kind of search to ask for, in the provider's own word; its default when absent. */
+  searchType?: string;
   apiKey?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;

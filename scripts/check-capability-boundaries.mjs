@@ -213,10 +213,6 @@ export const PROVIDER_BRANCH_ALLOWLIST = new Map([
     'thinking, web-fetch and grounding decisions branch on vendor id; move each behind a ProviderTrait',
   ],
   [
-    'apps/web/app/api/llm/v1/audio/transcriptions/route.ts',
-    'the transcription route refuses a non-OpenAI default model instead of asking whether the adapter transcribes',
-  ],
-  [
     'apps/web/app/api/media/image/lib/managed-image-generation.ts',
     'narrows the request to two vendors by name rather than by declared image capability',
   ],

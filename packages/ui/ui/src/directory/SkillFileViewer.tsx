@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Copy, Code2, Eye, FileText, Folder } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { cn } from '../cn';
 import {
@@ -17,6 +18,8 @@ import { highlightLine, isCodeFile, splitLines, type HighlightKind } from './hig
 import { DIRECTORY_FOCUS_RING, DIRECTORY_ICON_BUTTON } from './styles';
 import type { DirectoryDetailFile } from './types';
 
+const MARKDOWN_FILE = /\.(?:md|markdown)$/i;
+const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
 const INDENT_REM_PER_LEVEL = 0.75;
 
 const TOKEN_CLASS: Record<HighlightKind, string> = {
@@ -166,12 +169,14 @@ export function SkillFileBody({
   previewable,
   onCopy,
   onDownload,
+  renderMarkdown,
 }: {
   path: string;
   content: string | undefined;
   previewable: boolean;
   onCopy?: (content: string) => void;
   onDownload?: () => void;
+  renderMarkdown?: ((content: string) => ReactNode) | undefined;
 }) {
   const code = isCodeFile(path);
   const [raw, setRaw] = useState(code);
@@ -236,7 +241,13 @@ export function SkillFileBody({
           </button>
         ) : null}
       </div>
-      {raw ? <CodeBlock content={content ?? ''} /> : <RenderedBody content={content ?? ''} />}
+      {raw ? (
+        <CodeBlock content={content ?? ''} />
+      ) : renderMarkdown && MARKDOWN_FILE.test(path) ? (
+        renderMarkdown((content ?? '').replace(FRONT_MATTER, ''))
+      ) : (
+        <RenderedBody content={content ?? ''} />
+      )}
     </div>
   );
 }

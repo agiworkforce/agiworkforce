@@ -194,7 +194,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the headset button | "Talk to a person" is offered | 10 s |
-| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this and replies here.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Include diagnostics: build, platform, language, time zone, window size and recent errors." (signed in only; signed out there is "Your email" with "You aren't signed in, so add an address where we can reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
+| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this and replies here.", a link "usual reply times", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Include diagnostics: build, platform, language, time zone, window size and recent errors." (signed in only; signed out there is "Your email" with "You aren't signed in, so add an address where we can reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
 | 3 | Click "Choose a topic (optional)" | "Account access", "Billing", "Refund", "Subscription", "Usage and limits", "Technical problem", "Models", "Integrations", "Privacy", "Accessibility barrier", "Feedback", "Something else" | 3 s |
 | 4 | Choose "Technical problem" | It is shown | 3 s |
 | 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |

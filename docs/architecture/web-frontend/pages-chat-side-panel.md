@@ -37,15 +37,15 @@ Known: Seen. Components: `SidePanel`, `ChatSidePanel` and `useSidePanel`
 **Its first row** is 44 high, like the first row of the chat: tabs at the left, a plus for a new tab, "Full
 view" and "Close side panel" at the right. The close button stands exactly where the open button stood.
 
-| Kind of tab                 | Comes from                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| A file                      | A card in an answer, a file in the overview, "Edit this code beside the chat"               |
-| **Files**                   | The new tab page                                                                            |
-| **Side chat**               | The new tab page or Command semicolon                                                       |
-| **Research** or **Sources** | A research report, **Sources** under an answer, or **Research reports** on the new tab page |
-| **Council**                 | **Follow along** or **Open report** in an answer                                            |
-| The agent's name            | The header of a chat with an agent                                                          |
-| **Browser**                 | AGI Desktop only (Read)                                                                     |
+| Kind of tab                 | Comes from                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A file                      | A card in an answer, a file in the overview, "Edit this code beside the chat", "Open this table beside the chat" |
+| **Files**                   | The new tab page                                                                                                 |
+| **Side chat**               | The new tab page or Command semicolon                                                                            |
+| **Research** or **Sources** | A research report, **Sources** under an answer, or **Research reports** on the new tab page                      |
+| **Council**                 | **Follow along** or **Open report** in an answer                                                                 |
+| The agent's name            | The header of a chat with an agent                                                                               |
+| **Browser**                 | AGI Desktop only (Read)                                                                                          |
 
 A tab is 28 high (36 under a finger) and at most 184 wide with an icon, a name and an x. It keeps its width whether it is on show or not, and under a finger the x answers in 44 by 44 px and
 shows on the open tab only. Seen. A file has one tab, and a new version
@@ -222,7 +222,7 @@ Test steps: `docs/qa/chat/council-setup.md` and `docs/qa/chat/council-run.md`. C
 `apps/web/features/council/`.
 
 **Turning it on.** Council in the plus menu puts a pill with a pair of scales into the message box and a
-line above it: **Very high cost**, and once it is known what the run usually takes and where it stops.
+line above it: what it does and **Very high cost**, and once it is known what the run usually takes and where it stops.
 Seen; the figures Unverified, because the example has no model for the roles. It holds for one message.
 
 **Setting it up.** A press on the pill opens a dialog of 672 by 736, on a phone a sheet from the bottom.

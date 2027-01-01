@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 The things a reply makes (a web page, a document, a deck) in the chat and as tabs of the side panel at the right: open, read, copy, download, change the source, versions, publish and save. Editing documents, slides, study sets and design briefs is in `chat/artifact-editing.md`; the public page of a published artifact is in `chat/shared-artifacts-and-gallery.md`.
 
@@ -408,7 +408,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA document` | The words stand in the message box | 3 s |
 | 2 | Press Return | "Here is a document.", a card "Test document" with "Document · MD" under the name, and the panel opens by itself with the headings "Test document" and "Second part" and two points | 15 s |
-| 3 | Look at the top of the panel | "Edit", "Download" and the three dots; the eye ("Preview") and brackets ("Source") buttons are left of the name | 3 s |
+| 3 | Look at the top of the panel | "Edit" (on a sheet it is read aloud as "Edit spreadsheet"), "Download" and the three dots; the eye ("Preview") and brackets ("Source") buttons are left of the name | 3 s |
 | 4 | Click the download button ("Download artifact") | Five lines: "Download as HTML", "Download source (.markdown)", "Download as Markdown", "Download as Word (.docx)" and "Download as PDF" | 3 s |
 | 5 | Choose "Download as Word (.docx)" | A file whose name starts "Test document" and ends ".docx" is in Downloads | 20 s |
 | 6 | Click the x of its tab ("Close Test document") | The panel closes; the card stays | 3 s |

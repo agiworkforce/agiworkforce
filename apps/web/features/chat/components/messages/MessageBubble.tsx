@@ -3520,7 +3520,7 @@ const MessageBubbleComponent = function MessageBubble({
                   surface="bare"
                   role="status"
                   icon={CircleAlert}
-                  message="The model finished without returning a response. Use Regenerate below to run it again."
+                  message="No answer came back. Use Regenerate below to try again."
                 />
               ) : agentThreadCard ? (
                 <AgentThreadCard card={agentThreadCard} className="not-prose" />

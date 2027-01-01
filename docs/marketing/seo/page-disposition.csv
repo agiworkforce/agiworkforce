@@ -25,6 +25,7 @@ url,decision,reason,redirect_to,title_before,title_after,h1_before,h1_after,word
 /compare,CREATE,Hub that puts five AI apps side by side with sources,,,"Compare AI apps in 2027: models, prices and keys | AGI Workforce",,"Compare AI apps on models, price and control",,811,,4,1,yes
 /compare/chatgpt,CREATE,"Dated comparison, both ways round",,,AGI Workforce vs ChatGPT in 2027,,AGI Workforce and ChatGPT compared,,510,,5,2,yes
 /compare/claude,CREATE,"Dated comparison, both ways round",,,AGI Workforce vs Claude in 2027,,AGI Workforce and Claude compared,,517,,5,2,yes
+/compare/gemini,CREATE,"Dated comparison, both ways round",,,AGI Workforce vs Gemini in 2027,,AGI Workforce and Gemini compared,,,,5,2,yes
 /compare/open-webui,CREATE,Dated comparison for people who self-host,,,Open WebUI alternative in 2027: hosted AI chat | AGI Workforce,,AGI Workforce as an Open WebUI alternative,,499,,5,2,yes
 /compare/typingmind,CREATE,Dated comparison for people who bring their own keys,,,TypingMind alternative in 2027: plan or own keys | AGI Workforce,,AGI Workforce as a TypingMind alternative,,533,,5,2,yes
 /connectors,REWRITE,"New heading, answer first, unsupported statements removed",,Connectors | Bring your tools into AGI | AGIWORKFORCE,Connectors: apps your AI chat can use | AGI Workforce,Connectors bring your own tools into a thread,Connect your apps to AI chat,72,212,1,1,2,yes

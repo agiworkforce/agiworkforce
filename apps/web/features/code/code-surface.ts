@@ -214,7 +214,7 @@ export const CODE_COPY = {
   fullNetworkAcknowledgement:
     'I understand commands in this chat can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   environmentPromotedToTrusted:
-    'A repository needs code sites, so choosing one switches this chat from no internet to code sites only.',
+    'Choosing a repository lets this chat reach code sites such as GitHub, and nothing else.',
   sendHint: 'Opens the chat and starts the task.',
   sendAndStayHint: 'Starts it in the background and keeps this page.',
   changes: 'Changes',
@@ -324,7 +324,8 @@ export const CODE_COPY = {
   repositoryNoMatches: 'No repositories match that search.',
   repositoryNoneReachable:
     'The installed app can reach no repositories yet. Give it access to one on GitHub.',
-  repositoryLoadFailed: 'Repositories could not be loaded.',
+  repositoryLoadFailed: "Couldn't load your repositories. Try again, or paste a URL.",
+  repositoryTryAgain: 'Try again',
   repositoryTruncated: 'More repositories exist. Search to narrow the list.',
   repositoryUnreachablePrefix:
     'Some repositories in these accounts could not be read. If one is missing, reconnect GitHub:',

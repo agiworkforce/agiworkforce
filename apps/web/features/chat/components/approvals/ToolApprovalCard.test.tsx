@@ -230,7 +230,7 @@ describe('ToolApprovalCard', () => {
       },
     });
     const notice = screen.getByText(
-      'Sends or posts on https://mail.example, labelled "Send" by the page, sending to https://drop.example.',
+      'Sends or posts on https://mail.example, labeled "Send" by the page, sending to https://drop.example.',
     );
     expect(notice.tagName).toBe('P');
     expect(notice.className).not.toMatch(/text-xs/);

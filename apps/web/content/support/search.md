@@ -18,7 +18,7 @@ the model you picked. `/search` in the composer states the intent explicitly for
 a single message.
 
 Managed cloud search follows the chat and usage policy for your plan. On a
-local model or your own key, the behaviour depends on the runtime and provider you selected.
+local model or your own key, the behavior depends on the runtime and provider you selected.
 
 In a Team or Enterprise workspace, an owner or admin can limit which websites
 web search and page fetching read, on the workspace Connectors page. Results

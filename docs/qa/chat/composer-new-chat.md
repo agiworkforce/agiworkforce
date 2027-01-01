@@ -325,8 +325,8 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the plus ("Add attachments and tools") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Council" ("Very high cost"), "Create image", "More". A line to record a skill may stand second | 2 s |
 | 2 | Click "Add from library" | Below it your newest files or a sentence that there are none, and "Browse all" | 5 s |
-| 3 | Click "Connectors" | "No connectors connected yet." and "Manage connectors", with "Add custom connector" once connectors are released. Where none is released: "Connectors are coming soon." with "Coming soon" | 2 s |
-| 4 | Click "Skills" | "No skills of your own yet." and "Manage skills" | 2 s |
+| 3 | Click "Connectors" | "Connect an app so AGI can use it." and "Connect an app" ("Manage connectors" once one is connected), with "Add custom connector" once connectors are released. Where none is released: "Connectors are coming soon." with "Coming soon" | 2 s |
+| 4 | Click "Skills" | "A skill teaches AGI how you want a task done." and "See skills" ("Manage skills" once you have one) | 2 s |
 | 5 | Click "Deep Research" | The menu closes and "Deep Research" stands in blue beside the plus | 2 s |
 | 6 | Click "Deep Research" beside the plus ("Turn off Deep Research") | It is gone | 2 s |
 | 7 | Click the plus ("Add attachments and tools") | The menu, with no tick at "Deep Research" | 2 s |

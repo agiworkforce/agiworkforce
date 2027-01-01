@@ -231,11 +231,9 @@ struct AuthKeyringIndex {
 
 pub fn credential_storage_label() -> &'static str {
     if crate::secure_store::uses_keychain() {
-        "OS credential store"
-    } else if crate::secure_store::keyring_disabled() {
-        "owner-only credential file (OS keyring explicitly disabled)"
+        "your computer's password store"
     } else {
-        "owner-only credential file"
+        "a private file on this computer"
     }
 }
 
@@ -1383,7 +1381,7 @@ pub async fn interactive_api_key_login_for_provider(provider: &str) -> Result<()
     let key = normalized_api_key(&key)?.to_string();
     save_auth_entry(provider.id, AuthEntry::ApiKey { key })?;
     println!(
-        "  {} {} API key saved to the {}.",
+        "  {} {} API key saved in {}.",
         ts::success_header("Done!"),
         provider.label,
         credential_storage_label(),

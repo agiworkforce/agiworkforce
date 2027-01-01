@@ -246,18 +246,18 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | Six headed paragraphs from "A content script loads on every page" to "How long chats are kept" | 5 s |
-| 2 | Look | "Save Managed Cloud chats to my account" on, "Share crash reports" off | 2 s |
+| 1 | Look | Six headed paragraphs from "AGI adds its own code to every page you open" to "How long chats are kept" | 5 s |
+| 2 | Look | "Save AGI Cloud chats to my account" on, "Share crash reports" off | 2 s |
 | 3 | Click the crash reports switch | "Crash reports are sent when…" | 3 s |
 | 4 | Click it again | "Crash reports stay off. Nothing is sent when an unhandled error occurs." | 3 s |
-| 5 | Click the cloud chats switch | "Managed Cloud chats stay in this browser only." | 3 s |
-| 6 | Click it again | "Managed Cloud chats are mirrored to your AGI account." | 3 s |
+| 5 | Click the cloud chats switch | "AGI Cloud chats stay in this browser only." | 3 s |
+| 6 | Click it again | "AGI Cloud chats are saved to your AGI account." | 3 s |
 | 7 | Click "Manage" beside "Product analytics" | A local page about analytics choices opens | 10 s |
 | 8 | Close that tab | Settings | 2 s |
 | 9 | Click "Sign in" under "Account" | "Opening…", a local sign-in tab, and the button reads "Check sign-in" | 5 s |
 | 10 | Set up SIGN-IN lane-chrome, in that tab | "Signed in to AGI Cloud." | 30 s |
 | 11 | Switch to the settings tab | The same page | 2 s |
-| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 10 s |
+| 12 | Click "Check sign-in" | "Checking…" then a "Sign out" row with "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 10 s |
 | 13 | Click "Open" beside "Plan and usage" | The usage page of the local site in a new tab | 10 s |
 | 14 | Close that tab | Settings | 2 s |
 | 15 | Click "Open" beside "Memory" | The memory settings of the local site | 10 s |
@@ -267,8 +267,8 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 19 | Click "Save profile" | "Saved" for two seconds | 5 s |
 | 20 | Click "Delete profile" | "Click again to delete" and "Click again to erase every saved profile field from this device. It cannot be recovered." | 2 s |
 | 21 | Click "Click again to delete" | "Deleted from this device" and the fields are empty | 5 s |
-| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 2 s |
-| 23 | Click "Cancel" | "Log out" again; nothing was ended or removed | 2 s |
+| 22 | Click "Sign out" | "Yes, sign out", "Cancel" and "Sign out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 2 s |
+| 23 | Click "Cancel" | "Sign out" again; nothing was ended or removed | 2 s |
 | 24 | Look | A "Computer Use, Cloud Auth" box with "Paste Clerk JWT here…" is only in a development build; this build has none | 2 s |
 
 ### Edge cases
@@ -276,8 +276,8 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 25 | Loading | Reload | "Checking your account…" first, then the row | 10 s |
-| 26 | Repeated press | Click "Log out" | "Yes, log out" | 2 s |
-| 27 | Repeated press | Rapid-click "Yes, log out" | "Logging out…" once, then the "Sign in" row | 20 s |
+| 26 | Repeated press | Click "Sign out" | "Yes, sign out" | 2 s |
+| 27 | Repeated press | Rapid-click "Yes, sign out" | "Signing out…" once, then the "Sign in" row | 20 s |
 | 28 | Session ends while idle | Look | The page follows a log out on the web by itself, without a reload; step 45 checks it | 3 s |
 | 29 | Session ends mid-action | Reload | The "Sign in" row | 15 s |
 | 30 | Session ends mid-action | Set up SIGN-IN lane-chrome | Signed in | 30 s |
@@ -286,15 +286,15 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 33 | Input limits | Click "Save profile" | "Saved" shows beside the button | 5 s |
 | 34 | Empty | Reload | After "Delete profile" was pressed twice, every field is empty | 15 s |
 | 35 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
-| 36 | Error | Click "Yes, log out" after "Log out" | The "Sign in" row: only our server fails here, and the sign-in service still confirms the log out | 30 s |
+| 36 | Error | Click "Yes, sign out" after "Sign out" | The "Sign in" row: only our server fails here, and the sign-in service still confirms the log out | 30 s |
 | 37 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 38 | Offline | Set up SIGN-IN lane-chrome | Signed in; the "Log out" row shows | 30 s |
+| 38 | Offline | Set up SIGN-IN lane-chrome | Signed in; the "Sign out" row shows | 30 s |
 | 39 | Offline | Set up BROWSER-OFFLINE | Chrome is offline | 5 s |
-| 40 | Offline | Click "Yes, log out" after "Log out" | "Could not log out. Try again." on the button and "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again."; the account, the pairing and the approval for all websites are still there | 30 s |
+| 40 | Offline | Click "Yes, sign out" after "Sign out" | "Could not sign out. Try again." on the button and "AGI could not confirm the sign-out, so nothing here was changed. Check your connection, then try again."; the account, the pairing and the approval for all websites are still there | 30 s |
 | 41 | Offline | Type `Ada` in "First name" | The word is in the box | 2 s |
 | 42 | Offline | Click "Save profile" | "Saved"; the profile stays on this computer | 5 s |
 | 43 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
-| 44 | Refresh | Reload | The "Log out" row, the switches and the saved fields are as before | 10 s |
+| 44 | Refresh | Reload | The "Sign out" row, the switches and the saved fields are as before | 10 s |
 | 45 | Session ends while idle | Set up SESSION-END | Without a reload this page shows the "Sign in" row and the profile fields are empty | 15 s |
 | 46 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; the panel shows the card that asks to work on websites again | 30 s |
 | 47 | Refresh | Reload | The profile fields are empty: what is removed when an account leaves does not come back for the same account | 15 s |
@@ -305,13 +305,13 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 52 | Refresh | Reload | The profile fields are empty, and the chats and recorded shortcuts of `lane-chrome` are not listed | 15 s |
 | 53 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
 | 54 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; its chats and recorded shortcuts are listed again | 30 s |
-| 55 | Refresh | Click the cloud chats switch | "Managed Cloud chats stay in this browser only." | 3 s |
+| 55 | Refresh | Click the cloud chats switch | "AGI Cloud chats stay in this browser only." | 3 s |
 | 56 | Refresh | Open the panel and a chat that is already in the web app | The chat | 10 s |
 | 57 | Refresh | Type `Say hello` | The words are in the box | 2 s |
 | 58 | Refresh | Press Return | The answer shows in the panel; the same chat in the web app gets neither the question nor the answer | 30 s |
 | 59 | Error | Open a panel chat that is in a project | The chat | 10 s |
 | 60 | Error | Type `Say hello` | The words are in the box | 2 s |
-| 61 | Error | Press Return | "This chat is in a project, and projects need chats saved to your account. Turn on "Save Managed Cloud chats to my account" in settings, or start a chat outside the project." | 10 s |
+| 61 | Error | Press Return | "This chat is in a project, and projects need chats saved to your account. Turn on "Save AGI Cloud chats to my account" in settings, or start a chat outside the project." | 10 s |
 
 ### Pass
 
@@ -341,8 +341,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | "Not paired" and "Pair with Desktop" | 3 s |
-| 2 | Click "Pair with Desktop" | "Pairing…" then "Pairing failed" with a reason and "Retry Pairing" | 30 s |
-| 3 | Click "Retry Pairing" | The same outcome | 30 s |
+| 2 | Click "Pair with Desktop" | "Pairing…" then "Pairing failed" with "Couldn't reach AGI Desktop. Open it, then try again." and "Try again" | 30 s |
+| 3 | Click "Try again" | The same outcome | 30 s |
 | 4 | Click "Help" at the left | "Help center" / "Open help center", "Documentation" / "Open documentation", "Contact support" / "Open support", "Report a problem" / "Write a report" and "Export diagnostics" / "Export" | 3 s |
 | 5 | Click "Open help center" | The local help page | 10 s |
 | 6 | Close that tab | Settings | 2 s |

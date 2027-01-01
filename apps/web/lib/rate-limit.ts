@@ -513,8 +513,8 @@ export const rateLimitConfigs = {
     failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
   'admin-operator': {
-    limit: 30,
-    window: '1 m', // Operator dashboard polls a few views; the write path is rare
+    limit: 120,
+    window: '1 m', // One tab reads about ten views, and one change is three requests with its proof
     failClosed: true, // Reads the whole customer base and can reset usage
   },
   'share-create': {

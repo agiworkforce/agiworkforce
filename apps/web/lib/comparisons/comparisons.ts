@@ -49,6 +49,9 @@ export interface ComparisonProduct {
 
 const NOT_CONFIRMED = 'Not confirmed on an official page';
 
+const GEMINI_LIMITS =
+  'The limit refreshes every 5 hours until a weekly limit is reached. AI Plus has twice the standard limit and AI Pro four times. Google gives no number of messages.';
+
 const CODEX_ALLOWANCE =
   'OpenAI is moving Plus, Pro and Business to one allowance for ChatGPT and Codex, starting in December 2026. Text chats on Instant do not count toward it. Plus has a 5-hour and a weekly limit.';
 
@@ -74,8 +77,7 @@ export const OFFICIAL_PLAN_LIMITS: readonly {
   },
   {
     product: 'Gemini',
-    limits:
-      'The limit refreshes every 5 hours until a weekly limit is reached. AI Plus has twice the standard limit and AI Pro four times. Google gives no number of messages.',
+    limits: GEMINI_LIMITS,
     source: {
       label: 'Google on Gemini limits',
       href: 'https://support.google.com/gemini/answer/16275805',
@@ -148,6 +150,36 @@ const CLAUDE: ComparisonProduct = {
       'Web, desktop and mobile on every plan; Claude Code, Chrome, Microsoft 365 and Google Workspace on paid plans',
   },
   sources: [{ label: 'Claude pricing', href: 'https://claude.com/pricing' }],
+};
+
+const GEMINI: ComparisonProduct = {
+  name: 'Gemini',
+  maker: 'Google',
+  facts: {
+    models:
+      "Google's on personal plans. On its Team seats, Google says people can also choose Claude models",
+    price:
+      'Free at $0; AI Plus $4.99, AI Pro $19.99 and AI Ultra $99.99 or $199.99 a month. AI Pro is $199.99 a year',
+    team: 'Team Standard seat $25 and Premium seat $125 a month, or $20 and $100 when billed yearly. Google Workspace plans with Gemini start at $7 a person a month',
+    key: 'Gemini CLI accepts a Gemini API key. Not confirmed for the app',
+    local: NOT_CONFIRMED,
+    platforms: 'Web, Android, iPhone and iPad, and desktop apps for Mac and Windows',
+  },
+  sources: [
+    { label: 'Gemini plans', href: 'https://gemini.google/subscriptions/' },
+    { label: 'Google AI plans', href: 'https://one.google.com/about/google-ai-plans/' },
+    { label: 'Google Workspace pricing', href: 'https://workspace.google.com/pricing' },
+    {
+      label: 'Google on Gemini limits',
+      href: 'https://support.google.com/gemini/answer/16275805',
+    },
+    { label: 'Gemini for desktop', href: 'https://gemini.google/desktop/' },
+    {
+      label: 'Import chats into Gemini',
+      href: 'https://support.google.com/gemini/answer/16868299',
+    },
+    { label: 'Gemini CLI', href: 'https://github.com/google-gemini/gemini-cli' },
+  ],
 };
 
 const TYPINGMIND: ComparisonProduct = {
@@ -288,6 +320,41 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: `Does ${COMPANY_SITE_NAME} include Claude Code?`,
         answer: `No. Claude Code is Anthropic's product. ${COMPANY_SITE_NAME} has its own coding agent for the terminal and VS Code, which can use Anthropic's models.`,
+      },
+    ],
+  },
+  {
+    slug: 'gemini',
+    product: GEMINI,
+    title: `${COMPANY_SITE_NAME} vs Gemini in ${COMPARISONS_YEAR}`,
+    heading: `${COMPANY_SITE_NAME} and Gemini compared`,
+    description: `Gemini is Google's app for Google's models. ${COMPANY_SITE_NAME} puts Google's models beside OpenAI's and Anthropic's. Plans, seats, apps and keys, from official pages.`,
+    reviewed: COMPARISONS_REVIEWED,
+    answer: `Gemini is Google's own app, and its personal plans run Google's models. ${COMPANY_SITE_NAME} offers Google's models next to models from OpenAI, Anthropic and others, and you can change the model inside a chat.`,
+    pickThem: [
+      "You mostly use Google's models and work in Gmail, Docs and Meet all day.",
+      'You need a phone or desktop app today. Ours are not released yet.',
+      'You also want the storage and the other Google services that come with its plans.',
+    ],
+    pickUs: [
+      'You want a Gemini model for one question and a GPT or Claude model for the next, in the same chat.',
+      'You want a coding agent in the terminal or VS Code that takes a key from any supported provider.',
+      'You want research, files and projects to stay in place when you move to another maker’s model.',
+    ],
+    questions: [
+      {
+        question: "Can Gemini use other companies' models?",
+        answer:
+          "Its personal plans run Google's models. Google's page for its Team seats says people there can choose Gemini and Claude models. We found no official page that names OpenAI's models.",
+      },
+      {
+        question: 'How does Google limit Gemini?',
+        answer: GEMINI_LIMITS,
+      },
+      {
+        question: 'Can I take my chats from one app to the other?',
+        answer:
+          'Gemini can import an export file from ChatGPT or Claude on a personal account, outside the European Economic Area, Switzerland and the United Kingdom. We found no official page on exporting from Gemini. Our help center says what we can import.',
       },
     ],
   },

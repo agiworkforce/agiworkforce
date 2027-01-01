@@ -103,7 +103,7 @@ describe('Unexecuted cloud MemorySummaryCard', () => {
     render(<MemorySummaryCard memoryCount={0} memoryOn />, { wrapper: cloud.wrapper });
 
     expect(
-      await screen.findByText('Nothing is saved yet, so there is nothing to summarise.'),
+      await screen.findByText('Nothing is saved yet, so there is nothing to summarize.'),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Summarize my memories' })).toBeNull();
   });

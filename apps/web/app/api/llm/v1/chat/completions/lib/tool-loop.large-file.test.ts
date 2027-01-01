@@ -130,7 +130,7 @@ function toolNames(request: ProviderRequest | undefined): string[] {
 }
 
 function card(): LargeFileCardMarker {
-  const first = `[attached file: sales.csv (text/csv), 30.0 MiB, id ${LARGE_ID}]`;
+  const first = `[attached file: sales.csv (text/csv), 30.0 MB, id ${LARGE_ID}]`;
   return {
     assetId: LARGE_ID,
     live: true,
@@ -382,7 +382,7 @@ describe('runToolLoop with a large file in the turn', () => {
       firstUser.multimodal_content?.some((part) => part[LARGE_FILE_TEXT_KEY] !== undefined),
     ).toBe(false);
     expect(firstUser.content).toContain(
-      `[attached file: sales.csv (text/csv), 30.0 MiB, id ${LARGE_ID}]`,
+      `[attached file: sales.csv (text/csv), 30.0 MB, id ${LARGE_ID}]`,
     );
   });
 

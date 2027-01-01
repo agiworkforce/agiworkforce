@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NON_US_VENDOR_TRANSPORTS } from '@agiworkforce/compliance';
 import { modelRegistry, providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
-import { explainRouteAdmission, type AutoRoutingRequest } from '@agiworkforce/routing';
+import {
+  automaticModelChoices,
+  explainRouteAdmission,
+  type AutoRoutingRequest,
+} from '@agiworkforce/routing';
 
 import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-source';
 
@@ -523,5 +527,25 @@ describe('a pinned model', () => {
 
     expect(admission).toMatchObject({ status: 'refused', reason: 'no_route' });
     expect(lastRequest()).toMatchObject({ fallbackToAutoForCapabilityMismatch: false });
+  });
+});
+
+describe('the model the founder’s console puts first', () => {
+  const chosen = automaticModelChoices(new Set())[0]!;
+
+  it('is what Auto considers first on a plan call', async () => {
+    const built = await managedCloudRoutingRequest(
+      { ...CALLS['background']!, need: { taskType: 'general' } } as ManagedCloudCall,
+      source({ chosenSlots: chosen.slots }),
+    );
+    expect(built.status === 'ready' && built.request.preferSlots).toEqual(chosen.slots);
+  });
+
+  it('is left out of a helper call, which keeps its own order', async () => {
+    const built = await managedCloudRoutingRequest(
+      CALLS['utility']!,
+      source({ chosenSlots: ['chosen-for-chat'] }),
+    );
+    expect(built.status === 'ready' && built.request.preferSlots).not.toContain('chosen-for-chat');
   });
 });

@@ -262,7 +262,7 @@ export default function CliPage() {
                 name="Bring your setup"
                 whole
                 className={styles['third']}
-                words="Imports your settings from Claude Code. Imported commands and prompts are recognised where they already live."
+                words="Imports your settings from Claude Code. Imported commands and prompts are recognized where they already live."
               >
                 <Lines>
                   <Cmd>agi migrate --dry-run</Cmd>

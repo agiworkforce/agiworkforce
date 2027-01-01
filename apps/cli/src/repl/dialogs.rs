@@ -101,7 +101,7 @@ pub(super) fn handle_setup(config: &mut CliConfig) {
             });
             match saved {
                 Ok(()) => output::print_info(&format!(
-                    "{} saved in the {} and set for this session.",
+                    "{} saved in {} and set for this session.",
                     env_var,
                     crate::auth::credential_storage_label(),
                 )),

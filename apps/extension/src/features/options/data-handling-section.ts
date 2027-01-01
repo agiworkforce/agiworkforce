@@ -196,7 +196,7 @@ export function createDataHandlingSection(
     element.appendChild(
       buildLinkRow(
         'Product analytics',
-        'Whether your AGI account records product usage events, such as a stopped response, from every AGI app. Never your messages or page content. Only Managed Cloud chats send them.',
+        'Whether your AGI account records product usage events, such as a stopped response, from every AGI app. Never your messages or page content. Only AGI Cloud chats send them.',
         productAnalyticsUrl,
       ),
     );

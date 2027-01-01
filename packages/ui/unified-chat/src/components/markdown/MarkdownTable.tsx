@@ -25,6 +25,30 @@ const EXPANDED_TABLE_CLASS = cn(
 const ACTION_BUTTON_CLASS =
   'h-8 w-8 p-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11';
 
+export function TableActionButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={ACTION_BUTTON_CLASS}
+    >
+      {children}
+    </Button>
+  );
+}
+
 function readTableData(table: HTMLTableElement): TabularData {
   const lines = Array.from(table.rows, (row) =>
     Array.from(row.cells, (cell) => (cell.textContent ?? '').trim()),
@@ -64,38 +88,36 @@ function TableActions({
           {copyLabel}
         </span>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={onCopy}
-        aria-label={copyLabel}
-        title={copyLabel}
-        className={ACTION_BUTTON_CLASS}
-      >
+      <TableActionButton label={copyLabel} onClick={onCopy}>
         {copyState === 'copied' ? (
           <Check className="h-4 w-4" aria-hidden="true" />
         ) : (
           <Copy className="h-4 w-4" aria-hidden="true" />
         )}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
+      </TableActionButton>
+      <TableActionButton
+        label={t('markdownTable.download', 'Download as CSV')}
         onClick={onDownload}
-        aria-label={t('markdownTable.download', 'Download as CSV')}
-        title={t('markdownTable.download', 'Download as CSV')}
-        className={ACTION_BUTTON_CLASS}
       >
         <Download className="h-4 w-4" aria-hidden="true" />
-      </Button>
+      </TableActionButton>
       {children}
     </div>
   );
 }
 
-export function MarkdownTable({ children }: { children?: React.ReactNode }) {
+export function MarkdownTable({
+  children,
+  actions,
+  text,
+  onDownload,
+}: {
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
+  /** What Copy gives when the table was drawn from text that says it exactly. */
+  text?: string;
+  onDownload?: () => void;
+}) {
   const { t } = useUiTranslation('chat');
   const tableRef = useRef<HTMLTableElement>(null);
   const { ref: scrollRef, edges } = useScrollEdges<HTMLDivElement>();
@@ -115,14 +137,14 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
     if (!table) return;
     if (resetTimer.current) clearTimeout(resetTimer.current);
     try {
-      await navigator.clipboard.writeText(toTsv(readTableData(table)));
+      await navigator.clipboard.writeText(text ?? toTsv(readTableData(table)));
       setCopyState('copied');
       resetTimer.current = setTimeout(() => setCopyState('idle'), 2000);
     } catch {
       setCopyState('failed');
       resetTimer.current = setTimeout(() => setCopyState('idle'), 4000);
     }
-  }, []);
+  }, [text]);
 
   const handleDownload = useCallback(() => {
     const table = tableRef.current;
@@ -139,18 +161,15 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
         data-markdown-table-actions=""
         className="flex justify-end rounded-md bg-[var(--chat-bg)] [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-full [@media(hover:hover)]:end-0 [@media(hover:hover)]:z-[var(--z-content-sticky)] pointer-events-none opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:opacity-100"
       >
-        <TableActions onCopy={handleCopy} onDownload={handleDownload} copyState={copyState}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setExpanded(true)}
-            aria-label={expandLabel}
-            title={expandLabel}
-            className={ACTION_BUTTON_CLASS}
-          >
+        <TableActions
+          onCopy={handleCopy}
+          onDownload={onDownload ?? handleDownload}
+          copyState={copyState}
+        >
+          {actions}
+          <TableActionButton label={expandLabel} onClick={() => setExpanded(true)}>
             <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          </TableActionButton>
         </TableActions>
       </div>
       <div className="relative">

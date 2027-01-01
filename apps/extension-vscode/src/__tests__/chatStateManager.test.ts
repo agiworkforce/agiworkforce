@@ -497,7 +497,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'error',
       payload: {
         category: 'permission',
-        headline: 'Trust this workspace before starting a developer session.',
+        headline: 'Trust this workspace before starting a chat.',
         retryable: false,
       },
     });
@@ -4969,25 +4969,25 @@ describe('ChatStateManager local turn lifecycle', () => {
         expect.objectContaining({
           label: 'Recommended',
           boundary: 'cloud',
-          description: 'Auto routes within your Managed Cloud plan',
+          description: 'Auto routes within your AGI Cloud plan',
         }),
         expect.objectContaining({
           label: 'On this device',
           boundary: 'local',
         }),
         expect.objectContaining({
-          label: expect.stringMatching(/^Managed Cloud, /u),
+          label: expect.stringMatching(/^AGI Cloud, /u),
           boundary: 'cloud',
           description: 'Prompts are sent to AGI infrastructure under your plan',
         }),
       ]),
     );
     expect(
-      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Managed Cloud, ')),
+      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('AGI Cloud, ')),
     ).not.toHaveLength(0);
     expect(
       pickerMessage?.payload.groups
-        .filter((group) => group.label.startsWith('Managed Cloud, '))
+        .filter((group) => group.label.startsWith('AGI Cloud, '))
         .every((group) => group.boundary === 'cloud'),
     ).toBe(true);
   });
@@ -6446,7 +6446,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await harness.manager.handleMessage({ type: 'startDictation', payload: { id: 2 } });
     expect(harness.posted).toContainEqual({
       type: 'dictationResult',
-      payload: { id: 2, error: expect.stringContaining('Managed Cloud') },
+      payload: { id: 2, error: expect.stringContaining('AGI Cloud') },
     });
   });
 
@@ -9500,7 +9500,7 @@ describe('ChatStateManager session compaction', () => {
 
     expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
     expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('Stop the current response before opening another developer session'),
+      expect.stringContaining('Stop the current response before opening another chat'),
     );
 
     vi.mocked(vscode.window.showWarningMessage).mockClear();
@@ -9836,7 +9836,7 @@ describe('ChatStateManager error classification', () => {
       type: 'error',
       payload: {
         category: 'permission',
-        headline: 'Trust this workspace before resuming a developer session.',
+        headline: 'Trust this workspace before resuming a chat.',
         retryable: false,
       },
     });
@@ -9859,7 +9859,7 @@ describe('ChatStateManager error classification', () => {
     );
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: Trust this workspace before resuming a developer session.`,
+      `${PRODUCT_NAMES.code}: Trust this workspace before resuming a chat.`,
       'Manage Trust',
     );
   });
@@ -9948,7 +9948,7 @@ describe('ChatStateManager error classification', () => {
       type: 'error',
       payload: {
         category: 'runtime',
-        headline: 'Developer session not found in the open workspace.',
+        headline: 'Chat not found in the open workspace.',
         retryable: false,
       },
     });

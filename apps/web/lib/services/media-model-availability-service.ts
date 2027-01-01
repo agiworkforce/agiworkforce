@@ -41,6 +41,9 @@ const IMAGE_API_PROVIDER: Readonly<Record<string, string>> = {
 
 const VIDEO_ADAPTER_PROVIDERS = new Set(['google', 'runway', 'open_router']);
 
+/** The models Automatic would use for each kind, best first; the first that can run leads the answer. */
+export type LeadingMediaModels = Readonly<Partial<Record<MediaKind, readonly (string | null)[]>>>;
+
 export interface MediaModelAvailabilityEvidence {
   getEnv?: (name: string) => string | undefined;
   imageStorageConfigured?: boolean;
@@ -155,6 +158,7 @@ function videoShape(model: ModelMetadata): AdmissionShape {
 
 export function resolveMediaModelAvailability(
   evidence: MediaModelAvailabilityEvidence = {},
+  leading: LeadingMediaModels = {},
 ): ManagedMediaModelAvailabilityResponse {
   const getEnv = evidence.getEnv ?? defaultGetEnv;
   const imageStorageConfigured = evidence.imageStorageConfigured ?? isImageStorageConfigured();
@@ -166,11 +170,12 @@ export function resolveMediaModelAvailability(
       modelTypes: [kind],
       requireCapabilities: kind === 'image' ? { imageGen: true } : { videoGen: true },
     }).filter((model) => isCatalogSelectable(model, kind));
+    const admissions: ManagedMediaModelAdmission[] = [];
 
     for (const model of candidates) {
       const provider = mediaAdapterProvider(model, kind);
       const storageConfigured = kind === 'image' ? imageStorageConfigured : videoStorageConfigured;
-      models.push({
+      admissions.push({
         model_id: model.id,
         name: model.name,
         kind,
@@ -179,6 +184,13 @@ export function resolveMediaModelAvailability(
         ...(kind === 'image' ? imageShape(model) : videoShape(model)),
       });
     }
+    const lead = (leading[kind] ?? []).find((id) =>
+      admissions.some((admission) => admission.model_id === id && admission.state === 'enabled'),
+    );
+    models.push(
+      ...admissions.filter((admission) => admission.model_id === lead),
+      ...admissions.filter((admission) => admission.model_id !== lead),
+    );
   }
 
   return {

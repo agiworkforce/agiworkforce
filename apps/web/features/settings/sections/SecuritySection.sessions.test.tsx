@@ -169,7 +169,7 @@ describe('SecuritySection sessions', () => {
       'href',
       '/settings/account',
     );
-    expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeEnabled();
   });
 
   it('asks first, then uses the account-wide endpoint before clearing local state', async () => {
@@ -178,10 +178,10 @@ describe('SecuritySection sessions', () => {
     );
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-    expect(await screen.findByText('Log out of all devices?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    expect(await screen.findByText('Sign out of all devices?')).toBeInTheDocument();
     expect(requests).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
 
     await waitFor(() =>
       expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' }),
@@ -195,13 +195,13 @@ describe('SecuritySection sessions', () => {
     const requests = stubSessionsDelete(() => jsonResponse({}));
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
     expect(
       await screen.findByText(/Every signed-in session on every device ends immediately/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByText('Log out of all devices?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Sign out of all devices?')).toBeNull());
     expect(requests).toEqual([]);
     expect(mocks.logout).not.toHaveBeenCalled();
   });
@@ -220,13 +220,13 @@ describe('SecuritySection sessions', () => {
     );
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
     const failure = await screen.findByText('Ended 120 of 1647 sessions, try again to finish.');
     expect(failure).toHaveAttribute('role', 'alert');
     expect(mocks.logout).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeEnabled();
   });
 
   it('does not replay the revoke-all request once the confirming session is gone', async () => {
@@ -248,13 +248,13 @@ describe('SecuritySection sessions', () => {
     });
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
     mocks.watching = true;
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
     await waitFor(() => expect(mocks.requestStepUpGrant).toHaveBeenCalled());
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeEnabled(),
     );
     expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
     expect(mocks.logout).not.toHaveBeenCalled();
@@ -284,9 +284,9 @@ describe('SecuritySection sessions', () => {
     mocks.requestStepUpGrant.mockResolvedValue({ kind: 'granted', token: 'proof' });
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
     mocks.watching = true;
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
     await waitFor(() =>
       expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' }),
@@ -313,8 +313,8 @@ describe('SecuritySection sessions', () => {
       mocks.sessionHasEnded.mockResolvedValue(true);
 
       renderSecurity();
-      fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
       await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
       expect(mocks.noticeWarning).toHaveBeenCalledWith(
@@ -340,8 +340,8 @@ describe('SecuritySection sessions', () => {
       mocks.sessionHasEnded.mockResolvedValue(over);
 
       renderSecurity();
-      fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
       if (said === null) {
         expect(await screen.findByText('Unable to log out every device.')).toHaveAttribute(
@@ -367,8 +367,8 @@ describe('SecuritySection sessions', () => {
     });
 
     const { unmount } = renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
     expect(keptWhenThePageMoved).not.toBeNull();
     unmount();
@@ -398,13 +398,13 @@ describe('SecuritySection sessions', () => {
     mocks.sessionHasEnded.mockResolvedValue(false);
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
     await waitFor(() => expect(mocks.noticeError).toHaveBeenCalledOnce());
     expect(mocks.logout).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeEnabled(),
     );
 
     act(() => mocks.noticeError.mock.calls[0]![1].action.onClick());
@@ -416,8 +416,8 @@ describe('SecuritySection sessions', () => {
     const requests = stubSessionsDelete(() => jsonResponse({}));
 
     renderSecurity();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 
     expect(
       await screen.findByText('You are signed out. Sign in again to continue.'),

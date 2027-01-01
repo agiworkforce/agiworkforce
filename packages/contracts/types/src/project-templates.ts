@@ -57,14 +57,14 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplate[] = [
       '',
       '- Follow the conventions in the uploaded files rather than defaults.',
       '- Show the smallest change that solves the problem.',
-      '- State assumptions about behaviour you cannot verify from the files here.',
+      '- State assumptions about behavior you cannot verify from the files here.',
       '- Flag anything that would need a migration, a config change, or a new dependency.',
     ].join('\n'),
   },
   {
     id: 'meetings',
     label: 'Meeting notes',
-    summary: 'Summarise discussions and track what was decided.',
+    summary: 'Summarize discussions and track what was decided.',
     name: 'Meeting notes',
     description: 'Summaries, decisions, and follow-ups.',
     instructions: [

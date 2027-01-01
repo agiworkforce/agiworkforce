@@ -7,7 +7,7 @@ import styles from './boundary.module.css';
 /** The replies are the command line's own, from handle_privacy_mode in apps/cli/src/claude_parity.rs. */
 export const LEAVING = [
   { arg: 'your-key', label: 'Your key', command: '/continue-with-your-key' },
-  { arg: 'managed', label: 'Managed Cloud', command: '/continue-with-cloud' },
+  { arg: 'managed', label: 'AGI Cloud', command: '/continue-with-cloud' },
 ] as const;
 
 export function Boundary() {

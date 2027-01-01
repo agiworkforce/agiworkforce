@@ -1,13 +1,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { creditCostHint } from '@/features/billing/lib/credit-cost';
 import { managedUsageBucketLabel } from '@agiworkforce/types';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('@agiworkforce/ui', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  Progress: ({ value, indicatorClassName }: { value: number; indicatorClassName?: string }) =>
+  Progress: ({
+    value,
+    indicatorClassName,
+    style,
+  }: {
+    value: number;
+    indicatorClassName?: string;
+    style?: React.CSSProperties;
+  }) =>
     React.createElement('div', {
       'data-testid': 'progress',
+      'data-track': style?.background,
       'data-value': value,
       'data-indicator': indicatorClassName,
     }),
@@ -578,6 +588,17 @@ describe('UsageSection this month', () => {
   });
 });
 
+describe('UsageSection bars', () => {
+  it('draws an empty bar in the line color, so it does not look full', async () => {
+    stubUsageApi({ summary: () => answer(proSummary()), history: () => FAILED });
+    renderSection();
+
+    await screen.findByText(managedUsageBucketLabel('session'));
+    const tracks = screen.getAllByTestId('progress').map((bar) => bar.dataset['track']);
+    expect(new Set(tracks)).toEqual(new Set(['var(--chat-border)']));
+  });
+});
+
 describe('UsageSection voice', () => {
   it('shows no voice estimate, which only a plan allowance in credits could give', async () => {
     stubUsageApi({
@@ -792,6 +813,9 @@ describe('UsageSection monthly spend limit', () => {
     fireEvent.change(screen.getByLabelText('Monthly limit in credits'), {
       target: { value: '1500' },
     });
+    expect(screen.getByLabelText('Monthly limit in credits')).toHaveAccessibleDescription(
+      creditCostHint(1500)!,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
 
     await waitFor(() =>

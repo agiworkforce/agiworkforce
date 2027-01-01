@@ -23,6 +23,8 @@ describe('comparison pages', () => {
     const owners: Record<string, RegExp> = {
       chatgpt: /^https:\/\/(?:(?:learn\.)?chatgpt|help\.openai)\.com\//,
       claude: /^https:\/\/(?:support\.)?claude\.com\//,
+      gemini:
+        /^https:\/\/(?:gemini\.google|(?:one|workspace|support)\.google\.com|github\.com\/google-gemini)\//,
       typingmind: /^https:\/\/(?:www|docs)\.typingmind\.com\//,
       'open-webui': /^https:\/\/(?:docs\.)?openwebui\.com\//,
     };

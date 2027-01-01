@@ -55,7 +55,7 @@ const GROUPS = [
   {
     kind: 'auto',
     label: 'Recommended',
-    description: 'Auto routes within your Managed Cloud plan',
+    description: 'Auto routes within your AGI Cloud plan',
     boundary: 'cloud',
     models: [
       { id: 'auto', label: 'Auto', description: 'Picks a model for each turn' },
@@ -71,7 +71,7 @@ const GROUPS = [
   },
   {
     kind: 'models',
-    label: 'Managed Cloud, Fixture Labs',
+    label: 'AGI Cloud, Fixture Labs',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
@@ -97,7 +97,7 @@ const GROUPS = [
   },
   {
     kind: 'models',
-    label: 'Managed Cloud, Other Lab',
+    label: 'AGI Cloud, Other Lab',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
@@ -241,7 +241,7 @@ describe('sidebar model picker sheet', () => {
     const headings = Array.from(popover.querySelectorAll('.model-sheet__section-title')).map(
       (node) => node.textContent,
     );
-    expect(headings).toContain('Managed Cloud');
+    expect(headings).toContain('AGI Cloud');
 
     // The collapsed row says how many models it holds back.
     const more = popover.querySelector<HTMLElement>(

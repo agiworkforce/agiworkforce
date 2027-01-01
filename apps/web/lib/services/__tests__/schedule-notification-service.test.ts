@@ -389,16 +389,22 @@ describe('notifyScheduleCompleted, where a notice opens', () => {
     expect(sql).toContain('chat.deleted_at is null and chat.archived = false');
   });
 
-  it('opens a failed run in the task chat too', async () => {
-    taskChat(CHAT);
+  it.each(['failed', 'timeout'] as const)(
+    'opens a %s run on the task, where its reason is, because the chat holds only answers',
+    async (status) => {
+      taskChat(CHAT);
 
-    await notifyScheduleCompleted(callerDb, { ...notice, status: 'failed', runId: 'run-2' });
+      await notifyScheduleCompleted(callerDb, { ...notice, status, runId: 'run-2' });
 
-    expect(mocks.record).toHaveBeenCalledWith(
-      callerDb,
-      expect.objectContaining({ target: { kind: 'chat', id: CHAT } }),
-    );
-  });
+      expect(mocks.record).toHaveBeenCalledWith(
+        callerDb,
+        expect.objectContaining({ target: { kind: 'schedule', id: 'task-1' } }),
+      );
+      expect(mocks.sendEmail.mock.calls[0]?.[0]).toMatchObject({
+        scheduleUrl: expect.stringMatching(/\/open\/schedule\/task-1$/),
+      });
+    },
+  );
 
   it('falls back to the schedule when the task has no live chat', async () => {
     taskChat(null);

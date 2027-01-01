@@ -286,7 +286,11 @@ function priceObservedUsage(
       undefined,
       `${metering.providerId}/${servedModel}`,
     );
-    const listTokenMicrousd = LLMCostCalculator.calculateListCostMicrousd(servedModel, tokens);
+    const listTokenMicrousd = LLMCostCalculator.calculateListCostMicrousd(
+      metering.providerId,
+      servedModel,
+      tokens,
+    );
     const serverTools = priceServerToolUsage({
       provider: metering.providerId,
       ...(usage.webSearchRequests ? { webSearchRequests: usage.webSearchRequests } : {}),

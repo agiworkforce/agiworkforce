@@ -177,6 +177,7 @@ describe('cogs ledger · prompt-cache and compaction token classes', () => {
     const db = fakeDb([
       {
         provider_cost_cents: '1000',
+        provider_cost_microusd: '10000000',
         billed_cents: '1500',
         stripe_fee_cents: '0',
         refund_cents: '0',

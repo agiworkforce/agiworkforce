@@ -4,7 +4,21 @@
       "id": "perplexity-search",
       "host": "api.perplexity.ai",
       "apiKeyEnv": "PERPLEXITY_API_KEY",
-      "delivery": "indexed"
+      "delivery": "indexed",
+      "modes": [
+        {
+          "id": "perplexity-fast",
+          "label": "Perplexity Fast Search",
+          "searchType": "fast",
+          "rateCardFeature": "web_search_perplexity_fast"
+        },
+        {
+          "id": "perplexity-standard",
+          "label": "Perplexity standard search",
+          "searchType": "web",
+          "rateCardFeature": "web_search_perplexity"
+        }
+      ]
     }
   ]
 }

@@ -1,8 +1,14 @@
 import { createManagedToolInventoryMessage } from './request-processor';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { DEFAULT_WEB_SEARCH_MODE } from '@/lib/web-search/web-search-modes';
 type ScanModule0 = typeof import('undici');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
+type PlatformServicesModule = typeof import('@/lib/server/platform-services');
+vi.mock('@/lib/server/platform-services', async (importOriginal) => ({
+  ...(await importOriginal<PlatformServicesModule>()),
+  webSearchModeFor: async () => DEFAULT_WEB_SEARCH_MODE,
+}));
 vi.mock('undici', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return {

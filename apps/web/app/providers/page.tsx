@@ -59,7 +59,7 @@ const LOCAL_RUNTIMES: readonly RosterProvider[] = CLI_LOCAL_RUNTIMES.names.map((
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 const OUTSIDE_CATALOG_NOTE =
   CLI_KEY_PROVIDERS_OUTSIDE_CATALOG.length > 0
-    ? `Outside the catalogue, so in none of these counts and without a line above, the CLI also takes a key for ${LIST.format(CLI_KEY_PROVIDERS_OUTSIDE_CATALOG.map((provider) => provider.label))}.`
+    ? `Outside the catalog, so in none of these counts and without a line above, the CLI also takes a key for ${LIST.format(CLI_KEY_PROVIDERS_OUTSIDE_CATALOG.map((provider) => provider.label))}.`
     : '';
 const SEARCH_KEY_LABELS = LIST.format(CLI_SEARCH_KEYS.map((key) => key.label));
 
@@ -143,14 +143,14 @@ export default function ProvidersPage() {
           </div>
         </div>
         <div className={styles['figures']} id="numbers">
-          <h2 className="sr-only">The catalogue in numbers</h2>
+          <h2 className="sr-only">The catalog in numbers</h2>
           <dl>
             <div>
-              <dt>Providers in the catalogue that take your key</dt>
+              <dt>Providers in the catalog that take your key</dt>
               <dd>{CATALOG_SCOPES.byokProviders.value}</dd>
             </div>
             <div>
-              <dt>catalogue entries under those providers</dt>
+              <dt>catalog entries under those providers</dt>
               <dd>{CATALOG_SCOPES.byokModelEntries.value}</dd>
             </div>
             <div>
@@ -180,7 +180,7 @@ export default function ProvidersPage() {
               The CLI takes a key you hold for each of the {CATALOG_SCOPES.byokProviders.text}{' '}
               below, and each one bills you on your own account at its own rates. AGI adds no markup
               and shows no per-token price. Between them they carry{' '}
-              {CATALOG_SCOPES.byokModelEntries.value} catalogue entries.
+              {CATALOG_SCOPES.byokModelEntries.value} catalog entries.
             </p>
             <p className="s-copy">
               The CLI also keeps web search keys for {SEARCH_KEY_LABELS}, which are not model
@@ -197,7 +197,7 @@ export default function ProvidersPage() {
         <div className={styles['runtimes']}>
           <h3 className="s-h2">Local runtimes</h3>
           <p className="s-copy">
-            The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries catalogued models,
+            The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries cataloged models,
             because AGI asks the server you started what it is holding rather than assuming.
           </p>
         </div>
@@ -336,7 +336,7 @@ export default function ProvidersPage() {
               Each count answers a different question.
             </h2>
             <p className="s-copy">
-              These counts come from one catalogue dated {CATALOG_SCOPES.asOf}. They differ because
+              These counts come from one catalog dated {CATALOG_SCOPES.asOf}. They differ because
               each one counts something different, and none of them is a promise about what a plan
               includes.
             </p>

@@ -1647,7 +1647,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               <h3>Agent configuration file</h3>
               <p>
                 The CLI reads this host-local TOML file when a workspace runtime starts. Existing
-                developer sessions keep their current process until you restart the local runtime.
+                chats keep their current process until you restart the local runtime.
               </p>
               <code class="config-path" id="agentConfigPath">~/.agiworkforce/config.toml</code>
               <div class="action-row">
@@ -1677,7 +1677,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               <dt>AGI Cloud</dt>
               <dd>Requests are processed on AGI servers and sent to the provider that serves the model you picked. We do not train AGI-owned models on your prompts, responses or files. Provider handling follows each provider&rsquo;s terms; on the Free plan the free models&rsquo; providers may train on what you send unless you choose models that do not.</dd>
               <dt>Session history</dt>
-              <dd>Developer sessions are saved by the AGI CLI on this computer. They are not uploaded to your account; delete them from Sessions.</dd>
+              <dd>Chats are saved by the AGI CLI on this computer. They are not uploaded to your account; delete them from Sessions.</dd>
               <dt>Memory</dt>
               <dd>Memory facts live in your AGI Cloud account, shared with the web app, the CLI and mobile, and are sent with turns only while memory is on.</dd>
             </dl>
@@ -1746,7 +1746,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card">
             <div class="card-heading">
               <h3>Custom instructions</h3>
-              <p>Extra instructions for developer sessions on this host.</p>
+              <p>Extra instructions for chats on this host.</p>
             </div>
             <div class="instruction-editor">
               <label class="setting-name" for="hostCustomInstructions">Host default</label>
@@ -2207,7 +2207,7 @@ ${capabilityTabs}
           <div class="card capability-group">
             <div class="empty-capability">
               <h3>Cloud connectors</h3>
-              <p>Managed Cloud connectors are set up on Web and never reach this workspace on their own.</p>
+              <p>AGI Cloud connectors are set up on Web and never reach this workspace on their own.</p>
               <div class="action-row">
                 <button class="secondary-button" type="button" data-command="manageConnectors">
                   Manage Cloud connectors <span aria-hidden="true">↗</span>
@@ -2254,7 +2254,7 @@ ${capabilityAvailabilityRows}
           <div class="card">
             <div class="empty-capability">
               <h3>Cloud directory</h3>
-              <p>Managed Cloud connectors are set up on Web and never reach this workspace on their own.</p>
+              <p>AGI Cloud connectors are set up on Web and never reach this workspace on their own.</p>
               <div class="action-row">
                 <button class="secondary-button" type="button" data-command="manageConnectors">
                   Open Cloud directory <span aria-hidden="true">↗</span>
@@ -2883,7 +2883,7 @@ ${capabilityTabs}
                     ? 'Organization-managed billing'
                     : '';
             planStatus.textContent = billingIssue
-              ? (((planUsage && planUsage.planLabel) || tierInfo.accountPlanTier) + ' billing needs attention. Managed developer access is paused; Local models and your own key remain available.')
+              ? (((planUsage && planUsage.planLabel) || tierInfo.accountPlanTier) + ' billing needs attention. AGI Cloud access is paused; Local models and your own key remain available.')
               : scheduledCancellation
                 ? identity.planName + ' remains active through ' + cancellationDate +
                   ', then ends.' + (billingOwner ? ' Billing owner: ' + billingOwner + '.' : '')

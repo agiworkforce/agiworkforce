@@ -37,7 +37,7 @@ export const MANAGED_USAGE_BUCKET_COPY: Readonly<
     label: 'Current session',
     description: 'Refills continuously as earlier usage ages out.',
     usedHeadline: '{percent}% used this session',
-    reachedHeadline: 'Session limit reached',
+    reachedHeadline: "You've reached your limit for now",
   },
   weekly: {
     label: 'This week',

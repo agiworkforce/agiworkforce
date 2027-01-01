@@ -178,6 +178,7 @@ export function normalizeStripePaymentIntent(
     metadata: { ...(paymentIntent.metadata ?? {}) },
     failureCode: paymentIntent.last_payment_error?.code ?? null,
     declineCode: paymentIntent.last_payment_error?.decline_code ?? null,
+    failedCard: normalizeCard(paymentIntent.last_payment_error?.payment_method),
     customerReference: stripeReferenceOf(paymentIntent.customer),
     chargeReference: stripeReferenceOf(paymentIntent.latest_charge),
   };

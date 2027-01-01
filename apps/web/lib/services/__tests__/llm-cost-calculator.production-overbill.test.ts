@@ -51,7 +51,7 @@ describe('LLMCostCalculator list price · production overbill regression', () =>
   });
 
   it('prices the exact production turn at its token cost, not a dollar', () => {
-    const billed = LLMCostCalculator.calculateListCostMicrousd(model!, usage);
+    const billed = LLMCostCalculator.calculateListCostMicrousd('openai', model!, usage);
 
     expect(billed).not.toBeNull();
     expect(billed).toBeLessThan(1_000); // $0.001: anything near $1.00 is the bug
@@ -59,7 +59,7 @@ describe('LLMCostCalculator list price · production overbill regression', () =>
   });
 
   it('never bills a whole dollar for a sub-cent turn', () => {
-    const billed = LLMCostCalculator.calculateListCostMicrousd(model!, usage) ?? 0;
+    const billed = LLMCostCalculator.calculateListCostMicrousd('openai', model!, usage) ?? 0;
 
     expect(billed).not.toBe(1_000_000);
   });
@@ -75,7 +75,7 @@ describe('LLMCostCalculator list price · production overbill regression', () =>
       undefined,
       `openai/${model}`,
     );
-    const billed = LLMCostCalculator.calculateListCostMicrousd(model!, usage) ?? 0;
+    const billed = LLMCostCalculator.calculateListCostMicrousd('openai', model!, usage) ?? 0;
 
     // The customer rate and the COGS rate may differ by margin, never by 1000x.
     expect(billed).toBeGreaterThan(0);
@@ -84,9 +84,9 @@ describe('LLMCostCalculator list price · production overbill regression', () =>
   });
 
   it('scales linearly with tokens rather than snapping to a floor', () => {
-    const single = LLMCostCalculator.calculateListCostMicrousd(model!, usage) ?? 0;
+    const single = LLMCostCalculator.calculateListCostMicrousd('openai', model!, usage) ?? 0;
     const tenfold =
-      LLMCostCalculator.calculateListCostMicrousd(model!, {
+      LLMCostCalculator.calculateListCostMicrousd('openai', model!, {
         promptTokens: usage.promptTokens * 10,
         completionTokens: usage.completionTokens * 10,
         totalTokens: usage.totalTokens * 10,

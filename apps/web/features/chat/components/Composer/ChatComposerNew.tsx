@@ -323,6 +323,7 @@ import {
   cloudAgentRunSteerProgressId,
   isCloudAgentRunSteerProgressId,
   type LibraryItem,
+  type ManagedMediaModelAdmission,
 } from '@agiworkforce/cloud-contracts';
 import { buildAgiWorkGoalInput, type AgiWorkGoalInput } from '@/features/chat/utils/agiwork-plan';
 import {
@@ -692,8 +693,9 @@ export const VIDEO_MODELS: VideoModelOption[] = getModels({ modelTypes: ['video'
   .filter(isExecutableVideoModel)
   .map((model) => ({ id: model.id, label: model.name, provider: model.provider }));
 
-// Default = first video model in catalog order, same contract as images.
+// Shown until the server says which video model Automatic uses.
 const VIDEO_MODEL_DEFAULT = VIDEO_MODELS[0]?.id ?? '';
+const NO_MEDIA_ADMISSIONS: readonly ManagedMediaModelAdmission[] = [];
 
 const VIDEO_INPUT_OPTIONS: ReadonlyArray<{ id: VideoInputKind; label: string; hint: string }> = [
   { id: 'first_frame', label: 'First frame', hint: 'The video opens on this image' },
@@ -1461,6 +1463,7 @@ const ChatComposerNewComponent = ({
     [updateImageSettings],
   );
   const [videoModelId, setVideoModelId] = useState<string>(VIDEO_MODEL_DEFAULT);
+  const [videoModelPicked, setVideoModelPicked] = useState(false);
   const [videoInputKind, setVideoInputKind] = useState<VideoInputKind>('first_frame');
   const [showVideoInputMenu, setShowVideoInputMenu] = useState(false);
   const [showImageAspectMenu, setShowImageAspectMenu] = useState(false);
@@ -1486,6 +1489,7 @@ const ChatComposerNewComponent = ({
   const {
     status: mediaAvailabilityStatus,
     error: mediaAvailabilityError,
+    admissions: mediaAdmissions = NO_MEDIA_ADMISSIONS,
     admissionFor: mediaAdmissionFor,
     retry: retryMediaAvailability,
   } = useMediaModelAvailability();
@@ -1750,10 +1754,13 @@ const ChatComposerNewComponent = ({
 
   useEffect(() => {
     if (!mediaModelsSettled) return;
-    if (!availableVideoModels.some((model) => model.id === videoModelId)) {
-      setVideoModelId(availableVideoModels[0]?.id ?? '');
-    }
-  }, [availableVideoModels, mediaModelsSettled, videoModelId]);
+    const leading = mediaAdmissions.find((model) => model.kind === 'video')?.model_id;
+    const available = (id: string | undefined) =>
+      availableVideoModels.some((model) => model.id === id);
+    const wanted = videoModelPicked ? videoModelId : (leading ?? videoModelId);
+    const next = [wanted, videoModelId].find(available) ?? availableVideoModels[0]?.id ?? '';
+    if (next !== videoModelId) setVideoModelId(next);
+  }, [availableVideoModels, mediaAdmissions, mediaModelsSettled, videoModelId, videoModelPicked]);
 
   // Capability gating: enable/disable composer affordances based on the SELECTED
   // model's capabilities so a user never sends an input the model can't handle
@@ -3364,6 +3371,7 @@ const ChatComposerNewComponent = ({
   const handleMakeVideoFromAttachments = useCallback(() => {
     if (!videoChipModel) return;
     setVideoModelId(videoChipModel.id);
+    setVideoModelPicked(true);
     setVideoInputKind('first_frame');
     setVideoMode(true);
     setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
@@ -6263,7 +6271,10 @@ const ChatComposerNewComponent = ({
               ? [
                   {
                     label: `Use ${videoInputCapableModel.label}`,
-                    onChoose: () => setVideoModelId(videoInputCapableModel.id),
+                    onChoose: () => {
+                      setVideoModelId(videoInputCapableModel.id);
+                      setVideoModelPicked(true);
+                    },
                   },
                 ]
               : []),
@@ -7833,7 +7844,7 @@ const ChatComposerNewComponent = ({
                 type="button"
                 onClick={() => {
                   setVideoMode(false);
-                  setVideoModelId(availableVideoModels[0]?.id ?? '');
+                  setVideoModelPicked(false);
                   setVideoAspectRatio('16:9');
                   setVideoResolution('720p');
                   setShowVideoAspectMenu(false);
@@ -8127,6 +8138,7 @@ const ChatComposerNewComponent = ({
                     aria-describedby={`video-model-route-${index}`}
                     onClick={() => {
                       setVideoModelId(m.id);
+                      setVideoModelPicked(true);
                       setShowVideoModelMenu(false);
                     }}
                     className={cn(

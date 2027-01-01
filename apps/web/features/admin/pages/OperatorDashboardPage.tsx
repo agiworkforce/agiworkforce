@@ -44,13 +44,14 @@ import KillSwitchesPanel from '../components/KillSwitchesPanel';
 import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
 import OperationsControlsPanel from '../components/OperationsControlsPanel';
 import PlatformLeversPanel from '../components/PlatformLeversPanel';
-import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
+import SettingsRegistryPanel, { ServicesPanel } from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import {
+  countOf,
   describeAccountPlan,
   formatCreditAmount,
   formatDateTime,
@@ -282,7 +283,7 @@ export function OperatorDashboardPage() {
       }
       confirmDestructive({
         title: 'Clear usage for every account?',
-        description: `Clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s). This can't be undone, and you confirm it's you.`,
+        description: `Clears ${formatCreditAmount(cleared)} of usage across ${countOf(affected, 'account', 'accounts')}. This can't be undone, and you confirm it's you.`,
         confirmLabel: 'Clear usage',
         destructive: true,
         onConfirm: async () => {
@@ -508,6 +509,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'accounts' ? <AccountLookupPanel /> : null}
 
+      {tab === 'models' ? <ServicesPanel /> : null}
       {tab === 'models' ? <KillSwitchesPanel /> : null}
       {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
       {tab === 'models' ? <RoutingHealthPanel /> : null}

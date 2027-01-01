@@ -356,7 +356,7 @@ describe('CLI terminal', () => {
   it.each([
     ['local', 'Local', true],
     ['byok', 'Your key', false],
-    ['managed', CLOUD, false],
+    ['managed', 'AGI Cloud', false],
   ] as const)(
     '%s sessions show the access label the preview takes from the registry',
     (routeMode, label, local) => {
@@ -392,7 +392,7 @@ describe('CLI terminal', () => {
       expect(overlay).toContain(text);
     expect(readSource('apps/cli/src/tui/tui_app.rs')).toContain('Message AGI...  / for commands');
     const design = readSource('apps/cli/src/design_system.rs');
-    for (const text of ['"Local"', '"Your key"', '"Managed"']) expect(design).toContain(text);
+    for (const text of ['"Local"', '"Your key"', '"AGI Cloud"']) expect(design).toContain(text);
   });
 
   it('shows workspace changes the way the CLI workspace pane prints them', () => {

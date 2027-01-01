@@ -1282,7 +1282,7 @@ describe('background stream cancellation', () => {
       owner: otherOwner,
     });
 
-    expect(response).toMatchObject({ success: false, error: 'Managed Cloud stream owner changed' });
+    expect(response).toMatchObject({ success: false, error: 'AGI Cloud stream owner changed' });
     expect(signal?.aborted).toBe(false);
     expect(harness.cancelRun).not.toHaveBeenCalled();
     expect(chunks()).toEqual([]);

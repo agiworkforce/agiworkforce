@@ -6,6 +6,7 @@ import {
   getProviderReasoningTokenBillingClass,
   normalizeModelId,
   type ChatRequest,
+  type OpeningPromptUsage,
   type StreamChunk,
   type StreamChunkErrorClassification,
   type ReasoningReplayBlock,
@@ -72,6 +73,10 @@ export interface ToolLoopStepSink {
   /** Where the response's reasoning, text and calls sat, in arrival order. */
   blockOrder?: CanonicalBlockOrderEntry[];
   text: string;
+  /** The reasoning streamed so far, for the estimate of a step cut before its usage came. */
+  thinkingText?: string;
+  /** The prompt counts the provider opened the answer with; `usage` replaces them. */
+  openingUsage?: OpeningPromptUsage;
   providerErrorClassification?: StreamChunkErrorClassification;
   usage?: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
@@ -312,6 +317,7 @@ export function chunksToOpenAiSse(
             providerTrace.thinkingChunks += 1;
             providerTrace.thinkingChars += chunk.delta.length;
             thinkingDeltas.push(chunk.delta);
+            if (sink) sink.thinkingText = (sink.thinkingText ?? '') + chunk.delta;
           } else if (chunk.type === 'tool-use-start') {
             providerTrace.toolStarts += 1;
           } else if (chunk.type === 'stop') {
@@ -325,6 +331,9 @@ export function chunksToOpenAiSse(
           if (chunk.type === 'response-meta' && typeof chunk.provider === 'string') {
             upstreamProvider = chunk.provider;
             providerTrace.upstreamProvider = traceRouteLabel(chunk.provider);
+          }
+          if (chunk.type === 'response-meta' && chunk.openingUsage && sink) {
+            sink.openingUsage = chunk.openingUsage;
           }
           if (chunk.type === 'response-meta' && chunk.upstreamFrameShape) {
             providerTrace.upstreamFrameShape = { ...chunk.upstreamFrameShape };

@@ -57,7 +57,10 @@ enforces, the page architecture and the work that comes next. Dated observations
    SoftwareApplication with the free offer, then Article, TechArticle, ProfilePage and
    BreadcrumbList where they apply. No ratings or reviews, which we do not have. No FAQPage:
    Google stopped showing FAQ results on 2026-05-07.
-10. **`/llms.txt`** is a courtesy file. Google says it does not read one. No gain is claimed for it.
+10. **`/llms.txt`** is a courtesy file. Google says it does not read one. No gain is claimed for it. Besides the
+    page list it says why people use the product, when it fits and when another app fits better, from the same
+    facts as the comparison pages. No page or file says "number one" or "the best": nobody has measured it, and a
+    claim without proof is false advertising. "Best" appears only as the reader's question, answered by need.
 11. **A year in a title is the year of the check.** It is computed from the date the page's facts were
     last read (`COMPARISONS_REVIEWED`, the guide's `updated`, `PUBLIC_MODEL_PRICES_READ`), never
     typed. To move a page to a new year, read its facts again and change that date. Dates of releases,
@@ -75,7 +78,7 @@ structured data and AI features, and each vendor's crawler page, all listed in t
 | What is this and who makes it?               | `/`             | `/about`, `/founder`, `/press`, `/release-notes`                         |
 | Can I use several developers' models?        | `/ai-models`    | `/web`, `/features/ai-chat`, `/providers`, `/ai-models/cost-calculator`  |
 | Is it worth paying for?                      | `/pricing`      | `/blog/multi-model-ai-vs-separate-subscriptions`, `/compare`, calculator |
-| How does it compare with what I use?         | `/compare`      | `/compare/chatgpt`, `/claude`, `/typingmind`, `/open-webui`              |
+| How does it compare with what I use?         | `/compare`      | `/compare/chatgpt`, `/claude`, `/gemini`, `/typingmind`, `/open-webui`   |
 | Can it do my work?                           | `/features`     | `/features/*`, `/agi-work`, `/use-cases/*`                               |
 | Can it work with my apps?                    | `/integrations` | `/connectors`, `/plugins`, `/skills`, `/connectors/mcp-directory`        |
 | Can I code with it on my own key or machine? | `/agi-code`     | `/cli`, `/vscode-extension`, `/byok`, `/local`, `/docs`                  |

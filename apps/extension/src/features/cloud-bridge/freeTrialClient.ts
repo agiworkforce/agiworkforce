@@ -1542,7 +1542,7 @@ export async function* streamFreeChat(
   if (!MANAGED_CHAT_IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) {
     yield {
       type: 'error',
-      message: 'The Managed Cloud request identity is invalid.',
+      message: 'The AGI Cloud request identity is invalid.',
       code: 'protocol_error',
     };
     return;

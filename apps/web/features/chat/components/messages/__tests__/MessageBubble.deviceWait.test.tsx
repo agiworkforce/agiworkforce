@@ -25,7 +25,7 @@ import { MessageBubble } from '../MessageBubble';
 
 type Metadata = ComponentProps<typeof MessageBubble>['message']['metadata'];
 
-const NO_RESPONSE = /finished without returning a response/;
+const NO_RESPONSE = /no answer came back/i;
 const MINUTE_MS = 60_000;
 const TTL_MS = 15 * MINUTE_MS;
 

@@ -136,7 +136,7 @@ describe('a dictation', () => {
   it('never sends sound away when only this Mac may listen', async () => {
     panel.deviceSpeech.mockResolvedValue('downloadable');
     await open('dictate', { engine: 'device' });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot recognise that language/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot recognize that language/);
     expect(microphone.open).not.toHaveBeenCalled();
   });
 

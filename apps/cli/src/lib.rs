@@ -88,22 +88,19 @@ pub mod voice {
     use crate::config::CliConfig;
     use anyhow::{bail, Result};
 
+    const VOICE_UNAVAILABLE: &str =
+        "Voice isn't available in this version of the AGI CLI. Use voice in the web or desktop app.";
+
     pub async fn run_voice_mode(
         _session: &mut AgentSession,
         _config: &CliConfig,
         _voice_lang: &str,
     ) -> Result<()> {
-        bail!(
-            "This build was compiled without voice support, so audio capture is unavailable. \
-             Install a build with the `voice` feature enabled to use /voice."
-        )
+        bail!(VOICE_UNAVAILABLE)
     }
 
     pub async fn dictate(_session: &AgentSession, _voice_lang: &str) -> Result<Option<String>> {
-        bail!(
-            "This build was compiled without voice support, so audio capture is unavailable. \
-             Install a build with the `voice` feature enabled to use /dictate."
-        )
+        bail!(VOICE_UNAVAILABLE)
     }
 }
 
@@ -1143,7 +1140,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Manage the account's scheduled agent tasks in AGI cloud.
+    /// Manage the account's scheduled agent tasks in AGI Cloud.
     Schedules {
         #[command(subcommand)]
         action: SchedulesSubcommand,
@@ -1306,7 +1303,7 @@ enum CodeSubcommand {
 #[derive(Subcommand, Debug)]
 #[command(defer = true)]
 enum HistorySubcommand {
-    /// Delete a conversation from your AGI account.
+    /// Delete a conversation from your AGI account. You can restore it for 30 days from Recently deleted on the web.
     Delete {
         /// Conversation id, as `agi history` prints it.
         id: String,
@@ -1413,7 +1410,7 @@ enum ProjectsSubcommand {
         #[arg(long)]
         json: bool,
     },
-    /// Delete a project from the account by id or name.
+    /// Delete a project from the account by id or name. This can't be undone; its conversations stay.
     Delete {
         /// Project id or name.
         project: String,
@@ -1595,7 +1592,7 @@ enum SchedulesSubcommand {
         #[arg(long)]
         json: bool,
     },
-    /// Create a cron schedule that runs in AGI cloud.
+    /// Create a cron schedule that runs in AGI Cloud.
     Create {
         /// Human-readable schedule name.
         #[arg(long)]
@@ -1621,7 +1618,7 @@ enum SchedulesSubcommand {
         #[arg(long)]
         json: bool,
     },
-    /// Delete a schedule by id or name.
+    /// Delete a schedule and its run history by id or name. This can't be undone.
     Delete {
         /// Schedule id, or its exact name.
         id: String,
@@ -1777,7 +1774,7 @@ enum ScheduleTriggersSubcommand {
         #[arg(long)]
         json: bool,
     },
-    /// Delete a trigger. The schedule and its other triggers stay.
+    /// Delete a trigger. This can't be undone; the schedule and its other triggers stay.
     Remove {
         /// Trigger id, as `agi schedules triggers list` shows it.
         trigger: String,
@@ -2066,7 +2063,7 @@ enum SessionAction {
     Archive { session_id: String },
     /// Unarchive a previously archived session.
     Unarchive { session_id: String },
-    /// Permanently delete a session file. Requires confirmation.
+    /// Permanently delete a session from this computer. This can't be undone.
     Delete {
         session_id: String,
         /// Skip the interactive confirmation (for scripts / CI).
@@ -2230,7 +2227,7 @@ enum BackgroundSubcommand {
     Logs { id: String },
     /// Stop a running background run.
     Stop { id: String },
-    /// Delete a finished background run's record and log.
+    /// Delete a finished background run's record and log. This can't be undone.
     #[command(alias = "remove")]
     Rm { id: String },
     /// Continue a finished background run's conversation here.
@@ -4026,7 +4023,7 @@ fn linked_project_line(
     project: &cloud::projects::CachedProject,
 ) -> String {
     format!(
-        "{} is linked to the account project '{}'. Managed turns here use its instructions and knowledge files, and their conversations are filed under it.",
+        "{} is linked to the account project '{}'. AGI Cloud turns here use its instructions and knowledge files, and their conversations are filed under it.",
         terminal_text::sanitize_single_line(&folder.display().to_string()),
         project_reference(project).1
     )
@@ -4259,8 +4256,9 @@ async fn handle_history_command(
         HistorySubcommand::Delete { id, yes, json } => {
             if !confirm_destructive(
                 &format!(
-                    "Delete conversation {id} from your account? Every signed-in client loses it, \
-                     any artifact published out of it is unpublished, and this cannot be undone."
+                    "Delete conversation {id} from your account? Every signed-in client loses it, and its \
+                     published artifacts and shared links stop working. You can restore it for 30 days \
+                     from Recently deleted on the web, but not its links."
                 ),
                 *yes,
             ) {
@@ -10885,8 +10883,8 @@ mod tests {
 
     #[test]
     fn notices_name_what_was_kept_or_not_loaded() {
-        let signed_out = account_sign_out_message("Logged out from 1 provider.");
-        assert!(signed_out.starts_with("Logged out from 1 provider."));
+        let signed_out = account_sign_out_message("Signed out of 1 provider.");
+        assert!(signed_out.starts_with("Signed out of 1 provider."));
         assert!(signed_out.contains("agi logout --all"));
 
         let problem = mcp_config_problem_notice("/home/u/.mcp.json: invalid JSON: trailing comma");
@@ -11426,6 +11424,38 @@ mod tests {
             }
         }
         walk(&mut cli_command(), "agi");
+    }
+
+    #[test]
+    fn every_delete_command_says_in_its_help_whether_it_can_be_undone() {
+        let help = |path: &[&str]| {
+            let mut command = cli_command();
+            command.build();
+            let mut found = &mut command;
+            for name in path {
+                found = found
+                    .find_subcommand_mut(name)
+                    .unwrap_or_else(|| panic!("no command {path:?}"));
+            }
+            found
+                .render_long_help()
+                .to_string()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let history = help(&["history", "delete"]);
+        assert!(history.contains("Recently deleted"), "{history}");
+        for path in [
+            &["projects", "delete"][..],
+            &["schedules", "delete"],
+            &["schedules", "triggers", "remove"],
+            &["session", "delete"],
+            &["background", "rm"],
+        ] {
+            let text = help(path);
+            assert!(text.contains("can't be undone"), "{path:?}: {text}");
+        }
     }
 
     #[tokio::test]

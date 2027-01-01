@@ -1407,13 +1407,13 @@ mod tests {
             account_lines: vec![
                 "Account usage".into(),
                 "  Plan: Premium".into(),
-                "  Weekly: 8% used, resets in 1d 12h".into(),
+                "  This week: 8% used, resets in 1d 12h".into(),
             ],
             managed: true,
             ..UsageSummary::default()
         };
         let s = render_usage(&usage);
-        assert!(s.contains("Weekly: 8% used"), "{s}");
+        assert!(s.contains("This week: 8% used"), "{s}");
         assert!(s.contains("Input tokens:"), "{s}");
         for forbidden in ["credit", "46.94", "By model", "priced locally"] {
             assert!(!s.contains(forbidden), "{forbidden}: {s}");
@@ -1426,13 +1426,13 @@ mod tests {
             account_lines: vec![
                 "Account usage".into(),
                 "  Plan: Premium".into(),
-                "  Weekly: 8% used".into(),
+                "  This week: 8% used".into(),
             ],
             managed: true,
             ..UsageSummary::default()
         };
         let s = render_usage(&usage);
-        let weekly = s.find("Weekly: 8% used").expect("windows shown");
+        let weekly = s.find("This week: 8% used").expect("windows shown");
         let session = s.find("This session").expect("session shown");
         assert!(weekly < session, "{s}");
     }
@@ -1451,7 +1451,7 @@ mod tests {
             account_lines: vec![
                 "Account usage".into(),
                 "  Plan: Ultra".into(),
-                "  Weekly: 18% used, resets in 1d 12h".into(),
+                "  This week: 18% used, resets in 1d 12h".into(),
             ],
             upgrade_only: false,
             managed: false,

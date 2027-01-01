@@ -349,7 +349,7 @@
     "advancedSecurity": "Advanced Account Security",
     "authenticatorApp": "Authenticator app",
     "inactivitySignOut": "Sign out after inactivity",
-    "logOutEverywhere": "Log out of all devices",
+    "logOutEverywhere": "Sign out of all devices",
     "securityActivity": "Security activity",
     "deviceCodeSignIn": "Approve sign-in from a device code",
     "privacyPolicy": "Privacy Policy",

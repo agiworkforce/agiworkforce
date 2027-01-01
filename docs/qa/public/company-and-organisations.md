@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 About, founder, press, careers, partners, teams, enterprise, contact and contact sales. The drawn examples of the organisation pages are worked in public/organisation-examples.md. Nothing is sent to anyone: a button that opens the mail app is read, not pressed.
 
@@ -34,7 +34,7 @@ First run: to confirm
 | 4 | Open `http://localhost:3000/press` | "Company facts and press resources.", "Email the press contact", "See the trust posture", downloads "AGI mark: PNG, (width) &times; (height)" with a size in numbers and "Social card: PNG", "the pricing page", "Read about AGI" | 15 s |
 | 5 | Look | Facts named "What it is", "Where inference runs", "Managed cloud status", "Model catalog", "Model access by plan", "Pricing posture", "Legal entity", "Registered agent", "Governing law", "Founder", "Ownership", "Press contact", and app states "Available now" or "Coming soon" | 5 s |
 | 6 | Open `http://localhost:3000/careers` | "Founder-led, no open roles.", "Email us about working here", "Follow the release notes", and examples such as "Build an MCP server that reads our release calendar." with "Auto" | 15 s |
-| 7 | Open `http://localhost:3000/partners` | "Partners", "Apply to partner", "Browse the plugin catalogue", a drawn terminal "agi mcp add tickets --url https://mcp.example.com", "Tool Approval", "Allow mcp__tickets__create_issue?", "[ y Yes ]", "[ n No ] [ s Allow Session ]", "Tell us about yours" | 15 s |
+| 7 | Open `http://localhost:3000/partners` | "Partners", "Apply to partner", "Browse the plugin catalog", a drawn terminal "agi mcp add tickets --url https://mcp.example.com", "Tool Approval", "Allow mcp__tickets__create_issue?", "[ y Yes ]", "[ n No ] [ s Allow Session ]", "Tell us about yours" | 15 s |
 | 8 | Look | Choices "Email partnerships", "Contact sales", "Reseller pricing", "OEM / white label", "Partner directory" | 5 s |
 | 9 | Open `http://localhost:3000/teams` | "An AI workspace your whole team can share", "Enterprise sales", "Start with " a number " seats", "Open the workspace console", a contents list at the side | 20 s |
 | 10 | Click the last line of that list | The page scrolls to that part and marks it | 3 s |
@@ -183,9 +183,9 @@ First run: to confirm
 | 8 | Click "Send application" | "Tell us a little more: at least 20 characters." | 3 s |
 | 9 | Type ` for the QA steps, no action` | The sentence is longer than 20 characters | 3 s |
 | 10 | Click "Send application" | "Sending…" with the button greyed, then "Application sent." and "Your reference is" a code | 20 s |
-| 11 | Open `http://localhost:3000/contact` | "Draft it here, send it from your mail app.", "Nothing you type here is sent or stored by this site.", "Name", "Email", "Subject", "Subjects that route faster", "Message" | 15 s |
+| 11 | Open `http://localhost:3000/contact` | "Draft it here, send it from your mail app.", "Nothing you type here is sent or stored by this site.", "Name", "Email", "Subject", "Common subjects", "Message"; no round support button | 15 s |
 | 12 | Click "Open email draft" | With the fields empty the browser asks for "Name"; no mail app opens | 3 s |
-| 13 | Click each subject under "Subjects that route faster" in turn | "Security", "Privacy request", "DPA request", "Abuse report", "Suspension appeal", "Arbitration opt-out", "IP complaint", "DPDP grievance" and any further one: each fills "Subject", is marked, and the cursor moves to "Message" | 30 s |
+| 13 | Click each subject under "Common subjects" in turn, those under "Legal and privacy requests" included | "I cannot sign in", "Payment or refund", "Something does not work"; then "Security", "Privacy request", "DPA request", "Abuse report", "Suspension appeal", "Arbitration opt-out", "IP complaint", "DPDP grievance" and any further one: each fills "Subject", is marked, and the cursor moves to "Message" | 30 s |
 | 14 | Type `QA message` | The words are in "Message" | 3 s |
 | 15 | Look | "Open email draft" and "Or email us" are below, the empty message box has read "Your message"; "Back to your message" shows only after a draft was opened, and keeps the text | 2 s |
 | 16 | Open `http://localhost:3000/contact-sales` | "Talk to sales." with questions at the left and "Your email so far" with "To" contact@agiworkforce.com and "Subject" Sales | 15 s |

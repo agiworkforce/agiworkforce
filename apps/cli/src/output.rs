@@ -1688,14 +1688,14 @@ mod tests {
             &mut input,
             &mut shown,
             "  Choose how to connect",
-            &["Local model", "AGI cloud", "Skip for now"],
+            &["Local model", "AGI Cloud", "Skip for now"],
             0,
         )
         .expect("io");
         assert_eq!(picked, Some(1));
         let shown = String::from_utf8(shown).expect("utf8");
         assert!(
-            shown.contains("1. Local model\n2. AGI cloud\n3. Skip for now"),
+            shown.contains("1. Local model\n2. AGI Cloud\n3. Skip for now"),
             "{shown}"
         );
         assert!(shown.contains("Type a number from 1 to 3."), "{shown}");

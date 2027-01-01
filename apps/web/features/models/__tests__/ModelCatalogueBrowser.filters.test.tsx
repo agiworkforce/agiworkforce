@@ -128,7 +128,7 @@ describe('the models page filters the catalogue', () => {
 
   it('shows favourites and recents from the shared sources', () => {
     renderBrowser();
-    fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Favorites' }));
     expect(visibleModelIds()).toEqual(['text-two']);
     fireEvent.click(screen.getByRole('button', { name: 'Recent' }));
     expect(visibleModelIds()).toEqual(['locked-three']);

@@ -37,6 +37,7 @@ import {
 
 export const SEARCH_RATE_CARD_FEATURES = [
   'web_search_perplexity',
+  'web_search_perplexity_fast',
   'web_search_grounding',
 ] as const satisfies readonly RateCardFeature[];
 

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 The page of a project: header, chats, the Sources tab with "Create from your sources", "Notes" and the files, the memory and defaults in "Project settings", and the side panel of sources in a chat. Making and deleting projects is in `projects/projects-list-and-create.md`; sharing is in `projects/project-sharing.md`.
 
@@ -49,8 +49,8 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | The name, the message box, the five tabs, "Chats" selected, "No chats yet" and "Chats in QA Page will live here." | 10 s |
-| 2 | Click the picture button above the name (read aloud "Change project icon and colour") | A small box (read aloud "Project icon and colour") with "Colour", a striped circle "Custom colour", "Icon" and "Close" | 3 s |
-| 3 | Click the second colour dot under "Colour" (read aloud list "Project colour") | The dot gets a ring and the picture button takes the colour | 5 s |
+| 2 | Click the picture button above the name (read aloud "Change project icon and color") | A small box (read aloud "Project icon and color") with "Color", a striped circle "Custom color", "Icon" and "Close" | 3 s |
+| 3 | Click the second colour dot under "Colour" (read aloud list "Project color") | The dot gets a ring and the picture button takes the colour | 5 s |
 | 4 | Click the second picture under "Icon" (read aloud list "Project icon") | The picture button shows that picture | 5 s |
 | 5 | Click "Close" | The small box closes | 3 s |
 | 6 | Click the three dots at the top right (read aloud "Project options") | A list "Share", "Project settings", "Pin project" | 3 s |

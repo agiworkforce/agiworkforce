@@ -89,6 +89,8 @@ export interface NormalizedPayment {
   metadata: Readonly<Record<string, string>>;
   failureCode: string | null;
   declineCode: string | null;
+  /** The card a refused payment was tried on, where the provider names it. */
+  failedCard?: Pick<NormalizedCard, 'brand' | 'last4'> | null;
   customerReference?: string | null;
   chargeReference?: string | null;
 }

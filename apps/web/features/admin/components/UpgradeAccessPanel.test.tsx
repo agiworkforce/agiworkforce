@@ -296,9 +296,9 @@ describe('UpgradeAccessPanel', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Disable FOUNDERS2026?');
-    expect(dialog).toHaveTextContent('The 7 account(s) that did keep their access.');
+    expect(dialog).toHaveTextContent('The 7 accounts that did keep their access.');
     expect(dialog).toHaveTextContent(
-      "account(s) that did keep their access. It can't be turned back on.",
+      "accounts that did keep their access. It can't be turned back on.",
     );
     expect(writes()).toEqual([]);
 

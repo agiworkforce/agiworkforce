@@ -14,6 +14,8 @@ export type MediaModelAvailabilityStatus = 'loading' | 'ready' | 'error';
 export interface MediaModelAvailabilityResult {
   status: MediaModelAvailabilityStatus;
   error: string | null;
+  /** Every model of the server's answer; the one Automatic uses comes first of its kind. */
+  admissions: readonly ManagedMediaModelAdmission[];
   admissionFor: (modelId: string) => ManagedMediaModelAdmission | undefined;
   retry: () => void;
 }
@@ -139,5 +141,5 @@ export function useMediaModelAvailability(): MediaModelAvailabilityResult {
       : MEDIA_AVAILABILITY_UNAVAILABLE_COPY
     : null;
 
-  return { status, error, admissionFor, retry };
+  return { status, error, admissions, admissionFor, retry };
 }

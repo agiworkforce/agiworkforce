@@ -499,13 +499,13 @@ test.describe('AGI Agents journey (web, no provider)', () => {
 
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toContainText('Its memories and routines are deleted');
+    await expect(dialog).toContainText('Its memories and scheduled tasks are deleted');
     await expect(dialog).toContainText('Its thread moves to Recently deleted');
     await expect(dialog).toContainText(
-      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+      "Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
     );
     await expect(dialog).toContainText(
-      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+      "Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
     );
     await shoot(page, 'agent-delete-dialog');
     await dialog.getByRole('button', { name: 'Delete agent' }).click();

@@ -298,7 +298,7 @@ it('lets the server listen when this Mac cannot, and only when that is allowed',
   expect(panel.startSpeech).not.toHaveBeenCalled();
 
   await panel.begin({ id: 2, engine: 'device' });
-  expect(await screen.findByRole('alert')).toHaveTextContent(/cannot recognise that language/u);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/cannot recognize that language/u);
   expect(server.transcribe).toHaveBeenCalledOnce();
 });
 

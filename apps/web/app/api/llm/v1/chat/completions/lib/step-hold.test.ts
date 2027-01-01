@@ -32,9 +32,9 @@ const costOf = (asked: Request, options: Partial<Input> = {}) =>
 const cost = (asked: Request, options: Partial<Input> = {}) => costOf(asked, options).callMicrousd;
 const charged = (
   model: string,
-  usage: Partial<Parameters<typeof LLMCostCalculator.calculateListCostMicrousd>[1]>,
+  usage: Partial<Parameters<typeof LLMCostCalculator.calculateListCostMicrousd>[2]>,
 ) =>
-  LLMCostCalculator.calculateListCostMicrousd(model, {
+  LLMCostCalculator.calculateListCostMicrousd(getModelMetadataById(model)!.provider, model, {
     promptTokens: 0,
     completionTokens: 0,
     totalTokens: 0,

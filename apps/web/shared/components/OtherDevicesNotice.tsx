@@ -33,7 +33,7 @@ export function showOtherDevicesNotice(what: OtherDevices): void {
 }
 
 /**
- * On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it or
+ * On the sign-in page: what "Sign out everywhere" could not confirm, until the person closes it or
  * somebody signs in.
  */
 export function OtherDevicesNotice() {

@@ -114,7 +114,7 @@ describe('AccountSection active sessions', () => {
     expect(await screen.findByText(/Showing 2 of 2500 sessions\./)).toBeInTheDocument();
     expect(
       screen.getByText(
-        /To end sessions not listed here, use “Log out of all devices” in Security\./,
+        /To end sessions not listed here, use “Sign out of all devices” in Security\./,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Mobile Safari 19')).toBeInTheDocument();
@@ -355,7 +355,7 @@ describe('AccountSection active sessions', () => {
     renderAccountSection();
     await screen.findByText('Chrome 140');
 
-    expect(screen.queryByRole('button', { name: 'Log out of all devices' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign out of all devices' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Security' })).toHaveAttribute(
       'href',
       '/settings/security',

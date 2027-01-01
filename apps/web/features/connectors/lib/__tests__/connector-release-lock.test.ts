@@ -142,9 +142,9 @@ describe('lockConnectorDirectory', () => {
     expect(detail).toMatchObject({
       kind: 'connector',
       connectableMode: 'coming-soon',
-      setupNotice: 'This connector is coming soon.',
       related: [{ id: 'drive', connectableMode: 'coming-soon' }],
     });
+    expect(detail).not.toHaveProperty('setupNotice');
   });
 
   it('notes on a plugin that its bundled servers will not be added, and only then', async () => {

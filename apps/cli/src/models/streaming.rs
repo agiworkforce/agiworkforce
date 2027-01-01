@@ -274,9 +274,9 @@ static LAST_QUOTA_WARNING: std::sync::Mutex<Option<(String, String)>> = std::syn
 
 fn quota_warning_scope_label(scope: &str) -> Option<&'static str> {
     match scope {
-        "rolling_five_hour" => Some("5-hour window"),
+        "rolling_five_hour" => Some("session allowance"),
         "rolling_weekly" => Some("weekly allowance"),
-        "billing_period" => Some("monthly allowance"),
+        "billing_period" => Some("billing period allowance"),
         _ => None,
     }
 }
@@ -551,7 +551,7 @@ fn openai_compat_spec(
 /// attached, closing the configuration-based credential-exfiltration path.
 fn managed_cloud_url_for_base(raw_base: &str, path: &str) -> Result<String> {
     let base = crate::tier_cache::resolve_agi_api_base(raw_base).ok_or_else(|| {
-        CliError::config("Managed cloud requires a trusted AGI Workforce HTTPS host.".to_string())
+        CliError::config("AGI Cloud requires a trusted AGI Workforce HTTPS host.".to_string())
     })?;
     let base = base.trim_end_matches('/');
     Ok(if base.ends_with("/api") {
@@ -3913,7 +3913,7 @@ mod tests {
             Some((
                 "rolling_five_hour".to_string(),
                 "warning".to_string(),
-                "You have used 82% of your 5-hour window. Run `agi usage` to see what is left."
+                "You have used 82% of your session allowance. Run `agi usage` to see what is left."
                     .to_string()
             ))
         );
@@ -3929,7 +3929,7 @@ mod tests {
             warning("level=critical; scope=billing_period; used_percent=140")
                 .map(|(_, _, notice)| notice),
             Some(
-                "You have used 100% of your monthly allowance. Run `agi usage` to see what is left."
+                "You have used 100% of your billing period allowance. Run `agi usage` to see what is left."
                     .to_string()
             )
         );

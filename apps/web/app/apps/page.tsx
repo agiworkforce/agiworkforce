@@ -16,7 +16,7 @@ const CATALOGUE_TITLE_ID = 'agi-apps-catalogue-title';
 const APP_DEFINITION =
   'An app is a pack you install into the assistant. On the web, installing one adds the skills it declares and connects no service by itself.';
 const CATALOGUE_ACCESS =
-  'The catalogue below is public. Installing an app needs an account, and which apps you can install depends on your workspace.';
+  'The catalog below is public. Installing an app needs an account, and which apps you can install depends on your workspace.';
 const LEDE = [
   APP_DEFINITION,
   ...(connectorsReleased() ? [] : [CONNECTORS_COMING_SOON_DETAIL]),
@@ -41,7 +41,7 @@ function AppsCatalogue({ catalog }: { catalog: PluginCatalogResult }) {
     >
       <div className={styles['catalogueHead']}>
         <h2 className="s-h2" id={CATALOGUE_TITLE_ID}>
-          The public catalogue.
+          The public catalog.
         </h2>
         <p role="status">{pluginAvailabilityClaim(catalog)}</p>
       </div>

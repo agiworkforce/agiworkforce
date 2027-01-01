@@ -876,9 +876,9 @@ pub async fn sign_out_of_account() -> Result<CliSignOut> {
 impl CliSignOut {
     pub fn message(&self) -> String {
         let mut message = match self.providers {
-            0 => "No active sessions to log out from.".to_string(),
-            1 => "Logged out from 1 provider.".to_string(),
-            count => format!("Logged out from {count} providers."),
+            0 => "No active sessions to sign out of.".to_string(),
+            1 => "Signed out of 1 provider.".to_string(),
+            count => format!("Signed out of {count} providers."),
         };
         if self.erased_reports > 0 {
             message.push_str(&format!(
@@ -1339,17 +1339,17 @@ mod tests {
             .message()
         };
         let report = |providers, revoked| signed_out(providers, revoked, 0);
-        assert_eq!(report(0, true), "No active sessions to log out from.");
-        assert_eq!(report(1, true), "Logged out from 1 provider.");
-        assert_eq!(report(3, true), "Logged out from 3 providers.");
+        assert_eq!(report(0, true), "No active sessions to sign out of.");
+        assert_eq!(report(1, true), "Signed out of 1 provider.");
+        assert_eq!(report(3, true), "Signed out of 3 providers.");
         assert!(report(1, false).contains("did not confirm the sign-out"));
         assert_eq!(
             signed_out(1, true, 1),
-            "Logged out from 1 provider. 1 saved report you had not sent yet was erased."
+            "Signed out of 1 provider. 1 saved report you had not sent yet was erased."
         );
         assert_eq!(
             signed_out(1, true, 2),
-            "Logged out from 1 provider. 2 saved reports you had not sent yet were erased."
+            "Signed out of 1 provider. 2 saved reports you had not sent yet were erased."
         );
     }
 

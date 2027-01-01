@@ -82,7 +82,7 @@ function buildPanelDOM(shadow: ShadowRoot): PanelElements {
   const providerLabel = document.createElement('span');
   providerLabel.className = 'agi-provider-pill';
   providerLabel.textContent = 'Cloud, Auto';
-  providerLabel.setAttribute('aria-label', 'Provider: Managed Cloud, automatic model selection');
+  providerLabel.setAttribute('aria-label', 'Provider: AGI Cloud, automatic model selection');
 
   const newBtn = document.createElement('button');
   newBtn.className = 'agi-icon-btn';
@@ -297,14 +297,14 @@ function normalizeInPagePromptResponse(result: unknown): InPagePromptResponse {
 
 const IN_PAGE_OUTCOME_TITLES: Record<InPagePromptOutcome, string> = {
   signed_out: 'Sign in to continue',
-  plan_required: 'Managed Cloud is unavailable',
+  plan_required: 'AGI Cloud is unavailable',
   quota_exceeded: 'Usage limit reached',
   account_unavailable: 'Account status unavailable',
   terms_required: 'Accept the updated terms',
   rate_limited: 'Too many requests',
   cancelled: 'Request cancelled',
   request_rejected: 'Request not sent',
-  retryable_error: 'Managed Cloud request failed',
+  retryable_error: 'AGI Cloud request failed',
 };
 
 function showPromptOutcome(
@@ -427,7 +427,7 @@ function updateDisclosure(
       : `${capturedChars.toLocaleString()} characters of ${content} (${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} maximum)`;
   disclosure.textContent =
     `This panel can send ${volume} from ${source} to ` +
-    'AGI Managed Cloud with your requests. The extension redacts patterns that resemble ' +
+    'AGI Cloud with your requests. The extension redacts patterns that resemble ' +
     'secrets; review page content before sending. Each response replaces the previous one here; ' +
     'open the side panel for a saved conversation.';
 }

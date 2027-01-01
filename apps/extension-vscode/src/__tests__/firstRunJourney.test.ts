@@ -93,7 +93,7 @@ describe('@agi participant boundary line', () => {
 
   it('names Managed Cloud for a managed session, whatever VS Code calls the session', () => {
     expect(describeParticipantBoundary({ model: managedModel.id, trustMode: 'managed' })).toMatch(
-      /, AGI Managed Cloud\. Prompts run on AGI servers under your plan\.$/u,
+      /, AGI Cloud\. Prompts run on AGI servers under your plan\.$/u,
     );
   });
 

@@ -412,8 +412,8 @@ describe('which attachment upload failures offer a manual retry', () => {
 
 describe('chatAttachmentSizeLabel', () => {
   it('names a byte count in mebibytes', () => {
-    expect(chatAttachmentSizeLabel(12 * 1024 * 1024)).toBe('12 MiB');
-    expect(chatAttachmentSizeLabel(2.5 * 1024 * 1024)).toBe('2.5 MiB');
+    expect(chatAttachmentSizeLabel(12 * 1024 * 1024)).toBe('12 MB');
+    expect(chatAttachmentSizeLabel(2.5 * 1024 * 1024)).toBe('2.5 MB');
   });
 });
 

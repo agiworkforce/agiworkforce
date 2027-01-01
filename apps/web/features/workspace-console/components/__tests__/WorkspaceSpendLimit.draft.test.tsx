@@ -2,10 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type SettingsQueriesModule = typeof import('@/features/settings/hooks/use-settings-queries');
+
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: vi.fn(async () => 'token') }));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   addCsrfHeaders: vi.fn(async (headers: Record<string, string>) => headers),
+}));
+
+vi.mock('@/features/settings/hooks/use-settings-queries', async (importOriginal) => ({
+  ...(await importOriginal<SettingsQueriesModule>()),
+  useWorkspacePolicy: () => ({ data: null }),
 }));
 
 import { WorkspaceSpendLimit } from '../WorkspaceSpendLimit';

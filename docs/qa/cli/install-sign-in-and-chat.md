@@ -108,7 +108,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | --- | --- | --- | --- |
 | 1 | Run `agi` | "Welcome to AGI CLI v0.0.11", "~/proj" or the full folder, "Trust This Directory" and "Do you trust the contents of this directory?:" | 10 s |
 | 2 | Look | Three choices: "Yes, trust this directory" marked, "Open restricted, no shell, network, secrets or MCP auto-start" and "No, quit" | 2 s |
-| 3 | Press Return | "✓ Trusted" with the folder, then "Choose how to connect:" with "Local model", "Provide your own API key", "Other providers", "AGI cloud" and "Skip for now" | 5 s |
+| 3 | Press Return | "✓ Trusted" with the folder, then "Choose how to connect:" with "Local model", "Provide your own API key", "Other providers", "AGI Cloud" and "Skip for now" | 5 s |
 | 4 | Press Return | "✓ Local model, no account needed." and "Choose an installed local model:" with `agi-test-model` | 10 s |
 | 5 | Press Return | "✓ Using agi-test-model", "Before you start:", "AGI can make mistakes." and "Default permission mode:" with "Default", "Auto" and "Plan" | 10 s |
 | 6 | Press Return | "Memory", a sentence about lasting instructions and "Ring the terminal bell when a long turn finishes? [y/N]" | 5 s |
@@ -247,13 +247,13 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, a made-up k
 | 1 | Run `agi auth-status` | "No authentication configured." and "Run `agi login` to authenticate." | 5 s |
 | 2 | Run `agi login anthropic` | "Enter Anthropic API key (ANTHROPIC_API_KEY):" | 5 s |
 | 3 | Type `sk-ant-qa-not-a-real-key` | Nothing of the key is shown | 2 s |
-| 4 | Press Return | "[hidden]" and "Done! Anthropic API key saved to the owner-only credential file (OS keyring explicitly disabled)." | 5 s |
+| 4 | Press Return | "[hidden]" and "Done! Anthropic API key saved in a private file on this computer." | 5 s |
 | 5 | Run `agi auth-status` | A table with "Provider", "Type", "Status", "Expires", "Last used" and a row `anthropic  api_key  active` | 5 s |
-| 6 | Run `agi logout` | "No active sessions to log out from." The key stays | 5 s |
+| 6 | Run `agi logout` | "No active sessions to sign out of." The key stays | 5 s |
 | 7 | Run `agi logout --all` | "Remove every saved provider API key, and any GitHub Copilot sign-in an earlier version saved, from this machine and sign out of your account? You will have to enter the keys again. [y/N]" | 5 s |
 | 8 | Type `n` | The letter stands after the question | 2 s |
 | 9 | Press Return | The shell prompt; nothing was removed | 5 s |
-| 10 | Run `agi logout --all --yes` | A line that starts "Logged out from" or "No active sessions to log out from." | 10 s |
+| 10 | Run `agi logout --all --yes` | A line that starts "Signed out of" or "No active sessions to sign out of." | 10 s |
 | 11 | Run `agi auth-status` | "No authentication configured." | 5 s |
 | 12 | Run `agi login` | "Connecting to AGI...", "1. Open this link in your browser:", a link, "2. Check that the page shows this code, then approve:", a code and "Waiting for authorization..." | 15 s |
 | 13 | Open `the link from the terminal in the signed-out browser` | After signing in as `lane-cli`, a page with the same code and the button "Approve device" | 30 s |
@@ -267,7 +267,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, a made-up k
 | 21 | Press Return | "Press Enter to start..." | 5 s |
 | 22 | Press Return | The chat screen with "Message AGI... / for commands" | 10 s |
 | 23 | Type `/logout` | "/logout" is marked | 2 s |
-| 24 | Press Return | "Logged out from 1 provider." | 10 s |
+| 24 | Press Return | "Signed out of 1 provider." | 10 s |
 | 25 | Type `/login` | "/login" is marked | 2 s |
 | 26 | Press Return | The sign-in steps with a link and a code, or "Login failed:" and the reason. With no account service it is "Login failed: Failed to request device code from AGI" | 30 s |
 | 27 | Type `/exit` | "/exit" is marked | 2 s |
@@ -278,7 +278,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, a made-up k
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 29 | Loading | Not applicable: the only wait is for your approval in the browser, seen in the steps above. | - | - |
-| 30 | Repeated press | Run `agi logout` | "No active sessions to log out from." every time, never an error | 10 s |
+| 30 | Repeated press | Run `agi logout` | "No active sessions to sign out of." every time, never an error | 10 s |
 | 31 | Session ends while idle | Run `agi usage` | Signed out again: "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 32 | Session ends mid-action | Run `agi login` | The link and the code appear | 15 s |
 | 33 | Session ends mid-action | Press Control C | The shell prompt, and `agi auth-status` still says nothing is configured | 5 s |
@@ -374,7 +374,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, test model;
 | 52 | Type `/remote-env` | "/remote-env" is marked | 2 s |
 | 53 | Press Return | "Remote-env defaults" with "AGIWORKFORCE_API_BASE = http://localhost:3000" and the proxy lines | 3 s |
 | 54 | Type `/remote-control` | "/remote-control" is marked | 2 s |
-| 55 | Press Return | "Local: nothing is sent to your AGI cloud account in this mode. Switch to Cloud mode with /model to use this." | 3 s |
+| 55 | Press Return | "Local: nothing is sent to your AGI Cloud account in this mode. Switch to Cloud mode with /model to use this." | 3 s |
 | 56 | Type `/remove-dir` | "/remove-dir" is marked | 2 s |
 | 57 | Press Return | "Usage: /remove-dir <directory> [more directories...]" | 3 s |
 | 58 | Type `/effort` | "/effort" is marked. With a model that takes no effort setting it may be missing: write which | 2 s |

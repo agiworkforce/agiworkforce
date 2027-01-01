@@ -127,7 +127,7 @@ describe('/apps is decided on the server', () => {
       'GitHub Automation',
     );
     expect(catalogue?.textContent).toContain('Automate pull request reviews.');
-    expect(catalogue?.textContent).toContain('Declared: not installable yet');
+    expect(catalogue?.textContent).toContain('Coming soon');
     expect(catalogue?.querySelector('a[href="/plugins"]')).not.toBeNull();
     expect(body.textContent).not.toContain('the directory needs you signed in');
   });

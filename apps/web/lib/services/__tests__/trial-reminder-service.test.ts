@@ -85,7 +85,9 @@ describe('remindConvertingTrials', () => {
       expect.objectContaining({
         userId: TRIAL.user_id,
         dedupeKey: `trial-ending:${TRIAL.stripe_subscription_id}`,
-        message: expect.stringMatching(/October 4, 2026.*charged \$20, and again every month/),
+        message: expect.stringMatching(
+          /October 4, 2026.*charged \$20 plus any tax, and again every month/,
+        ),
         action: {
           label: 'Cancel your trial',
           url: expect.stringContaining('/trial/cancel?token='),
@@ -93,6 +95,24 @@ describe('remindConvertingTrials', () => {
       }),
     );
     expect(mocks.logger.error).not.toHaveBeenCalled();
+  });
+
+  it('says the tax is in the amount once Stripe has worked it out', async () => {
+    mocks.sendBillingNotice.mockResolvedValue({ recorded: true, emailed: true, settled: true });
+    createInvoicePreview.mockResolvedValue({
+      amount_due: 2165,
+      currency: 'usd',
+      automatic_tax: { enabled: true, status: 'complete' },
+    });
+
+    await remindConvertingTrials(db, stripe, 100);
+
+    expect(mocks.sendBillingNotice).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({
+        message: expect.stringContaining('charged $21.65, tax included, and again every month'),
+      }),
+    );
   });
 
   it('selects trials by their settled reminder email, not by the in-app notice', async () => {

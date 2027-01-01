@@ -408,15 +408,15 @@ describe('AgentEditorPage', () => {
     render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Its memories and routines are deleted');
+    expect(dialog).toHaveTextContent('Its memories and scheduled tasks are deleted');
     expect(dialog).toHaveTextContent(
-      'Its memories and routines are deleted, and its thread moves to Recently deleted.',
+      'Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted.',
     );
     expect(dialog).toHaveTextContent(
-      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+      "Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
     );
     expect(dialog).toHaveTextContent(
-      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+      "Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
     );
     expect(api.remove).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete agent' }));

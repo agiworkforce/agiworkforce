@@ -143,7 +143,7 @@ export const CLI_HELP: readonly CliHelp[] = [
       ['fork', 'Fork a session at a specific turn into a new named session'],
       ['archive', 'Archive a session (hidden from active listings, kept on disk)'],
       ['unarchive', 'Unarchive a previously archived session'],
-      ['delete', 'Permanently delete a session file. Requires confirmation'],
+      ['delete', "Permanently delete a session from this computer. This can't be undone"],
     ],
   },
   {
@@ -171,7 +171,12 @@ export const CLI_HELP: readonly CliHelp[] = [
     name: 'history',
     about: 'Browse session history, on this device and in your account',
     usage: 'agi history [OPTIONS] [COMMAND]',
-    commands: [['delete', 'Delete a conversation from your AGI account']],
+    commands: [
+      [
+        'delete',
+        'Delete a conversation from your AGI account. You can restore it for 30 days from Recently deleted on the web',
+      ],
+    ],
     options: [
       ['--limit <LIMIT>', 'Maximum number of sessions to display [default: 20]'],
       ['--cloud', 'Show only the conversations stored in your AGI account'],

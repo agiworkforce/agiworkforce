@@ -120,15 +120,15 @@ export function AgentActivityPanel({ api, agent }: { api: AgentsApi; agent: Mana
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-medium text-muted-foreground">Routines it runs</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">Scheduled tasks</h3>
             {activity.routines.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No routines yet.{' '}
+                No scheduled tasks yet.{' '}
                 <Link
                   href={`/chat/schedules?agent=${encodeURIComponent(agent.id)}`}
                   className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                 >
-                  Give it a schedule
+                  Add one
                 </Link>
                 .
               </p>
@@ -220,7 +220,7 @@ export function AgentManagePanel({
     confirm({
       title: `Retire ${agent.name}?`,
       description:
-        'Nobody can start a chat with it or run its routines. Its chats, versions and files stay, and you can bring it back at any time.',
+        'Nobody can start a chat with it or run its scheduled tasks. Its chats, versions and files stay, and you can bring it back at any time.',
       confirmLabel: 'Retire agent',
       destructive: true,
       onConfirm: () => setStatus('retired', 'The agent could not be retired.'),
@@ -354,7 +354,7 @@ export function AgentManagePanel({
           className="-ms-3 [&_button]:text-danger-text"
         />
         <p className="text-sm text-muted-foreground">
-          Deletes its memories and routines. Its thread moves to Recently deleted.
+          Deletes its memories and scheduled tasks. Its thread moves to Recently deleted.
         </p>
       </div>
     </section>

@@ -98,7 +98,7 @@
           "ordinal": 8,
           "heading": "Active sessions",
           "headingPath": "Passkeys, two-factor and active sessions › Active sessions",
-          "text": "Settings, Account lists every signed-in session with its device, browser,\nlocation, when it was created and when it was last active, and marks the one\nyou are using. **Revoke** signs that device out immediately; it has to sign in\nagain to regain access. If the list is truncated it says how many of the total\nit is showing.\n\n**Log out of all devices**, in Settings, Account, Security, ends every session including\nthis one, so you will need to sign in again. It asks first and names that consequence.\n\nA session also ends on its own once it reaches its maximum age, counted from\nwhen you signed in rather than from your last request, so a session that is in\nconstant use still ends and asks you to sign in again. The maximum is 30 days.\n\nSessions are reported by your account provider across devices. Revoke anything\nyou do not recognise."
+          "text": "Settings, Account lists every signed-in session with its device, browser,\nlocation, when it was created and when it was last active, and marks the one\nyou are using. **Revoke** signs that device out immediately; it has to sign in\nagain to regain access. If the list is truncated it says how many of the total\nit is showing.\n\n**Sign out of all devices**, in Settings, Account, Security, ends every session including\nthis one, so you will need to sign in again. It asks first and names that consequence.\n\nA session also ends on its own once it reaches its maximum age, counted from\nwhen you signed in rather than from your last request, so a session that is in\nconstant use still ends and asks you to sign in again. The maximum is 30 days.\n\nSessions are reported by your account provider across devices. Revoke anything\nyou do not recognize."
         },
         {
           "id": "account-security#9",
@@ -371,7 +371,7 @@
           "ordinal": 5,
           "heading": "Cancelling",
           "headingPath": "Plans, upgrading, and cancelling › Cancelling",
-          "text": "On a plan billed through the web, **Cancel plan** in Settings, Billing opens the\nbilling portal at the cancellation flow. Once cancellation is scheduled the\nperiod row is relabelled and access continues to the date it shows."
+          "text": "On a plan billed through the web, **Cancel plan** in Settings, Billing opens the\nbilling portal at the cancellation flow. Once cancellation is scheduled the\nperiod row is relabeled and access continues to the date it shows."
         },
         {
           "id": "billing-and-plans#6",
@@ -411,8 +411,8 @@
         {
           "id": "billing-and-plans#11",
           "ordinal": 11,
-          "heading": "Charged twice, or a charge you do not recognise",
-          "headingPath": "Plans, upgrading, and cancelling › Charged twice, or a charge you do not recognise",
+          "heading": "Charged twice, or a charge you do not recognize",
+          "headingPath": "Plans, upgrading, and cancelling › Charged twice, or a charge you do not recognize",
           "text": "Compare the charge with the invoices in Settings, Billing. These are often\nmistaken for a double charge:\n\n- An upgrade is charged on the day you upgrade, as the new plan's price minus a\n  credit for the unused time on your current plan.\n- Adding seats to a {{PLAN.team}} plan is charged for the rest of the current\n  period.\n- A subscription bought through Apple or Google is charged by the store, so a\n  store charge and a web charge both appear if you subscribed in both places.\n\nIf the charge matches no cause above, ask support with its date and amount. A\nduplicate, unauthorized or billing-error charge that support confirms is\nrefunded under the [refund policy](https://agiworkforce.com/refund-policy)."
         },
         {
@@ -1039,8 +1039,8 @@
           "ordinal": 2,
           "heading": "What is deleted and what is kept",
           "headingPath": "Delete your account, or cancel a scheduled deletion › What is deleted and what is kept",
-          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organisation rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Server logs and the history of the database, retained by the companies that run\n  them for the time they set.",
-          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Server logs and the history of the database, retained by the companies that run\n  them for the time they set."
+          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organization audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organization audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organization rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Server logs and the history of the database, retained by the companies that run\n  them for the time they set.",
+          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organization audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organization audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Server logs and the history of the database, retained by the companies that run\n  them for the time they set."
         },
         {
           "id": "delete-your-account#3",
@@ -2169,7 +2169,7 @@
           "ordinal": 2,
           "heading": "What memory is designed not to keep",
           "headingPath": "What AGI remembers, and how to change it › What memory is designed not to keep",
-          "text": "AGI is designed not to save some details, even if you ask, and refuses them\nwhen it recognises them: passwords, keys and tokens, payment card and bank\naccount details, government ID numbers, biometric identifiers, street addresses\nand map coordinates, criminal history and immigration status."
+          "text": "AGI is designed not to save some details, even if you ask, and refuses them\nwhen it recognizes them: passwords, keys and tokens, payment card and bank\naccount details, government ID numbers, biometric identifiers, street addresses\nand map coordinates, criminal history and immigration status."
         },
         {
           "id": "memory#3",
@@ -2306,8 +2306,8 @@
           "ordinal": 1,
           "heading": "What the badges mean",
           "headingPath": "Pick a model, and control how hard it thinks › What the badges mean",
-          "text": "- **Needs Premium**, or another plan: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
-          "phoneText": "- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
+          "text": "- **Needs Premium**, or another plan: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalog but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
+          "phoneText": "- **Coming soon, not yet available**: it is in the catalog but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
         },
         {
           "id": "models-and-reasoning#2",
@@ -2321,7 +2321,7 @@
           "ordinal": 3,
           "heading": "Switching mid-conversation",
           "headingPath": "Pick a model, and control how hard it thinks › Switching mid-conversation",
-          "text": "Within the same trust boundary you can switch models in the middle of a\nconversation; the provider label updates before the next request. The control\nwarns that switching here starts a new prompt cache, so the next message is\nprocessed fresh.\n\nContinuing a Local chat on your own provider key is different: it is an explicit\ncontinuation with context selection, a payload preview, your consent, and a\nlabel naming the destination provider."
+          "text": "Within the same trust boundary you can switch models in the middle of a\nconversation; the provider label updates before the next request. The control\nsays that the next answer may use more of your limit after a switch, because\nthe new model reads the whole conversation again.\n\nContinuing a Local chat on your own provider key is different: it is an explicit\ncontinuation with context selection, a payload preview, your consent, and a\nlabel naming the destination provider."
         },
         {
           "id": "models-and-reasoning#4",
@@ -2629,7 +2629,7 @@
           "ordinal": 0,
           "heading": "Send a report from the web app or AGI Desktop",
           "headingPath": "Report a problem or send feedback › Send a report from the web app or AGI Desktop",
-          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can also open the same form from **Settings**, **Help**, **Report a bug**.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MiB. A capture that is\nlarger is made smaller before it is sent. Blur anything private first."
+          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can also open the same form from **Settings**, **Help**, **Report a bug**.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MB. A capture that is\nlarger is made smaller before it is sent. Blur anything private first."
         },
         {
           "id": "report-a-problem#1",
@@ -2711,7 +2711,7 @@
           "ordinal": 2,
           "heading": "What an unattended run means",
           "headingPath": "Schedule a task, or run it on a trigger › What an unattended run means",
-          "text": "The form states it plainly: an unattended run can fail or be skipped, and\nbehaviour may change. Treat a scheduled task as something to check the history\nof, not something to rely on silently."
+          "text": "The form states it plainly: an unattended run can fail or be skipped, and\nbehavior may change. Treat a scheduled task as something to check the history\nof, not something to rely on silently."
         },
         {
           "id": "schedules-and-triggers#3",
@@ -2756,7 +2756,7 @@
           "ordinal": 0,
           "heading": "Searching the web from a chat",
           "headingPath": "Search: the web, your chats and the help center › Searching the web from a chat",
-          "text": "There is no search switch to find. Managed web search is ambient: it stays on\nwhenever the selected model and deployment have a real search path, and turns\noff only when no such path exists. The composer states whether search is on for\nthe model you picked. `/search` in the composer states the intent explicitly for\na single message.\n\nManaged cloud search follows the chat and usage policy for your plan. On a\nlocal model or your own key, the behaviour depends on the runtime and provider you selected.\n\nIn a Team or Enterprise workspace, an owner or admin can limit which websites\nweb search and page fetching read, on the workspace Connectors page. Results\nfrom other sites are left out, and a page outside the allowed sites is not\nfetched."
+          "text": "There is no search switch to find. Managed web search is ambient: it stays on\nwhenever the selected model and deployment have a real search path, and turns\noff only when no such path exists. The composer states whether search is on for\nthe model you picked. `/search` in the composer states the intent explicitly for\na single message.\n\nManaged cloud search follows the chat and usage policy for your plan. On a\nlocal model or your own key, the behavior depends on the runtime and provider you selected.\n\nIn a Team or Enterprise workspace, an owner or admin can limit which websites\nweb search and page fetching read, on the workspace Connectors page. Results\nfrom other sites are left out, and a page outside the allowed sites is not\nfetched."
         },
         {
           "id": "search#1",
@@ -2942,7 +2942,7 @@
           "ordinal": 0,
           "heading": "Pick a skill for a message",
           "headingPath": "Use a skill in a chat › Pick a skill for a message",
-          "text": "A skill is a saved set of instructions the assistant can load for a task. On the\nweb and in AGI Desktop, type `/` or `@` in the message box and choose a skill\nfrom the list. The `/` list groups your own skills under **Your skills** and the\nbuilt-in ones under **Skills**. The plus menu has a **Skills** row too, and\n**Manage skills** opens your skill settings.\n\nChoosing a skill adds a chip with its name to your message. Use the chip's remove\nbutton if you change your mind, then send the message as usual.\n\nSkills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills\nthat make Word, PowerPoint, Excel or PDF files are offered as on every other plan.\nA workspace administrator can switch Skills off for the\nworkspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy)."
+          "text": "A skill is a saved set of instructions the assistant can load for a task. On the\nweb and in AGI Desktop, type `/` or `@` in the message box and choose a skill\nfrom the list. The `/` list groups your own skills under **Your skills** and the\nbuilt-in ones under **Skills**. The plus menu has a **Skills** row too, and\n**Manage skills** opens your skill settings. Until you have a skill of your own, that\nrow says **See skills**.\n\nChoosing a skill adds a chip with its name to your message. Use the chip's remove\nbutton if you change your mind, then send the message as usual.\n\nSkills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills\nthat make Word, PowerPoint, Excel or PDF files are offered as on every other plan.\nA workspace administrator can switch Skills off for the\nworkspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy)."
         },
         {
           "id": "skills#1",
@@ -3365,7 +3365,7 @@
           "ordinal": 13,
           "heading": "A response is stuck or never finishes",
           "headingPath": "Troubleshooting: when something does not work › A response is stuck or never finishes",
-          "text": "While a reply is being written, the send button becomes a stop button labelled\n\"Stop the current response\". Stop the reply, then regenerate it from the\nmessage's actions or send your message again. A reply that failed shows its\nerror under the message, so read it before trying again. If replies stall in\nevery chat, check the status page, then try another model."
+          "text": "While a reply is being written, the send button becomes a stop button labeled\n\"Stop the current response\". Stop the reply, then regenerate it from the\nmessage's actions or send your message again. A reply that failed shows its\nerror under the message, so read it before trying again. If replies stall in\nevery chat, check the status page, then try another model."
         },
         {
           "id": "troubleshooting#14",

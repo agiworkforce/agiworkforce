@@ -82,6 +82,7 @@ test('/partners arrives at the form with the choice a link names', async ({ page
 
 test('/contact puts a routed subject into the draft', async ({ page }) => {
   await page.goto('/contact');
+  await page.getByText('Legal and privacy requests').click();
   await page.getByRole('button', { name: CONTACT_SUBJECTS.security, exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Subject' })).toHaveValue(
     CONTACT_SUBJECTS.security,

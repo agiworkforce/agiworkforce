@@ -54,8 +54,8 @@ your identity at our authentication provider. Section 05 of the
 [privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention
 schedule and says why each of these is kept after erasure:
 
-- Security and organisation audit log entries naming you. Erasure does not purge
-  them. The security audit log keeps an entry for 90 days. Organisation audit log
+- Security and organization audit log entries naming you. Erasure does not purge
+  them. The security audit log keeps an entry for 90 days. Organization audit log
   entries have no automatic end date: a separate privileged routine exists to
   purge them, and it is not part of the automatic path.
 - A record that you were erased, so the system can tell that you must stay
@@ -64,7 +64,7 @@ schedule and says why each of these is kept after erasure:
 {{#purchase}}
 - Double-charge protection keys, deleted once their 24-hour window closes, and
   any payment still moving when you delete.
-- Rows that belong to an organisation rather than to you, such as its billing
+- Rows that belong to an organization rather than to you, such as its billing
   ledger row with your user id removed. Books of account are kept
   {{RETENTION.statutoryRecordYears}} years and then deleted.
 - Stripe's own record of your payments and invoices, under Stripe's retention.

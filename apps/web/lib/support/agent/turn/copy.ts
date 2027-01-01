@@ -15,7 +15,7 @@ export const COPY = Object.freeze({
   noSource:
     "I couldn't find a reliable answer to this in the help articles or your account, so I'm not going to guess. A person on the support team can help.",
   withheld:
-    "I drafted an answer but couldn't tie everything in it to a verified source, so I'm not showing it. A person on the support team can help.",
+    "I'm not sure about this one. The help articles may answer it, or a person on the support team can help.",
   unavailable:
     "I can't answer right now. A person on the support team can help, or you can try again in a moment.",
   limitReached:

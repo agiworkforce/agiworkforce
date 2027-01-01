@@ -225,7 +225,8 @@ export const IDENTITY_SECURITY_EVENTS: Readonly<
     category: 'security',
     severity: 'error',
     title: 'Your account is scheduled for deletion',
-    message: `Your account and its content are queued to be erased. ${UNDO}`,
+    message:
+      'Your account and its content are queued to be erased. If this was not you, cancel it and secure your account.',
     auditEventType: 'account_deletion_requested',
     resourceType: 'account',
     settingsSection: 'account-deletion',

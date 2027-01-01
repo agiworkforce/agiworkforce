@@ -205,7 +205,7 @@ describe('pluginStatusLabel', () => {
   });
 
   it('labels every non-installable status', () => {
-    expect(pluginStatusLabel(declaredPack('a'))).toBe('Declared: not installable yet');
+    expect(pluginStatusLabel(declaredPack('a'))).toBe('Coming soon');
     expect(pluginStatusLabel(entry({ status: 'deprecated' }))).toBe('Deprecated: do not install');
     expect(pluginStatusLabel(entry({ status: 'suspended' }))).toBe('Suspended: installs stopped');
     expect(pluginStatusLabel(entry({ status: 'draft' }))).toBe('Not offered yet');
@@ -243,11 +243,11 @@ describe('pluginStatusMeaningNote', () => {
       `Desktop is ${COMING_SOON_LABEL.toLowerCase()}.`,
     );
     expect(pluginClientAvailabilityNote(RELEASED_CLIENTS)).toBe('');
-    expect(pluginStatusMeaningNote(UNRELEASED_CLIENTS)).toContain(
-      `integrity-pinned artifact. ${pluginClientAvailabilityNote(UNRELEASED_CLIENTS)} Until one`,
+    expect(pluginStatusMeaningNote(UNRELEASED_CLIENTS)).toBe(
+      `Some packs are ready now. The others are coming soon. ${pluginClientAvailabilityNote(UNRELEASED_CLIENTS)}`,
     );
-    expect(pluginStatusMeaningNote(RELEASED_CLIENTS)).toContain(
-      'integrity-pinned artifact. Until one',
+    expect(pluginStatusMeaningNote(RELEASED_CLIENTS)).toBe(
+      'Some packs are ready now. The others are coming soon.',
     );
   });
 });

@@ -320,18 +320,18 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
     eprintln!("\n  {}", ts::brand_header("Trust This Directory"));
     eprintln!(
         "  {}\n",
-        ts::muted("Working with untrusted code comes with higher prompt-injection risk.")
+        ts::plain("Working with untrusted code comes with higher prompt-injection risk.")
     );
     eprintln!(
         "  {} {}",
         ts::warning("•"),
-        ts::muted(format!("Current directory: {}", cwd.display()))
+        ts::plain(format!("Current directory: {}", cwd.display()))
     );
     if target != cwd {
         eprintln!(
             "  {} {}",
             ts::warning("•"),
-            ts::muted(format!(
+            ts::plain(format!(
                 "Trust will apply to repository root: {}",
                 target.display()
             ))
@@ -420,7 +420,7 @@ const CONNECT_ROWS: [&str; 5] = [
     "Local model               Run AI locally, no account required",
     "Provide your own API key  Pay for what you use (Anthropic, OpenAI, Google)",
     "Other providers           OpenRouter, NVIDIA, local servers",
-    "AGI cloud                 Sign in to get started, open to everyone",
+    "AGI Cloud                 Sign in to get started, open to everyone",
     "Skip for now              Configure later with /login",
 ];
 
@@ -545,7 +545,7 @@ enum AuthChoice {
     /// Already signed in to AGI Cloud from an earlier `agi login`; nothing to
     /// choose and nothing to sign in to again.
     SignedIn,
-    /// The AGI cloud sign-in failed and said so; setup carries on without it.
+    /// The AGI Cloud sign-in failed and said so; setup carries on without it.
     SignInFailed,
 }
 
@@ -568,7 +568,7 @@ fn auth_choice_for_index(selection: usize) -> AuthChoice {
     }
 }
 
-/// The connect menu without AGI cloud, for an account whose plan does not
+/// The connect menu without AGI Cloud, for an account whose plan does not
 /// include it. Index 3 is "Skip for now".
 fn auth_choice_without_cloud_for_index(selection: usize) -> AuthChoice {
     match selection {
@@ -579,7 +579,7 @@ fn auth_choice_without_cloud_for_index(selection: usize) -> AuthChoice {
     }
 }
 
-/// The connect menu for a plan that does not include AGI cloud: the same rows
+/// The connect menu for a plan that does not include AGI Cloud: the same rows
 /// without it. Index 3 is "Skip for now".
 fn connect_rows_without_cloud() -> [&'static str; 4] {
     [
@@ -597,7 +597,7 @@ fn select_auth_provider_without_cloud() -> Result<AuthChoice> {
     Ok(auth_choice_without_cloud_for_index(selection))
 }
 
-/// Sign in to AGI cloud, then say what the plan includes. A plan without Cloud
+/// Sign in to AGI Cloud, then say what the plan includes. A plan without Cloud
 /// in the CLI is never sent on to a cloud model list or saved with a vendor it
 /// holds no key for: it sees its plan, Upgrade, and the Local and own-key
 /// choices. Returns the choice setup carries on with and whether the plan was
@@ -649,7 +649,7 @@ fn plan_notice_rows(notice: &str, columns: usize) -> Vec<String> {
         .collect()
 }
 
-/// What setup does for an account signed in to AGI cloud, now or earlier: carry
+/// What setup does for an account signed in to AGI Cloud, now or earlier: carry
 /// on when its plan includes Cloud in the CLI, otherwise state the plan and
 /// offer what does work.
 fn after_agi_cloud_sign_in() -> (AuthChoice, bool) {
@@ -1206,7 +1206,7 @@ async fn connection_step() -> Option<(ConnectionStep, bool)> {
             );
             line
         }
-        AuthChoice::SignInFailed => "AGI cloud sign-in did not finish".to_string(),
+        AuthChoice::SignInFailed => "AGI Cloud sign-in did not finish".to_string(),
         AuthChoice::OtherProviders | AuthChoice::Skip => {
             eprintln!("\n  {} Skipped authentication.", ts::muted("→"));
             eprintln!(
@@ -1424,7 +1424,7 @@ pub async fn run_onboarding() -> Result<bool> {
         "\n  {}\n  {}",
         ts::accent_header("Memory"),
         ts::muted(format!(
-            "Lasting instructions live in {} (one file per mode: Local, Your key and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
+            "Lasting instructions live in {} (one file per mode: Local, Your key and AGI Cloud) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
             config_folder_label()
         ))
     );

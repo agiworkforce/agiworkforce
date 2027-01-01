@@ -25,7 +25,15 @@ export function AuthSubmitButton({
       aria-busy={busy || undefined}
       aria-describedby={describedBy}
     >
-      {busy ? <Spinner size="sm" aria-label={copy.text('flow.working', 'Working')} /> : label}
+      {busy ? (
+        <>
+          {/* The mark is blue, as the button is; here it is white, as the words are. */}
+          <Spinner size="sm" role="presentation" aria-hidden className="brightness-0 invert" />
+          {copy.text('flow.working', 'Working')}
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }

@@ -68,7 +68,7 @@ describe('CodeUsageWarning', () => {
     expect(banner).toHaveAttribute('data-bucket', 'weekly');
     expect(banner).toHaveTextContent(/Resets/);
 
-    await user.click(screen.getByRole('button', { name: 'Get more usage' }));
+    await user.click(screen.getByRole('button', { name: 'See plans' }));
     expect(openUpgrade).toHaveBeenCalledTimes(1);
   });
 

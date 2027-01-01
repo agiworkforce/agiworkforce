@@ -222,7 +222,7 @@ describe('Managed Cloud account/session authority', () => {
       'task.managedCloudAccountId !== undefined || managedPrompt !== undefined',
     );
     expect(
-      execution.indexOf("throw new Error('The Managed Cloud prompt is unavailable.')"),
+      execution.indexOf("throw new Error('The AGI Cloud prompt is unavailable.')"),
     ).toBeLessThan(runningNotification);
   });
 

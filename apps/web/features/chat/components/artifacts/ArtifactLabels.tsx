@@ -8,6 +8,7 @@ import {
   Mail,
   Presentation,
 } from 'lucide-react';
+import { isTabularArtifact } from '../../lib/tabular-artifact';
 import { formatDeliverableFormatLabel } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import type { ArtifactData } from './ArtifactPreview';
@@ -115,9 +116,17 @@ export function artifactFileName(
   return `${stem}.${extension}`;
 }
 
-export function TypeIcon({ type, className }: { type: ArtifactData['type']; className?: string }) {
+export function TypeIcon({
+  type,
+  language,
+  className,
+}: {
+  type: ArtifactData['type'];
+  language?: string | undefined;
+  className?: string;
+}) {
   const cls = cn('shrink-0', className);
-  switch (type) {
+  switch (isTabularArtifact({ type, language }) ? 'csv' : type) {
     case 'html':
       return <Globe className={cls} aria-hidden="true" />;
     case 'react':
@@ -127,8 +136,6 @@ export function TypeIcon({ type, className }: { type: ArtifactData['type']; clas
       return <ImageIcon className={cls} aria-hidden="true" />;
     case 'mermaid':
       return <FileCode className={cls} aria-hidden="true" />;
-    case 'spreadsheet':
-    case 'table':
     case 'csv':
       return <FileSpreadsheet className={cls} aria-hidden="true" />;
     case 'presentation':

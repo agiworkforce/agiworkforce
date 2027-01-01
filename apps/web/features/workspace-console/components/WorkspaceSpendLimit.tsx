@@ -1,12 +1,12 @@
 'use client';
 
-import { formatCredits } from '@agiworkforce/types';
+import { creditsFromCents, formatCredits } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getAuthToken } from '@shared/lib/get-auth-token';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { creditCostHint } from '@/features/billing/lib/credit-cost';
+import { useWorkspacePolicy } from '@/features/settings/hooks/use-settings-queries';
 import {
   isValidAlertThresholdPct,
   isValidMonthlyCapCredits,
@@ -17,31 +17,21 @@ import {
 } from '@/lib/spend-limit-bounds';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
+import {
+  SPEND_LIMIT_QUERY_KEY,
+  authedSpendLimitRequest,
+  spendLimitRequestError,
+  useWorkspaceSpendLimit,
+  type SpendLimitEnforcement,
+  type SpendLimitResult,
+} from '../hooks/use-workspace-spend-limit';
+import { policyCapSentence } from '../lib/spend-caps';
 
-type Enforcement = 'off' | 'notify' | 'block';
-
-interface SpendState {
-  configured: boolean;
-  monthlyCapCredits: number | null;
-  enforcement: Enforcement;
-  alertThresholdPct: number;
-  spentCredits: number;
-  usedPct: number | null;
-  overCap: boolean;
-  overThreshold: boolean;
-}
-
-interface SpendLimitResult {
-  canManageLimit: boolean;
-  state: SpendState;
-}
+type Enforcement = SpendLimitEnforcement;
 
 const UNSET_CAP_INPUT = '';
 const DEFAULT_ENFORCEMENT: Enforcement = 'notify';
 const DEFAULT_ALERT_THRESHOLD_PCT = 80;
-
-const ENDPOINT = '/api/settings/organization/spend-limit';
-const KEY = ['workspace', 'spend-limit'] as const;
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -59,39 +49,17 @@ const controlStyle = {
   padding: 'var(--space-1) var(--space-2)',
 } as const;
 
-async function authed(path: string, init?: RequestInit): Promise<Response> {
-  const token = await getAuthToken();
-  if (!token) throw new Error('User not authenticated');
-  const headers = await addCsrfHeaders({
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  });
-  return fetch(path, { ...init, headers });
-}
-
-function requestError(message: string, status: number): Error {
-  return Object.assign(new Error(message), { status });
-}
-
 const ENFORCEMENT_COPY: Record<Enforcement, string> = {
   off: 'Recorded only. Nothing acts on the cap.',
-  notify: 'Crossing the cap is reported, but no turn is refused.',
+  notify: 'Crossing the cap is reported. This limit stops no work.',
   block: 'Managed turns stop at the cap, up to about a minute of spend late.',
 };
 
 export function WorkspaceSpendLimit() {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const queryClient = useQueryClient();
-  const { data, isPending, isError, error, refetch } = useQuery<SpendLimitResult | null, Error>({
-    queryKey: KEY,
-    queryFn: async () => {
-      const res = await authed(ENDPOINT);
-      if (res.status === 403) return null;
-      if (!res.ok) throw requestError('The spend limit could not be loaded.', res.status);
-      return (await res.json()) as SpendLimitResult;
-    },
-    staleTime: 30_000,
-  });
+  const { data, isPending, isError, error, refetch } = useWorkspaceSpendLimit();
+  const { data: policyOverview } = useWorkspacePolicy();
 
   const save = useMutation({
     mutationFn: async (body: {
@@ -99,24 +67,25 @@ export function WorkspaceSpendLimit() {
       enforcement: Enforcement;
       alertThresholdPct: number;
     }) => {
-      const res = await authed(ENDPOINT, { method: 'PUT', body: JSON.stringify(body) });
-      if (!res.ok) throw requestError('The spend limit could not be saved.', res.status);
+      const res = await authedSpendLimitRequest({ method: 'PUT', body: JSON.stringify(body) });
+      if (!res.ok) throw spendLimitRequestError('The spend limit could not be saved.', res.status);
       return (await res.json()) as SpendLimitResult;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY });
+      void queryClient.invalidateQueries({ queryKey: SPEND_LIMIT_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['workspace', 'posture'] });
     },
   });
 
   const remove = useMutation({
     mutationFn: async () => {
-      const res = await authed(ENDPOINT, { method: 'DELETE' });
-      if (!res.ok) throw requestError('The spend limit could not be removed.', res.status);
+      const res = await authedSpendLimitRequest({ method: 'DELETE' });
+      if (!res.ok)
+        throw spendLimitRequestError('The spend limit could not be removed.', res.status);
       return (await res.json()) as SpendLimitResult;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY });
+      void queryClient.invalidateQueries({ queryKey: SPEND_LIMIT_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['workspace', 'posture'] });
     },
   });
@@ -181,6 +150,8 @@ export function WorkspaceSpendLimit() {
 
   const { state, canManageLimit } = data;
   const capCredits = Number(capInput);
+  const costHint = creditCostHint(capCredits);
+  const policyCapCents = policyOverview?.policy.monthlySpendCapCents ?? null;
   const canSave =
     canManageLimit &&
     isValidMonthlyCapCredits(capCredits) &&
@@ -276,8 +247,18 @@ export function WorkspaceSpendLimit() {
         </div>
 
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
+          {costHint ? `${costHint} ` : ''}
           {ENFORCEMENT_COPY[enforcement]}
         </p>
+        {policyOverview ? (
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
+            {policyCapSentence({
+              policyCapCredits: policyCapCents === null ? null : creditsFromCents(policyCapCents),
+              limitCredits: capInput.trim() !== '' && capCredits > 0 ? capCredits : null,
+              enforcement,
+            })}
+          </p>
+        ) : null}
 
         {enforcement === 'block' && state.enforcement !== 'block' ? (
           <div

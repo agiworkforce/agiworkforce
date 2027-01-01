@@ -25,12 +25,13 @@ depth behind it. How a feature works for a person is in `knowledge-base/`, the r
 
 ## The managed cloud request
 
-| Document                                                 | What it answers                                                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [`auth-and-authorization.md`](auth-and-authorization.md) | Who a request acts for, in which workspace, and what it may do                                    |
-| [`chat-turn-pipeline.md`](chat-turn-pipeline.md)         | One chat turn, from the request to the streamed answer, the stored messages and the settled usage |
-| [`memory-and-context.md`](memory-and-context.md)         | What a turn knows beyond the message: memory, past chats, project files, search, compaction       |
-| [`administration.md`](administration.md)                 | Every administrative control: who may use it, what protects it, and whether it can be undone      |
+| Document                                                 | What it answers                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [`auth-and-authorization.md`](auth-and-authorization.md) | Who a request acts for, in which workspace, and what it may do                                          |
+| [`chat-turn-pipeline.md`](chat-turn-pipeline.md)         | One chat turn, from the request to the streamed answer, the stored messages and the settled usage       |
+| [`memory-and-context.md`](memory-and-context.md)         | What a turn knows beyond the message: memory, past chats, project files, search, compaction             |
+| [`administration.md`](administration.md)                 | Every administrative control: who may use it, what protects it, and whether it can be undone            |
+| [`switchable-services.md`](switchable-services.md)       | Who does each paid job, how the founder changes it in the console, and what stays the same for a person |
 
 ## Data
 

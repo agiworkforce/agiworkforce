@@ -27,7 +27,7 @@ const LIVE_PATH_STEPS = [
     body: 'It runs in this browser, with nothing to install.',
   },
   { lead: 'Sign in.', body: 'Use the account you have, or create one in the same flow.' },
-  { lead: 'Send a message.', body: 'Managed cloud is open by default with a small free cap.' },
+  { lead: 'Send a message.', body: 'You can start for free, with a limited number of messages.' },
 ] as const;
 
 const FIRST_MESSAGES = [

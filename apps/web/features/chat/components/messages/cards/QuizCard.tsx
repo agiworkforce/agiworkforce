@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
+import { Check, X } from 'lucide-react';
 import type { QuizCardBody, QuizQuestion } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 
@@ -99,7 +100,7 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
                 setAnswers((prev) => ({ ...prev, [question.id]: option.id }));
               }}
               className={cn(
-                'min-h-11 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                'flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                 !answered && 'border-[var(--chat-border)] hover:bg-[var(--chat-border)]',
                 answered && 'cursor-default',
                 answered && isCorrect && 'border-border text-[color:var(--chat-success-text)]',
@@ -110,7 +111,17 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
                 answered && !isCorrect && !isChosen && 'border-[var(--chat-border)] opacity-60',
               )}
             >
-              {option.text}
+              <span className="min-w-0 flex-1">{option.text}</span>
+              {answered && (isCorrect || isChosen) ? (
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium">
+                  {isCorrect ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {isCorrect ? 'Correct' : 'Your answer'}
+                </span>
+              ) : null}
             </button>
           );
         })}

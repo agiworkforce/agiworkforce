@@ -47,9 +47,9 @@ First run: to confirm
 | 8 | Click "Needs an upgrade" | Only cards that the plan lacks, with "Upgrade to use" | 3 s |
 | 9 | Click "In your plan" | No card says "Upgrade to use" | 3 s |
 | 10 | Click "Any access" | All cards | 3 s |
-| 11 | Click the star on the first card ("Add … to favourites") | The star is coloured | 3 s |
-| 12 | Click "Favourites" | Only that card | 2 s |
-| 13 | Click its star ("Remove … from favourites") | "No models match these filters." | 3 s |
+| 11 | Click the star on the first card ("Add … to favorites") | The star is coloured | 3 s |
+| 12 | Click "Favorites" | Only that card | 2 s |
+| 13 | Click its star ("Remove … from favorites") | "No models match these filters." | 3 s |
 | 14 | Click "Recent" | The models you used lately, or "No models match these filters." | 2 s |
 | 15 | Click "All" | All cards | 2 s |
 | 16 | Click the scales button on a card that has "Try model" ("Compare" and its name) | A bar at the bottom: "1 of 3 selected to compare", "Compare" and "Compare answers" greyed out, "Clear" | 3 s |
@@ -107,7 +107,7 @@ Take a screenshot with the filters in view, and write the step number, the card'
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE, and remove the favourites.
+1. Set up GATE-NORMAL and BROWSER-ONLINE, and remove the favorites.
 2. In a new chat choose "Auto".
 
 ## Flow CHAT-MODELS-02: Compare answers side by side
@@ -311,7 +311,7 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 ### Preconditions and visual anchors
 
 - Start: a new chat at `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: model "Auto", no favourites.
+- State: model "Auto", no favorites.
 - Anchors: "Auto" bottom right in the message box.
 
 ### Steps
@@ -319,13 +319,13 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Press Command Shift K | A list "Models" with a search field, "Filters", "Auto" and a line "All models" with a count at the bottom | 3 s |
-| 2 | Click "All models" | A wider list: a back arrow ("Back to the short list"), "Search models", a column "Favourites", "Recent" and makers | 5 s |
+| 2 | Click "All models" | A wider list: a back arrow ("Back to the short list"), "Search models", a column "Favorites", "Recent" and makers | 5 s |
 | 3 | Click a maker in the column | Its models; tags such as "New", "Higher usage", "Router", "Beta", "Coming soon", "Temporarily unavailable" or "Free" may show | 3 s |
 | 4 | Click "Vision" | It is lit; only models that see pictures. The other buttons are "Reasoning", "Tools", "Search", "Code execution", "Image out", "Video out", "Audio in", "Audio out" and "Open weight" | 3 s |
 | 5 | Click "Vision" again | All of that maker's models | 3 s |
-| 6 | Click the star of a model ("Add … to favourites") | The star is coloured and "Favourites" counts 1 | 3 s |
-| 7 | Click "Favourites" | Only that model | 3 s |
-| 8 | Click its star ("Remove … from favourites") | "No models match" | 3 s |
+| 6 | Click the star of a model ("Add … to favorites") | The star is coloured and "Favorites" counts 1 | 3 s |
+| 7 | Click "Favorites" | Only that model | 3 s |
+| 8 | Click its star ("Remove … from favorites") | "No models match" | 3 s |
 | 9 | Click the maker again | Its models | 3 s |
 | 10 | Click the question mark of a model ("About …") | A card with "Family", "Typical message", "Credits per 1M tokens", "Context ceiling", "Output ceiling", "Released" (some may be absent), "Capabilities" and "Back to the model list" | 3 s |
 | 11 | Click "Back to the model list" | The list | 2 s |
@@ -345,7 +345,7 @@ A model that cannot be used is greyed out and a press does nothing; resting on i
 | 18 | Repeated press | Rapid-click one star | After five presses it is coloured; no toast | 10 s |
 | 19 | Refresh | Reload | No list is open and "Auto" is chosen | 15 s |
 | 20 | Refresh | Press Command Shift K | The short list | 5 s |
-| 21 | Refresh | Click "All models" | The full list; "Favourites" still counts 1 | 10 s |
+| 21 | Refresh | Click "All models" | The full list; "Favorites" still counts 1 | 10 s |
 | 22 | Input limits | Click "Search models" | The cursor is in it | 3 s |
 | 23 | Input limits | Type `<b>😀 سلام` | "No models match"; the text stays text | 3 s |
 | 24 | Empty | Clear the field | The maker's models again | 3 s |
@@ -369,7 +369,7 @@ A model that cannot be used is greyed out and a press does nothing; resting on i
 
 ### Pass
 
-The full list said why each model cannot be used, favourites were kept or the failure said, and the list could be loaded again.
+The full list said why each model cannot be used, favorites were kept or the failure said, and the list could be loaded again.
 
 ### Fail
 
@@ -377,7 +377,7 @@ Take a screenshot with the list open, and write the step number, the model and w
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE, choose "Auto", remove favourites, and reset `premium`.
+1. Set up GATE-NORMAL and BROWSER-ONLINE, choose "Auto", remove favorites, and reset `premium`.
 
 ## Flow CHAT-MODELS-05: Needs more than this Mac
 

@@ -204,7 +204,7 @@ describe('/partners, the protocol claim names the surface that implements it', (
 
   it('sends the directory button to the public catalogue', () => {
     expect(source).toContain(
-      "CATALOGUE = { href: '/plugins', label: 'Browse the plugin catalogue' }",
+      "CATALOGUE = { href: '/plugins', label: 'Browse the plugin catalog' }",
     );
     expect(source).toMatch(/<Action href=\{CATALOGUE\.href\}[^>]*> \{CATALOGUE\.label\}/u);
   });

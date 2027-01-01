@@ -15,7 +15,8 @@ import {
 /**
  * Which image model a request runs on when the request itself names none.
  * Order, as the owner set it on 2026-11-29: an explicit pick in the request,
- * then the account's saved image model, then Automatic (the registry slot).
+ * then the account's saved image model, then Automatic (the founder's console choice,
+ * else the registry slot).
  * A saved model that can no longer run falls back to Automatic and says so in
  * one line; it never fails silently and never runs a model it cannot.
  */
@@ -70,6 +71,8 @@ export function resolveImageModelChoice(input: {
   needsEdit: boolean;
   /** The account's no-training choice; a saved model that may train is skipped. */
   trainingOptOut?: boolean;
+  /** The model the founder's console put behind Automatic, if any. */
+  chosenModelId?: string | null;
 }): ImageModelChoice {
   let notice: string | undefined;
   if (input.savedModelId) {
@@ -82,11 +85,12 @@ export function resolveImageModelChoice(input: {
     notice = staleImageModelNotice(input.savedModelId);
   }
 
-  const automatic = automaticImageModel({ needsEdit: input.needsEdit });
+  const { chosenModelId = null } = input;
+  const automatic = automaticImageModel({ needsEdit: input.needsEdit, chosenModelId });
   const automaticProvider = automatic ? resolveImageProviderFromCatalogModel(automatic.id) : null;
   if (!automatic || !automaticProvider) return { ok: false };
   if (!notice && input.needsEdit) {
-    const preferred = automaticImageModel();
+    const preferred = automaticImageModel({ chosenModelId });
     if (preferred && preferred.id !== automatic.id) {
       notice = automaticEditNotice(preferred.id, automatic.id);
     }

@@ -34,6 +34,7 @@ import {
   type RichCardSpec,
   type SliderSpec,
   type StatsSpec,
+  type FormField,
   type FormSpec,
   type CarouselSpec,
 } from './answerSurfaces';
@@ -492,6 +493,17 @@ function copyBody(text: string): string {
   return `<pre class="answer-copy"><code>${escapeHtml(text)}</code></pre>`;
 }
 
+function formFieldSummary(field: FormField): string {
+  if ('options' in field) {
+    return `${field.label}: ${field.options.map(({ label }) => label).join(', ')}`;
+  }
+  if (field.kind === 'slider') {
+    const unit = field.unit ? ` ${field.unit}` : '';
+    return `${field.label}: ${field.min} to ${field.max}${unit}`;
+  }
+  return field.label;
+}
+
 export function renderClassifiedFenceHtml(
   fence: AssistantFence,
   mode: FenceHtmlMode,
@@ -513,7 +525,14 @@ export function renderClassifiedFenceHtml(
     return `${sectionOpen(mode, 'stats', fence.spec.title || 'Statistics')}<h3>${escapeHtml(fence.spec.title)}</h3><dl>${items}</dl></section>`;
   }
   if (fence.kind === 'form') {
-    return `${sectionOpen(mode, 'form', fence.spec.title)}<h3>${escapeHtml(fence.spec.title)}</h3><p>Form controls are unavailable in this surface.</p>${copyBody(fence.source)}${copyButton(mode, 'Copy form definition')}</section>`;
+    const way =
+      mode === 'chrome'
+        ? 'Open the chat on the web, or answer in a message.'
+        : 'Answer in a message.';
+    const fields = fence.spec.fields
+      .map((field) => `<li>${escapeHtml(formFieldSummary(field))}</li>`)
+      .join('');
+    return `${sectionOpen(mode, 'form', fence.spec.title)}<h3>${escapeHtml(fence.spec.title)}</h3><p>This form can't be filled in here. ${way}</p><ul>${fields}</ul></section>`;
   }
   if (fence.kind === 'carousel') {
     const items = fence.spec.items

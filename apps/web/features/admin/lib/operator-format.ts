@@ -83,6 +83,11 @@ export function formatCount(value: number | null | undefined): string {
   return value.toLocaleString();
 }
 
+/** A count with its noun, as in "1 account" or "1,200 accounts". */
+export function countOf(value: number, one: string, many: string): string {
+  return `${formatCount(value)} ${value === 1 ? one : many}`;
+}
+
 export function formatRate(rate: number | null | undefined): string {
   if (rate === null || rate === undefined || !Number.isFinite(rate)) return NOT_RECORDED;
   return `${(rate * PERCENT_SCALE).toFixed(PERCENT_FRACTION_DIGITS)}%`;

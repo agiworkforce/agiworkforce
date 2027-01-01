@@ -264,6 +264,7 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 import { TeamSection } from './TeamSection';
 import { SettingsSectionNavigationProvider } from '../components/SettingsSectionLink';
 import { getBillingPlanPricing } from '@agiworkforce/types';
+import { memberRemovalDescription, seatPricesSentence } from '../lib/team-seat-change';
 
 describe('TeamSection', () => {
   beforeEach(() => {
@@ -1422,8 +1423,33 @@ describe('TeamSection', () => {
       render(<TeamSection />);
 
       expect(screen.getByTestId('team-premium-seats')).toHaveTextContent('1 of 3');
-      expect(screen.getByText(/Standard is \$25\/month, Premium \$125\/month\./)).toBeVisible();
+      expect(screen.getByText(seatPricesSentence('monthly'), { exact: false })).toBeVisible();
     });
+
+    it('shows the list prices where seats can be bought but no subscription pays for them yet', () => {
+      teamWorkspace('owner');
+      state.access = { ...state.access, plan: 'team', seatSource: 'unprovisioned' };
+      render(<TeamSection />);
+
+      expect(screen.getByRole('link', { name: 'Change seats' })).toBeVisible();
+      expect(screen.getByText(seatPricesSentence('monthly'), { exact: false })).toBeVisible();
+    });
+
+    it.each(['billing', 'unprovisioned'] as const)(
+      'says what removing a member does to a seat that is %s',
+      (seatSource) => {
+        teamWorkspace('owner');
+        state.access = { ...state.access, plan: 'team', seatSource };
+        render(<TeamSection />);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Grace Member' }));
+
+        const question = memberRemovalDescription('Grace Member', seatSource === 'billing');
+        expect(screen.getByRole('alertdialog')).toHaveTextContent(question);
+        expect(question.includes('you pay for it until you reduce your seats')).toBe(
+          seatSource === 'billing',
+        );
+      },
+    );
 
     it('shows no seat types on a workspace that has none to assign', () => {
       teamWorkspace('owner');

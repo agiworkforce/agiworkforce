@@ -80,6 +80,82 @@ describe('stoppedTurnUsage', () => {
     expect(billedWhenStopped(input)).toBe('failed');
   });
 
+  const OPENING = {
+    inputTokens: 12,
+    cacheReadTokens: 40_000,
+    cacheWriteTokens: 9_000,
+    cacheWrite1hTokens: 5_000,
+  };
+
+  it('settles on the prompt counts the provider opened with and on what it had thought', () => {
+    const input = {
+      usage: { inputTokens: 0, outputTokens: 0 },
+      openingUsage: OPENING,
+      deliveredNothing: false,
+      deliveredText: ANSWER_SO_FAR,
+      deliveredThinking: ANSWER_SO_FAR,
+      estimatedPromptTokens: 4_000,
+      model: 'any-model',
+    };
+    const textOnly = stoppedTurnUsage({ ...input, deliveredThinking: '' });
+
+    const usage = stoppedTurnUsage(input);
+
+    expect(usage).toMatchObject({
+      inputTokens: 12,
+      cacheReadInputTokens: 40_000,
+      cacheCreationInputTokens: 9_000,
+      cacheCreation1hInputTokens: 5_000,
+    });
+    expect(usage.outputTokens).toBe(2 * textOnly.outputTokens);
+  });
+
+  it('never estimates more output than the call was allowed to write, and keeps what was reported', () => {
+    const input = {
+      usage: { inputTokens: 0, outputTokens: 0 },
+      openingUsage: OPENING,
+      deliveredNothing: false,
+      deliveredText: ANSWER_SO_FAR,
+      estimatedPromptTokens: 4_000,
+      maxOutputTokens: 100,
+      model: 'any-model',
+    };
+
+    expect(stoppedTurnUsage(input).outputTokens).toBe(100);
+    expect(
+      stoppedTurnUsage({ ...input, usage: { inputTokens: 12, outputTokens: 130 } }).outputTokens,
+    ).toBe(130);
+  });
+
+  it('refunds a stop before any answer even when the provider had opened the turn', () => {
+    const input = {
+      usage: { inputTokens: 0, outputTokens: 0 },
+      openingUsage: OPENING,
+      deliveredNothing: true,
+      deliveredText: '',
+      deliveredThinking: ANSWER_SO_FAR,
+      estimatedPromptTokens: 4_000,
+      model: 'any-model',
+    };
+
+    expect(stoppedTurnUsage(input)).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(billedWhenStopped(input)).toBe('failed');
+  });
+
+  it('counts nothing twice once the provider reported its final counts', () => {
+    const usage = stoppedTurnUsage({
+      usage: { inputTokens: 15, outputTokens: 700, cacheReadInputTokens: 41_000 },
+      openingUsage: OPENING,
+      deliveredNothing: false,
+      deliveredText: 'short',
+      deliveredThinking: ANSWER_SO_FAR.repeat(10),
+      estimatedPromptTokens: 4_000,
+      model: 'any-model',
+    });
+
+    expect(usage).toEqual({ inputTokens: 15, outputTokens: 700, cacheReadInputTokens: 41_000 });
+  });
+
   it('keeps counts the provider did report over the estimates', () => {
     const usage = stoppedTurnUsage({
       usage: { inputTokens: 1_234, outputTokens: 9_000, cacheReadInputTokens: 50 },

@@ -175,11 +175,13 @@ const ROW_LABEL_MEMORY = 'Memory';
 const ROW_LABEL_MORE = 'More';
 const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL}, saving…`;
 const ROW_LABEL_OPEN_CONNECTORS = 'Manage connectors';
+const ROW_LABEL_FIRST_CONNECTOR = 'Connect an app';
 const ROW_LABEL_ADD_CUSTOM_CONNECTOR = 'Add custom connector';
 const ROW_LABEL_MANAGE_SKILLS = 'Manage skills';
+const ROW_LABEL_SEE_SKILLS = 'See skills';
 const ROW_LABEL_MANAGE_PLUGINS = 'Manage plugins';
 const ROW_LABEL_OPEN_PLUGIN = 'Open plugin';
-const SKILLS_EMPTY_COPY = 'No skills of your own yet.';
+const SKILLS_EMPTY_COPY = 'A skill teaches AGI how you want a task done.';
 const CATALOG_SKILL_SOURCE = 'bundled';
 const PLUGINS_EMPTY_COPY = 'No plugins installed yet.';
 const PLUGINS_LOADING_LABEL = 'Loading plugins';
@@ -188,7 +190,7 @@ const PLUGINS_RETRY_LABEL = 'Try again';
 const SETTINGS_SECTION_CONNECTORS = 'connectors';
 const SETTINGS_SECTION_SKILLS = 'skills';
 const SETTINGS_SECTION_PLUGINS = 'plugins';
-const CONNECTORS_EMPTY_COPY = 'No connectors connected yet.';
+const CONNECTORS_EMPTY_COPY = 'Connect an app so AGI can use it.';
 const SUBMENU_ROW_CLASS =
   'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const NESTED_ROW_CLASS =
@@ -380,7 +382,7 @@ function MenuToggleRow({
   disabled,
   title,
   reason,
-  tag,
+  detail,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -391,8 +393,8 @@ function MenuToggleRow({
   title?: string;
   /** Why the row is disabled, printed under it so touch and keyboard users read it too. */
   reason?: string;
-  /** A quiet word on what choosing the row means, shown while it can be chosen. */
-  tag?: string;
+  /** What choosing the row does, in a line under its name while it can be chosen. */
+  detail?: string;
 }) {
   const row = (
     <button
@@ -404,10 +406,12 @@ function MenuToggleRow({
       className={cn(ROW_CLASS, disabled ? ROW_DISABLED_CLASS : ROW_HOVER_CLASS)}
     >
       <Icon className="h-4 w-4 text-muted-foreground" />
-      <span className="flex-1 text-start">{label}</span>
-      {tag && !disabled ? (
-        <span className="shrink-0 text-xs text-muted-foreground">{tag}</span>
-      ) : null}
+      <span className="min-w-0 flex-1 text-start">
+        {label}
+        {detail && !disabled ? (
+          <span className="block text-caption text-muted-foreground">{detail}</span>
+        ) : null}
+      </span>
       {checked && <Check className="h-4 w-4 text-foreground" />}
     </button>
   );
@@ -786,7 +790,10 @@ function CouncilRow({ council }: { council: ComposerPlusMenuCouncil }) {
       checked={council.enabled}
       onToggle={council.onToggleCouncil}
       disabled={council.unavailableReason !== undefined}
-      tag={t('council.menu.cost', 'Very high cost')}
+      detail={t(
+        'council.menu.about',
+        'Several models answer together. Very high cost: uses much more of your limit.',
+      )}
       {...(council.unavailableReason
         ? { title: council.unavailableReason, reason: council.unavailableReason }
         : {})}
@@ -1375,7 +1382,7 @@ function ChatMenu(props: MenuProps) {
             onClick={() => openDirectorySettings(props, SETTINGS_SECTION_CONNECTORS)}
             className={SUBMENU_MANAGE_CLASS}
           >
-            {ROW_LABEL_OPEN_CONNECTORS}
+            {connectors.length === 0 ? ROW_LABEL_FIRST_CONNECTOR : ROW_LABEL_OPEN_CONNECTORS}
           </button>
           {connectorsReleased() ? (
             <button
@@ -1437,7 +1444,7 @@ function ChatMenu(props: MenuProps) {
             onClick={() => openDirectorySettings(props, SETTINGS_SECTION_SKILLS)}
             className={SUBMENU_MANAGE_CLASS}
           >
-            {ROW_LABEL_MANAGE_SKILLS}
+            {ownSkills.length === 0 ? ROW_LABEL_SEE_SKILLS : ROW_LABEL_MANAGE_SKILLS}
           </button>
         </div>
       )}
