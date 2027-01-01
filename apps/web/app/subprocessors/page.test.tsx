@@ -86,27 +86,29 @@ describe('SubprocessorsPage', () => {
     render(<SubprocessorsPage />);
     const latestFinding = screen
       .getAllByRole('heading', { level: 3, name: /found on \d{1,2} [A-Z][a-z]+ \d{4}$/ })[0]
-      ?.textContent?.match(/found on (\d{1,2} [A-Z][a-z]+) \d{4}$/)?.[1];
+      ?.textContent?.match(/found on (\d{1,2} [A-Z][a-z]+ \d{4})$/)?.[1];
     const lede =
       screen
-        .getByText(/^Four reviews of what actually leaves this product/)
+        .getByText(/^Five reviews of what actually leaves this product/)
         .textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(latestFinding).toBe('29 November');
-    expect(lede).toContain(`21 September and ${latestFinding}, found this page had been wrong`);
+    expect(latestFinding).toBe('1 January 2027');
+    expect(lede).toContain(
+      `29 November 2026 and on ${latestFinding}, found this page had been wrong`,
+    );
     expect(lede).not.toContain(POLICY_LAST_UPDATED.subprocessors);
   });
 
-  it('says the app and its database run on our own server, and drops the hosts that left', () => {
+  it('names the hosts the app and its database run on, and claims no server of our own', () => {
     render(<SubprocessorsPage />);
 
-    expect(declaredRecipients()).not.toContain('Upstash');
-    expect(declaredRecipients()).not.toContain('Fly.io');
+    for (const host of ['Vercel', 'Neon', 'Upstash', 'Fly.io']) {
+      expect(declaredRecipients()).toContain(host);
+    }
     const copy = flatCopy();
-    expect(copy).toContain('on one server, which we operate ourselves in the United States');
-    expect(copy).toContain('All traffic: every request to our website, app and API passes through');
-    expect(copy).toContain('It gets no new data. It still keeps the copy from the day of the move');
-    expect(copy).toContain('with a key Cloudflare does not have');
+    expect(copy).toContain('Primary Postgres data store for account, chat, and application data.');
+    expect(copy).toContain('Hosting and edge delivery for our web app and API');
+    expect(copy).not.toMatch(/our own server\b|one server|encrypted tunnel/iu);
   });
 
   it('states when the page was last updated', () => {

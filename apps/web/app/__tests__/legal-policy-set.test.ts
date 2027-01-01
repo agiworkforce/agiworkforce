@@ -255,7 +255,7 @@ describe('legal policy set, prohibited claims', () => {
     expect(subprocessors).toMatch(/signed-in, active-workspace-scoped app route/i);
     expect(subprocessors).toMatch(/New uploads and generated files go to a private bucket/i);
     expect(subprocessors).toMatch(
-      /Profile pictures, and files stored before[^.]*can be in a public bucket[^.]*without signing in/i,
+      /Profile pictures are in a public bucket, and files stored before[^.]*can be\. Anyone[^.]*without signing in/i,
     );
     expect(privacy).not.toMatch(/served from permanent public URLs/i);
     expect(subprocessors).not.toMatch(/served from permanent public URLs/i);
@@ -444,7 +444,7 @@ describe('legal policy set, where data is hosted', () => {
     for (const sentence of [
       'Our primary database and sign-in service are in the United States.',
       'personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States.',
-      'Cloud: a database on our own server (United States).',
+      'Cloud: Neon Postgres (United States).',
       'DPDP data residency said all hosting is in the United States; the primary database and sign-in service are.',
     ]) {
       expect(blanketClaims(sentence), sentence).toEqual([]);

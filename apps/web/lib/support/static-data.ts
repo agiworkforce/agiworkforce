@@ -52,7 +52,6 @@ function headlineCapabilities(capabilities: readonly BillingPlanCapability[]): s
     .map((capability) => withinSentence(planCapabilityLabel(capability)));
 }
 
-// No usage claim: Free's usage is compared by the catalog, never restated here (D-2026-12-02-05).
 const PREMIUM_ADDS_OVER_FREE = HEADLINE_LIST.format(
   headlineCapabilities(billingPlanCapabilitiesAddedOver('premium', 'free')),
 );
@@ -113,10 +112,10 @@ export const STATIC_FAQS: FAQ[] = [
     id: 'faq-003',
     category: 'billing',
     question: `What is the difference between ${FREE_PLAN_LABEL} and ${PREMIUM_PLAN_LABEL}?`,
-    answer: `${FREE_PLAN_LABEL} includes ${planCapabilityLabel('managed_chat')}. ${PREMIUM_PLAN_LABEL} adds ${PREMIUM_ADDS_OVER_FREE}, and more models. The pricing page shows current availability, regional prices and per-plan limits.`,
+    answer: `${FREE_PLAN_LABEL} includes ${planCapabilityLabel('managed_chat')}. ${PREMIUM_PLAN_LABEL} adds more usage, ${PREMIUM_ADDS_OVER_FREE}, and more models. The pricing page shows current availability, regional prices and per-plan limits.`,
     display_order: 3,
     is_published: true,
-    updated: '2026-12-24',
+    updated: '2027-01-01',
     maturity: 'ga',
     audience: 'user',
     applicability: { platforms: ALL_DOC_PLATFORMS, plans: CLOUD_DOC_PLANS },

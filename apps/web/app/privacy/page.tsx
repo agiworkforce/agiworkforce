@@ -456,7 +456,8 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         <strong>Examples:</strong> server logs with bearer tokens redacted, plus an append-only
         security audit log of account-lifecycle and administrative events. On the Free plan, also a
         one-way hash of the network you connect from, with a count of what that network has used
-        that day.
+        that day. On the account appeal and recovery forms, in support chat and in chat without an
+        account, Vercel checks signals from your browser to tell people from automated visitors.
         <br />
         <strong>Why, and how it is protected:</strong> debugging, abuse prevention, and incident
         investigation. The count keeps one network from using up the Free plan for everybody. The
@@ -1018,36 +1019,18 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Backups',
+    label: 'Server logs and database history',
     value: (
       <>
-        <strong>Retention:</strong> up to 35 days.
+        <strong>Retention:</strong> set by the companies that run them.
         <br />
-        <strong>Enforced by:</strong> every night we make an encrypted copy of the database and
-        store it in Cloudflare R2, where a storage rule deletes old copies. So a chat you delete, or
-        a whole account, can stay in a backup for up to 35 days after it is gone from the live
-        database. We do not open backups to take one person out. If we ever have to restore one, we
-        carry out again the account deletions made since that copy, before we open the service. A
-        single chat you deleted since then would come back, and you would have to delete it again.
-        Uploaded files are not part of this copy.
-        <br />
-        <strong>One exception:</strong> Neon, which ran our database before we moved it to our own
-        server, still holds the copy from the day of the move. It stays there until we delete it,
-        and <PageLink href="/subprocessors">/subprocessors</PageLink> names Neon for as long as it
-        does.
-      </>
-    ),
-  },
-  {
-    label: 'Server logs',
-    value: (
-      <>
-        <strong>Retention:</strong> by size, not by days.
-        <br />
-        <strong>Enforced by:</strong> each program on our server keeps about 100 MB of logs and then
-        deletes the oldest part. How many days that covers depends on traffic, so we do not give a
-        number. Cloudflare, which carries our traffic, keeps its own connection records for the time
-        it sets.
+        <strong>Enforced by:</strong> Vercel keeps the logs of our servers, and Neon keeps a history
+        of the database so that we can go back to an earlier moment, each for the time it is set to
+        keep. Data you delete can stay there until that time is over. We do not operate a separate
+        process that removes one person from it, and we will not claim a number we do not set. If we
+        ever have to go back, something you deleted after that moment could come back, and you would
+        have to delete it again. If it was your whole account, write to us through{' '}
+        <PageLink href="/privacy/requests">/privacy/requests</PageLink> and we will delete it again.
       </>
     ),
   },
@@ -1101,7 +1084,7 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
   {
     label: 'The number of the deleted account',
     value:
-      'We keep the internal number the account had and the day it was erased, with no name, no email address and none of your content, and with no end date. It is there so that a restored copy of the database cannot bring the account back, and so that a late message about a payment cannot open it again. Beside the nightly backups we also keep a scrambled code made from that number, normally for up to 60 days, for the same reason.',
+      'We keep the internal number the account had and the day it was erased, with no name, no email address and none of your content, and with no end date. It is there so that a late message about a payment cannot open the account again.',
   },
   {
     label: "The payment company's own records",
@@ -1478,9 +1461,9 @@ export default function PrivacyPage() {
                 ),
               },
               {
-                label: 'Running the server',
+                label: 'Running the service',
                 value:
-                  'We run the server that holds our database ourselves. One person at AGI, the founder, has its password and could open the database directly. That access is for running, repairing and securing the service and for the cases in this table. It is not written to the log a workspace can read.',
+                  'One person at AGI, the founder, holds the production credentials and could open the database directly. That access is for running, repairing and securing the service and for the cases in this table. It is not written to the log a workspace can read.',
               },
               {
                 label: 'Security and the law',
@@ -1674,9 +1657,9 @@ export default function PrivacyPage() {
         <Clause id="s-08" labelledBy="agi-privacy-s08-title">
           <ClauseTitle id="agi-privacy-s08-title">08 · International transfers</ClauseTitle>
           <p>
-            Our primary database and sign-in service are in the United States. We run the database
-            ourselves, on one server. Cloudflare carries your requests to it and may handle them in
-            another country on the way. The other providers that receive your data are listed on{' '}
+            Our primary database and sign-in service are in the United States. Vercel, which runs
+            our web app, may handle your request in another country on the way. The other providers
+            that receive your data are listed on{' '}
             <PageLink href="/subprocessors">/subprocessors</PageLink> with the region each one
             gives; some are listed as Global edge, and some are outside the United States.{' '}
             <strong>We do not offer EU or UK data residency</strong>, so European customers&rsquo;

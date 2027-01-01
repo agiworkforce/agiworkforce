@@ -4,7 +4,7 @@ title: Privacy controls in Settings
 path: /privacy
 category: privacy
 tags: privacy, data controls, telemetry, crash reports, training, retention, where is my data, encryption, sell data, anonymized usage
-updated: 2026-12-25
+updated: 2027-01-01
 description: What is stored where, how diagnostics and temporary chats work and how to manage your data and sessions.
 scope: public
 ---
@@ -15,8 +15,8 @@ In Local mode on the CLI, conversations stay on your device and are never
 uploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is
 {{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome
 use managed cloud and do not accept provider keys. Managed cloud conversations
-are encrypted in transit. At rest, the disk of our server is encrypted, and
-Cloudflare encrypts the files it stores for us. AGI does not sell your
+are encrypted in transit, and at rest by the companies that store the database
+and the files for us. AGI does not sell your
 data, and does not use customer conversation content to train AGI-owned models.
 On the {{PLAN.free}} plan, the default model runs on its developer's own route.
 If a turn fails, AGI retries it only on a route that serves the same model, or
@@ -50,8 +50,7 @@ the JSON export, and the privacy requests page for consent and rights requests.
 
 ## Where managed cloud data is hosted
 
-Our primary database and sign-in service are in the United States. We run the
-database ourselves, on one server. The other
+Our primary database and sign-in service are in the United States. The other
 providers that handle hosted data, and the region each one gives, are listed on
 [/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer
 EU or UK residency hosting. Local conversations never leave your device

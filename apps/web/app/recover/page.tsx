@@ -2,7 +2,7 @@ import { AccountRecoveryForm, type RecoveryLoss } from '@/features/auth/AccountR
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AuthLegalFooter } from '@/features/auth/AuthLegalFooter';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
-import { AUTH_LONG_DETAIL_CLASS } from '@/features/auth/authStyles';
+import { AuthLongDetail } from '@/features/auth/AuthLongDetail';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { supportEmailDeliverable } from '@/lib/support/notifications/recipient';
 
@@ -30,11 +30,11 @@ export default async function RecoverPage({
       <AuthStepFrame
         heading="Recover your account"
         detail={
-          <p className={AUTH_LONG_DETAIL_CLASS}>
+          <AuthLongDetail>
             Try Forgot password or a backup code first. If neither works, tell us what you lost and
             a person will verify the account is yours before restoring access. An account with
             Advanced Account Security recovers only with a recovery key.
-          </p>
+          </AuthLongDetail>
         }
         footer={<AuthLegalFooter />}
       >

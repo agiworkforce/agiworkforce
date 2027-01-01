@@ -4,7 +4,7 @@ title: Delete your account, or cancel a scheduled deletion
 path: /privacy
 category: account
 tags: delete account, close account, erase, deletion, cancel deletion, undo deletion, permanently delete, account erasure, remove my data
-updated: 2026-12-25
+updated: 2027-01-01
 description: How to delete your account on the web or in the AGI Mobile app, what is deleted and what is kept, how to cancel a scheduled deletion and how to delete conversations without deleting the account.
 scope: public
 ---
@@ -70,9 +70,8 @@ schedule and says why each of these is kept after erasure:
 - Stripe's own record of your payments and invoices, under Stripe's retention.
 
 {{/purchase}}
-- Encrypted backups of the database, for up to 35 days. If we restore one, your
-  account is erased again before the service opens.
-- Logs on our server, until newer entries push them out.
+- Server logs and the history of the database, retained by the companies that run
+  them for the time they set.
 
 ## Changing your mind
 

@@ -20,7 +20,7 @@ import { RelativeDate } from '@shared/components/RelativeDate';
 export const metadata = buildMetadata({
   title: 'SLA',
   description:
-    'Support response commitments by plan, current today, and a plain statement of what we do not promise: Cloud is in public alpha, runs on one server and has no uptime figure.',
+    'Support response commitments by plan, current today, and a plain statement of what we do not promise: Cloud is in public alpha and has no uptime figure.',
   path: '/sla',
 });
 
@@ -28,17 +28,16 @@ const AVAILABILITY: readonly LedgerRow[] = [
   {
     label: 'Website, app and API',
     value:
-      'No uptime figure. They run on one server that we operate ourselves, and no second server takes over. A power cut, a line fault, a broken part, an update or a restart stops them.',
+      'No uptime figure. They depend on one hosting provider and one database provider, and no second one takes over when either is down.',
   },
   {
     label: 'How long an outage can last',
-    value:
-      'No promise. A person has to repair the server, and there is no round-the-clock cover, so it can take hours or longer.',
+    value: 'No promise. There is no round-the-clock cover, so it can take hours or longer.',
   },
   {
     label: 'What can be lost',
     value:
-      'Up to one day of data, because the database is backed up once a night. Uploaded files are not part of that backup. Export what you cannot afford to lose.',
+      'Recent data. Our database provider keeps a history that we can go back to, for a limited time, and uploaded files are not part of it. Export what you cannot afford to lose.',
   },
   {
     label: 'Model providers',
@@ -98,11 +97,11 @@ const NOT_YET: readonly LedgerRow[] = [
   {
     label: 'No uptime commitment',
     value:
-      'This page used to give a 99.9% uptime target and a credit formula as plans for general availability. We have withdrawn both. One server cannot carry them. If we ever commit to an uptime figure, it will be in a plan agreement that says so.',
+      'This page used to give a 99.9% uptime target and a credit formula as plans for general availability. We have withdrawn both, because nothing we run today can carry them. If we ever commit to an uptime figure, it will be in a plan agreement that says so.',
   },
   {
     label: 'No published history',
-    value: `The measurements listed on this page are computed over a rolling window and shown on /status; nothing older than that window is published, and we have no incident archive. They count the requests that reached us, so time when the server was off does not lower them. ${UNMEASURED_DOMAINS}, and the table says which and why.`,
+    value: `The measurements listed on this page are computed over a rolling window and shown on /status; nothing older than that window is published, and we have no incident archive. They count the requests that reached us, so time when the service was down does not lower them. ${UNMEASURED_DOMAINS}, and the table says which and why.`,
   },
   {
     label: 'Support routing is manual',
@@ -122,7 +121,7 @@ const NOT_YET: readonly LedgerRow[] = [
   {
     label: 'No recovery objectives',
     value:
-      'We give no recovery point objective and no recovery time objective. A full recovery onto another machine has not been measured.',
+      'We give no recovery point objective and no recovery time objective. A full recovery of production has not been measured.',
   },
   {
     label: 'No service credits',

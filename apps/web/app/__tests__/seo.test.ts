@@ -13,7 +13,10 @@ import {
   SIGN_IN_ENTRY_ROUTES,
 } from '@agiworkforce/types/product-routes';
 import { SIGN_IN_HREF, WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
-import { BLOG_POSTS } from '@/lib/blog-posts';
+import { BLOG_POSTS, SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
+import { COMPARISONS, COMPARISONS_REVIEWED } from '@/lib/comparisons/comparisons';
+import { PUBLIC_MODEL_PRICES_READ } from '@/lib/models/public-models';
+import { documentTitle } from '@/lib/seo/metadata';
 import {
   articleSchema,
   breadcrumbSchema,
@@ -359,6 +362,31 @@ describe('homepage metadata', () => {
     expect(description).toMatch(/AI workspace/);
     expect(description.length).toBeLessThanOrEqual(165);
     expect(metadata.alternates?.canonical).toBe(SITE_URL);
+  });
+});
+
+describe('public pages that name a year', () => {
+  it.each([
+    { page: () => import('@/app/compare/page'), read: COMPARISONS_REVIEWED },
+    { page: () => import('@/app/ai-models/page'), read: PUBLIC_MODEL_PRICES_READ },
+    { page: () => import('@/app/ai-models/cost-calculator/page'), read: PUBLIC_MODEL_PRICES_READ },
+    {
+      page: () => import('@/app/blog/multi-model-ai-vs-separate-subscriptions/page'),
+      read: SUBSCRIPTION_GUIDE.updated,
+    },
+  ])('names the year its facts were read ($read) and fits a result', async ({ page, read }) => {
+    const { metadata } = await page();
+    const title = (metadata.title as { absolute: string }).absolute;
+    expect(title.match(/\b20\d{2}\b/gu)).toEqual([read.slice(0, 4)]);
+    expect(title.length).toBeLessThanOrEqual(65);
+    expect(String(metadata.description).length).toBeLessThanOrEqual(165);
+  });
+
+  it('keeps every comparison within a result', () => {
+    for (const comparison of COMPARISONS) {
+      expect(documentTitle(comparison.title).length, comparison.slug).toBeLessThanOrEqual(65);
+      expect(comparison.description.length, comparison.slug).toBeLessThanOrEqual(165);
+    }
   });
 });
 

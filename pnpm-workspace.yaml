@@ -33,6 +33,9 @@ minimumReleaseAgeExclude:
   # Security fix for 18 tar advisories (GHSA set in Dependabot alerts 188-198 and others):
   # security updates are not held by the release-age cooldown, as with Dependabot's cooldown.
   - 'tar@8.0.2'
+  # Security fix for the last of 13 node-forge advisories, two of which only 1.5.0 closes.
+  # Released on 2026-12-27. Reached through @expo/cli, which signs with it while developing.
+  - 'node-forge@1.5.0'
   - 'path-scurry@3.0.0'
   - '@isaacs/nonrecursive-glob-match@1.0.3'
   - '@next/env@16.4.3'

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 Six weeks of production ordered by product readiness, then every launch asset with its spec and
 status. "Produce" means record, cut and review internally; "publish" is always a founder action
@@ -57,7 +57,8 @@ traced and refreshed when the code under it changes.
 
 Three posts exist, all `status: 'draft'` (`apps/web/lib/blog/posts/`). Each is published one at a
 time after the founder approves it (D-2026-12-02-20); none goes in a week above until its claims
-pass the gate. Read on 2026-12-05; the bodies were not re-checked line by line here.
+pass the gate. On 2027-01-01 the bodies were read against the code and 19 sentences that did not hold
+were corrected; what each post still waits for is below.
 
 | Post                                                                         | Claim risk before approval                                                                                                                                                                              |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

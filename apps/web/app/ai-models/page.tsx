@@ -8,8 +8,8 @@ import { SitePage } from '@/features/site/components/SitePage';
 import { ModelTable, type ListedGroup } from '@/features/site/models/ModelTable';
 import styles from '@/features/site/models/ai-models.module.css';
 import { CATALOG_AS_OF } from '@/lib/marketing-constants';
-import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
-import { publicModelGroups } from '@/lib/models/public-models';
+import { reviewedLabel, reviewedYear } from '@/lib/comparisons/reviewed-label';
+import { PUBLIC_MODEL_PRICES_READ, publicModelGroups } from '@/lib/models/public-models';
 import { buildMetadata } from '@/lib/seo/metadata';
 
 const GROUPS = publicModelGroups().filter((group) => group.models.length > 0);
@@ -43,7 +43,7 @@ const LISTED: readonly ListedGroup[] = GROUPS.map((group) => ({
 }));
 
 export const metadata = buildMetadata({
-  title: 'AI models list: prices, context and plans',
+  title: `AI models list ${reviewedYear(PUBLIC_MODEL_PRICES_READ)}: prices, context and plans`,
   description: `The ${MODEL_COUNT} chat models in ${COMPANY_SITE_NAME} from ${DEVELOPERS.length} developers, with the plans that include each one, its context window and its published API price.`,
   path: '/ai-models',
 });
@@ -102,7 +102,9 @@ export default function AiModelsPage() {
             calculator takes into account.
           </p>
           <p>
-            From the model catalog the product runs on, dated {reviewedLabel(CATALOG_AS_OF)}. The{' '}
+            From the model catalog the product runs on, dated {reviewedLabel(CATALOG_AS_OF)}. The
+            prices were last read on the developers&rsquo; own pages on{' '}
+            {reviewedLabel(PUBLIC_MODEL_PRICES_READ)}. The{' '}
             <Link href="/model-licenses" className="s-link">
               model licenses page
             </Link>{' '}

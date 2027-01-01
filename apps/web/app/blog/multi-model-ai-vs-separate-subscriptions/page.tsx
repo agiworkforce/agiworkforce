@@ -11,6 +11,8 @@ import { SUBSCRIPTION_APPROACHES } from '@/features/site/company/subscription-ap
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
+import { OFFICIAL_PLAN_LIMITS } from '@/lib/comparisons/comparisons';
+import { reviewedYear } from '@/lib/comparisons/reviewed-label';
 import { MANAGED_CLOUD_STATUS, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
@@ -25,13 +27,17 @@ const hypotheticalMonthlyDifference = hypotheticalOldBill - premium.monthlyPrice
 const PARTS = [
   { id: 'what-you-buy', title: 'Model access and an app subscription buy different things' },
   { id: 'what-you-pay-for', title: 'Compare what you pay for' },
+  {
+    id: 'plan-limits',
+    title: `How the limits of the official plans work in ${reviewedYear(SUBSCRIPTION_GUIDE.updated)}`,
+  },
   { id: 'where-it-fits', title: `Where ${PRODUCT_NAMES.chat} fits today` },
   { id: 'savings', title: 'Calculate savings using the plans you would actually keep' },
   { id: 'test-first', title: 'Run a small test before switching' },
   { id: 'keep-an-app', title: 'When keeping an official app makes sense' },
   { id: 'questions', title: 'Questions to settle before paying' },
 ] as const;
-const [BUY, PAY, FITS, SAVINGS, TEST, KEEP, QUESTIONS] = PARTS;
+const [BUY, PAY, LIMITS, FITS, SAVINGS, TEST, KEEP, QUESTIONS] = PARTS;
 
 export const metadata = buildMetadata({
   ...SUBSCRIPTION_GUIDE,
@@ -113,6 +119,24 @@ export default function SubscriptionGuidePage() {
       <p>
         A smaller monthly headline price alone does not establish which approach is cheaper for your
         workload.
+      </p>
+
+      <h2 id={LIMITS.id}>{LIMITS.title}</h2>
+      <p>
+        Two plans at the same price can stop you at very different points. Check the limit before
+        you renew one.
+      </p>
+      <ul>
+        {OFFICIAL_PLAN_LIMITS.map((plan) => (
+          <li key={plan.product}>
+            <strong>{plan.product}:</strong> {plan.limits}{' '}
+            <a href={plan.source.href}>{plan.source.label}</a>
+          </li>
+        ))}
+      </ul>
+      <p>
+        With a shared allowance, coding in Codex can use up what you need for ChatGPT’s stronger
+        models. If you do both, count both.
       </p>
 
       <h2 id={FITS.id}>{FITS.title}</h2>

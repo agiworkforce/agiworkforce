@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-30
+Last updated: 2027-01-01
 
 What is deployable, in what order, from what artifact, with what credential, and
 what happens when a release is wrong. The policy behind the web gate is
@@ -403,8 +403,8 @@ fallback and not the rule. The migration steps are owned by
 1. Start from a clean worktree at a `main` commit whose `CI`, `CodeQL analysis`,
    `Priority Level 1 tests` and `Security scanning` push runs are green
    (`scripts/config/deploy-gates.json`).
-2. `vercel pull --yes --environment=production`, then `vercel build --prod`. On today's `main` this build
-   stops by itself: see "When the build stops at the legal pages" below.
+2. `vercel pull --yes --environment=production`, then `vercel build --prod`. If it stops by itself, see
+   "When the build stops at the legal pages" below.
 3. Upload the candidate without promoting it:
    `vercel deploy --prebuilt --prod --skip-domain --archive=tgz`. R-03 puts this
    before any migration, so no migration is applied for code that does not build.
@@ -455,8 +455,8 @@ a log of its steps.
 
 ### When the build stops at the legal pages
 
-The legal pages on `main` say that the app and its database run on our own server. That is untrue while Vercel
-serves them. So `apps/web/scripts/build-with-chat.sh`, the build command in `vercel.json`, first runs
+The legal pages name Vercel and Neon since 2027-01-01. For the move to our own machine they will say that the app and
+its database run on our own server, which is untrue while Vercel serves them. So `apps/web/scripts/build-with-chat.sh`, the build command in `vercel.json`, first runs
 `apps/web/scripts/check-hosting-disclosure.mjs`. A production build on Vercel ends there, by hand and in
 `deploy-production.yml` alike. A build passes when Vercel names it preview or development, and outside Vercel. A build
 on Vercel without a named environment counts as production.

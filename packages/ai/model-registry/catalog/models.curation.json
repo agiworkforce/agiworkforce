@@ -931,6 +931,12 @@
       "verifiedBy": "founder-decision-D-2026-12-23-02",
       "status": "ROSTER",
       "notes": "Founder decision D-2026-12-23-02, second part: claude-opus-5-6 and claude-sonnet-5-6 each answered one request from this account on 2026-12-24, once it had API credit, and took the anthropic/claude-opus and anthropic/claude-sonnet slots. RETIRED with them: claude-opus-5-5 and claude-sonnet-5-5. Two differences reach users: claude-sonnet-5-6 always thinks, so its thinking switch is gone, and claude-opus-5-6 has no fast mode on the Claude API yet, so no model offers fast mode. The models added in this release carry newUntil 2027-01-23, 30 days on, under the badge rule of 2026-10-22."
+    },
+    {
+      "date": "2027-01-01",
+      "verifiedBy": "official-price-pages-of-openai-anthropic-google-xai-moonshot-zai-alibaba-deepseek-and-minimax-no-live-call",
+      "status": "VERIFICATION",
+      "notes": "Price check for the new year. The catalog date stays, because this covers less than a full sweep. Standard input and output rates of the 17 chat models the public price list names were read on each maker's own page on 2027-01-01 (UTC), and every one matches its row: developers.openai.com/api/docs/pricing, platform.claude.com/docs/en/about-claude/pricing, aistudio.google.com/docs/pricing, docs.grok.com/docs/models, platform.kimi.ai/docs/pricing/chat, docs.z.ai/guides/overview/pricing, alibabacloud.com/help/en/model-studio/model-pricing (international rows) and api-docs.deepseek.com/quick_start/pricing. Cached input rates, long-prompt rates and context windows were read for the same models and match, except for qwen3.8-flash and qwen3.7-plus, whose cached rate and context window were not on the pages read. No row changed. DeepSeek bills its off-peak hours at half the listed rate and Alibaba shows a limited-time discount on qwen3.7-plus; the rows keep the full rate. Google's cache write charge from 2027-01-12 is already on the Gemini 4 rows. Capabilities and the marketplace rows were not read again."
     }
   ],
   "providers": {

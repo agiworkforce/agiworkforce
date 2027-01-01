@@ -203,8 +203,7 @@ updated from time to time consistent with the DPA's own change process.
    correspondence; `/trust` carries the current, dated posture and is the
    source both Parties should rely on at signature.
 2. AGI's primary database and sign-in service for Managed Cloud are in the
-   United States. From the day of the move in D-2026-12-25-02, AGI runs the
-   database itself on one server, with the limits DPA Annex II states. Annex III
+   United States, with the limits DPA Annex II states. Annex III
    to the DPA gives the region of each other
    provider, some of them Global edge. AGI does not offer a regional or
    in-country storage option, and does not commit to data residency outside

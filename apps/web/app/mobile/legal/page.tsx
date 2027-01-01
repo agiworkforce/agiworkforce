@@ -51,8 +51,8 @@ const DATA_CATEGORIES: readonly LedgerRow[] = [
     value: (
       <>
         Email address and authentication token, if you create an account or ask us to discuss Team
-        or Enterprise access. Held by our sign-in provider and in a database we run ourselves on an
-        encrypted disk, both in the United States. Collected to run your account and manage
+        or Enterprise access. Held by our sign-in provider and in a managed database that is
+        encrypted at rest, both in the United States. Collected to run your account and manage
         contract-access interest for higher-capacity plans.
       </>
     ),

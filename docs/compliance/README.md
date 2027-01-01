@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 Verified platform and legal obligations: Apple, Google Play, Microsoft, Chrome
 Web Store, VS Code Marketplace, privacy regimes, and regional requirements.
@@ -78,11 +78,11 @@ procurement or security reviewer starts from.
 | Open source notices       | `/legal/open-source`         | `apps/web/app/legal/open-source/page.tsx`         |
 | Replaced versions         | `/legal/archive/<policy>`    | `apps/web/app/legal/archive/[policy]/page.tsx`    |
 
-**What is live is older than `main`.** The site printed the 2026-12-21 versions of
-`/privacy` and `/subprocessors` when it was last read, on 2026-12-25. The versions
-of 2026-12-25 on `main` describe our own server. The version ledger records that
-they are true only from the day the service runs there, so they must not be
-published before the move. Check this before any deployment of `main` to Vercel.
+**What the pages describe.** The versions of 2027-01-01 describe Vercel and Neon,
+where production runs. The wording about our own server was written on 2026-12-25,
+was never published, and is in git (`f44d43ee25`). It goes back in only with the move
+itself ([`server-operator-checklist.md`](server-operator-checklist.md)), under a new
+date. A production build on Vercel stops while `/subprocessors` holds that wording.
 
 Entity facts (legal name, notice address, governing law, venue, contact mailbox,
 per-document revision dates in `POLICY_LAST_UPDATED`, canonical routes in

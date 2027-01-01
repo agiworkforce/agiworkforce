@@ -173,7 +173,7 @@ First run: to confirm
 | 8 | Press Left | "Memory" is chosen | 2 s |
 | 9 | Click the plus after the tabs | The sign-in page or the chat opens. Write which | 10 s |
 | 10 | Go back | The web page | 10 s |
-| 11 | Scroll to "Everything a chat opens into." | Then "From a request to a page you can share", "Ask, approve the plan, read the report", "Open it in a tab, or take it with you.", "See pricing" and the link "One AI subscription or separate apps?" | 8 s |
+| 11 | Scroll to "Everything a chat opens into." | Then "From a request to a page you can share", "Ask, approve the plan, read the report", "Open it in a tab, or take it with you.", "See pricing" and the link "One AI subscription or separate apps in 2027?" | 8 s |
 | 12 | Open `http://localhost:3000/chrome-extension` | A drawn Chrome with a travel page, "Stays in Lisbon", and four photographs; the side panel opens by itself when the window is in view | 15 s |
 | 13 | Click "Summarize" in the drawn panel | Lines "Casa do Rio,", "Jardim House,", "Alfama Terrace,", "Loft Belém," | 3 s |
 | 14 | Click the pencil in the drawn panel ("Start a new chat") | "What do you need from this page?" with "Summarize", "Find the facts", "Explain" and "Translate" | 3 s |

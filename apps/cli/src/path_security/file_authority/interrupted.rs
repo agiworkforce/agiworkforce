@@ -528,10 +528,13 @@ mod tests {
     fn kept_copies(notices: &[String]) -> Vec<Vec<u8>> {
         let base = crate::config::CliConfig::config_dir().unwrap();
         let folder = base.canonicalize().unwrap().join(DIRECTORY);
+        // Tests run side by side and share this folder, so a notice may also name
+        // the record of another test, as `<path>:`. That is no kept copy, and
+        // Windows refuses to open such a name.
         notices
             .iter()
             .flat_map(|notice| notice.split_whitespace())
-            .filter(|word| Path::new(word).starts_with(&folder))
+            .filter(|word| Path::new(word).starts_with(&folder) && !word.ends_with(':'))
             .map(|word| std::fs::read(word).unwrap())
             .collect()
     }
