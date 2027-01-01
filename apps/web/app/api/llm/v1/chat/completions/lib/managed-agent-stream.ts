@@ -165,6 +165,8 @@ export interface ManagedAgentStreamInput {
   ) => Promise<void>;
   /** The tool loop marked this leg blocked before any text (`ToolLoopOptions.onSafetyDeclined`). */
   safetyDeclined?: () => boolean;
+  /** The step that ended the run failed on the provider's side alone (`ToolLoopOptions.onProviderFault`). */
+  providerFault?: () => boolean;
   preserveAwaitingInputOnCancel?: () => boolean;
   getServingRequest?: () => ProcessedRequest;
   /**
@@ -486,6 +488,7 @@ export function buildManagedAgentStream(
         reportedFailure ? reportedFailureCode : lastErrorEvent?.code,
         { deliveredNothing: turnDeliveredNothing(), reasoningDelivered },
       );
+    const neverCharged = uncharged && input.providerFault?.() === true;
     if (input.processed.managedUsage) {
       const finalization = await finalizeObservedManagedUsage({
         reservation: input.processed.managedUsage,
@@ -495,7 +498,7 @@ export function buildManagedAgentStream(
         reason,
         cancelled: outcome !== 'completed',
         stopped: outcome === 'cancelled',
-        ...(uncharged ? { uncharged } : {}),
+        ...(uncharged ? { uncharged, neverCharged } : {}),
         attempt,
         cpst: buildCpstUsageFields(serving, {
           billingOutcome: outcome === 'completed' ? 'completed' : 'failed',
@@ -516,6 +519,7 @@ export function buildManagedAgentStream(
         reservation: input.processed.freeTrial,
         outcome,
         attempt,
+        ...(neverCharged ? { neverCharged } : {}),
         provider: serving.provider,
         model: serving.chatRequest.model,
         cost: (uncharged ? absorbedTurnCost : observedTurnCost)(input.usage, {

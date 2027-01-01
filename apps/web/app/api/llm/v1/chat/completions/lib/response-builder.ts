@@ -36,11 +36,11 @@ import { canPersistAssistantTurn, persistAssistantTurn } from './assistant-turn-
 import {
   classifyEmptyTurn,
   isBlockedFinishReason,
+  isCleanFinishReason,
   isEmptyTurnOutput,
-  isMaxOutputFinishReason,
   isTurnTruncated,
 } from './turn-completeness';
-import { callerAskedForEmptyAnswer } from './turn-charge';
+import { callerOwnsEmptyAnswer } from './turn-charge';
 import type { ProcessedRequest } from './request-processor';
 import {
   ManagedUsageRequestError,
@@ -137,8 +137,9 @@ export async function buildNonStreamResponse(
     : (LLMCostCalculator.calculateListCostMicrousd(provider, llmResponse.model, tokenUsage) ??
         tokenProviderCostMicrousd) + serverTools.chargeMicrousd;
 
-  // An answer with nothing in it is settled like a failed one: the account pays nothing and what it
-  // cost is booked as absorbed. A block, and an answer the caller left no room for, settle as before.
+  // An answer with nothing in it is settled like a failed one: what it cost is booked as absorbed
+  // while the account's day for such turns has room. A block, and the empty answer a developer API
+  // call ended with, settle like any other.
   const finishReason = llmResponse.finishReason ?? null;
   const deliveredNothing = isEmptyTurnOutput({
     text: llmResponse.content ?? '',
@@ -150,8 +151,8 @@ export async function buildNonStreamResponse(
   const uncharged =
     deliveredNothing &&
     !isBlockedFinishReason(finishReason) &&
-    !callerAskedForEmptyAnswer(processed, {
-      ranOutOfRoom: isMaxOutputFinishReason(finishReason),
+    !callerOwnsEmptyAnswer(processed, {
+      endedCleanly: isCleanFinishReason(finishReason),
       // This response carries no reasoning.
       reasoningDelivered: false,
     });
@@ -160,7 +161,21 @@ export async function buildNonStreamResponse(
   const failedAttempt: { attempt?: GenerationAttempt } = uncharged
     ? { attempt: { outcome: 'failed', errorClass: emptyAnswer.code ?? emptyAnswer.category } }
     : {};
-  const absorbedMicrousd = tokenProviderCostMicrousd + serverTools.providerMicrousd;
+  // A provider that closed an empty answer without counts still billed the prompt.
+  const absorbedMicrousd =
+    (llmResponse.totalTokens > 0
+      ? tokenProviderCostMicrousd
+      : LLMCostCalculator.calculateCostMicrousd(
+          provider,
+          llmResponse.model,
+          {
+            promptTokens: processed.estimatedPromptTokens,
+            completionTokens: 0,
+            totalTokens: processed.estimatedPromptTokens,
+          },
+          undefined,
+          buildServingRouteId(provider, llmResponse.model),
+        )) + serverTools.providerMicrousd;
 
   const cpstUsage = buildCpstUsageFields(processed, { billingOutcome });
 

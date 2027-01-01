@@ -77,6 +77,8 @@ import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
 import { ADAPTER_PROVIDERS } from './lib/adapter-providers';
 import { drainToLlmResponse } from './lib/adapter-response';
+import { createUsageAccumulator } from './lib/adapter-usage';
+import { settleUndeliveredCall, usageOfUngivenAnswer } from './lib/undelivered-call';
 import { createFailoverPlan, FIRST_PROVIDER_STEP } from './lib/managed-failover';
 import { handOverCreditCall } from '@/lib/services/credit-call-life';
 import { coverSingleCall, refusalForRun } from './lib/run-hold';
@@ -681,10 +683,14 @@ async function dispatchChatCompletions(
    * when that cannot be done. Every refusal belongs before it: a reply the
    * browser reads as refused must leave the earlier turn saved.
    */
-  const replaceEarlierTurn = async (started?: {
-    run: CloudAgentRun;
-    db: DatabaseAdapter;
-  }): Promise<NextResponse | null> => {
+  const replaceEarlierTurn = async (
+    started?: {
+      run: CloudAgentRun;
+      db: DatabaseAdapter;
+    },
+    /** The answer already in hand, whose cost is settled when it cannot be given. */
+    settleAnswer?: (errorClass: string) => Promise<boolean>,
+  ): Promise<NextResponse | null> => {
     if (!commitReplacedTurn || !replacementPending) return null;
     replacementPending = false;
     const refusal = await commitReplacedTurn();
@@ -704,7 +710,7 @@ async function dispatchChatCompletions(
     }
     if (started) {
       await closeRefusedAgentRun(userId, processed, started.run.id, started.db, refusal.errorClass);
-    } else {
+    } else if (!(await settleAnswer?.(refusal.errorClass))) {
       await refundFailedReservation(userId, processed, 'request_failure', refusal.errorClass);
     }
     return refusal.response;
@@ -919,6 +925,7 @@ async function dispatchChatCompletions(
       // view that is actually serving so settlement and attribution price by it,
       // not by the primary that failed.
       let researchServing: ProcessedRequest = processed;
+      let researchProviderFault = false;
       const researchCancellation = new AbortController();
       const researchSignal = AbortSignal.any([request.signal, researchCancellation.signal]);
       const researchFailover = createFailoverPlan(processed, {
@@ -1057,6 +1064,9 @@ async function dispatchChatCompletions(
         { userId, token },
         {
           usage: researchUsage,
+          onProviderFault: (fault) => {
+            researchProviderFault = fault;
+          },
           ...buildResearchRunOptions({
             processed,
             userId,
@@ -1100,6 +1110,7 @@ async function dispatchChatCompletions(
         completionReason: 'research_loop_completed',
         cancellationReason: 'client_cancelled_research_loop',
         getResearchReport: () => storedResearchReport,
+        providerFault: () => researchProviderFault,
         getProposedResearchPlan: () => proposedResearchPlan,
         runJournal: {
           db: runDb,
@@ -1539,9 +1550,13 @@ async function dispatchChatCompletions(
         disabledConnectorIds: processed.chatRequest.disabled_connector_ids,
       });
       let toolLoopSafetyDeclined = false;
+      let toolLoopProviderFault = false;
       const toolLoopGen = runToolLoop(processed, {
         onSafetyDeclined: () => {
           toolLoopSafetyDeclined = true;
+        },
+        onProviderFault: (fault) => {
+          toolLoopProviderFault = fault;
         },
         mcpTools,
         approvalMode: loopInputs.approvalMode,
@@ -1739,6 +1754,7 @@ async function dispatchChatCompletions(
         cancellationReason: 'client_cancelled_tool_loop',
         runJournal: { db: runDb, userId, runId: run.id },
         safetyDeclined: () => toolLoopSafetyDeclined,
+        providerFault: () => toolLoopProviderFault,
         // A turn the provider blocked starts no auto-memory call: nothing is
         // extracted or saved from a prompt the safety layer refused.
         onTerminal: (outcome, details) =>
@@ -1864,12 +1880,22 @@ async function dispatchChatCompletions(
           if (attemptProcessed.chatSurface !== 'api' && isStructuredSafetyStop(classified)) {
             chunks = providerBlockedBeforeContent(classified.code);
           } else {
-            await refundFailedReservation(
+            const settled = await settleUndeliveredCall({
+              processed: attemptProcessed,
               userId,
-              attemptProcessed,
-              'streaming_failure',
-              classified.category,
-            );
+              startedAt: streamStartedAt,
+              signal: request.signal,
+              errorClass: classified.category,
+              failure: { error },
+            });
+            if (!settled) {
+              await refundFailedReservation(
+                userId,
+                attemptProcessed,
+                'streaming_failure',
+                classified.category,
+              );
+            }
             if (!replacementPending) {
               await recordFailedTurn(attemptProcessed, userId, request.signal);
             }
@@ -1889,7 +1915,22 @@ async function dispatchChatCompletions(
           }
         }
 
-        const unreplaced = await replaceEarlierTurn();
+        const servedAttempt = attemptProcessed;
+        const unreplaced = await replaceEarlierTurn(undefined, (errorClass) =>
+          settleUndeliveredCall({
+            processed: servedAttempt,
+            userId,
+            startedAt: streamStartedAt,
+            signal: request.signal,
+            errorClass,
+            failure: {
+              used: {
+                ...createUsageAccumulator(),
+                inputTokens: servedAttempt.estimatedPromptTokens,
+              },
+            },
+          }),
+        );
         if (unreplaced) {
           // The first chunk is already read; leaving the loop closes the provider's stream.
           for await (const _chunk of chunks) break;
@@ -1996,12 +2037,18 @@ async function dispatchChatCompletions(
           attemptAdapterProvider = nextAdapterProvider;
           continue;
         }
-        await refundFailedReservation(
+        const errorClass = classifyError(error).category;
+        const settled = await settleUndeliveredCall({
+          processed: attemptProcessed,
           userId,
-          attemptProcessed,
-          'request_failure',
-          classifyError(error).category,
-        );
+          startedAt: nonStreamStartedAt,
+          signal: request.signal,
+          errorClass,
+          failure: { error },
+        });
+        if (!settled) {
+          await refundFailedReservation(userId, attemptProcessed, 'request_failure', errorClass);
+        }
         if (!replacementPending) {
           await recordFailedTurn(attemptProcessed, userId, request.signal);
         }
@@ -2020,7 +2067,18 @@ async function dispatchChatCompletions(
         );
       }
 
-      const unreplaced = await replaceEarlierTurn();
+      const servedAttempt = attemptProcessed;
+      const answer = llmResponse;
+      const unreplaced = await replaceEarlierTurn(undefined, (errorClass) =>
+        settleUndeliveredCall({
+          processed: servedAttempt,
+          userId,
+          startedAt: nonStreamStartedAt,
+          signal: request.signal,
+          errorClass,
+          failure: { used: usageOfUngivenAnswer(answer) },
+        }),
+      );
       if (unreplaced) return unreplaced;
 
       return buildNonStreamResponse(request, llmResponse, attemptProcessed, userId, () =>

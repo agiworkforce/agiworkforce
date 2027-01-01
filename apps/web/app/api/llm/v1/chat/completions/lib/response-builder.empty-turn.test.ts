@@ -174,6 +174,7 @@ describe('buildNonStreamResponse, what an answerless turn is charged', () => {
     return onSuccessfulTurn;
   };
   const settled = () => vi.mocked(finalizeManagedUsageRequest).mock.calls[0]?.[0];
+  const API = { chatSurface: 'api' } as Partial<ProcessedRequest>;
 
   beforeEach(() => {
     vi.mocked(LLMCostCalculator.calculateCostMicrousd).mockReturnValue(9_000);
@@ -195,6 +196,21 @@ describe('buildNonStreamResponse, what an answerless turn is charged', () => {
     expect(onSuccessfulTurn).not.toHaveBeenCalled();
   });
 
+  it('books an estimate when the answer came without counts', async () => {
+    await reply(answer({ promptTokens: 0, completionTokens: 0, totalTokens: 0 }), {
+      estimatedPromptTokens: 700,
+    });
+
+    expect(settled()).toMatchObject({ outcome: 'failed', absorbedProviderCostMicrousd: 9_000 });
+    expect(LLMCostCalculator.calculateCostMicrousd).toHaveBeenLastCalledWith(
+      'anthropic',
+      'fixture-model',
+      expect.objectContaining({ promptTokens: 700 }),
+      undefined,
+      expect.anything(),
+    );
+  });
+
   it('charges a Free turn nothing, and books our cost', async () => {
     await reply(answer(), {
       managedUsage: undefined,
@@ -212,14 +228,9 @@ describe('buildNonStreamResponse, what an answerless turn is charged', () => {
   it.each<[string, Record<string, unknown>, Partial<ProcessedRequest>]>([
     ['one word', { content: 'No.' }, {}],
     ['a tool call', { tool_calls: [{ id: 'call_1' }], finishReason: 'tool_calls' }, {}],
-    [
-      'nothing, because the API caller allowed it no room',
-      { finishReason: 'length' },
-      {
-        chatSurface: 'api',
-        chatRequest: { ...makeProcessed().chatRequest, max_tokens: 1 },
-      },
-    ],
+    ['nothing for an API call that ran out of room', { finishReason: 'length' }, API],
+    ['nothing for an API call that ended', {}, API],
+    ['one space for an API call that ended', { content: ' ' }, API],
     ['a refusal of the safety layer', { finishReason: 'content_filter' }, {}],
   ])('charges as before a turn that delivered %s', async (_what, over, processed) => {
     await reply(answer(over), processed);

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 import type { ToolLoopStepSink } from './tool-loop-anthropic';
 import {
   createObservedProviderUsage,
@@ -27,6 +28,11 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   ...(await importOriginal<ManagedUsageRequestModule>()),
   recordAbsorbedManagedUsage: (...args: unknown[]) => mockRecordAbsorbedManagedUsage(...args),
   coverManagedUsageStep: (...args: unknown[]) => mockReserveManagedUsageProviderStep(...args),
+}));
+
+const mockUngivenStaysUncharged = vi.fn(async (..._args: unknown[]) => true);
+vi.mock('./ungiven-step', () => ({
+  ungivenStepStaysUncharged: (...args: unknown[]) => mockUngivenStaysUncharged(...args),
 }));
 
 const mockExecuteWebMcpTool = vi.fn();
@@ -75,6 +81,33 @@ function makeProcessed(): ProcessedRequest {
   };
 }
 
+/** The same turn on a model that has a price, for the steps whose cost is asked about. */
+function pricedProcessed(): ProcessedRequest {
+  const processed = makeProcessed();
+  const model = getDefaultModelFor('premium', 'chat')!;
+  return {
+    ...processed,
+    requestedModel: model,
+    provider: getModelMetadataById(model)!.provider,
+    chatRequest: { ...processed.chatRequest, model },
+    llmRequest: { ...processed.llmRequest, model },
+  };
+}
+
+function emptyAnswer(): ReadableStream {
+  const lines = [{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }].map(
+    (frame) => `data: ${JSON.stringify(frame)}\n\n`,
+  );
+  return new ReadableStream({
+    start(controller) {
+      for (const line of [...lines, 'data: [DONE]\n\n']) {
+        controller.enqueue(new TextEncoder().encode(line));
+      }
+      controller.close();
+    },
+  });
+}
+
 async function drain(gen: AsyncGenerator<Uint8Array>): Promise<void> {
   for await (const _value of gen) void _value;
 }
@@ -104,6 +137,7 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     mockPauseE2BSession.mockReset();
     mockExecuteWebMcpTool.mockReset();
     mockRecordAbsorbedManagedUsage.mockClear();
+    mockUngivenStaysUncharged.mockReset().mockResolvedValue(true);
   });
 
   it('hands its operation no usage to charge, even when the stream measures some after the stop', async () => {
@@ -180,6 +214,141 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     expect(booking['providerCostMicrousd']).toEqual(expect.any(Number));
     expect(booking['usage']).toMatchObject({ inputTokens: expect.any(Number) });
     expect((booking['usage'] as { inputTokens: number }).inputTokens).toBeGreaterThan(0);
+  });
+
+  it('bills an attempt stopped before its answer once the day allows no more uncharged ones', async () => {
+    mockUngivenStaysUncharged.mockResolvedValue(false);
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) => {
+        Object.assign(sink as ToolLoopStepSink, { thinkingText: 'Let me see. '.repeat(50) });
+        return stoppedStream(sink as ToolLoopStepSink, 0);
+      },
+    );
+    const usage = createObservedProviderUsage();
+    const receipts: unknown[] = [];
+
+    await drain(
+      runToolLoop({ ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        shouldPropagateExecutionError: () => true,
+        providerExecutor: async ({ execute, failureUsage }) => {
+          try {
+            return await execute();
+          } catch (error) {
+            receipts.push(structuredClone(failureUsage()));
+            throw error;
+          }
+        },
+      }),
+    ).catch(() => undefined);
+
+    expect(mockUngivenStaysUncharged).toHaveBeenCalledWith(
+      expect.objectContaining({ managedUsage: { reservationId: 'r-1' } }),
+      expect.objectContaining({
+        attemptRef: expect.stringMatching(/^provider:1/),
+        neverCharged: false,
+      }),
+    );
+    expect(usage.providerCalls).toBe(1);
+    expect(usage.inputTokens).toBeGreaterThan(0);
+    expect(usage.outputTokens).toBeGreaterThan(100);
+    // The run's own ledger charges the step as well, when another process settles the run.
+    expect(receipts).toEqual([expect.objectContaining({ providerCalls: 1 })]);
+    expect(mockRecordAbsorbedManagedUsage).not.toHaveBeenCalled();
+  });
+
+  it('carries the estimate of a Free step that gave nothing to its settlement', async () => {
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) => {
+        Object.assign(sink as ToolLoopStepSink, { thinkingText: 'Let me see. '.repeat(50) });
+        return stoppedStream(sink as ToolLoopStepSink, 0);
+      },
+    );
+    const usage = createObservedProviderUsage();
+    const receipts: Array<ObservedProviderUsage | null> = [];
+    const free = {
+      kind: 'free_trial',
+      userId: 'user-1',
+      requestId: 'req-1',
+      reservedMicrousd: 50_000,
+    };
+
+    await drain(
+      runToolLoop({ ...pricedProcessed(), freeTrial: free } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        shouldPropagateExecutionError: () => true,
+        providerExecutor: async ({ execute, failureUsage }) => {
+          try {
+            return await execute();
+          } catch (error) {
+            receipts.push(structuredClone(failureUsage()));
+            throw error;
+          }
+        },
+      }),
+    ).catch(() => undefined);
+
+    expect(usage.providerCalls).toBe(0);
+    expect(usage.absorbedMicrousd).toBeGreaterThan(0);
+    expect(receipts).toEqual([
+      expect.objectContaining({ providerCalls: 0, absorbedMicrousd: usage.absorbedMicrousd }),
+    ]);
+  });
+
+  it.each([
+    ['an app', 'web', 0],
+    ['the developer API', 'api', 1],
+  ] as const)(
+    'counts an empty answer that came without counts for %s',
+    async (_name, chatSurface, billedCalls) => {
+      mockBuildToolLoopStream.mockImplementation(async () => emptyAnswer());
+      const usage = createObservedProviderUsage();
+
+      await drain(
+        runToolLoop(
+          { ...pricedProcessed(), chatSurface, managedUsage: { reservationId: 'r-1' } } as never,
+          { approvalMode: 'auto', userId: 'user-1', usage },
+        ),
+      );
+
+      expect(usage.providerCalls).toBe(billedCalls);
+      expect(mockRecordAbsorbedManagedUsage).toHaveBeenCalledTimes(1 - billedCalls);
+    },
+  );
+
+  it('says when the provider alone failed the step that ends the run', async () => {
+    const faults: boolean[] = [];
+    const end = async (status: number) => {
+      faults.length = 0;
+      mockBuildToolLoopStream.mockImplementation(
+        async (
+          _provider: unknown,
+          _processed: unknown,
+          _request: unknown,
+          _model: unknown,
+          sink,
+        ) => {
+          Object.assign(sink as ToolLoopStepSink, { thinkingText: 'Let me see.' });
+          throw Object.assign(new Error('the provider answered'), { status });
+        },
+      );
+      await drain(
+        runToolLoop({ ...pricedProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+          approvalMode: 'auto',
+          userId: 'user-1',
+          onProviderFault: (fault) => faults.push(fault),
+        }),
+      );
+      return [...faults];
+    };
+    expect(await end(401)).toEqual([true]);
+    expect(mockUngivenStaysUncharged.mock.calls.at(-1)?.[1]).toMatchObject({ neverCharged: true });
+    expect(await end(400)).toEqual([]);
+    expect(mockUngivenStaysUncharged.mock.calls.at(-1)?.[1]).toMatchObject({ neverCharged: false });
   });
 
   it('absorbs the counts and the thinking of an attempt stopped before its answer', async () => {

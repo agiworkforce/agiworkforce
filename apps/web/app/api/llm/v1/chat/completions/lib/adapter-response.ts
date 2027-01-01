@@ -1,8 +1,8 @@
 import 'server-only';
 
-import type { StreamChunk } from '@agiworkforce/types';
+import type { OpeningPromptUsage, StreamChunk } from '@agiworkforce/types';
 import { OpenAIWireAssembler } from '@agiworkforce/provider-protocol';
-import { createUsageAccumulator, ingestUsageChunk } from './adapter-usage';
+import { createUsageAccumulator, ingestUsageChunk, type UsageAccumulator } from './adapter-usage';
 
 export interface AdapterLlmResponse {
   model: string;
@@ -27,6 +27,20 @@ export interface AdapterLlmResponse {
   search_results?: unknown[];
 }
 
+/** What had arrived of a call that then failed, whose counts would otherwise be lost with it. */
+export interface PartialCall {
+  usage: UsageAccumulator;
+  openingUsage?: OpeningPromptUsage | undefined;
+  text: string;
+  thinking: string;
+}
+
+const partialCalls = new WeakMap<object, PartialCall>();
+
+export function partialCallOf(error: unknown): PartialCall | undefined {
+  return typeof error === 'object' && error !== null ? partialCalls.get(error) : undefined;
+}
+
 export async function drainToLlmResponse(
   chunks: AsyncIterable<StreamChunk>,
   model: string,
@@ -37,11 +51,22 @@ export async function drainToLlmResponse(
   const usage = createUsageAccumulator();
   const startedAt = Date.now();
   let firstError: Extract<StreamChunk, { type: 'error' }> | undefined;
+  const partial: PartialCall = { usage, text: '', thinking: '' };
 
-  for await (const chunk of chunks) {
-    if (chunk.type === 'error' && !firstError) firstError = chunk;
-    ingestUsageChunk(usage, chunk);
-    assembler.ingest(chunk);
+  try {
+    for await (const chunk of chunks) {
+      if (chunk.type === 'error' && !firstError) firstError = chunk;
+      if (chunk.type === 'text-delta') partial.text += chunk.delta;
+      if (chunk.type === 'thinking-delta') partial.thinking += chunk.delta;
+      if (chunk.type === 'response-meta' && chunk.openingUsage) {
+        partial.openingUsage = chunk.openingUsage;
+      }
+      ingestUsageChunk(usage, chunk);
+      assembler.ingest(chunk);
+    }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null) partialCalls.set(error, partial);
+    throw error;
   }
 
   if (firstError) {
@@ -50,6 +75,7 @@ export async function drainToLlmResponse(
     if (Number.isInteger(status) && status >= 100 && status <= 599) {
       (mapped as Error & { status?: number }).status = status;
     }
+    partialCalls.set(mapped, partial);
     throw mapped;
   }
 
