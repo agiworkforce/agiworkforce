@@ -5,7 +5,11 @@ import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { getOptionalEnv } from '@/shared/utils/env';
 import { logger } from '@/lib/logger';
 import { resolveRedisOutagePolicy } from '@/lib/redis-outage-policy';
-import { getCachedHealthChecks, type HealthCheckResult } from '@/lib/server/health-check';
+import {
+  getCachedHealthChecks,
+  getCachedNoticeHealthChecks,
+  type HealthCheckResult,
+} from '@/lib/server/health-check';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   isMaintenanceUnderway,
@@ -176,13 +180,15 @@ function restoredNotice({ scope }: IncidentRecovery): ServiceNotice {
   };
 }
 
-async function readHealth(): Promise<HealthCheckResult | null> {
+async function readHealth(
+  checks: () => Promise<HealthCheckResult>,
+): Promise<HealthCheckResult | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), HEALTH_READ_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([getCachedHealthChecks(), timeout]);
+    return await Promise.race([checks(), timeout]);
   } catch {
     return null;
   } finally {
@@ -191,7 +197,7 @@ async function readHealth(): Promise<HealthCheckResult | null> {
 }
 
 async function readIncidentNotices(now: Date): Promise<ServiceNotice[]> {
-  const health = await readHealth();
+  const health = await readHealth(getCachedNoticeHealthChecks);
   if (!health) return [];
   const blocked = blockedScopes(health);
   const recoveries = await trackRecoveries(blocked, now);
@@ -202,7 +208,7 @@ async function readIncidentNotices(now: Date): Promise<ServiceNotice[]> {
 }
 
 export async function readIncidentRecoveries(now: Date = new Date()): Promise<IncidentRecovery[]> {
-  const health = await readHealth();
+  const health = await readHealth(getCachedHealthChecks);
   return health ? trackRecoveries(blockedScopes(health), now) : [];
 }
 

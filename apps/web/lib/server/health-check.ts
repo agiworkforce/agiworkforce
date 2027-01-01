@@ -22,6 +22,11 @@ import {
 } from '@/lib/observability/metrics';
 import { dependencySignal } from '@/lib/observability/signal-coverage';
 import { getIdentityProvider, type WebIdentityProvider } from '@/lib/server/identity';
+import {
+  readDatabaseSighting,
+  recordDatabaseSighting,
+  type DatabaseSighting,
+} from '@/lib/server/database-sighting';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { logger } from '@/lib/logger';
@@ -390,7 +395,10 @@ function observeDependencies(
   });
 }
 
-export async function runHealthChecks(): Promise<HealthCheckResult> {
+/** With a sighting, the checks that query Postgres answer from it and the rest run. */
+export async function runHealthChecks(
+  sighting: DatabaseSighting | null = null,
+): Promise<HealthCheckResult> {
   const checks: HealthCheckResult['checks'] = {
     database: { status: 'unhealthy' },
     stripe: { status: 'unhealthy' },
@@ -427,25 +435,31 @@ export async function runHealthChecks(): Promise<HealthCheckResult> {
     checks.environment.unreadyDependencies = unready;
   }
 
-  try {
-    await getNeonDb().query('select 1');
-    checks.database.status = 'healthy';
-  } catch (error) {
-    checks.database.status = 'unhealthy';
-    checks.database.message = 'unavailable';
-    logger.error({ error }, 'Database health check failed');
-  }
+  if (sighting) {
+    checks.database = sighting.database;
+    checks.search = sighting.search;
+    checks.vector = sighting.vector;
+  } else {
+    try {
+      await getNeonDb().query('select 1');
+      checks.database.status = 'healthy';
+    } catch (error) {
+      checks.database.status = 'unhealthy';
+      checks.database.message = 'unavailable';
+      logger.error({ error }, 'Database health check failed');
+    }
 
-  const retrieval = await checkRetrieval();
-  checks.search = retrieval.search;
-  checks.vector = retrieval.vector;
+    const retrieval = await checkRetrieval();
+    checks.search = retrieval.search;
+    checks.vector = retrieval.vector;
+  }
   checks.cache = await checkCache();
 
   checks.stripe = await checkStripe();
 
   const [chat, work, voice, identity] = await Promise.all([
     checkRoutedCapability('chat'),
-    checkWorkQueues(),
+    sighting ? sighting.work : checkWorkQueues(),
     checkRoutedCapability('voice'),
     checkIdentity(),
   ]);
@@ -454,6 +468,14 @@ export async function runHealthChecks(): Promise<HealthCheckResult> {
   checks.voice = voice;
   checks.identity = identity;
   checks.email = checkAccountEmail();
+  if (!sighting) {
+    await recordDatabaseSighting({
+      database: checks.database,
+      search: checks.search,
+      vector: checks.vector,
+      work,
+    });
+  }
 
   // The cache sits with the database rather than with the degradable checks
   // because the product's own answer to losing it is to fail closed: rate
@@ -491,6 +513,19 @@ export async function runHealthChecks(): Promise<HealthCheckResult> {
     configuration: configurationStates(),
   };
 }
+
+/**
+ * The checks behind the notices every open page asks for. In database low power
+ * they take the database's part from its last check: a visit must not wake it.
+ */
+export const getCachedNoticeHealthChecks = cachedRenderInput(
+  async () => runHealthChecks(await readDatabaseSighting()),
+  {
+    keyParts: ['service-notices', 'health-checks'],
+    tags: [RENDER_CACHE_TAGS.statusHealth],
+    revalidate: RENDER_CACHE_SECONDS.liveSignal,
+  },
+);
 
 /**
  * The status page's copy of the checks, computed once per window for everyone.

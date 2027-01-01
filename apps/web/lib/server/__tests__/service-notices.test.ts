@@ -6,6 +6,7 @@ vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
   getCachedHealthChecks: vi.fn(),
+  askedForNotices: vi.fn(),
   resolveRedisOutagePolicy: vi.fn(),
   getKeyValueStore: vi.fn(),
 }));
@@ -15,6 +16,10 @@ vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   DEPENDENCY_LIVE_CHECKS: {},
   NOT_CONFIGURED: 'not configured',
   getCachedHealthChecks: mocks.getCachedHealthChecks,
+  getCachedNoticeHealthChecks: () => {
+    mocks.askedForNotices();
+    return mocks.getCachedHealthChecks();
+  },
   runHealthChecks: vi.fn(),
 }));
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
@@ -424,6 +429,14 @@ describe('incident recovery', () => {
     mocks.getCachedHealthChecks.mockResolvedValue(health({ failing: ['database'] }));
 
     expect((await readServiceNotices(failingAt)).map(({ id }) => id)).toEqual(['incident:product']);
+  });
+
+  it('reads the checks that let the database sleep, which the status page does not', async () => {
+    mocks.getCachedHealthChecks.mockResolvedValue(health({}));
+    await readServiceNotices();
+    expect(mocks.askedForNotices).toHaveBeenCalledOnce();
+    await readIncidentRecoveries();
+    expect(mocks.askedForNotices).toHaveBeenCalledOnce();
   });
 
   it('gives the status page the scope and the last time it was seen failing', async () => {

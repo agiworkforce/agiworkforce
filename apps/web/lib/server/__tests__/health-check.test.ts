@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   catalogStripePrice,
   clearStripeCatalogPrices,
@@ -58,7 +58,7 @@ vi.mock('@/lib/server/identity', () => ({
 
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 
-import { NOT_CONFIGURED, runHealthChecks } from '../health-check';
+import { NOT_CONFIGURED, getCachedNoticeHealthChecks, runHealthChecks } from '../health-check';
 
 const ROUTED_PROVIDER = 'provider-under-test';
 const OTHER_PROVIDER = 'second-provider';
@@ -451,5 +451,44 @@ describe('billing health', () => {
       message: 'unavailable',
       blocksBilling: true,
     });
+  });
+});
+
+describe('the checks behind the notices on every open page', () => {
+  beforeEach(() => vi.stubEnv('AGI_DB_LOW_POWER', '1'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('leave the database asleep in low power once the probe has found it healthy', async () => {
+    await runHealthChecks();
+    mocks.neonQuery.mockClear();
+    mocks.readJobQueueStats.mockClear();
+    mocks.checkIdentityReachable.mockClear();
+
+    const result = await getCachedNoticeHealthChecks();
+
+    expect(result.checks.database.status).toBe('healthy');
+    expect(mocks.neonQuery).not.toHaveBeenCalled();
+    expect(mocks.readJobQueueStats).not.toHaveBeenCalled();
+    expect(mocks.checkIdentityReachable).toHaveBeenCalled();
+  });
+
+  it('look at the database themselves while it was last seen failing, so a recovery shows', async () => {
+    mocks.neonQuery.mockRejectedValue(new Error('database down'));
+    await runHealthChecks();
+    mocks.neonQuery.mockImplementation(async (sql: string) =>
+      sql.includes('missing_relations') ? [RETRIEVAL_READY] : [{ '?column?': 1 }],
+    );
+
+    expect((await getCachedNoticeHealthChecks()).checks.database.status).toBe('healthy');
+  });
+
+  it('always look at the database outside low power', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '0');
+    await runHealthChecks();
+    mocks.neonQuery.mockClear();
+
+    await getCachedNoticeHealthChecks();
+
+    expect(mocks.neonQuery).toHaveBeenCalled();
   });
 });
