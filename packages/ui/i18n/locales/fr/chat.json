@@ -1570,9 +1570,9 @@
     "reachedWeek": "Limite hebdomadaire atteinte",
     "resets": "Réinitialisation : {{moment}}",
     "seePlans": "Voir les forfaits",
-    "usedPeriod": "{{percent}}% utilisés sur cette période",
-    "usedProprietary": "{{percent}}% de la part des modèles propriétaires utilisés",
-    "usedSession": "{{percent}}% utilisés pendant cette session",
-    "usedWeek": "{{percent}}% utilisés cette semaine"
+    "usedPeriod": "{{percent}} % utilisés sur cette période",
+    "usedProprietary": "{{percent}} % de la part des modèles propriétaires utilisés",
+    "usedSession": "{{percent}} % utilisés pendant cette session",
+    "usedWeek": "{{percent}} % utilisés cette semaine"
   }
 }

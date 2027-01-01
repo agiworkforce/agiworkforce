@@ -1568,7 +1568,7 @@
     "reachedProprietary": "Anteil für proprietäre Modelle aufgebraucht",
     "reachedSession": "Sie haben Ihr Limit fürs Erste erreicht",
     "reachedWeek": "Wochenlimit erreicht",
-    "resets": "Zurückgesetzt: {{moment}}",
+    "resets": "Wird zurückgesetzt: {{moment}}",
     "seePlans": "Abos ansehen",
     "usedPeriod": "{{percent}}% in diesem Zeitraum verbraucht",
     "usedProprietary": "{{percent}}% des Anteils für proprietäre Modelle verbraucht",
