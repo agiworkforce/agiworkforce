@@ -7,12 +7,12 @@ export const CHOOSING_A_MODEL: BlogArticle = {
   category: 'engineering',
   status: 'draft',
   published: null,
-  updated: '2026-12-09',
+  updated: '2027-01-01',
   title: 'How Auto chooses a model for every message',
   description: `How ${COMPANY_SITE_NAME} picks a model and a provider route for each message: one generated catalog, family slots, hard eligibility rules, then cost and health.`,
   summary:
     'Auto picks a model for each message. Hard rules decide what is allowed. Task, plan, health and expected cost decide the order. One catalog feeds it all.',
-  body: `${COMPANY_SITE_NAME} lets people use models from many developers, served by many hosts. Most people never pick one. They leave the model picker on Auto, and Auto picks a model for every message.
+  body: `${COMPANY_SITE_NAME} lets people use models from many developers, served by many hosts. You do not have to pick one. Leave the model picker on Auto, and Auto picks a model for every message.
 
 That sounds simple. It has to answer a lot of questions at once. Is this a coding question or small talk? Is the user on a plan that covers a stronger model? Does the workspace forbid a provider? Is the usual host failing right now? Will a long prompt cost far more on one model than another?
 
@@ -66,19 +66,19 @@ Privacy and policy rules are filters. They run before any ranking, and no score 
 
 ## Then quality, cost and health
 
-Within what is allowed, the order is about quality and cost. A task family stage sets a quality floor, then orders the models that meet it from the cheapest expected cost upward, priced on the route the request would really use.
+Within what is allowed, the order is about quality and cost. Each task has a written order of models. For some narrower kinds of work, a further stage sets a quality floor and then tries the models that meet it in order of expected cost, cheapest first, priced on the route the request would really use.
 
 Continuity comes next. If the conversation already uses a model that is still eligible and affordable, Auto tends to keep it. Switching mid-conversation throws away the provider's prompt cache and can change the voice of the answers. The preference has a limit. If the current model costs much more than the cheapest model that meets the floor, Auto moves on.
 
-When one model has several routes, they are ranked by health first, then by whether a credential is ready, then by observed failures and time to first token, then by expected cost. A route that holds a warm cache keeps its place unless it costs much more than the cheapest.
+When one model has several routes, they are ranked by health first, then by whether a credential is ready, then by any route the operator has put first, then by observed failures and time to first token. For a closed model the developer's own route comes next, and expected cost decides the rest. A route that holds a warm cache keeps its place unless it costs much more than the cheapest.
 
-Price can also depend on the prompt. Some models charge more per token past a certain prompt length. When a slot's model would bill a long prompt at a higher rate, the router hands the request to a backup slot whose model does not.
+Price can also depend on the prompt. Some models charge more per token past a certain prompt length. Some slots name a backup for this. When the slot's model would bill a long prompt at a higher rate and the backup can do the work for less, the router hands the request to the backup.
 
 ## When nothing fits
 
 When none of the task's preferred models can serve, the router tries the plan's fallback slot, then the plan's other slots that can do the task, under the same rules. If only unhealthy candidates remain, it tries health fallbacks. Only when nothing in the plan qualifies does it return \`no_eligible_route\`, with the reasons for each model it rejected. A decision that succeeds also carries an ordered list of fallback routes, with routes for the same model ahead of routes for a different one.
 
-A person can also pick a model by hand. The router then checks that one model against the same eligibility rules and returns it as an explicit choice, or refuses with the reasons.
+A person can also pick a model by hand. The router then checks that one model against the eligibility rules, except the list of providers that only Auto avoids, and returns it as an explicit choice, or refuses with the reasons.
 
 ## Seeing a decision
 
@@ -88,7 +88,7 @@ Routing you cannot inspect is hard to trust and hard to debug. A preview functio
 
 The router exists twice. The web server and the other TypeScript apps use the TypeScript resolver. The command line tool is written in Rust and uses a Rust resolver over the same generated policy. Two implementations will drift unless something stops them.
 
-That something is a shared fixture: a file of routing requests and the decision each one must produce. The TypeScript tests write and replay it, and the Rust tests replay the same file. Neither implementation is the reference. The fixture is. A policy change that makes the two disagree fails a test on one side.
+That something is a shared fixture: a file of routing requests and the decision each one must produce. The TypeScript tests write and replay it, and the Rust tests replay the same file. Neither implementation is the reference. The fixture is. A change that makes the two disagree on any case in the fixture fails a test on one side.
 
 ## What we learned
 

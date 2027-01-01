@@ -7,7 +7,7 @@ export const ONE_CONVERSATION: BlogArticle = {
   category: 'engineering',
   status: 'draft',
   published: null,
-  updated: '2026-12-01',
+  updated: '2027-01-01',
   title: 'One conversation, six apps',
   description: `How ${COMPANY_SITE_NAME} keeps a conversation the same on the web, desktop, phone, Chrome, VS Code and the command line: shared chat code and one sync protocol.`,
   summary:
@@ -22,7 +22,7 @@ The shared chat package holds the chat interface, stores and hooks, plus a set o
 
 How much of the package each app uses depends on what the app is built with.
 
-- The web app uses the full chat interface.
+- The web app builds its own page from the package's stores, hooks and components.
 - The desktop app shows the hosted web app in its window, so its chat runs the same code as the web.
 - The phone app draws native screens. It imports the pure modules: how an answer's special blocks are parsed, how citation markers are found, how tables and message sources are read.
 - The Chrome and VS Code extensions import the text pieces they need, such as math, task lists, code highlighting and input handling for languages that compose characters.
@@ -35,7 +35,7 @@ The same goes for structured blocks in answers: checklists, forms, charts, timel
 
 ## One sync protocol
 
-Conversations live in one hosted store. The web app writes to it directly. The phone app, the Chrome extension and the command line tool reach it through a single sync endpoint that supports pull and push.
+Conversations live in one hosted store. The web app writes to it directly. The phone app and the command line tool push and pull through a single sync endpoint. The Chrome extension reads changes from the same endpoint.
 
 ### Every change gets a number
 
@@ -61,7 +61,7 @@ Pushes are safe to repeat. If a phone loses its connection after the server appl
 
 Deleting a conversation or message does not remove the row. It sets a deletion time and a new version, and the next pull carries that tombstone. A deleted message arrives with its content emptied.
 
-Clients keep tombstones too. A client that just dropped the row would keep no record that the deletion reached it. Its next push could then re-create the row, and the chat you deleted would come back. The shared sync package gives every synced object the same deletion field, so clients handle deletion one way for every kind of record.
+The server keeps the deleted row. A device that still holds an old copy can push it, but the server adds nothing for an id it already has, so the chat you deleted does not come back. The shared sync package gives every synced object the same deletion field.
 
 ### Branches stay in order
 
@@ -69,7 +69,7 @@ Chats can branch when you edit a message or regenerate an answer. When a push ad
 
 ### Versions of the protocol
 
-Each client declares which protocol version it speaks. The server knows its own version and the oldest one it still accepts. A client that is too old gets a clear message to update. Without that check, it would hit a parse error it could not explain to anyone.
+A client that sends changes declares which protocol version it speaks. The server knows its own version and the oldest one it still accepts. A client that is too old gets a clear message to update. Without that check, it would hit a parse error it could not explain to anyone.
 
 ### Sync belongs to one account
 
@@ -82,7 +82,7 @@ Sharing everything everywhere would break promises made elsewhere, so some thing
 - **Local chats never sync.** A chat that ran on a model on your device stays there. The phone only runs its sync loop while it is in Cloud mode and signed in.
 - **Chrome mirrors with care.** The extension keeps its own store and copies a conversation to your account only when every turn in it ran in Cloud. A single Local or key-based turn keeps that chat in the browser.
 - **Temporary chats are excluded.** The sync queries filter them out on the server.
-- **Coding sessions are separate.** Work in the command line tool and the VS Code extension lives in its own sessions, apart from chat history.
+- **Local coding sessions stay put.** In the command line tool and the VS Code extension, a session on a local model or your own key stays on your machine. A Cloud session also appears in your chat history.
 
 ## What we learned
 
