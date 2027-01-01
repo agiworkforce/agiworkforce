@@ -79,6 +79,8 @@ export interface DependencyStatus {
 export interface HealthCheckResult {
   status: 'healthy' | 'degraded' | 'unhealthy';
   timestamp: string;
+  /** When the database itself was looked at, where that was before this check. */
+  databaseSeenAt?: string;
   checks: {
     database: {
       status: 'healthy' | 'unhealthy';
@@ -474,6 +476,7 @@ export async function runHealthChecks(
       search: checks.search,
       vector: checks.vector,
       work,
+      seenAt: new Date().toISOString(),
     });
   }
 
@@ -508,6 +511,7 @@ export async function runHealthChecks(
   return {
     status,
     timestamp: new Date().toISOString(),
+    ...(sighting ? { databaseSeenAt: sighting.seenAt } : {}),
     checks,
     dependencies,
     configuration: configurationStates(),

@@ -154,6 +154,18 @@ describe('traceDatabaseAdapter', () => {
     expect(counted[0]?.attributes).toMatchObject({ 'db.operation.name': 'other' });
   });
 
+  it('tells a listener of a failure in every scope, once, and still throws it', async () => {
+    const adapter = fakeAdapter();
+    const failure = new Error('connect failed');
+    adapter.query = async () => {
+      throw failure;
+    };
+    const onFailure = vi.fn();
+    const traced = traceDatabaseAdapter(adapter, onFailure).withUser('jwt').withOrg(null);
+    await expect(traced.query('select 1')).rejects.toBe(failure);
+    expect(onFailure.mock.calls).toEqual([[failure]]);
+  });
+
   it('keeps tracing the adapters a scope or a transaction hands back', async () => {
     const traced = traceDatabaseAdapter(fakeAdapter()).withUser('jwt').withOrg(null);
     await traced.transaction((tx) =>

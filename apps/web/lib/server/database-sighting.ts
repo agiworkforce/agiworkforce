@@ -13,7 +13,7 @@ const DATABASE_SIGHTING_TTL_SECONDS = 2 * 60 * 60;
 export type DatabaseSighting = Pick<
   HealthCheckResult['checks'],
   'database' | 'search' | 'vector' | 'work'
->;
+> & { seenAt: string };
 
 export async function recordDatabaseSighting(sighting: DatabaseSighting): Promise<void> {
   if (!dbLowPowerEnabled()) return;
@@ -23,6 +23,16 @@ export async function recordDatabaseSighting(sighting: DatabaseSighting): Promis
     });
   } catch (error) {
     logger.warn({ error }, 'Database sighting could not be recorded');
+  }
+}
+
+/** A request met the database down, so the last good check no longer speaks for it. */
+export async function forgetDatabaseSighting(): Promise<void> {
+  if (!dbLowPowerEnabled()) return;
+  try {
+    await getKeyValueStore()?.delete(DATABASE_SIGHTING_KEY);
+  } catch (error) {
+    logger.warn({ error }, 'Database sighting could not be cleared');
   }
 }
 

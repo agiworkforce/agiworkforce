@@ -58,6 +58,8 @@ vi.mock('@/lib/server/identity', () => ({
 
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 
+import { noteDatabaseFailure } from '@/lib/server/db-connection-error';
+
 import { NOT_CONFIGURED, getCachedNoticeHealthChecks, runHealthChecks } from '../health-check';
 
 const ROUTED_PROVIDER = 'provider-under-test';
@@ -480,6 +482,24 @@ describe('the checks behind the notices on every open page', () => {
     );
 
     expect((await getCachedNoticeHealthChecks()).checks.database.status).toBe('healthy');
+  });
+
+  it('say when the database was looked at, which was before the rest', async () => {
+    await runHealthChecks();
+    const result = await getCachedNoticeHealthChecks();
+    expect(Date.parse(result.databaseSeenAt!)).toBeLessThanOrEqual(Date.parse(result.timestamp));
+  });
+
+  it('look at the database themselves once a request could not reach it', async () => {
+    await runHealthChecks();
+    noteDatabaseFailure(new Error('canceling statement due to statement timeout'));
+    mocks.neonQuery.mockClear();
+    await getCachedNoticeHealthChecks();
+    expect(mocks.neonQuery).not.toHaveBeenCalled();
+
+    noteDatabaseFailure(Object.assign(new Error('connect failed'), { code: 'ECONNREFUSED' }));
+    await getCachedNoticeHealthChecks();
+    expect(mocks.neonQuery).toHaveBeenCalled();
   });
 
   it('always look at the database outside low power', async () => {

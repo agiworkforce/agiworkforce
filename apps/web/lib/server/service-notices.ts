@@ -128,10 +128,20 @@ function recentIncidentKey(scope: ServiceNoticeScope): string {
   return `${RECENT_INCIDENT_KEY_PREFIX}:${scope}`;
 }
 
-async function trackRecoveries(
-  blocked: ReadonlySet<ServiceNoticeScope>,
-  now: Date,
-): Promise<IncidentRecovery[]> {
+/** When the checks that speak for a scope were made. The database's part may be older than the rest. */
+function observedAtMs(health: HealthCheckResult, scope: ServiceNoticeScope): number {
+  return Date.parse(
+    scope === 'product' ? (health.databaseSeenAt ?? health.timestamp) : health.timestamp,
+  );
+}
+
+/**
+ * Two cached results feed this, one for the status page and one for the notices,
+ * and either may be the older one. So good news counts only when it was seen
+ * after the last bad news.
+ */
+async function trackRecoveries(health: HealthCheckResult, now: Date): Promise<IncidentRecovery[]> {
+  const blocked = blockedScopes(health);
   try {
     const store = getKeyValueStore();
     if (!store) return [];
@@ -144,7 +154,7 @@ async function trackRecoveries(
           return null;
         }
         const last = await store.get<LastFailing>(recentIncidentKey(scope));
-        return typeof last?.atMs === 'number' && Number.isFinite(last.atMs)
+        return typeof last?.atMs === 'number' && observedAtMs(health, scope) > last.atMs
           ? { scope, lastFailingAt: new Date(last.atMs) }
           : null;
       }),
@@ -200,7 +210,7 @@ async function readIncidentNotices(now: Date): Promise<ServiceNotice[]> {
   const health = await readHealth(getCachedNoticeHealthChecks);
   if (!health) return [];
   const blocked = blockedScopes(health);
-  const recoveries = await trackRecoveries(blocked, now);
+  const recoveries = await trackRecoveries(health, now);
   return [
     ...SERVICE_NOTICE_SCOPES.filter((scope) => blocked.has(scope)).map(incidentNotice),
     ...recoveries.map(restoredNotice),
@@ -209,7 +219,7 @@ async function readIncidentNotices(now: Date): Promise<ServiceNotice[]> {
 
 export async function readIncidentRecoveries(now: Date = new Date()): Promise<IncidentRecovery[]> {
   const health = await readHealth(getCachedHealthChecks);
-  return health ? trackRecoveries(blockedScopes(health), now) : [];
+  return health ? trackRecoveries(health, now) : [];
 }
 
 function readMaintenanceWindow(): MaintenanceWindow | null {
