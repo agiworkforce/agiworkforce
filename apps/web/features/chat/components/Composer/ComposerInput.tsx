@@ -46,7 +46,7 @@ const INPUT_PLACEHOLDER_CLASS =
  * that share its row.
  */
 const INPUT_SHARED_CLASS =
-  'relative z-[var(--z-control)] block w-full resize-none overflow-y-auto border-0 bg-transparent px-2 text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-50';
+  'relative z-[var(--z-control)] block w-full resize-none overflow-y-auto border-0 bg-transparent px-2 text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-75';
 export const INPUT_RESTING_HEIGHT_CLASS = 'max-h-[240px]';
 const INPUT_EXPANDED_HEIGHT_CLASS = 'h-[min(60dvh,40rem)] max-h-[min(60dvh,40rem)]';
 const INPUT_END_INSET_CLASS = 'pe-9';

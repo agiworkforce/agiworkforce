@@ -27,7 +27,7 @@ replaced with a different provider.
 - **Needs Premium**, or another plan: the model exists but your plan does not include it.
 
 {{/purchase}}
-- **Coming soon, not yet available**: it is in the catalogue but not live.
+- **Coming soon, not yet available**: it is in the catalog but not live.
 - **Unavailable right now**: it is live but not answering at the moment.
 - **Auto (free), community models, capacity varies**: the free routing lane,
   whose capacity is not guaranteed.
@@ -45,8 +45,8 @@ does, such as "Reasoning and speed in balance."
 
 Within the same trust boundary you can switch models in the middle of a
 conversation; the provider label updates before the next request. The control
-warns that switching here starts a new prompt cache, so the next message is
-processed fresh.
+says that the next answer may use more of your limit after a switch, because
+the new model reads the whole conversation again.
 
 Continuing a Local chat on your own provider key is different: it is an explicit
 continuation with context selection, a payload preview, your consent, and a

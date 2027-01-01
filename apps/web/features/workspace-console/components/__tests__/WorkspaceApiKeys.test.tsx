@@ -62,7 +62,7 @@ describe('WorkspaceApiKeys', () => {
     const user = userEvent.setup();
     render(<WorkspaceApiKeys />);
 
-    await user.type(screen.getByLabelText('Workspace API key name'), 'SIEM export');
+    await user.type(screen.getByLabelText('Key name'), 'SIEM export');
     const auditScope = screen.getByRole('checkbox', { name: /Read the audit trail and usage/ });
     expect(auditScope.closest('label')).toHaveTextContent('admin.audit.view');
     await user.click(auditScope);

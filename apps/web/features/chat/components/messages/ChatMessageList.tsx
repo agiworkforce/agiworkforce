@@ -208,6 +208,7 @@ const MODEL_SWITCH_WORTHY_STREAM_ERROR_CODES = new Set([
   'provider_error',
   'provider_billing_exhausted',
   'model_not_found',
+  'empty_response',
 ]);
 
 /**

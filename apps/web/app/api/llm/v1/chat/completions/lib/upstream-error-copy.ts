@@ -102,7 +102,7 @@ const INTERRUPTING_CATEGORIES: ReadonlySet<string> = new Set([
 export const STREAM_INTERRUPTED_CODE = 'stream_interrupted';
 export const STREAM_INTERRUPTED_MESSAGE = 'The response was interrupted; what arrived is kept.';
 
-const PICK_A_MODEL = 'pick a specific model from the model picker';
+const PICK_A_MODEL = 'choose another model';
 
 // The reader's OWN limit: it names their account and never reads as a
 // provider's problem or a self serve upsell. Usage shows a free account no
@@ -410,7 +410,7 @@ function upstreamCopy(
         message: onFreePlanModel
           ? `The model is busy right now. ${retryClause(retryAfterSeconds, 'Try again in a moment')}.`
           : onAuto
-            ? `${providerLabel} is temporarily at capacity. ${clause}, or ${PICK_A_MODEL}.`
+            ? `${providerLabel} is temporarily at capacity. ${clause} or ${PICK_A_MODEL}.`
             : `${providerLabel} is busy right now. ${clause}, or choose Auto.`,
       };
     }
@@ -426,7 +426,7 @@ function upstreamCopy(
         message: onFreePlanModel
           ? `This model is overloaded right now. ${clause}.`
           : onAuto
-            ? `This model is overloaded right now. ${clause}, or ${PICK_A_MODEL}.`
+            ? `This model is overloaded right now. ${clause} or ${PICK_A_MODEL}.`
             : `This model is overloaded right now. ${clause}, or choose Auto.`,
       };
     }
@@ -489,9 +489,9 @@ function upstreamCopy(
         type: 'upstream_error',
         code: 'empty_response',
         message: onFreePlanModel
-          ? 'The model finished without returning a response. Try again in a moment.'
+          ? 'No answer came back. Try again in a moment.'
           : onAuto
-            ? `The model finished without returning a response. Try again, or ${PICK_A_MODEL}.`
+            ? `No answer came back. Try again or ${PICK_A_MODEL}.`
             : 'No answer came back. Try again or choose Auto.',
       };
 
@@ -521,7 +521,7 @@ function upstreamCopy(
           type: 'not_found',
           code: 'model_not_found',
           message: onAuto
-            ? `Auto's model can’t be reached right now. Try again, or ${PICK_A_MODEL}.`
+            ? `Auto's model can’t be reached right now. Try again or ${PICK_A_MODEL}.`
             : 'This model can’t be reached right now. Try again, choose another, or switch to Auto.',
         };
       return {
@@ -531,7 +531,7 @@ function upstreamCopy(
         message: onFreePlanModel
           ? 'The model is not available right now. Try again in a moment.'
           : onAuto
-            ? `The model Auto selected is not available. Try again, or ${PICK_A_MODEL}.`
+            ? `The model Auto selected is not available. Try again or ${PICK_A_MODEL}.`
             : "This model isn't available and may be retired. Choose another or switch to Auto.",
       };
 
@@ -604,7 +604,7 @@ function upstreamCopy(
             : onFreePlanModel
               ? `${providerLabel} capacity for this model is exhausted for now. ${clause}.`
               : onAuto
-                ? `${providerLabel} capacity for this model is exhausted for now. ${clause}, or ${PICK_A_MODEL}.`
+                ? `${providerLabel} capacity for this model is exhausted for now. ${clause} or ${PICK_A_MODEL}.`
                 : `${providerLabel} capacity for this model is exhausted for now. Choose Auto to use another available model, or ${clause.toLowerCase()}.`;
       // A spent free pool says nothing about the provider's paid routes, so it
       // must not take the provider out of the ready set for everyone else.
@@ -637,7 +637,7 @@ function upstreamCopy(
         message: onFreePlanModel
           ? 'The model could not be reached. Try again in a moment.'
           : onAuto
-            ? `The model could not be reached. Try again, or ${PICK_A_MODEL}.`
+            ? `The model could not be reached. Try again or ${PICK_A_MODEL}.`
             : "This model can't be reached. Try again or choose Auto.",
       };
 
@@ -666,7 +666,7 @@ function upstreamCopy(
         message: onFreePlanModel
           ? 'The model failed to produce a response. Try again in a moment.'
           : onAuto
-            ? `The model failed to produce a response. Try again, or ${PICK_A_MODEL}.`
+            ? `The model failed to produce a response. Try again or ${PICK_A_MODEL}.`
             : "This model couldn't answer. Try again or choose Auto.",
       };
   }

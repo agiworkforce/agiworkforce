@@ -131,7 +131,7 @@ export function AgentSkillSelection({
           >
             <span className="block text-sm font-medium">Use each person's enabled skills</span>
             <span id={`${id}-inherit-help`} className="block text-xs text-muted-foreground">
-              Inherit their skills automatically, including ones they enable later.
+              Includes skills they turn on later.
             </span>
           </Label>
         </div>

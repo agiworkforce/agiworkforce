@@ -1,5 +1,4 @@
 import {
-  CONNECTOR_COMING_SOON_NOTICE,
   CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_LABEL,
   CONNECTORS_COMING_SOON_MESSAGE,
@@ -44,12 +43,13 @@ function lockDetail(section: DirectorySectionKey, detail: DirectoryDetail): Dire
     if (connectorReleased(detail.id)) {
       return { ...detail, ...(related ? { related } : {}) };
     }
-    return {
+    const locked: DirectoryDetail = {
       ...detail,
       connectableMode: 'coming-soon',
-      setupNotice: CONNECTOR_COMING_SOON_NOTICE,
       ...(related ? { related } : {}),
     };
+    delete locked.setupNotice;
+    return locked;
   }
   if (section !== 'plugins' || detail.kind !== 'plugin') return detail;
   const bundlesServers = (detail.components?.mcpServers.length ?? 0) > 0;

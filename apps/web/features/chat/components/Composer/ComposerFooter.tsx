@@ -176,7 +176,7 @@ const FAST_MODE_LABEL = 'Fast mode';
 const FAST_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} shrink-0`;
 const MODEL_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} max-w-full overflow-hidden text-foreground`;
 
-const CACHE_RESET_HINT_TEXT = 'Switching models here starts a new prompt cache';
+const CACHE_RESET_HINT_TEXT = 'Switching models may use more of your limit';
 
 const PICKER_VIEWPORT_INSET_PX = 16;
 const PICKER_ANCHOR_OFFSET_PX = 6;

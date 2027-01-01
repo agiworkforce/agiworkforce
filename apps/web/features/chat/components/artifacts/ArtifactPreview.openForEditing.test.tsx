@@ -84,6 +84,30 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     view.unmount();
   });
 
+  it('opens a sheet from an answer as a table and edits it only after Edit', async () => {
+    const SHEET = 'Item,Count\nPencil,12';
+    useArtifactsStore
+      .getState()
+      .openCodeForEditing(
+        'msg-1',
+        { id: ARTIFACT_ID, type: 'code', title: 'Spreadsheet', language: 'csv', content: SHEET },
+        'conv-1',
+      );
+    const view = render(<LivePanel />);
+
+    expect(screen.queryByTestId('artifact-source-editor')).toBeNull();
+    expect(screen.getByText('Pencil')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit spreadsheet' }));
+    expect((await sourceEditor()).state.doc.toString()).toBe(SHEET);
+
+    fireEvent.click(screen.getByTestId('artifact-cancel-source-edit'));
+    expect(screen.queryByTestId('artifact-source-editor')).toBeNull();
+    expect(screen.getByText('Pencil')).toBeTruthy();
+
+    view.unmount();
+  });
+
   it('keeps the preview default for an artifact selected any other way', () => {
     seedArtifact();
     useArtifactsStore.getState().openArtifactForEditing(ARTIFACT_ID);

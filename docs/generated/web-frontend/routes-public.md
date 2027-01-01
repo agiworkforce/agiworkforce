@@ -575,9 +575,9 @@ One address for every question, with a draft written on the page.
 - **Title:** "Contact us"
 - **Layouts:** `app/layout.tsx` > `app/contact/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`ContactDraft`](../../../apps/web/features/site/company/ContactDraft.tsx), [`ContactField`](../../../apps/web/features/site/components/ContactField.tsx)
+- **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`MessageSupportLink`](../../../apps/web/features/support/components/MessageSupportLink.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`ContactDraft`](../../../apps/web/features/site/company/ContactDraft.tsx), [`ContactField`](../../../apps/web/features/site/components/ContactField.tsx)
 - **Rendered:** On the server
-- **Tests:** in a browser, signed out, by CI `company-pages.spec.ts`, `qa-14-public-route-contrast.spec.ts`, `support-messenger-signed-out.spec.ts`; in a browser, started by hand `phone-layout-rules.spec.ts`
+- **Tests:** in a browser, signed out, by CI `company-pages.spec.ts`, `qa-14-public-route-contrast.spec.ts`; in a browser, started by hand `phone-layout-rules.spec.ts`
 - **Page file:** [`apps/web/app/contact/page.tsx`](../../../apps/web/app/contact/page.tsx)
 - **Known:** Seen
 
@@ -899,7 +899,7 @@ Short answers about models, keys, plans and data on one page.
 - **Title:** "FAQ: plans, models, API keys and your data"
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`MakersPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`WherePiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`PlansPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`DataPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`QuestionDesk`](../../../apps/web/features/site/reading/QuestionDesk.tsx), [`DocActions`](../../../apps/web/features/site/reading/Paper.tsx), [`DocAction`](../../../apps/web/features/site/reading/Paper.tsx)
+- **Built from:** [`PlansPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`DataPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`MakersPiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`WherePiece`](../../../apps/web/features/site/reading/FaqPieces.tsx), [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`QuestionDesk`](../../../apps/web/features/site/reading/QuestionDesk.tsx), [`DocActions`](../../../apps/web/features/site/reading/Paper.tsx), [`DocAction`](../../../apps/web/features/site/reading/Paper.tsx)
 - **Rendered:** On the server
 - **Tests:** in a browser, signed out, by CI `qa-14-public-route-contrast.spec.ts`; in a browser, started by hand `phone-layout-rules.spec.ts`
 - **Page file:** [`apps/web/app/faq/page.tsx`](../../../apps/web/app/faq/page.tsx)
@@ -2075,7 +2075,7 @@ How to reach support and what each plan can count on.
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`DocAction`](../../../apps/web/features/site/reading/Paper.tsx), [`MessageSupportButton`](../../../apps/web/features/support/components/MessageSupportButton.tsx), [`PageLink`](../../../apps/web/shared/components/layout/EmbeddedPage.tsx), [`SupportPanel`](../../../apps/web/features/site/reading/SupportPanel.tsx), [`DocActions`](../../../apps/web/features/site/reading/Paper.tsx), [`BugDraft`](../../../apps/web/features/site/reading/BugDraft.tsx)
 - **Rendered:** On the server
-- **Tests:** beside the page `__tests__/SupportFromPhone.test.tsx`; in a browser, signed out, by CI `qa-14-public-route-contrast.spec.ts`, `support-messenger-hosts.spec.ts`, `support-messenger-visual.spec.ts`; in a browser, started by hand `support-desk-journey.spec.ts`, `support-desk-lifecycle.spec.ts`, `support-desk-notifications.spec.ts`, `support-desk-refund-review.spec.ts`, `support-desk-takeover.spec.ts`
+- **Tests:** beside the page `__tests__/SupportFromPhone.test.tsx`; in a browser, signed out, by CI `qa-14-public-route-contrast.spec.ts`, `support-messenger-hosts.spec.ts`, `support-messenger-signed-out.spec.ts`, `support-messenger-visual.spec.ts`; in a browser, started by hand `support-desk-journey.spec.ts`, `support-desk-lifecycle.spec.ts`, `support-desk-notifications.spec.ts`, `support-desk-refund-review.spec.ts`, `support-desk-takeover.spec.ts`
 - **Page file:** [`apps/web/app/support/page.tsx`](../../../apps/web/app/support/page.tsx)
 - **Known:** Seen
 

@@ -68,7 +68,7 @@ describe('donut chart', () => {
         Array.from(container.querySelectorAll('[data-chart-share]')).map(
           (node) => node.textContent,
         ),
-      ).toEqual(['50%', '27%', '13%', '8%', '1%']),
+      ).toEqual(['Core 50%', 'Analytics 27%', 'Copilot 13%', 'Support 8%', 'Legacy 1%']),
     );
   });
 
@@ -92,12 +92,22 @@ describe('donut chart', () => {
     );
   });
 
-  it('keeps a plain pie free of share labels', async () => {
+  it('names each slice of a plain pie, so that colour is not the only way to tell it', async () => {
     const container = await drawn('pie');
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await waitFor(() =>
+      expect(container.querySelector('[data-chart-share]')?.textContent).toBe('Core 50%'),
+    );
+    expect(container.querySelectorAll('[data-chart-share]')).toHaveLength(5);
+  });
 
-    expect(container.querySelectorAll('[data-chart-share]')).toHaveLength(0);
-    expect(container.querySelectorAll('.recharts-pie-sector')).toHaveLength(5);
+  it('writes the legend in one readable colour', async () => {
+    const container = await drawn('pie');
+    const colours = Array.from(
+      container.querySelectorAll<HTMLElement>('.recharts-legend-item-text span'),
+      (node) => node.style.color,
+    );
+    expect(colours).toHaveLength(5);
+    expect(new Set(colours).size).toBe(1);
   });
 
   it('rounds shares and keeps a sliver visible', () => {

@@ -4,6 +4,8 @@ import { useRef, useState, type FormEvent } from 'react';
 import { CONTACT_EMAIL, CONTACT_SUBJECTS, contactMailto } from '@/lib/legal-constants';
 import styles from './contact.module.css';
 
+const HELP_SUBJECTS = ['I cannot sign in', 'Payment or refund', 'Something does not work'] as const;
+
 /** An email written on the page and sent from the visitor's own mail app. Nothing typed here is sent or kept. */
 export function ContactDraft({ titleId }: { titleId: string }) {
   const [draftOpened, setDraftOpened] = useState(false);
@@ -27,6 +29,25 @@ export function ContactDraft({ titleId }: { titleId: string }) {
       setError(`Could not open your mail app. Email ${CONTACT_EMAIL} directly.`);
     }
   }
+
+  const chips = (routes: readonly string[]) => (
+    <div className="s-chips">
+      {routes.map((route) => (
+        <button
+          key={route}
+          type="button"
+          className="s-chip"
+          aria-pressed={route === subject}
+          onClick={() => {
+            setSubject(route);
+            message.current?.focus();
+          }}
+        >
+          {route}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className={styles['mail']}>
@@ -85,23 +106,12 @@ export function ContactDraft({ titleId }: { titleId: string }) {
           />
         </div>
         <div className={styles['routes']} role="group" aria-labelledby="contact-routes">
-          <p id="contact-routes">Subjects that route faster</p>
-          <div className="s-chips">
-            {Object.values(CONTACT_SUBJECTS).map((route) => (
-              <button
-                key={route}
-                type="button"
-                className="s-chip"
-                aria-pressed={route === subject}
-                onClick={() => {
-                  setSubject(route);
-                  message.current?.focus();
-                }}
-              >
-                {route}
-              </button>
-            ))}
-          </div>
+          <p id="contact-routes">Common subjects</p>
+          {chips(HELP_SUBJECTS)}
+          <details>
+            <summary>Legal and privacy requests</summary>
+            {chips(Object.values(CONTACT_SUBJECTS))}
+          </details>
         </div>
         <label className="sr-only" htmlFor="contact-message">
           Message

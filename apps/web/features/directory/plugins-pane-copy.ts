@@ -77,6 +77,7 @@ export const PLUGINS_KIND_FAILED_COPY: Readonly<
 
 export const PLUGINS_DIRECTORY_TITLE = 'Browse plugins';
 export const PLUGINS_DIRECTORY_BACK_LABEL = 'Plugins';
+export const PLUGINS_ENTRY_BACK_LABEL = 'Back to the list';
 export const PLUGINS_DIRECTORY_YOURS_HEADING = 'Yours';
 export const PLUGINS_DIRECTORY_POPULAR_HEADING = 'Most used';
 export const PLUGINS_DIRECTORY_NEW_HEADING = 'New';

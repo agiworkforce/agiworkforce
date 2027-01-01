@@ -16,6 +16,7 @@ import {
   type WorkspaceEncryptionKey as WorkspaceKey,
 } from '../hooks/use-encryption-key';
 import { shortDateTime } from '@shared/utils/format';
+import { ConsoleField } from './ConsoleField';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -204,13 +205,16 @@ function RewrapRow({
         )}
         {complete ? (
           <>
-            <input
-              aria-label={`Why version ${version} is being retired`}
-              value={reason}
-              placeholder="Reason, recorded in the audit trail"
-              onChange={(event) => setReason(event.target.value)}
-              style={{ ...controlStyle, minWidth: 0, flex: 1 }}
-            />
+            <ConsoleField
+              label={`Why version ${version} is being retired, recorded in the audit trail`}
+              style={{ flex: 1 }}
+            >
+              <input
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                style={controlStyle}
+              />
+            </ConsoleField>
             <button
               type="button"
               className={secondaryButton}
@@ -313,14 +317,17 @@ function ManagedKey({
             Revoking makes the audit stream’s saved secret unreadable for everyone. Chats, files and
             memories aren’t affected. Only the owner can do it, and a legal hold blocks it.
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              aria-label="Why the key is being revoked"
-              value={revokeReason}
-              placeholder="Reason, recorded in the audit trail"
-              onChange={(event) => setRevokeReason(event.target.value)}
-              style={{ ...controlStyle, minWidth: 0, flex: 1 }}
-            />
+          <div className="flex flex-wrap items-end gap-2">
+            <ConsoleField
+              label="Why the key is being revoked, recorded in the audit trail"
+              style={{ flex: 1 }}
+            >
+              <input
+                value={revokeReason}
+                onChange={(event) => setRevokeReason(event.target.value)}
+                style={controlStyle}
+              />
+            </ConsoleField>
             <button
               type="button"
               className={secondaryButton}

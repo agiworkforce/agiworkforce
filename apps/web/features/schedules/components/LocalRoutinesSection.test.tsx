@@ -180,20 +180,22 @@ describe('mounted local routine controls', () => {
   it('offers local routines only with a host bridge', async () => {
     mocks.available = false;
     render(<LocalRoutinesSection />);
-    expect(screen.queryByRole('region', { name: 'Local routines' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Tasks on this computer' }),
+    ).not.toBeInTheDocument();
     expect(mocks.invoke).not.toHaveBeenCalled();
   });
 
   it('creates via the native host with scoped scheduling and notification consent', async () => {
     const user = userEvent.setup();
     render(<LocalRoutinesSection />);
-    await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+    await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
     await screen.findByRole('option', { name: 'fixture-model' });
     await user.type(screen.getByLabelText('Name'), 'Owned daily check');
     await user.type(screen.getByLabelText('Instructions'), 'Inspect this project');
     await user.click(screen.getByLabelText('Keep this computer awake while running'));
     await user.click(screen.getByLabelText('Notify on success'));
-    await user.click(screen.getByRole('button', { name: 'Allow and create routine' }));
+    await user.click(screen.getByRole('button', { name: 'Allow and create task' }));
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith(
         'local_routine_create',
@@ -220,7 +222,7 @@ describe('mounted local routine controls', () => {
   it('saves a one-time routine at the wall-clock time in the selected time zone', async () => {
     const user = userEvent.setup();
     render(<LocalRoutinesSection />);
-    await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+    await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
     await screen.findByRole('option', { name: 'fixture-model' });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Timed check' } });
     fireEvent.change(screen.getByLabelText('Instructions'), {
@@ -229,7 +231,7 @@ describe('mounted local routine controls', () => {
     await user.selectOptions(screen.getByLabelText('Repeat'), 'once');
     fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'Asia/Kolkata' } });
     fireEvent.change(screen.getByLabelText('Run at'), { target: { value: '2032-01-14T09:15' } });
-    await user.click(screen.getByRole('button', { name: 'Allow and create routine' }));
+    await user.click(screen.getByRole('button', { name: 'Allow and create task' }));
 
     expect(mocks.invoke).toHaveBeenCalledWith(
       'local_routine_create',
@@ -251,7 +253,7 @@ describe('mounted local routine controls', () => {
   ])('creates a %s routine from the visible schedule controls', async (cadence, cron) => {
     const user = userEvent.setup();
     render(<LocalRoutinesSection />);
-    await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+    await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
     await screen.findByRole('option', { name: 'fixture-model' });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Recurring check' } });
     fireEvent.change(screen.getByLabelText('Instructions'), {
@@ -262,7 +264,7 @@ describe('mounted local routine controls', () => {
     fireEvent.change(screen.getByLabelText('Time of day'), { target: { value: '17:05' } });
     expect(screen.queryByLabelText('Cron expression')).not.toBeInTheDocument();
 
-    const create = screen.getByRole('button', { name: 'Allow and create routine' });
+    const create = screen.getByRole('button', { name: 'Allow and create task' });
     if (cadence === 'weekly') {
       expect(create).toBeDisabled();
       await user.click(screen.getByRole('button', { name: 'Thursday' }));
@@ -290,7 +292,7 @@ describe('mounted local routine controls', () => {
     async (time, message) => {
       const user = userEvent.setup();
       render(<LocalRoutinesSection />);
-      await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+      await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
       await screen.findByRole('option', { name: 'fixture-model' });
       fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Timed check' } });
       fireEvent.change(screen.getByLabelText('Instructions'), {
@@ -301,7 +303,7 @@ describe('mounted local routine controls', () => {
         target: { value: 'America/New_York' },
       });
       fireEvent.change(screen.getByLabelText('Run at'), { target: { value: time } });
-      await user.click(screen.getByRole('button', { name: 'Allow and create routine' }));
+      await user.click(screen.getByRole('button', { name: 'Allow and create task' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(screen.getByLabelText('Run at')).toHaveValue(time);
@@ -322,15 +324,15 @@ describe('mounted local routine controls', () => {
       return { ok: true, value: empty };
     });
     render(<LocalRoutinesSection />);
-    await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+    await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
     await screen.findByRole('option', { name: 'fixture-model' });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Owned check' } });
     fireEvent.change(screen.getByLabelText('Instructions'), {
       target: { value: 'Inspect owned project' },
     });
-    await user.click(screen.getByRole('button', { name: 'Allow and create routine' }));
+    await user.click(screen.getByRole('button', { name: 'Allow and create task' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The response did not arrive.');
-    await user.click(screen.getByRole('button', { name: 'Allow and create routine' }));
+    await user.click(screen.getByRole('button', { name: 'Allow and create task' }));
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[0]!['requestId']).toBe(requests[1]!['requestId']);
   });
@@ -339,7 +341,7 @@ describe('mounted local routine controls', () => {
     mocks.models.mockRejectedValueOnce(new Error('Allow this folder first.'));
     const user = userEvent.setup();
     render(<LocalRoutinesSection />);
-    await user.click(await screen.findByRole('button', { name: 'New local routine' }));
+    await user.click(await screen.findByRole('button', { name: 'New task on this computer' }));
     await user.click(await screen.findByRole('button', { name: 'Allow agent and load models' }));
     expect(mocks.allowed).toHaveBeenCalledWith('root');
     await screen.findByRole('option', { name: 'fixture-model' });

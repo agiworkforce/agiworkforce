@@ -170,7 +170,7 @@ describe('a request that is already on Auto', () => {
     const copy = upstreamFailureCopy(overloaded(), PROVIDER, { requestedModel: AUTO });
 
     expect(copy.message).not.toMatch(/Auto to use another available model/);
-    expect(copy.message).toContain('pick a specific model from the model picker');
+    expect(copy.message).toContain('choose another model');
     expect(copy.code).toBe('provider_overloaded');
   });
 
@@ -183,7 +183,7 @@ describe('a request that is already on Auto', () => {
     const copy = upstreamFailureCopy(error, PROVIDER, { requestedModel: AUTO });
 
     expect(copy.message).not.toMatch(/choose Auto|switch to Auto/);
-    expect(copy.message).toContain('model picker');
+    expect(copy.message).toContain('choose another model');
   });
 
   it('keeps the Auto suggestion for a caller who pinned a model', () => {

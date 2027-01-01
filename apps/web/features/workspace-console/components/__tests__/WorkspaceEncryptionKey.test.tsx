@@ -55,9 +55,12 @@ describe('WorkspaceEncryptionKey revocation copy', () => {
   it('confirms the revocation without claiming conversations become unreadable', () => {
     render(<WorkspaceEncryptionKey />);
 
-    fireEvent.change(screen.getByLabelText('Why the key is being revoked'), {
-      target: { value: 'Key leaked' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Why the key is being revoked, recorded in the audit trail'),
+      {
+        target: { value: 'Key leaked' },
+      },
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Revoke key' }));
 
     const dialog = screen.getByRole('alertdialog');

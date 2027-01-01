@@ -37,6 +37,7 @@ import {
   X,
   ZoomIn,
   ZoomOut,
+  Check,
 } from 'lucide-react';
 import { SEARCH_INPUT_DEBOUNCE_MS, formatBytes } from '@agiworkforce/utils';
 import {
@@ -1885,10 +1886,10 @@ const MENU_TRIGGER_OVERLAY_CLASS =
   'flex h-8 w-8 items-center justify-center rounded-sm border border-transparent relative min-h-0 max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-1.5 max-md:pointer-coarse:after:content-[""] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-muted)] group-hover:border-[var(--chat-border)] group-hover:text-[var(--chat-text-primary)] group-focus-within:border-[var(--chat-border)] group-focus-within:text-[var(--chat-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]';
 
 const MENU_ITEM_CLASS =
-  'flex w-full min-h-9 items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-sm text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)] focus:bg-[var(--chat-surface-hover)] focus:outline-none';
+  'flex w-full min-h-9 items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-sm text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)] focus:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus:outline-none';
 
 const MENU_ITEM_DESTRUCTIVE_CLASS =
-  'flex w-full min-h-9 items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-sm text-[var(--chat-destructive-text)] hover:bg-[var(--chat-surface-hover)] focus:bg-[var(--chat-surface-hover)] focus:outline-none';
+  'flex w-full min-h-9 items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-sm text-[var(--chat-destructive-text)] hover:bg-[var(--chat-surface-hover)] focus:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus:outline-none';
 
 function useDismissOnOutsideClick(
   open: boolean,
@@ -2269,7 +2270,8 @@ function SortMenu({
                 onChange(option.id);
               }}
             >
-              {option.label}
+              <span className="flex-1">{option.label}</span>
+              {sort === option.id ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
             </button>
           ))}
         </div>

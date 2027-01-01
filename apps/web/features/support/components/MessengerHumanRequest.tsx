@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 import {
@@ -138,7 +139,13 @@ export function MessengerHumanRequest({
       <h3 id={headingId}>
         {openedFor === 'accessibility' ? 'Report an accessibility barrier' : 'Talk to a person'}
       </h3>
-      <p>A support specialist reads this and replies here.</p>
+      <p>
+        A support specialist reads this and replies here. See the{' '}
+        <Link href="/sla" target="_blank" rel="noopener">
+          usual reply times
+        </Link>
+        .
+      </p>
       <div className={styles['field']}>
         <label className={styles['fieldLabel']} htmlFor={categoryId}>
           What is it about?

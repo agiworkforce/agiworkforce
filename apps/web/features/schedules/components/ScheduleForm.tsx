@@ -424,7 +424,7 @@ export function ScheduleForm({
               aria-describedby={describedBy('scheduledLocal', errors, 'schedule-run-at-helper')}
             />
             <p id="schedule-run-at-helper" className="text-xs text-muted-foreground">
-              In the time zone below. Ambiguous daylight-saving times are rejected.
+              Uses the time zone below.
             </p>
             <FieldError field="scheduledLocal" errors={errors} />
           </div>
@@ -796,7 +796,7 @@ export function ScheduleForm({
 
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">
-            {t('taskForm.notifications', 'Routine notifications')}
+            {t('taskForm.notifications', 'Task notifications')}
           </legend>
           <p className="text-xs text-muted-foreground">
             Push and email also follow your account notification settings.

@@ -436,6 +436,8 @@ export interface DirectoryAdapter {
   ) => ReactNode;
   requestCredentials?: (section: DirectorySectionKey, id: string) => void;
   renderCredentialForm?: (section: DirectorySectionKey, id: string) => ReactNode;
+  /** Draws a skill's Markdown as the host's answers do; without it the text shows plain. */
+  renderMarkdown?: (content: string) => ReactNode;
   copyLink?: (section: DirectorySectionKey, id: string) => Promise<void> | void;
   openHref?: (href: string) => Promise<void> | void;
   copyValue?: (value: string) => Promise<void> | void;

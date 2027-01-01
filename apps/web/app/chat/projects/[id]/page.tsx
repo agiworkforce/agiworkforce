@@ -863,7 +863,7 @@ export default function ProjectDetailPage() {
                     ref={appearanceTriggerRef}
                     type="button"
                     onClick={() => setAppearancePickerOpen((open) => !open)}
-                    aria-label="Change project icon and colour"
+                    aria-label="Change project icon and color"
                     aria-expanded={appearancePickerOpen}
                     aria-haspopup="true"
                     data-testid="project-appearance-trigger"
@@ -877,7 +877,7 @@ export default function ProjectDetailPage() {
               {appearancePickerOpen && canEditProject && (
                 <div
                   role="dialog"
-                  aria-label="Project icon and colour"
+                  aria-label="Project icon and color"
                   data-testid="project-appearance-picker"
                   style={{
                     position: 'absolute',
@@ -902,11 +902,11 @@ export default function ProjectDetailPage() {
                       color: 'var(--agi-ink-2)',
                     }}
                   >
-                    Colour
+                    Color
                   </p>
                   <div
                     role="listbox"
-                    aria-label="Project colour"
+                    aria-label="Project color"
                     style={{
                       display: 'flex',
                       flexWrap: 'wrap',
@@ -942,7 +942,7 @@ export default function ProjectDetailPage() {
                       />
                     ))}
                     <label
-                      title="Custom colour"
+                      title="Custom color"
                       style={{
                         position: 'relative',
                         display: 'flex',
@@ -958,7 +958,7 @@ export default function ProjectDetailPage() {
                     >
                       <input
                         type="color"
-                        aria-label="Custom colour"
+                        aria-label="Custom color"
                         onChange={(e) =>
                           void handleUpdateAppearance({
                             accentColor: nearestProjectAccentId(

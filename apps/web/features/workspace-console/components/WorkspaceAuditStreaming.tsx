@@ -13,6 +13,7 @@ import {
 } from '../hooks/use-audit-destination';
 import { toUserMessage } from '@/lib/user-error-message';
 import { shortDateTime } from '@shared/utils/format';
+import { ConsoleField } from './ConsoleField';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -325,17 +326,18 @@ export function WorkspaceAuditStreaming() {
           className="flex flex-col gap-3 border-t px-5 py-4"
           style={{ borderColor: 'var(--settings-border)' }}
         >
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="url"
-              inputMode="url"
-              value={endpointUrl}
-              onChange={(event) => setEndpointUrl(event.target.value)}
-              placeholder="https://"
-              aria-label="Audit destination endpoint"
-              maxLength={2048}
-              style={{ ...controlStyle, flex: '1 1 240px' }}
-            />
+          <div className="flex flex-wrap items-end gap-2">
+            <ConsoleField label="Destination address" style={{ flex: '1 1 240px' }}>
+              <input
+                type="url"
+                inputMode="url"
+                value={endpointUrl}
+                onChange={(event) => setEndpointUrl(event.target.value)}
+                placeholder="https://"
+                maxLength={2048}
+                style={controlStyle}
+              />
+            </ConsoleField>
             <button
               type="button"
               disabled={!canSave}

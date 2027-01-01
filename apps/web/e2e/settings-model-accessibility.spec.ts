@@ -73,7 +73,7 @@ test('describes settings controls and shows the model usage warning on touch', a
     disabled: false,
     name: highUsageModel.name,
   });
-  await expect(picker.getByText('Favourites', { exact: true })).toBeVisible();
+  await expect(picker.getByText('Favorites', { exact: true })).toBeVisible();
   const warning = row.getByText('Higher usage', { exact: true });
   await expect(warning).toBeVisible();
   await expect(row).toHaveAccessibleDescription(/Can use plan limits faster than other models/);

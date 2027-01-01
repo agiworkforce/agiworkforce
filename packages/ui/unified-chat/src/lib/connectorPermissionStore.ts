@@ -141,7 +141,7 @@ export class ConnectorPermissionsUnavailableError extends Error {
     super(
       `Connector tool permissions are unavailable in this runtime (${operation}). ` +
         `They are stored in the encrypted desktop vault via Tauri; no cloud-backed ` +
-        `permission store exists yet, so this request cannot be honoured.`,
+        `permission store exists yet, so this request cannot be honored.`,
     );
     this.name = 'ConnectorPermissionsUnavailableError';
   }

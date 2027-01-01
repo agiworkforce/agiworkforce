@@ -41,7 +41,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("Add attachments and tools") | The menu, with "Council" under "Deep Research" and "Very high cost" at the end of its line. It has no tick: nobody turned it on for you | 5 s |
+| 1 | Click the plus ("Add attachments and tools") | The menu, with "Council" under "Deep Research" and, under its name, "Several models answer together. Very high cost: uses much more of your limit.". It has no tick: nobody turned it on for you | 5 s |
 | 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent. A moment later "Very high cost", "Usually" and "at most" with shares of your week stand above the box, and no model is named | 2 s |
 | 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models work as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
 | 4 | Look at the list | One line for each who takes part: "Architect", "Independent responder" three times, "Critic" twice and "Adjudicator", each with the name of a model at the right. Staff can change these numbers; write the ones you see | 10 s |

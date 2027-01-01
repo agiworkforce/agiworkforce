@@ -586,13 +586,13 @@ describe('project detail page icon and colour picker', () => {
     await user.click(screen.getByTestId('project-appearance-trigger'));
 
     const picker = await screen.findByTestId('project-appearance-picker');
-    const colourList = within(picker).getByRole('listbox', { name: 'Project colour' });
+    const colourList = within(picker).getByRole('listbox', { name: 'Project color' });
     const iconList = within(picker).getByRole('listbox', { name: 'Project icon' });
     expect(
       colourList.compareDocumentPosition(iconList) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(within(colourList).getAllByRole('option').length).toBe(6);
-    expect(within(picker).getByLabelText('Custom colour')).toBeInTheDocument();
+    expect(within(picker).getByLabelText('Custom color')).toBeInTheDocument();
     expect(within(iconList).getAllByRole('option').length).toBeGreaterThanOrEqual(24);
     expect(within(iconList).getByRole('option', { name: 'Folder' })).toBeInTheDocument();
   });
@@ -604,7 +604,7 @@ describe('project detail page icon and colour picker', () => {
     await user.click(screen.getByTestId('project-appearance-trigger'));
     const picker = await screen.findByTestId('project-appearance-picker');
 
-    expect(within(picker).getByText('Colour')).toBeInTheDocument();
+    expect(within(picker).getByText('Color')).toBeInTheDocument();
     expect(within(picker).getByText('Icon')).toBeInTheDocument();
     expect(within(picker).queryByText('COLOUR')).toBeNull();
     expect(within(picker).queryByText('ICON')).toBeNull();

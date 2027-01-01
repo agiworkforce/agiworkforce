@@ -165,7 +165,7 @@ export default async function PluginsPage() {
         </h2>
         {catalog.status !== 'ok' ? (
           <p role="status">
-            The plugin registry is temporarily unreachable, so the catalogue cannot be shown right
+            The plugin registry is temporarily unreachable, so the catalog cannot be shown right
             now. Nothing is wrong with your account. Reload in a moment.
           </p>
         ) : entries.length === 0 ? (
@@ -261,7 +261,7 @@ export default async function PluginsPage() {
         aria-labelledby="agi-plugins-cta-title"
       >
         <h2 className="s-h2" id="agi-plugins-cta-title">
-          Install a pack from the catalogue.
+          Install a pack from the catalog.
         </h2>
         <div>
           <p>

@@ -26,7 +26,7 @@ The same three settings decide what the agent may do in a [cloud session](/docs/
 - **Run read-only actions without asking:** reads and read-only commands such as `ls`, `cat`, `grep`, `git status` and `git diff` run; file edits and commands that change the workspace wait.
 - **Run actions without asking:** file edits and most commands run; commands that delete or move files or change git state, such as `rm`, `mv`, `git commit` and `git checkout`, still wait.
 
-Installing dependencies with a package manager always asks unless you chose the third setting, because it downloads and runs third-party code. A command the agent cannot recognise as read-only is treated as one that changes things.
+Installing dependencies with a package manager always asks unless you chose the third setting, because it downloads and runs third-party code. A command the agent cannot recognize as read-only is treated as one that changes things.
 
 **Plan** mode is stricter than all three: reads and read-only commands run, any other command waits, and the agent has no tools to edit files.
 

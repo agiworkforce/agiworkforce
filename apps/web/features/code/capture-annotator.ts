@@ -13,14 +13,14 @@ export const CAPTURE_ANNOTATOR_COPY = {
     ellipse: 'Ellipse',
     arrow: 'Arrow',
   },
-  colour: 'Colour',
+  colour: 'Color',
   colours: {
     red: 'Red',
     amber: 'Amber',
     green: 'Green',
     blue: 'Blue',
-    text: 'Text colour',
-    page: 'Page colour',
+    text: 'Text color',
+    page: 'Page color',
   },
   weight: 'Line weight',
   weights: {

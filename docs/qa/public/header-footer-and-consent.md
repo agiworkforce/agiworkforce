@@ -224,7 +224,7 @@ First run: to confirm
 
 - Start: A new private window, 1280 by 800, `http://localhost:3000/pricing`.
 - State: No cookie choice is stored (a new private window has none). Global Privacy Control is off.
-- Anchors: The dialog's analytics switch is read aloud "Analytics cookies". About a second after load, a small card at the bottom: "Analytics is opt-in. We set no advertising cookies.", the link "Cookie policy", buttons "Necessary only" and "Allow analytics", a sliders button ("Customise") and a cross ("Close and reject non-essential cookies").
+- Anchors: The dialog's analytics switch is read aloud "Analytics cookies". About a second after load, a small card at the bottom: "Analytics is opt-in. We set no advertising cookies.", the link "Cookie policy", buttons "Necessary only" and "Allow analytics", a sliders button ("Customize") and a cross ("Close and reject non-essential cookies").
 
 ### Steps
 

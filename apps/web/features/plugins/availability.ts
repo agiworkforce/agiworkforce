@@ -113,10 +113,8 @@ export function pluginClientAvailabilityNote(statuses: SurfaceStatusMap = SURFAC
 
 export function pluginStatusMeaningNote(statuses: SurfaceStatusMap = SURFACE_STATUS): string {
   return [
-    'Website packs install only from reviewed embedded manifests.',
-    'CLI and Desktop packs still require a separately published, integrity-pinned artifact.',
+    'Some packs are ready now. The others are coming soon.',
     pluginClientAvailabilityNote(statuses),
-    'Until one of those paths exists, the entry remains declared and no control pretends to install it.',
   ]
     .filter(Boolean)
     .join(' ');
@@ -137,7 +135,7 @@ export function pluginStatusLabel(
   if (entry.status === 'suspended') return 'Suspended: installs stopped';
   if (entry.status === 'draft' || entry.status === 'in_review') return 'Not offered yet';
   if (cliCommand !== null) return directoryPackLabel(statuses);
-  return 'Declared: not installable yet';
+  return 'Coming soon';
 }
 
 export function pluginCliInstallNote(statuses: SurfaceStatusMap = SURFACE_STATUS): string {

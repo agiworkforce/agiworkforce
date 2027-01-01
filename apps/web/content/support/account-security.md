@@ -140,7 +140,7 @@ when you signed in rather than from your last request, so a session that is in
 constant use still ends and asks you to sign in again. The maximum is 30 days.
 
 Sessions are reported by your account provider across devices. Revoke anything
-you do not recognise.
+you do not recognize.
 
 ## Your identifiers
 

@@ -21,7 +21,7 @@ const CHIP_CLASS =
 const META_LABEL_CLASS = 'text-xs text-muted-foreground';
 const META_VALUE_CLASS = 'text-sm text-foreground';
 const ICON_BUTTON_CLASS =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
 export interface ModelCardProps {
   entry: ModelCatalogueEntry;
@@ -69,8 +69,8 @@ export function ModelCard({
           aria-pressed={isFavourite}
           aria-label={
             isFavourite
-              ? `Remove ${entry.displayName} from favourites`
-              : `Add ${entry.displayName} to favourites`
+              ? `Remove ${entry.displayName} from favorites`
+              : `Add ${entry.displayName} to favorites`
           }
           className={ICON_BUTTON_CLASS}
         >

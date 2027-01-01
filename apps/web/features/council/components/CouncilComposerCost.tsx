@@ -45,7 +45,10 @@ export function CouncilComposerCost({
     >
       <p>
         {[
-          t('council.menu.cost', 'Very high cost'),
+          t(
+            'council.menu.about',
+            'Several models answer together. Very high cost: uses much more of your limit.',
+          ),
           typical && ceiling
             ? t('council.composer.expected', 'Usually {{typical}}, at most {{ceiling}}', {
                 typical,
@@ -54,7 +57,7 @@ export function CouncilComposerCost({
             : null,
         ]
           .filter(Boolean)
-          .join('. ')}
+          .join(' ')}
       </p>
       {shortfall ? <p className="mt-0.5 text-warning-text">{shortfall}</p> : null}
     </div>

@@ -58,7 +58,7 @@ const NOT_OFFERED = [
   {
     label: 'OEM / white label',
     value:
-      'No OEM or white-label licence, and no embeddable gateway SDK. AGI is proprietary and is not currently licensed for embedding in another product.',
+      'No OEM or white-label license, and no embeddable gateway SDK. AGI is proprietary and is not currently licensed for embedding in another product.',
   },
   {
     label: 'Partner directory',
@@ -68,7 +68,7 @@ const NOT_OFFERED = [
 ] as const;
 
 const APPLY = { href: '#apply', label: 'Apply to partner' } as const;
-const CATALOGUE = { href: '/plugins', label: 'Browse the plugin catalogue' } as const;
+const CATALOGUE = { href: '/plugins', label: 'Browse the plugin catalog' } as const;
 const LISTING_STEPS = ['Uploaded', 'Scanned', 'Reviewed', 'Listed'] as const;
 
 export default function PartnersPage() {

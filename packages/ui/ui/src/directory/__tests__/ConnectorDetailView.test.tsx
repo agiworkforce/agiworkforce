@@ -126,12 +126,12 @@ describe('ConnectorDetailView anatomy', () => {
     expect(screen.getByText('list_customers')).toBeTruthy();
   });
 
-  it('prefers the long description and falls back to the summary', () => {
+  it('adds the long description, and says the summary only once without one', () => {
     renderDetail({ description: 'Scores every customer on health and churn risk.' });
     expect(screen.getByText('Scores every customer on health and churn risk.')).toBeTruthy();
     cleanup();
     renderDetail();
-    expect(screen.getAllByText('Customer health insights').length).toBe(2);
+    expect(screen.getAllByText('Customer health insights').length).toBe(1);
   });
 
   it('says whether sign-in is required and omits the row when unknown', () => {

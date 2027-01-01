@@ -6,10 +6,11 @@
  * messenger from the account menu's Get help, as Claude and ChatGPT keep their
  * launchers on the help centre. The documentation is left out too: its articles
  * have no gutter for the launcher, so it would lie over their text
- * (e2e/support-messenger-placement.spec.ts measures it), and so is /status, where
- * it could cover a failing check.
+ * (e2e/support-messenger-placement.spec.ts measures it), and so are /status, where
+ * it could cover a failing check, and /contact, where it lay over the fields of the
+ * form; that page opens the messenger from its text.
  */
-export const SUPPORT_WIDGET_ROUTE_PREFIXES: readonly string[] = ['/help', '/support', '/contact'];
+export const SUPPORT_WIDGET_ROUTE_PREFIXES: readonly string[] = ['/help', '/support'];
 
 export function isSupportWidgetVisible(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

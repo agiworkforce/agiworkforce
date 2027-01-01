@@ -49,8 +49,6 @@ export const CONNECTORS_COMING_SOON_MESSAGE = 'Connectors are coming soon.';
 export const CONNECTORS_COMING_SOON_DETAIL =
   'Some apps connect today. More connectors are coming soon.';
 
-export const CONNECTOR_COMING_SOON_NOTICE = 'This connector is coming soon.';
-
 /**
  * A Google connector refused because Google limits how many accounts may sign in to an OAuth
  * app it has not verified yet. Distinct from coming soon: the connector is released, the

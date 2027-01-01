@@ -10,7 +10,7 @@ import {
   isOrganizationAdminRole,
   type TeamSeatType,
 } from '@agiworkforce/types';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Building2, Copy, Mail, RefreshCw, RotateCw, Trash2, Users, X } from 'lucide-react';
 import {
   AlertDialog,
@@ -206,10 +206,13 @@ function InlineError({ error }: { error: Error | null | undefined }) {
 export function TeamSection({
   active = true,
   showHeader = true,
+  belowHeader = null,
 }: {
   active?: boolean;
   /** False where the host page already titles it (the workspace console's Members page). */
   showHeader?: boolean;
+  /** A row the host places under the title, above the workspace itself. */
+  belowHeader?: ReactNode;
 }) {
   const overviewQuery = useOrganizationOverview();
   const overview = overviewQuery.data;
@@ -711,6 +714,7 @@ export function TeamSection({
         )}
 
         {confirmDialog}
+        {belowHeader}
         {workspacePicker}
 
         {!access.canManageTeam ? (
@@ -829,6 +833,7 @@ export function TeamSection({
         </div>
       )}
 
+      {belowHeader}
       {workspacePicker}
 
       {!access.canManageTeam ? (

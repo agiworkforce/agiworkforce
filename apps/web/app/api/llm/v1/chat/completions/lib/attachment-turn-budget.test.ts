@@ -55,7 +55,7 @@ function words(count: number, seed = 0): string {
 }
 
 function cardMarker(index: number, live = true): LargeFileCardMarker {
-  const first = `[attached file: report-${index}.csv (text/csv), 30.0 MiB, id ${assetId(index)}]`;
+  const first = `[attached file: report-${index}.csv (text/csv), 30.0 MB, id ${assetId(index)}]`;
   return {
     assetId: assetId(index),
     live,

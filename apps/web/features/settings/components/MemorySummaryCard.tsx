@@ -183,7 +183,7 @@ function OwnedMemorySummaryCard({
         </div>
       ) : data && data.memoryCount === 0 ? (
         <p style={{ margin: 0, fontSize: 14, color: 'var(--text-2)' }}>
-          Nothing is saved yet, so there is nothing to summarise.
+          Nothing is saved yet, so there is nothing to summarize.
         </p>
       ) : (
         <>
@@ -194,11 +194,11 @@ function OwnedMemorySummaryCard({
             </>
           ) : data?.generatedAt ? (
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-2)' }}>
-              Your memories do not say enough yet to summarise.
+              Your memories do not say enough yet to summarize.
             </p>
           ) : (
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-2)' }}>
-              AGI has not summarised your saved memories yet.
+              AGI has not summarized your saved memories yet.
             </p>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>

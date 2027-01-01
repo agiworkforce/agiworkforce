@@ -20,6 +20,7 @@ import {
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
 import { toUserMessage } from '@/lib/user-error-message';
 import { ChipInput, useUnsavedChangesGuard } from '@agiworkforce/ui';
+import { ConsoleField } from './ConsoleField';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -174,26 +175,25 @@ function PluginPolicySection({
       </div>
       <div className="flex flex-col gap-4 px-5 py-4">
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (valid && canEdit) approve();
           }}
         >
-          <label htmlFor="plugin-policy-key" className="sr-only">
-            Plugin key
-          </label>
-          <input
-            id="plugin-policy-key"
-            value={value}
-            disabled={!canEdit}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder="plugin-key"
-            autoComplete="off"
-            spellCheck={false}
-            className={inputClass}
-            style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
-          />
+          <ConsoleField label="Plugin key" style={{ flex: '1 1 12rem' }}>
+            <input
+              id="plugin-policy-key"
+              value={value}
+              disabled={!canEdit}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder="plugin-key"
+              autoComplete="off"
+              spellCheck={false}
+              className={inputClass}
+              style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
+            />
+          </ConsoleField>
           <button
             type="submit"
             disabled={!canEdit || !valid}
@@ -339,26 +339,25 @@ function WebDomainPolicySection({
       </div>
       <div className="flex flex-col gap-4 px-5 py-4">
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (domain && canEdit) allow(domain);
           }}
         >
-          <label htmlFor="web-domain-policy-site" className="sr-only">
-            Website
-          </label>
-          <input
-            id="web-domain-policy-site"
-            value={value}
-            disabled={!canEdit}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder="example.com"
-            autoComplete="off"
-            spellCheck={false}
-            className={inputClass}
-            style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
-          />
+          <ConsoleField label="Website" style={{ flex: '1 1 12rem' }}>
+            <input
+              id="web-domain-policy-site"
+              value={value}
+              disabled={!canEdit}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder="example.com"
+              autoComplete="off"
+              spellCheck={false}
+              className={inputClass}
+              style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
+            />
+          </ConsoleField>
           <button
             type="submit"
             disabled={!canEdit || !domain}

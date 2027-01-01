@@ -367,6 +367,7 @@ export function WebSettingsModal({
     return badge ? { [PLUGINS_PANE]: badge } : undefined;
   }, [connectors.navBadges]);
 
+  const [accountPageEnd, setAccountPageEnd] = useState<HTMLElement | null>(null);
   /** The sections an entry holds, stacked in order, each under the name it had as an entry. */
   const stacked = (entry: WebSettingsPane, contents: readonly React.ReactNode[]) => {
     const keys = WEB_SETTINGS_STACKED_SECTIONS[entry] ?? [entry];
@@ -423,21 +424,26 @@ export function WebSettingsModal({
         key="account"
         emailEditorActive={open && pane === 'account'}
         deletionActionsActive={open && pane === 'account'}
+        endOfPage={accountPageEnd}
       />,
-      <SecuritySection
-        key="security"
-        deviceSignInActive={open && pane === 'account'}
-        twoFactorActive={open && pane === 'account'}
-        passwordEditorActive={open}
-        signInMethodsActive={open && pane === 'account'}
-      />,
+      <Fragment key="security">
+        <SecuritySection
+          deviceSignInActive={open && pane === 'account'}
+          twoFactorActive={open && pane === 'account'}
+          passwordEditorActive={open}
+          signInMethodsActive={open && pane === 'account'}
+        />
+        <div ref={setAccountPageEnd} />
+      </Fragment>,
     ]),
     team: (
       <div
         style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-4)' }}
       >
-        <WorkspaceConsolePointer />
-        <TeamSection active={open && activeSection === 'team'} />
+        <TeamSection
+          active={open && activeSection === 'team'}
+          belowHeader={<WorkspaceConsolePointer />}
+        />
       </div>
     ),
     // Retire privacy intents on close, before the dialog's exit animation ends.

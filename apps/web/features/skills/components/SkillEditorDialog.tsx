@@ -65,6 +65,20 @@ const IMPORT_MAX_BYTES = SKILL_DRAFT_BODY_MAX_LENGTH * 2;
 const IMPORT_TOO_LARGE = 'That file is too large to be a SKILL.md.';
 const IMPORT_UNREADABLE = 'That file could not be read.';
 
+const errorIdOf = (fieldId: string) => `${fieldId}-error`;
+
+function describedByError(fieldId: string, message: string | undefined) {
+  return message ? ({ 'aria-invalid': true, 'aria-describedby': errorIdOf(fieldId) } as const) : {};
+}
+
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  return message ? (
+    <p id={errorIdOf(id)} role="alert" className="text-xs text-danger">
+      {message}
+    </p>
+  ) : null;
+}
+
 export function SkillEditorDialog({
   open,
   onOpenChange,
@@ -148,12 +162,18 @@ export function SkillEditorDialog({
   };
 
   const validation = validateSkillDraft(draft);
-  const showValidation = touched && !validation.ok;
+  const fieldErrors = touched ? validation.fields : {};
+  const draftErrors =
+    touched && Object.keys(validation.fields).length === 0 ? validation.errors : [];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched(true);
-    if (!validation.ok) return;
+    if (!validation.ok) {
+      const { name, description } = validation.fields;
+      document.getElementById(name ? nameId : description ? descriptionId : bodyId)?.focus();
+      return;
+    }
     await onSubmit({
       name: draft.name.trim(),
       description: draft.description.trim(),
@@ -213,7 +233,9 @@ export function SkillEditorDialog({
                   placeholder="release-notes"
                   maxLength={SKILL_DRAFT_NAME_MAX_LENGTH}
                   autoFocus={mode === 'create'}
+                  {...describedByError(nameId, fieldErrors.name)}
                 />
+                <FieldError id={nameId} message={fieldErrors.name} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={descriptionId}>Description</Label>
@@ -226,7 +248,9 @@ export function SkillEditorDialog({
                   placeholder="What this does and when to use it."
                   rows={2}
                   maxLength={SKILL_DRAFT_DESCRIPTION_MAX_LENGTH}
+                  {...describedByError(descriptionId, fieldErrors.description)}
                 />
+                <FieldError id={descriptionId} message={fieldErrors.description} />
               </div>
               <div className="flex flex-1 flex-col gap-1.5">
                 <Label htmlFor={bodyId}>Instructions</Label>
@@ -244,8 +268,10 @@ export function SkillEditorDialog({
                     className="min-h-[220px] resize-y font-mono text-xs"
                     spellCheck={false}
                     maxLength={SKILL_DRAFT_BODY_MAX_LENGTH}
+                    {...describedByError(bodyId, fieldErrors.body)}
                   />
                 )}
+                <FieldError id={bodyId} message={fieldErrors.body} />
                 {bodyError ? (
                   <p role="alert" className="text-xs text-danger">
                     {bodyError}
@@ -294,9 +320,9 @@ export function SkillEditorDialog({
                 </section>
               ) : null}
             </div>
-            {showValidation ? (
+            {draftErrors.length > 0 ? (
               <ul role="alert" className="list-disc space-y-1 ps-4 text-xs text-danger">
-                {validation.errors.map((error) => (
+                {draftErrors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
               </ul>

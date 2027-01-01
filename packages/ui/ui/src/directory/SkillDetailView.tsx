@@ -44,8 +44,17 @@ import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const SKILL_DELETE_LABEL = 'Delete skill';
 const SKILL_DELETE_HINT = "Deleting removes this skill for good. It can't be recovered.";
+const SKILL_ENTRY_FILE = /(?:^|\/)skill\.md$/i;
 const EMPTY_TOOLS: readonly string[] = [];
 const EMPTY_CONNECTORS: readonly DirectoryPluginConnectorSetting[] = [];
+
+/** A skill opens on what it does, whatever else its folder holds. */
+function skillEntryPath(files: DirectorySkillDetail['files']): string {
+  const entry = files
+    .filter((file) => SKILL_ENTRY_FILE.test(file.path))
+    .sort((left, right) => left.path.split('/').length - right.path.split('/').length)[0];
+  return (entry ?? files[0])?.path ?? '';
+}
 
 function formatAddedAt(value: string | undefined): string {
   return value ? formatDaysAgo(value) : '';
@@ -143,10 +152,12 @@ export function SkillDetailView({
   onSetEnabled,
   onTryInChat,
   onOpenConnector,
+  renderMarkdown,
   busy,
 }: {
   detail: DirectorySkillDetail;
-  onBack: () => void;
+  /** Left out where the host already shows the way back. */
+  onBack?: (() => void) | undefined;
   onInstall?: () => void;
   onUninstall?: () => void;
   onDelete?: () => void;
@@ -157,17 +168,20 @@ export function SkillDetailView({
   onSetEnabled?: (enabled: boolean) => Promise<void> | void;
   onTryInChat?: () => void;
   onOpenConnector?: (connectorId: string) => void;
+  renderMarkdown?: ((content: string) => ReactNode) | undefined;
   busy?: boolean;
 }) {
-  const entryPath = detail.files[0]?.path ?? '';
+  const entryPath = skillEntryPath(detail.files);
   const [selectedPath, setSelectedPath] = useState(entryPath);
   const [loaded, setLoaded] = useState<Record<string, string>>({});
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileLoading, setFileLoading] = useState(false);
 
   const selected = useMemo(
-    () => detail.files.find((file) => file.path === selectedPath) ?? detail.files[0],
-    [detail.files, selectedPath],
+    () =>
+      detail.files.find((file) => file.path === selectedPath) ??
+      detail.files.find((file) => file.path === entryPath),
+    [detail.files, selectedPath, entryPath],
   );
   const path = selected?.path;
   const inline = selected?.content;
@@ -205,7 +219,7 @@ export function SkillDetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <DirectoryBackLink onBack={onBack} />
+      {onBack ? <DirectoryBackLink onBack={onBack} /> : null}
       <DirectoryDetailHeader
         title={detail.name}
         name={detail.name}
@@ -288,6 +302,7 @@ export function SkillDetailView({
               content={content}
               previewable={previewable}
               onCopy={onCopyContent}
+              renderMarkdown={renderMarkdown}
               {...(onDownloadFile
                 ? { onDownload: () => void onDownloadFile(detail.id, path) }
                 : {})}

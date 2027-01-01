@@ -36,6 +36,7 @@ import {
   type WorkspaceRolesResult,
 } from '../hooks/use-workspace-roles';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { ConsoleField } from './ConsoleField';
 
 // A legacy key still names a stored grant and an admin key scope, so both
 // vocabularies read the same sentence rather than one of them falling back.
@@ -650,7 +651,7 @@ function CreateWorkspaceGroup() {
 
   return (
     <form
-      className="flex flex-wrap items-center gap-2 border-b px-5 py-3"
+      className="flex flex-wrap items-end gap-2 border-b px-5 py-3"
       style={{ borderColor: 'var(--settings-border)' }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -658,14 +659,14 @@ function CreateWorkspaceGroup() {
         create.mutate({ name: name.trim() }, { onSuccess: () => setName('') });
       }}
     >
-      <input
-        aria-label="New group name"
-        placeholder="New group name"
-        value={name}
-        maxLength={255}
-        onChange={(event) => setName(event.target.value)}
-        style={{ ...controlStyle, minWidth: 0, flex: 1 }}
-      />
+      <ConsoleField label="New group name" style={{ flex: 1 }}>
+        <input
+          value={name}
+          maxLength={255}
+          onChange={(event) => setName(event.target.value)}
+          style={controlStyle}
+        />
+      </ConsoleField>
       <button type="submit" className={primaryButton} disabled={!name.trim() || create.isPending}>
         Create group
       </button>

@@ -734,7 +734,7 @@ Owner: `apps/web/app/globals.css`. What the web adds or maps for the signed-in p
 | `--popover-foreground` | `0 0% 9%` | `var(--neutral-fg-1)` | Through `--color-popover-foreground` |  |
 | `--primary-foreground` | `var(--neutral-fg-1)` | `var(--neutral-0)` | Through `--color-primary-foreground` |  |
 | `--secondary-foreground` | `0 0% 9%` | `var(--neutral-fg-1)` | Through `--color-secondary-foreground` |  |
-| `--muted-foreground` | `0 0% 40%` | `var(--neutral-fg-3)` | Through `--color-muted-foreground` | `215 25% 28%` in `@media (prefers-contrast: more) :root`<br>`210 30% 86%` in `@media (prefers-contrast: more) .dark`<br>`215 25% 28%` in `html[data-contrast='more']`<br>`210 30% 86%` in `html[data-contrast='more'].dark` |
+| `--muted-foreground` | `0 0% 40%` | `var(--neutral-fg-3)` | Yes | `215 25% 28%` in `@media (prefers-contrast: more) :root`<br>`210 30% 86%` in `@media (prefers-contrast: more) .dark`<br>`215 25% 28%` in `html[data-contrast='more']`<br>`210 30% 86%` in `html[data-contrast='more'].dark` |
 | `--accent-foreground` | `0 0% 9%` | `var(--neutral-fg-1)` | Through `--color-accent-foreground` |  |
 | `--sidebar-foreground` | `0 0% 24.7%` | `var(--neutral-fg-2)` | No |  |
 | `--sidebar-primary-foreground` | `0 0% 100%` | `0 0% 98%` | No |  |

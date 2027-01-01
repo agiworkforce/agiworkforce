@@ -139,7 +139,7 @@ export function DesignBriefDialog({
               aria-label="Style notes"
               value={brief.style}
               onChange={(event) => set('style', event.target.value)}
-              placeholder="Or describe it: colours, references, mood"
+              placeholder="Or describe it: colors, references, mood"
               className={cn(FIELD, 'min-h-11 sm:min-h-9')}
             />
           </fieldset>

@@ -50,7 +50,7 @@ export async function storeFeedbackScreenshot(
   const [, format, base64] = match as unknown as [string, string, string];
   const data = Buffer.from(base64, 'base64');
   if (data.byteLength === 0 || data.byteLength > MAX_SCREENSHOT_BYTES) {
-    throw createError.badRequest('Screenshot must be under 4 MiB');
+    throw createError.badRequest('Screenshot must be under 4 MB');
   }
   if (!isPrivateObjectStorageConfigured()) {
     logger.warn('feedback screenshot dropped: private object storage is not configured');

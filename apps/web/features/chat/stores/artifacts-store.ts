@@ -37,6 +37,7 @@ import type { ArtifactData } from '../components/artifacts/ArtifactPreview';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { conversationHoldsLocalTurns } from '../lib/local-origin';
 import { readArtifactDraft } from '../lib/artifact-drafts';
+import { isTabularArtifact } from '../lib/tabular-artifact';
 import {
   ARTIFACT_RECORD_KEY,
   ARTIFACT_RECORD_KEY_BESIDE_NEWER,
@@ -1287,7 +1288,8 @@ const actions = {
       _onlyOpenedIds = new Set(_onlyOpenedIds).add(id);
     }
     actions.addArtifactForMessage(messageId, code, conversationId);
-    actions.openArtifactForEditing(id);
+    if (isTabularArtifact(code)) _sharedArtifactStore.getState().openArtifact(id);
+    else actions.openArtifactForEditing(id);
   },
 
   keepOpenedCode(id: string): void {

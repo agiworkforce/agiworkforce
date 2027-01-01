@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NO_PENDING_ACCOUNT_DELETION } from '@agiworkforce/cloud-contracts';
 import { queryKeys } from '@shared/stores/query-client';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountSection } from './AccountSection';
 
@@ -70,14 +71,29 @@ describe('AccountSection row density', () => {
     expect(document.querySelector('[class*="rounded-xl border"]')).toBeNull();
     expect(document.querySelector('[class*="rounded-lg border"]')).toBeNull();
   });
+
+  it('puts account deletion last, after the sections that follow this one', async () => {
+    const endOfPage = document.body.appendChild(document.createElement('div'));
+    renderAccountSection({ endOfPage });
+
+    const trigger = await screen.findByTestId('delete-account-trigger');
+    expect(endOfPage.contains(trigger)).toBe(true);
+
+    cleanup();
+    endOfPage.remove();
+    renderAccountSection();
+    const inline = await screen.findByTestId('delete-account-trigger');
+    const userId = await screen.findByText('Share this with support when reporting a problem.');
+    expect(userId.compareDocumentPosition(inline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
-function renderAccountSection() {
+function renderAccountSection(props: ComponentProps<typeof AccountSection> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(queryKeys.settings.accountDeletionStatus(), NO_PENDING_ACCOUNT_DELETION);
   return render(
     <QueryClientProvider client={client}>
-      <AccountSection />
+      <AccountSection {...props} />
     </QueryClientProvider>,
   );
 }

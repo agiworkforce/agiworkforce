@@ -579,7 +579,8 @@
     "copied": "Tableau copié",
     "copyFailed": "Échec de la copie, presse-papiers indisponible",
     "download": "Télécharger en CSV",
-    "close": "Fermer le tableau agrandi"
+    "close": "Fermer le tableau agrandi",
+    "open": "Ouvrir ce tableau à côté de la conversation"
   },
   "markdown": {
     "copy": "Copier",
@@ -1269,7 +1270,7 @@
       "used": "{{amount}} utilisés"
     },
     "menu": {
-      "cost": "Coût très élevé",
+      "about": "Plusieurs modèles répondent ensemble. Coût très élevé : consomme beaucoup plus de votre limite.",
       "local": "Council fonctionne dans le cloud. Démarrez une nouvelle conversation avec un modèle cloud.",
       "temporary": "Council a besoin d’une conversation enregistrée. Désactivez la conversation temporaire."
     },

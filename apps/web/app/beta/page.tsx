@@ -16,7 +16,7 @@ export default function BetaPage() {
       <Application
         id="agi-beta-title"
         title="Apply to test."
-        lead="Managed cloud is already open to everyone. The beta programme is for people who want builds before they ship and are willing to tell us when they break. We read every application and pick for a spread of surfaces, not a queue position."
+        lead="Managed cloud is already open to everyone. The beta program is for people who want builds before they ship and are willing to tell us when they break. We read every application and pick for a spread of surfaces, not a queue position."
       >
         <BetaApplicationForm />
       </Application>

@@ -24,7 +24,7 @@ function ConnectBody() {
         labelledBy="agi-connect-unknown-title"
       >
         <h1 className="s-h2" id="agi-connect-unknown-title">
-          Unrecognised device.
+          Unrecognized device.
         </h1>
         <p className="s-copy">
           AGI does not have a sign-in flow for this device type, so there is nothing to approve.

@@ -112,7 +112,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Scroll to "Workspace API keys" | "No workspace API keys", the link "API reference", "Key name", an expiry list and the permissions | 20 s |
-| 2 | Type `QA key` in "Workspace API key name" (hint "Key name") | "Create key" stays greyed out | 3 s |
+| 2 | Type `QA key` in "Key name" | "Create key" stays greyed out | 3 s |
 | 3 | Click one permission | "Create key" is ready | 3 s |
 | 4 | Choose "30 days" in "Workspace API key expiry" (the lines are "30 days", "90 days", "1 year", "No expiry") | The list shows it | 3 s |
 | 5 | Click "Create key" | A sign-in question may come, then "Copy the key now" with the key, "Copy key" and "I have stored it" | 40 s |

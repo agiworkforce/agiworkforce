@@ -4,6 +4,7 @@ import { Action } from '@/features/site/components/Action';
 import { ContactField } from '@/features/site/components/ContactField';
 import { SitePage } from '@/features/site/components/SitePage';
 import { ContactDraft } from '@/features/site/company/ContactDraft';
+import { MessageSupportLink } from '@/features/support/components/MessageSupportLink';
 import styles from '@/features/site/company/contact.module.css';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
@@ -16,12 +17,15 @@ export default function ContactPage() {
             Contact us
           </h1>
           <p className="s-lead">
-            Everything below is plain email. With an account, you can raise a support ticket from{' '}
+            <MessageSupportLink className="s-link">Message support</MessageSupportLink> for an
+            answer right away, with or without an account. With an account, your conversations stay
+            in{' '}
             <Link href="/settings/help" className="s-link">
               Settings, Help
-            </Link>{' '}
-            instead, and the replies stay on the ticket. Everything else sent to {CONTACT_EMAIL}{' '}
-            reaches a person who reads it. We do not run a forum, a Discord or a Slack community.
+            </Link>
+            . The form on this page opens an email in your own mail app, and a person reads
+            everything sent to {CONTACT_EMAIL}. We do not run a forum, a Discord or a Slack
+            community.
           </p>
           <div className="s-actions">
             <a href={contactMailto()} className="s-btn" data-kind="line">

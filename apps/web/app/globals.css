@@ -534,6 +534,23 @@
     accent-color: hsl(var(--primary));
   }
 
+  /* The default is half the text colour, 3.4 on white. */
+  ::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
+
+  /* Chromium fills an empty radio grey on a dark page, which reads as chosen or
+     as switched off. An empty choice is a ring in both themes. */
+  .dark input[type='radio']:not(:checked) {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid hsl(var(--muted-foreground));
+    border-radius: 50%;
+    background: transparent;
+  }
+
   input[type='range']:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background rounded-full;
   }
@@ -886,6 +903,24 @@ select:not([multiple], [size], [data-site] *) {
   outline: 1px solid var(--rule-strong);
   outline-offset: -1px;
   box-shadow: none;
+}
+
+/* A field with an error keeps a red line, with the caret in it or not. */
+:is(input, textarea, select)[aria-invalid='true']:not(
+    [type='checkbox'],
+    [type='radio'],
+    [data-site] *
+  ) {
+  border-color: var(--danger-text);
+}
+
+:is(input, textarea, select)[aria-invalid='true']:not(
+    [type='checkbox'],
+    [type='radio'],
+    [data-site] *
+  ):is(:focus, :focus-visible) {
+  border-color: var(--danger-text);
+  outline-color: var(--danger-text);
 }
 
 /* Transcript prose rhythm. Unlayered on purpose: the shared markdown renderer

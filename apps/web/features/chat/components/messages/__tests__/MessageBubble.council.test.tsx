@@ -35,7 +35,7 @@ function bubble(run: CouncilRun, content: string, isStreaming: boolean) {
   );
 }
 
-const EMPTY_NOTICE = /finished without returning a response/i;
+const EMPTY_NOTICE = /no answer came back/i;
 
 beforeEach(() => {
   vi.stubGlobal(

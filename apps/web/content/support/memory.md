@@ -40,7 +40,7 @@ workspace is active.
 ## What memory is designed not to keep
 
 AGI is designed not to save some details, even if you ask, and refuses them
-when it recognises them: passwords, keys and tokens, payment card and bank
+when it recognizes them: passwords, keys and tokens, payment card and bank
 account details, government ID numbers, biometric identifiers, street addresses
 and map coordinates, criminal history and immigration status.
 

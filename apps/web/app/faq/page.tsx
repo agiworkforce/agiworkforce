@@ -31,39 +31,24 @@ const ENTERPRISE_PLAN = BILLING_PLAN_PRICING.enterprise.label;
 
 const QA: Question[] = [
   {
-    topic: 'models',
-    title: 'How many providers do you support?',
-    body: `The CLI takes your own key for the ${CATALOG_SCOPES.byokProviders.text}, and the provider directory names each one. ${CLI_KEYS_OUTSIDE_CATALOG_NOTE} ${CLI_AVAILABILITY_NOTE} The CLI can additionally route to a custom OpenAI-compatible endpoint you declare in its own config file, over https or localhost only, and Local mode supports ${CLI_LOCAL_RUNTIMES.label}. Desktop and Web have no provider-key or local-model entry. The in-product catalog is the current source of truth.`,
-  },
-  {
-    topic: 'where',
-    title: 'What does BYOK mean here?',
-    body: `You bring your own API key on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} Keys stay in the local developer runtime and requests go directly to your provider. Usage is billed by the provider, not by AGI. ${BYOK_SURFACES.exclusion}`,
-  },
-  {
-    topic: 'where',
-    title: 'Can I run AGI fully offline?',
-    body: `Yes in the CLI after Ollama or LM Studio and a model are installed. ${CLI_AVAILABILITY_NOTE} Those Local conversations are not sent to AGI, and Local mode is free; downloading a model may require internet first. Desktop chat uses cloud, Desktop local coding sessions run the CLI and can use the same local models, and Mobile has no published release.`,
-  },
-  {
-    topic: 'models',
-    title: 'Can I switch models mid-conversation?',
-    body: 'Within the active trust boundary, yes: pick another supported model and the provider label updates before the next request leaves your machine. Moving between Local, Your key and Cloud is not an ordinary model switch. It requires an explicit fork or continuation with context selection, secret scanning, a payload preview, consent, and a visible destination label. Local content is never silently sent elsewhere.',
-  },
-  {
-    topic: 'models',
-    title: 'Can AGI make images and videos, or read a reply aloud?',
-    body: `You ask in a cloud chat on the web. ${mediaPlansSentence('image')} ${mediaPlansSentence('video')} ${readAloudNote()}`,
+    topic: 'plans',
+    title: 'Is it free, and what does Cloud cost?',
+    body: `The ${FREE_PLAN} plan on Cloud is open by default: sign in and start, no waitlist. Paid upgrades start from the pricing page; if they are not open to your account yet, you can join the upgrade waitlist there or enter an access code. Usage is metered and current plan details live on the pricing page. AGI still charges nothing for local models or your own key. Pricing is also the source of truth for which self-serve checkouts are configured for your region and billing cadence; ${TEAM_PLAN} is priced per seat when its checkout is available. ${ENTERPRISE_PLAN} is contract-scoped and sales-assisted, with a contact list for access and additional governance requirements.`,
   },
   {
     topic: 'plans',
-    title: 'What does Cloud cost?',
-    body: `The ${FREE_PLAN} plan on Cloud is open by default: sign in and start, no waitlist. Paid upgrades start from the pricing page; if they are not open to your account yet, you can join the upgrade waitlist there or enter an access code. Usage is metered and current plan details live on the pricing page. AGI still charges nothing for local models or your own key. Pricing is also the source of truth for which self-serve checkouts are configured for your region and billing cadence; ${TEAM_PLAN} is priced per seat when its checkout is available. ${ENTERPRISE_PLAN} is contract-scoped and sales-assisted, with a contact list for access and additional governance requirements.`,
+    title: 'What happens when I reach a usage limit?',
+    body: 'AGI says which limit you reached and when it resets. You can write again after that, or upgrade for more. Your chats stay as they are, and the pricing page has the current numbers.',
   },
   {
     topic: 'plans',
     title: 'How do I upgrade, downgrade, cancel, or get an invoice?',
     body: `Start an available self-serve upgrade from Pricing. For a Stripe-billed plan, open Settings, Billing and choose Manage billing to use the Stripe Customer Portal for plan changes, cancellation, payment methods, and invoices; a scheduled cancellation date is shown in Billing after it is recorded. App Store and Google Play subscriptions must be managed in the store that bills them. Operator-provisioned ${ENTERPRISE_PLAN} plans are handled through your organization. Refund eligibility is described in the Refund Policy.`,
+  },
+  {
+    topic: 'plans',
+    title: `Is there an ${ENTERPRISE_PLAN} plan?`,
+    body: `${ENTERPRISE_PLAN} is contract-scoped rather than self-serve. There is no checkout for it, so it starts with a conversation. On what actually exists rather than what is planned: SCIM directory provisioning, a customer-facing audit-log export (filterable and downloaded as JSONL at /workspace/audit), and per-workspace retention windows are all implemented, gated on the enterprise_controls entitlement and configured by your own workspace owner. ${enterpriseSsoAvailabilityNote()} What is NOT built: dedicated capacity, org-wide enforcement of members’ own keys, and data-region pinning, and we would rather say that here than let ${ENTERPRISE_PLAN} imply the whole category. Contact sales to discuss requirements and timing.`,
   },
   {
     topic: 'data',
@@ -78,7 +63,7 @@ const QA: Question[] = [
   {
     topic: 'data',
     title: 'Do you sell my data, or use it for ads?',
-    body: 'No to both. We do not sell personal data, we do not share it for cross-context behavioural advertising, we run no advertising and we set no advertising cookies. Analytics is opt-in and stays off until you turn it on. The third parties that do receive data, and exactly what each one gets, are listed on the subprocessors page.',
+    body: 'No to both. We do not sell personal data, we do not share it for cross-context behavioral advertising, we run no advertising and we set no advertising cookies. Analytics is opt-in and stays off until you turn it on. The third parties that do receive data, and exactly what each one gets, are listed on the subprocessors page.',
   },
   {
     topic: 'data',
@@ -101,19 +86,39 @@ const QA: Question[] = [
     body: 'Those are not badges anyone issues, so a plain yes would be worth nothing. What we publish instead is the working: a per-regime status ledger on the trust page with a date on every line and what would prove it, an India-specific notice under the Digital Personal Data Protection Act, and a security page that lists what we have NOT done alongside what we have. We hold no SOC 2 report and no ISO 27001 certificate, and we say so in the same places we say what we do have.',
   },
   {
-    topic: 'where',
-    title: 'Where does the CLI store my provider key?',
-    body: `The CLI stores provider credentials in the operating system credential store, except on Linux or when the keyring is turned off, where it uses owner-only files in its configuration directory. It keeps only non-secret provider names in its local index. Desktop accepts no provider key. ${BYOK_SURFACES.availability}`,
-  },
-  {
-    topic: 'plans',
-    title: `Is there an ${ENTERPRISE_PLAN} plan?`,
-    body: `${ENTERPRISE_PLAN} is contract-scoped rather than self-serve. There is no checkout for it, so it starts with a conversation. On what actually exists rather than what is planned: SCIM directory provisioning, a customer-facing audit-log export (filterable and downloaded as JSONL at /workspace/audit), and per-workspace retention windows are all implemented, gated on the enterprise_controls entitlement and configured by your own workspace owner. ${enterpriseSsoAvailabilityNote()} What is NOT built: dedicated capacity, org-wide enforcement of members’ own keys, and data-region pinning, and we would rather say that here than let ${ENTERPRISE_PLAN} imply the whole category. Contact sales to discuss requirements and timing.`,
-  },
-  {
     topic: 'data',
     title: 'Where do you host data?',
     body: 'Our primary database and sign-in service are in the United States. The other providers that handle your hosted data, and the region each one gives, are listed at /subprocessors; some are listed as Global edge. We do not offer data residency in the EU, the UK or India, and we are not publishing a date for one: if residency is a requirement for you, we do not meet it today. Local conversations never leave your device in the first place, and requests on your own key go from your client straight to your provider.',
+  },
+  {
+    topic: 'models',
+    title: 'How many providers do you support?',
+    body: `The CLI takes your own key for the ${CATALOG_SCOPES.byokProviders.text}, and the provider directory names each one. ${CLI_KEYS_OUTSIDE_CATALOG_NOTE} ${CLI_AVAILABILITY_NOTE} The CLI can additionally route to a custom OpenAI-compatible endpoint you declare in its own config file, over https or localhost only, and Local mode supports ${CLI_LOCAL_RUNTIMES.label}. Desktop and Web have no provider-key or local-model entry. The in-product catalog is the current source of truth.`,
+  },
+  {
+    topic: 'models',
+    title: 'Can I switch models mid-conversation?',
+    body: 'Within the active trust boundary, yes: pick another supported model and the provider label updates before the next request leaves your machine. Moving between Local, Your key and Cloud is not an ordinary model switch. It requires an explicit fork or continuation with context selection, secret scanning, a payload preview, consent, and a visible destination label. Local content is never silently sent elsewhere.',
+  },
+  {
+    topic: 'models',
+    title: 'Can AGI make images and videos, or read a reply aloud?',
+    body: `You ask in a cloud chat on the web. ${mediaPlansSentence('image')} ${mediaPlansSentence('video')} ${readAloudNote()}`,
+  },
+  {
+    topic: 'where',
+    title: 'What does BYOK mean here?',
+    body: `You bring your own API key on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} Keys stay in the local developer runtime and requests go directly to your provider. Usage is billed by the provider, not by AGI. ${BYOK_SURFACES.exclusion}`,
+  },
+  {
+    topic: 'where',
+    title: 'Can I run AGI fully offline?',
+    body: `Yes in the CLI after Ollama or LM Studio and a model are installed. ${CLI_AVAILABILITY_NOTE} Those Local conversations are not sent to AGI, and Local mode is free; downloading a model may require internet first. Desktop chat uses cloud, Desktop local coding sessions run the CLI and can use the same local models, and Mobile has no published release.`,
+  },
+  {
+    topic: 'where',
+    title: 'Where does the CLI store my provider key?',
+    body: `The CLI stores provider credentials in the operating system credential store, except on Linux or when the keyring is turned off, where it uses owner-only files in its configuration directory. It keeps only non-secret provider names in its local index. Desktop accepts no provider key. ${BYOK_SURFACES.availability}`,
   },
 ];
 
@@ -124,14 +129,14 @@ const MAKERS = [
 ];
 
 const TOPICS: readonly Topic[] = [
-  { id: 'models', name: 'Models and providers', piece: <MakersPiece makers={MAKERS} /> },
-  { id: 'where', name: 'Your keys and your computer', piece: <WherePiece /> },
   {
     id: 'plans',
     name: 'Plans and billing',
     piece: <PlansPiece plans={HOME_PLANS.map(({ name, price }) => ({ name, price }))} />,
   },
   { id: 'data', name: 'Your data', piece: <DataPiece /> },
+  { id: 'models', name: 'Models and providers', piece: <MakersPiece makers={MAKERS} /> },
+  { id: 'where', name: 'Your keys and your computer', piece: <WherePiece /> },
 ];
 
 export default function FaqPage() {
@@ -146,7 +151,7 @@ export default function FaqPage() {
               {QA.length} questions and answers.
             </h2>
             <p>
-              Providers, trust modes, cloud, billing, and what happens to your data. The short
+              Plans and billing, what happens to your data, models and your own keys. The short
               version of everything the rest of the site covers at length. For the data questions in
               more depth there is a page of its own at{' '}
               <Link href="/data-use">how we use your data</Link>, and the policy that governs them

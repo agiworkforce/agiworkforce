@@ -12,7 +12,7 @@ A model cannot see your situation. Tell it the goal, who the answer is for, and 
 
 | Less helpful    | More helpful                                                                                                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Summarise this. | Summarise this contract for a manager who has two minutes. List the three obligations with dates, then anything unusual.     |
+| Summarize this. | Summarize this contract for a manager who has two minutes. List the three obligations with dates, then anything unusual.     |
 | Fix the bug.    | The test in `orders.test.ts` times out since yesterday's change to the retry logic. Find the cause before changing anything. |
 
 Explaining why you want something helps the model make good choices you did not spell out.
@@ -52,7 +52,7 @@ You do not need to repeat yourself in every chat:
 
 ## Choose the model on purpose
 
-Auto picks a capable model for each message, which is the right choice most of the time. Pick a model by name when you need the same behaviour across many requests, such as a fixed format in an automation, or a specific ability like vision. [Models and Auto](/docs/models/auto-routing) explains both.
+Auto picks a capable model for each message, which is the right choice most of the time. Pick a model by name when you need the same behavior across many requests, such as a fixed format in an automation, or a specific ability like vision. [Models and Auto](/docs/models/auto-routing) explains both.
 
 ## What not to put in a prompt
 

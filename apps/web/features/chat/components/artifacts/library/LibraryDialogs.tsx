@@ -162,7 +162,7 @@ export function BrandKitDialog({
         <DialogHeader>
           <DialogTitle>New brand</DialogTitle>
           <DialogDescription>
-            Colours, fonts and voice to apply to decks and documents.
+            Colors, fonts and voice to apply to decks and documents.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">

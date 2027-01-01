@@ -111,7 +111,7 @@ export default function WaitlistPage() {
               ; if they are not open to your account yet, you can join the upgrade waitlist there or
               enter an access code. If you want builds before they ship instead,{' '}
               <Link href="/beta" className="s-link">
-                apply to the beta programme
+                apply to the beta program
               </Link>
               .
             </p>

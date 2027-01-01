@@ -46,7 +46,7 @@ export const AUTHORITATIVE_LINKS: Readonly<Record<HardAbstainCategory, Authorita
       },
       {
         path: '/trust',
-        title: 'Trust centre',
+        title: 'Trust center',
         description: 'Compliance posture and current attestations.',
       },
     ],

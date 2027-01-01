@@ -230,7 +230,8 @@ export function ConnectorDetailView({
   busy,
 }: {
   detail: DirectoryConnectorDetail;
-  onBack: () => void;
+  /** Left out where the host already shows the way back. */
+  onBack?: (() => void) | undefined;
   onConnect?: () => void;
   onRequestCredentials?: () => void;
   credentialForm?: ReactNode;
@@ -279,7 +280,7 @@ export function ConnectorDetailView({
 
   return (
     <div ref={rootRef} className="flex flex-col gap-5">
-      <DirectoryBackLink onBack={onBack} />
+      {onBack ? <DirectoryBackLink onBack={onBack} /> : null}
       <div className={DETAIL_HEADER_BAND}>
         <DirectoryDetailHeader
           title={detail.name}
@@ -322,10 +323,10 @@ export function ConnectorDetailView({
 
       {credentialForm ? <div data-testid="connector-credential-form">{credentialForm}</div> : null}
 
-      {comingSoon ? (
+      {comingSoon && detail.setupNotice ? (
         <div className={DETAIL_NOTICE} data-testid="connector-coming-soon-notice">
           <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <p>{detail.setupNotice ?? CONNECTOR_COMING_SOON_LABEL}</p>
+          <p>{detail.setupNotice}</p>
         </div>
       ) : null}
 
@@ -374,9 +375,11 @@ export function ConnectorDetailView({
         </Notice>
       ) : null}
 
-      <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-        {detail.description ?? detail.summary}
-      </p>
+      {detail.description && detail.description !== detail.summary ? (
+        <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+          {detail.description}
+        </p>
+      ) : null}
 
       <ToolList values={detail.tools ?? EMPTY_VALUES} />
 

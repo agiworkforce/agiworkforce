@@ -92,7 +92,7 @@ import {
  * the load-bearing half; the alpha framing was branding.
  */
 export const SCHEDULE_RELIABILITY_NOTE =
-  'An unattended run can fail or be skipped, and behaviour may change.';
+  'An unattended run can fail or be skipped, and behavior may change.';
 
 const SCHEDULE_PAGE_SIZE = MANAGED_CLOUD_SCHEDULES_DEFAULT_PAGE_SIZE;
 const RUN_PAGE_SIZE = MANAGED_CLOUD_SCHEDULE_RUNS_DEFAULT_PAGE_SIZE;

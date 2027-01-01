@@ -329,7 +329,7 @@ export const DIRECTORY_MANAGE_EMPTY_TITLES: Record<DirectorySectionKey, string> 
 };
 
 export const DIRECTORY_MANAGE_EMPTY_BODIES: Record<DirectorySectionKey, string> = {
-  skills: 'Browse the catalogue to add one, or write your own.',
+  skills: 'Browse the catalog to add one, or write your own.',
   connectors: 'Connect the tools and data sources you want AGI to reach.',
   plugins: 'Install a plugin to give AGI a bundle of skills and connectors at once.',
 };
@@ -351,7 +351,7 @@ export const INSTALL_CONFIRM_TITLE_PREFIX = 'Install';
 export const INSTALL_CONFIRM_CANCEL_LABEL = 'Cancel';
 
 export const SKILL_ENABLED_LABEL = 'Enable skill';
-export const SKILL_ENABLED_HINT = 'Turn this off to keep it in the catalogue without offering it.';
+export const SKILL_ENABLED_HINT = 'Turn this off to keep it in the catalog without offering it.';
 export const SKILL_TRY_IN_CHAT_LABEL = 'Try in chat';
 
 export function deleteSkillConfirmTitle(name: string): string {

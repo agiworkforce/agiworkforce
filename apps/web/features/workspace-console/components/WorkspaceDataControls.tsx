@@ -18,6 +18,7 @@ import { MemberPicker, memberDisplayName } from '@shared/components/people/Membe
 import { useTeamMembers } from '@/features/settings/hooks/use-settings-queries';
 import { toUserMessage } from '@/lib/user-error-message';
 import { shortDateTime } from '@shared/utils/format';
+import { ConsoleField } from './ConsoleField';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -367,23 +368,24 @@ export function WorkspaceDataControls() {
             Place a hold
           </p>
           <div className="flex flex-wrap gap-2">
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Matter name"
-              aria-label="Legal hold name"
-              maxLength={200}
-              style={{ ...controlStyle, flex: '1 1 200px' }}
-            />
-            <select
-              value={scope}
-              onChange={(event) => setScope(event.target.value as LegalHoldScope)}
-              aria-label="Legal hold scope"
-              style={controlStyle}
-            >
-              <option value="organization">Whole workspace</option>
-              <option value="member">One member</option>
-            </select>
+            <ConsoleField label="Matter name" style={{ flex: '1 1 200px' }}>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={200}
+                style={controlStyle}
+              />
+            </ConsoleField>
+            <ConsoleField label="Who it covers">
+              <select
+                value={scope}
+                onChange={(event) => setScope(event.target.value as LegalHoldScope)}
+                style={controlStyle}
+              >
+                <option value="organization">Whole workspace</option>
+                <option value="member">One member</option>
+              </select>
+            </ConsoleField>
             {scope === 'member' ? (
               <div className="min-w-0" style={{ flex: '1 1 240px' }}>
                 {members.isError ? (
@@ -414,14 +416,14 @@ export function WorkspaceDataControls() {
               </div>
             ) : null}
           </div>
-          <input
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Reason (recorded with the hold)"
-            aria-label="Legal hold reason"
-            maxLength={2000}
-            style={controlStyle}
-          />
+          <ConsoleField label="Reason, recorded with the hold">
+            <input
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={2000}
+              style={controlStyle}
+            />
+          </ConsoleField>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

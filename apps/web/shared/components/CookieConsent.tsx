@@ -231,8 +231,8 @@ export const CookieConsent = () => {
                   size="icon"
                   data-variant="secondary"
                   className="h-11 w-11 shrink-0 rounded-menu text-muted-foreground hover:text-foreground sm:h-9 sm:w-9"
-                  aria-label="Customise"
-                  title="Customise"
+                  aria-label="Customize"
+                  title="Customize"
                   onClick={() => setShowSettings(true)}
                 >
                   <SlidersHorizontal size={CLOSE_ICON_SIZE} aria-hidden="true" />

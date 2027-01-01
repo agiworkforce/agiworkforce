@@ -3,6 +3,7 @@
 import { RemainingCreditsNotice } from '@/features/settings/components/RemainingCreditsNotice';
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import {
@@ -161,8 +162,8 @@ const chevronRowStyle: CSSProperties = {
   ...rowStyle,
   width: '100%',
   background: 'transparent',
-  border: 'none',
-  borderBottom: '1px solid var(--settings-border)',
+  borderTop: 'none',
+  borderInline: 'none',
   textAlign: 'left',
   cursor: 'pointer',
 };
@@ -266,9 +267,12 @@ function AccountRow({
 export function AccountSection({
   emailEditorActive = true,
   deletionActionsActive = true,
+  endOfPage = null,
 }: {
   emailEditorActive?: boolean;
   deletionActionsActive?: boolean;
+  /** Where the page ends, when other sections follow this one: account deletion goes last. */
+  endOfPage?: HTMLElement | null;
 }) {
   const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const user = useAuthStore((s) => s.user);
@@ -428,6 +432,97 @@ export function AccountSection({
   const renewingStore = isStoreBillingSource(renewingPlanSource) ? renewingPlanSource : null;
   const deletedReceiptStore = deleteAccountMutation.data?.storeBilling ?? null;
 
+  const deletionRow = (
+    <div>
+      {pendingDeletion ? null : (
+        <AccountRow
+          label={<SettingName id="deleteAccount" />}
+          hintId="delete-account-hint"
+          hint={
+            deleteBlockedByPlan ? (
+              <span data-testid="delete-account-plan-note">
+                A {livePlanLabel} payment is still being collected. You can delete once it settles.
+              </span>
+            ) : endingPaidPlan ? (
+              <span data-testid="delete-account-plan-note">
+                Your cancelled {livePlanLabel} plan ends when your account is deleted
+                {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
+              </span>
+            ) : renewingStore ? (
+              <span data-testid="delete-account-plan-note">
+                {`Deleting doesn't cancel your ${livePlanLabel} plan. ${STORE_BILLING_NAME[renewingStore]} keeps charging until you  `}
+                <a
+                  href={STORE_SUBSCRIPTION_MANAGEMENT_URL[renewingStore]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: 'var(--chat-accent-primary-text)',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  cancel it there
+                </a>
+                .
+              </span>
+            ) : renewingPlanSource === 'stripe' ? (
+              <span data-testid="delete-account-plan-note">
+                Your {livePlanLabel} plan stops renewing and ends when your account is deleted
+                {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
+              </span>
+            ) : (
+              'Schedule permanent account deletion. You can cancel before the deadline.'
+            )
+          }
+        >
+          <button
+            type="button"
+            data-testid="delete-account-trigger"
+            aria-describedby="delete-account-hint"
+            disabled={
+              !canScheduleDeletion ||
+              deletionStatus.isFetching ||
+              deletionStatus.isLoading ||
+              deletionStatus.isError ||
+              !billingInitialized ||
+              deleteBlockedByPlan
+            }
+            onClick={() => {
+              if (!permitsDeletionAction(renderedDeletionStatus, 'schedule')) return;
+              setDeleteStatusSnapshot(renderedDeletionStatus ?? null);
+              setDeleteConfirmInput('');
+              deleteAccountMutation.reset();
+              setShowDeleteDialog(true);
+            }}
+            style={deleteBlockedByPlan ? blockedDangerButtonStyle : dangerButtonStyle}
+          >
+            Delete
+          </button>
+        </AccountRow>
+      )}
+      {(deletionStatus.isError || deletionStatus.isInvalidated) && (
+        <p role="alert" style={{ ...errorTextStyle, padding: 'var(--space-3) 0 0' }}>
+          {deletionStatus.isError
+            ? 'Could not check whether a deletion is already pending. '
+            : 'Deletion status needs to be checked again. '}
+          <button
+            type="button"
+            onClick={() => void deletionStatus.refetch()}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: 'var(--chat-accent-primary-text)',
+              textDecoration: 'underline',
+              cursor: 'pointer',
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div
       {...ENGLISH_ONLY}
@@ -519,93 +614,7 @@ export function AccountSection({
                   </button>
                 )}
               </AccountRow>
-            ) : (
-              <AccountRow
-                label={<SettingName id="deleteAccount" />}
-                hintId="delete-account-hint"
-                hint={
-                  deleteBlockedByPlan ? (
-                    <span data-testid="delete-account-plan-note">
-                      A {livePlanLabel} payment is still being collected. You can delete once it
-                      settles.
-                    </span>
-                  ) : endingPaidPlan ? (
-                    <span data-testid="delete-account-plan-note">
-                      Your cancelled {livePlanLabel} plan ends when your account is deleted
-                      {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
-                    </span>
-                  ) : renewingStore ? (
-                    <span data-testid="delete-account-plan-note">
-                      {`Deleting doesn't cancel your ${livePlanLabel} plan. ${STORE_BILLING_NAME[renewingStore]} keeps charging until you  `}
-                      <a
-                        href={STORE_SUBSCRIPTION_MANAGEMENT_URL[renewingStore]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          color: 'var(--chat-accent-primary-text)',
-                          textDecoration: 'underline',
-                        }}
-                      >
-                        cancel it there
-                      </a>
-                      .
-                    </span>
-                  ) : renewingPlanSource === 'stripe' ? (
-                    <span data-testid="delete-account-plan-note">
-                      Your {livePlanLabel} plan stops renewing and ends when your account is deleted
-                      {livePlanEnds ? `, not ${livePlanEnds}` : ''}. Unused time isn’t refunded.
-                    </span>
-                  ) : (
-                    'Schedule permanent account deletion. You can cancel before the deadline.'
-                  )
-                }
-              >
-                <button
-                  type="button"
-                  data-testid="delete-account-trigger"
-                  aria-describedby="delete-account-hint"
-                  disabled={
-                    !canScheduleDeletion ||
-                    deletionStatus.isFetching ||
-                    deletionStatus.isLoading ||
-                    deletionStatus.isError ||
-                    !billingInitialized ||
-                    deleteBlockedByPlan
-                  }
-                  onClick={() => {
-                    if (!permitsDeletionAction(renderedDeletionStatus, 'schedule')) return;
-                    setDeleteStatusSnapshot(renderedDeletionStatus ?? null);
-                    setDeleteConfirmInput('');
-                    deleteAccountMutation.reset();
-                    setShowDeleteDialog(true);
-                  }}
-                  style={deleteBlockedByPlan ? blockedDangerButtonStyle : dangerButtonStyle}
-                >
-                  Delete
-                </button>
-              </AccountRow>
-            )}
-            {(deletionStatus.isError || deletionStatus.isInvalidated) && (
-              <p role="alert" style={{ ...errorTextStyle, padding: 'var(--space-3) 0 0' }}>
-                {deletionStatus.isError
-                  ? 'Could not check whether a deletion is already pending. '
-                  : 'Deletion status needs to be checked again. '}
-                <button
-                  type="button"
-                  onClick={() => void deletionStatus.refetch()}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    color: 'var(--chat-accent-primary-text)',
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Retry
-                </button>
-              </p>
-            )}
+            ) : null}
 
             <div
               style={{
@@ -913,6 +922,7 @@ export function AccountSection({
           </div>
 
           <RecentActivityPanel />
+          {endOfPage ? createPortal(deletionRow, endOfPage) : deletionRow}
         </>
       )}
 

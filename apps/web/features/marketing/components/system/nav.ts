@@ -230,7 +230,7 @@ export const FOOTER_LEGAL = [
   { href: '/acceptable-use', label: 'Acceptable use' },
   { href: '/cookies', label: 'Cookies' },
   { href: '/security', label: 'Security' },
-  { href: '/trust', label: 'Trust centre' },
+  { href: '/trust', label: 'Trust center' },
   { href: '/accessibility', label: 'Accessibility' },
   { href: '/sitemap-page', label: 'Sitemap' },
 ] as const;

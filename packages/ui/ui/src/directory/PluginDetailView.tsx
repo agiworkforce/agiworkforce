@@ -813,7 +813,8 @@ export function PluginDetailView({
   busy,
 }: {
   detail: DirectoryPluginDetail;
-  onBack: () => void;
+  /** Left out where the host already shows the way back. */
+  onBack?: (() => void) | undefined;
   onInstall?: () => void;
   onUninstall?: () => void;
   onCopyLink?: () => void;
@@ -876,7 +877,7 @@ export function PluginDetailView({
 
   return (
     <div ref={rootRef} className="flex flex-col gap-5">
-      <DirectoryBackLink onBack={onBack} />
+      {onBack ? <DirectoryBackLink onBack={onBack} /> : null}
       <div className={DETAIL_HEADER_BAND}>
         <DirectoryDetailHeader
           title={detail.name}

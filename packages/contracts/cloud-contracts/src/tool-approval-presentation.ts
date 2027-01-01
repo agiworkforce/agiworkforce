@@ -326,7 +326,7 @@ export function cloudComputerApprovalNotice(
     });
   }
   if (computer.text) {
-    action = say('approval.computer.label', '{{action}}, labelled "{{text}}" by the page', {
+    action = say('approval.computer.label', '{{action}}, labeled "{{text}}" by the page', {
       action,
       text: computer.text,
     });

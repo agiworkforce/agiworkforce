@@ -1695,7 +1695,7 @@ describe('ChatComposerNew', () => {
       await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
       expect(screen.getByTestId('composer-council-pill')).toHaveTextContent('Council');
       expect(await screen.findByTestId('council-composer-cost')).toHaveTextContent(
-        'Very high cost',
+        'Very high cost: uses much more of your limit',
       );
       // The council chooses its models, so none is named beside it.
       expect(screen.queryByTestId('composer-footer')).not.toBeInTheDocument();
@@ -2212,7 +2212,7 @@ describe('ChatComposerNew', () => {
     expandPlusMenuMore();
     fireEvent.click(screen.getByText('Skills'));
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage skills' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'See skills' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('skills');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -2263,9 +2263,9 @@ describe('ChatComposerNew', () => {
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
     expect(screen.getByRole('group', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
-    expect(screen.getByText('No connectors connected yet.')).toBeInTheDocument();
+    expect(screen.getByText('Connect an app so AGI can use it.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage connectors' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Connect an app' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));

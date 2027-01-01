@@ -803,8 +803,13 @@ function RepositoryPicker({
           <RepositoryConnection state={state} />
 
           {state.status === 'error' && (
-            <div className={styles['repositoryEmpty']} role="status">
-              {CODE_COPY.repositoryLoadFailed}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className={`${styles['repositoryEmpty']} min-w-0 flex-1`} role="status">
+                {CODE_COPY.repositoryLoadFailed}
+              </div>
+              <button type="button" className={styles['secondaryButton']} onClick={reload}>
+                {CODE_COPY.repositoryTryAgain}
+              </button>
             </div>
           )}
 
@@ -887,14 +892,16 @@ function RepositoryPicker({
             </button>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              aria-disabled={state.status === 'loading' || undefined}
-              onClick={state.status === 'loading' ? undefined : reload}
-            >
-              {state.status === 'error' ? CODE_COPY.retry : CODE_COPY.repositoryRefresh}
-            </button>
+            {state.status === 'error' ? null : (
+              <button
+                type="button"
+                className={styles['secondaryButton']}
+                aria-disabled={state.status === 'loading' || undefined}
+                onClick={state.status === 'loading' ? undefined : reload}
+              >
+                {CODE_COPY.repositoryRefresh}
+              </button>
+            )}
             {state.status === 'ready' && (
               <a
                 className={styles['popoverToggle']}

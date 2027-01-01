@@ -548,7 +548,9 @@ export function VoiceModeSurface({
         />
       ))}
       {sendingChip}
-      {captionsOpen ? <VoiceCaptions lines={captions} /> : null}
+      {captionsOpen && (captions.length > 0 || status !== VOICE_SESSION_STATUS.error) ? (
+        <VoiceCaptions lines={captions} />
+      ) : null}
 
       {onVisualFrame && cameraAvailable ? (
         <div className="flex flex-col items-center gap-2">

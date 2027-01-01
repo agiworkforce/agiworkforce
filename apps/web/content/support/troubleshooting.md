@@ -125,7 +125,7 @@ shows where to look for the release.
 
 ## A response is stuck or never finishes
 
-While a reply is being written, the send button becomes a stop button labelled
+While a reply is being written, the send button becomes a stop button labeled
 "Stop the current response". Stop the reply, then regenerate it from the
 message's actions or send your message again. A reply that failed shows its
 error under the message, so read it before trying again. If replies stall in

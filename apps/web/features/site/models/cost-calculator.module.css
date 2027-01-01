@@ -31,6 +31,7 @@
 }
 
 [data-site] .examples {
+  flex-wrap: wrap;
   inline-size: 100%;
 }
 
