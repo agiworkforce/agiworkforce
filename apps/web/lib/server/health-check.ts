@@ -31,6 +31,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { logger } from '@/lib/logger';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
+import { checkoutPinnedClosed } from '@/lib/feature-flags/platform-levers';
 import { currentStripePriceRegistry, loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { isNotificationEmailConfigured } from '@/lib/services/notification-email-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
@@ -309,6 +310,7 @@ async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
   try {
     const stripe = getStripeClientOrNull();
     if (!stripe) {
+      if (checkoutPinnedClosed()) return { status: 'healthy', message: NOT_CONFIGURED };
       logger.error({ step }, 'Stripe health check failed');
       return { status: 'unhealthy', message: 'unavailable' };
     }

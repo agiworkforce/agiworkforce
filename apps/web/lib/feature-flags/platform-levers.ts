@@ -201,6 +201,12 @@ export function resolveLever(
   return { effective: stored, pinnedByEnv: false, source: 'runtime' };
 }
 
+/** The deployment itself says that nothing is sold, whatever the console's switch says. */
+export function checkoutPinnedClosed(): boolean {
+  const lever = LEVERS_BY_KEY.get(CHECKOUT_LEVER)!;
+  return resolveLever(lever, lever.envValue(), 'absent').pinnedByEnv;
+}
+
 export function storedLeverSetting(definition: FlagDefinition | null): StoredLever {
   if (!definition || definition.archivedAt !== null) return 'absent';
   if (definition.killSwitch) return 'off';

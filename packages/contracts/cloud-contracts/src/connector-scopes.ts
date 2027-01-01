@@ -380,7 +380,7 @@ const CONNECTOR_TOOL_SCOPE_REQUIREMENTS: Readonly<
     update_draft: one(GMAIL_COMPOSE),
     send_message: one(GMAIL_SEND),
     reply: one(GMAIL_READ, GMAIL_SEND),
-    forward: one(GMAIL_READ, GMAIL_SEND),
+    forward: one(GMAIL_MODIFY),
     ...Object.fromEntries(GMAIL_MODIFY_TOOLS.map((tool) => [tool, one(GMAIL_MODIFY)])),
     create_label: one(GMAIL_LABELS),
     update_label: one(GMAIL_LABELS),

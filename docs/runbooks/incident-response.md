@@ -542,7 +542,10 @@ failed, or a catalog price that exists under its `agi_*` lookup key cannot be
 sold: wrong amount, not tax-exclusive, not USD, a hand-set currency, a wrong
 cadence or missing `agi_plan` / `agi_interval` metadata. A catalog point with no
 price at all is not configured yet and does not fail the check; checkout stays
-closed for it. The public payload stays `unavailable`; the `Stripe health check
+closed for it. Where `STRIPE_SECRET_KEY` is unset and
+`STRIPE_CHECKOUT_ENABLED` pins checkout closed, the check is healthy and says `not
+configured`. So look for a missing key yourself when you close checkout while people
+already pay: the check cannot tell you then. The public payload stays `unavailable`; the `Stripe health check
 failed` log line carries a `step` field (`client`, `products.list`,
 `prices.list` or `price.usable`) and, for `price.usable`, each failing key with
 its problems. Chat, sign-in and every non-billing surface keep working. Check

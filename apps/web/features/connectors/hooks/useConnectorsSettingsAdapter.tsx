@@ -1386,7 +1386,7 @@ export function useConnectorsSettingsAdapter({
           </>
         ) : (
           <>
-            <ConnectorConsentSummary />
+            <ConnectorConsentSummary connectorId={connectorId} />
             <ConnectorScopeList
               connectorId={connectorId}
               requested={requestedPermissions?.[connectorId] ?? null}

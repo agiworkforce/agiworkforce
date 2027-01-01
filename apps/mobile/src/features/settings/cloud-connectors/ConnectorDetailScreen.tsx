@@ -1191,7 +1191,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
             )}
           />
 
-          <ConnectorConsentNotes />
+          <ConnectorConsentNotes connectorId={connection.connectorId} />
 
           {linksGroup}
 
@@ -1329,7 +1329,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
             </SettingsGroup>
           ) : null}
 
-          <ConnectorConsentNotes />
+          <ConnectorConsentNotes connectorId={listing.id} />
 
           {linksGroup}
         </>

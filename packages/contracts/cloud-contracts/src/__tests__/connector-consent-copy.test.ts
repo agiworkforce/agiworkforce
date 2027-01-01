@@ -4,9 +4,10 @@ import {
   CONNECTOR_CONSENT_ALLOW,
   CONNECTOR_CONSENT_DENY,
   CONNECTOR_CONSENT_HEADING,
-  CONNECTOR_CONSENT_POINTS,
   DISCOVERED_CONNECTOR_ACCESS_SENTENCE,
+  GOOGLE_CONNECTOR_IDS,
   connectorAccessSentence,
+  connectorConsentPoints,
   connectorConsentTitle,
   connectorRiskClass,
 } from '../index';
@@ -16,7 +17,36 @@ describe('connector consent copy', () => {
     expect(connectorConsentTitle('Gmail')).toBe('Connect Gmail?');
     expect([CONNECTOR_CONSENT_ALLOW, CONNECTOR_CONSENT_DENY]).toEqual(['Allow', 'Deny']);
     expect(CONNECTOR_CONSENT_HEADING).toBe('Before you connect');
-    expect(CONNECTOR_CONSENT_POINTS).toHaveLength(6);
+  });
+
+  const consentText = (connectorId: string) =>
+    connectorConsentPoints(connectorId)
+      .map((point) => point.body)
+      .join(' ');
+
+  it.each(GOOGLE_CONNECTOR_IDS)(
+    'tells %s what happens to Google data, as the code does it',
+    (id) => {
+      const text = consentText(id);
+      expect(text).toContain('Disconnecting also removes what it sent to your chats.');
+      expect(text).not.toContain('does not remove what past chats already hold');
+      expect(text).toContain('is sent to the AI provider that answers you');
+      expect(text).toContain('providers whose terms bar training on it');
+    },
+  );
+
+  it('keeps the promise about Google data away from a connector it is not true for', () => {
+    const text = consentText('notion');
+    expect(text).toContain('does not remove what past chats already hold');
+    expect(text).toContain('is sent to the AI provider that answers you');
+    expect(text).not.toContain('Google');
+  });
+
+  it('promises a custom server only what the code does for a Google address', () => {
+    const text = consentText('custom-1234');
+    expect(text).toContain('unless you signed in to a server at a Google address');
+    expect(text).toContain('What a server at a Google address returns goes only to providers');
+    expect(text).not.toContain('Google data');
   });
 
   it('states the access class, or how a discovered server lists its tools', () => {

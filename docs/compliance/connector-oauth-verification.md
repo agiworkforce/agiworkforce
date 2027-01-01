@@ -2,10 +2,29 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 On 2026-12-29 N1, N3 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
 read on 2026-12-20.
+
+**Google's reply of 2026-12-23** to the submission of 2026-12-20 asks for three things: fuller reasons
+for the seven Gmail, Calendar, Drive and Contacts scopes it names, a request that equals the Data Access
+list exactly, and a new video that shows every scope in full use. Read on 2027-01-01 before answering:
+
+- N2 comes first. Google's Gmail release notes say that since 2026-11-11 its Workspace servers refuse a
+  client without the agent mark
+  `[source: https://developers.google.com/workspace/gmail/release-notes, read 2027-01-01]`. The new video
+  has to show the marked client.
+- Google's setup page for its Calendar server names `calendar.calendarlist.readonly` and
+  `calendar.events`, not `calendar.readonly`
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`.
+  Whether we exchange it is the founder's decision.
+- The Gmail tool `forward` needs `gmail.modify`, which we do not request
+  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/forward, read 2027-01-01]`,
+  so it is no longer offered.
+- The connect dialog now says that a disconnect removes what Google sent, and that the AI provider that
+  answers receives it
+  `[code: packages/contracts/cloud-contracts/src/connector-consent-points.ts]`.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions
@@ -349,12 +368,13 @@ founder-action entry named.
   the sign-in scopes (`openid`, `userinfo.email`, `email`; N14), `gmail.readonly` and
   `gmail.compose`, and not `gmail.send`
   `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:26,33,50]`; a descriptor scope
-  above the ceiling is dropped. `send_message`, `reply`, `forward` and `send_composed_email` accept
-  any one of `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access, and `send_draft`
-  needs `gmail.compose`, `gmail.modify` or full mail access
-  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:318-319,376-378,385-386]`
-  (`reply` and `forward` also need a read scope). The two Gmail scopes the ceiling admits therefore
-  satisfy every send tool, and none needs `gmail.send`. `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
+  above the ceiling is dropped. `send_message`, `reply` and `send_composed_email` accept any one of
+  `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access (`reply` also needs a read scope),
+  and `send_draft` needs `gmail.compose`, `gmail.modify` or full mail access
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts, the gmail entry of
+CONNECTOR_TOOL_SCOPE_REQUIREMENTS]`. The two Gmail scopes the ceiling admits satisfy each of these
+  tools, and none needs `gmail.send`. `forward` needs `gmail.modify` or full mail access and is
+  withheld (2027-01-01). `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
   2026-12-20); its reconnect prompt carries no scope list of its own
   `[code: apps/web/lib/connectors/gmail-actions.ts:204-218]`, and its test asserts that the prompt lists
   the scopes the Gmail descriptor requests
