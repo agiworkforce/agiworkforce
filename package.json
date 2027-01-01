@@ -170,6 +170,7 @@
     "kg": "node scripts/query-knowledge-graph.mjs",
     "check:repo-organization": "node scripts/check-repo-organization.mjs",
     "check:workspace-scripts": "node --test scripts/check-workspace-scripts.test.mjs && node scripts/check-workspace-scripts.mjs",
+    "checks": "node scripts/checks/run.mjs",
     "ci:prove": "bash scripts/dev/heavy-job.sh node scripts/ci-lane-proof.mjs prove",
     "remote:cleanup": "node scripts/remote-ci/run.mjs --cleanup",
     "remote:list": "node scripts/remote-ci/run.mjs --list",

@@ -244,9 +244,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          knowledge_pg_package="$(dpkg-query -W -f '${binary:Package}\n' 'postgresql-[0-9]*' | grep -E '^postgresql-[0-9]+$' | sort -V | tail -n 1)"
-          knowledge_pg_initdb="$(dpkg -L "$knowledge_pg_package" | grep '/bin/initdb$')"
-          export PATH="$(dirname "$knowledge_pg_initdb"):$PATH"
+          # Ubuntu keeps the server programs off PATH; pnpm checks puts its own there.
+          if ! command -v initdb >/dev/null; then
+            knowledge_pg_package="$(dpkg-query -W -f '${binary:Package}\n' 'postgresql-[0-9]*' | grep -E '^postgresql-[0-9]+$' | sort -V | tail -n 1)"
+            knowledge_pg_initdb="$(dpkg -L "$knowledge_pg_package" | grep '/bin/initdb$')"
+            export PATH="$(dirname "$knowledge_pg_initdb"):$PATH"
+          fi
           postgres --version
           pnpm --filter @agiworkforce/web test:knowledge-lifecycle
 
