@@ -323,11 +323,35 @@ describe('what an artifact call that ends early settles at', () => {
     expect(left['actualCostMicrousd']).toBeGreaterThan(0);
   });
 
-  it('charges nothing to a viewer who leaves before the model wrote anything', async () => {
-    expect(await settledAfter([], 'aborted')).toMatchObject({
-      outcome: 'failed',
-      actualCostMicrousd: 0,
-    });
+  it('charges nothing to a viewer who leaves before the model wrote anything, and books an estimate', async () => {
+    const before = await settledAfter([], 'aborted');
+    expect(before).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    mocks.finalize.mockClear();
+    const thinking: StreamChunk = { type: 'thinking-delta', delta: 'Let me see. '.repeat(50) };
+    const thought = await settledAfter([thinking], 'aborted');
+    expect(thought).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+
+    const booked = [before, thought].map((end) => Number(end['absorbedProviderCostMicrousd']));
+    expect(booked[0]).toBeGreaterThan(0);
+    expect(booked[1]).toBeGreaterThan(booked[0]!);
+  });
+
+  it('books an estimate for an empty answer that came without counts', async () => {
+    const empty = await settledAfter([STOP], 'done');
+    expect(empty).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    expect(Number(empty['absorbedProviderCostMicrousd'])).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['503', true],
+    ['400', undefined],
+  ])('says whether the provider alone failed the call, for status %s', async (code, fault) => {
+    const failed = await settledAfter(
+      [USAGE, { type: 'error', message: 'the provider answered', code, retryable: false }],
+      'done',
+    );
+    expect(failed['absorbedProviderCostMicrousd']).toBeGreaterThan(0);
+    expect(failed['neverCharged']).toBe(fault);
   });
 
   it('records what a failed provider call cost without charging the viewer', async () => {
