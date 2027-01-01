@@ -87,6 +87,22 @@ describe('a published list', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('asks the store for the edition once for the visits of a few seconds', async () => {
+    await page();
+    const get = vi.spyOn(store, 'get');
+    now += 6_000;
+    vi.setSystemTime(now);
+    for (let visit = 0; visit < 20; visit += 1) await page();
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('is kept under a name without program text, so a job built apart renews what pages read', async () => {
+    await page();
+    expect(held.nextCache?.keys()).toEqual([
+      expect.stringMatching(/^published-list\|published-list\|plugin-registry\|registry\|/),
+    ]);
+  });
+
   it('shows a change on the next visit', async () => {
     expect(await page()).toBe('published');
     await suspend();
@@ -157,6 +173,7 @@ describe('a published list', () => {
     await page();
     database = 'suspended';
     await store.delete(`agi-published-list:${LIST}`);
+    later(1);
     expect(await page()).toBe('suspended');
   });
 

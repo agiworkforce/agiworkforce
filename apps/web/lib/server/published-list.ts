@@ -2,6 +2,8 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
+import type { KeyValueStore } from '@agiworkforce/key-value';
+
 import { logger } from '@/lib/logger';
 import { readRedisWithinBudget, wasRedisReadAbandoned } from '@/lib/server/bounded-redis-read';
 import { deploymentId } from '@/lib/server/hosting';
@@ -37,6 +39,19 @@ const KEPT_SECONDS = 60 * 60;
 const KEPT_WITHOUT_EDITION_SECONDS = 5 * 60;
 const NO_EDITION = 'none';
 const MS_PER_SECOND = 1_000;
+/** Without the edition a page may have to wake the database, which takes longer than this read. */
+const EDITION_READ_TIMEOUT_MS = 1_000;
+/** A page asks for the edition more than once, and a crawler opens many pages at a time. */
+const EDITION_REMEMBERED_MS = 5_000;
+
+type Remembered = Map<PublishedList, { edition: string; untilMs: number }>;
+const remembered = new WeakMap<KeyValueStore, Remembered>();
+
+function rememberedFrom(store: KeyValueStore): Remembered {
+  const known = remembered.get(store) ?? new Map();
+  remembered.set(store, known);
+  return known;
+}
 
 function editionKey(list: PublishedList): string {
   return `${EDITION_KEY_PREFIX}${list}`;
@@ -50,12 +65,22 @@ async function readEdition(list: PublishedList): Promise<string | null> {
   try {
     const store = getKeyValueStore();
     if (!store) return null;
-    const stored = await readRedisWithinBudget(store.get<string>(editionKey(list)));
+    const editions = rememberedFrom(store);
+    const known = editions.get(list);
+    if (known && Date.now() < known.untilMs) return known.edition;
+    const remember = (edition: string) => {
+      editions.set(list, { edition, untilMs: Date.now() + EDITION_REMEMBERED_MS });
+      return edition;
+    };
+    const stored = await readRedisWithinBudget(
+      store.get<string>(editionKey(list)),
+      EDITION_READ_TIMEOUT_MS,
+    );
     if (wasRedisReadAbandoned(stored) || stored === CHANGING) return null;
-    if (stored) return stored;
+    if (stored) return remember(stored);
     const first = newEdition();
     const mine = await store.set(editionKey(list), first, { onlyIfAbsent: true });
-    return mine ? first : null;
+    return mine ? remember(first) : null;
   } catch (error) {
     logger.warn({ error, list }, 'The edition of a published list could not be read');
     return null;
@@ -69,7 +94,11 @@ export function publishedReading<TResult>(
   read: () => Promise<TResult>,
 ): () => Promise<TResult> {
   const keptFor = (seconds: number) => {
-    const kept = cachedRenderInput(async (_edition: string, _period: number) => read(), {
+    const take = async (_edition: string, _period: number) => read();
+    // Next names a cache by the built text of this function too, and a page and the job that
+    // renews its reading are built apart. What tells readings apart is in `keyParts`.
+    Object.defineProperty(take, 'toString', { value: () => 'published-list' });
+    const kept = cachedRenderInput(take, {
       keyParts: ['published-list', list, part, deploymentId() ?? 'local'],
       tags: [list],
       revalidate: seconds,
@@ -96,6 +125,12 @@ export class PublishedListNotUpdatedError extends Error {
   }
 }
 
+/** For a job with more to write: what it changed stands, and it can report the pages at its end. */
+export function pagesNotTold(error: unknown): PublishedListNotUpdatedError {
+  if (error instanceof PublishedListNotUpdatedError) return error;
+  throw error;
+}
+
 async function writeEdition(
   list: PublishedList,
   edition: string,
@@ -103,6 +138,7 @@ async function writeEdition(
 ): Promise<void> {
   const store = getKeyValueStore();
   if (!store) return;
+  rememberedFrom(store).delete(list);
   const written = await store.set(
     editionKey(list),
     edition,

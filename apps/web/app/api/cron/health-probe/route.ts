@@ -251,7 +251,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // the second saves the visits of the next hour from waking it.
   if (!dbLowPowerEnabled()) return probe();
   void reportMissingMigrations();
-  const [response] = await Promise.all([probe(), renewPublicReadings()]);
+  const response = await probe();
+  // After the checks: some of them wait a second or two, and reading the lists could use that up.
+  await renewPublicReadings();
   return response;
 }
 

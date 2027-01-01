@@ -103,7 +103,7 @@ connector still reads the directory itself (`lib/server/published-list.ts`,
 
 Each list has an edition, a mark in the key-value store that is part of the cache key. The refresh
 jobs and every action on a plugin release announce the change, make it, and write a new edition, so
-the next visit reads the list again.
+a visit a few seconds later reads the list again.
 
 | What happened                                                              | A page shows the change                                                                                  |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |

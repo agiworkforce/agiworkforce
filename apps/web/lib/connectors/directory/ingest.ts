@@ -43,6 +43,7 @@ import type {
   DirectoryRecord,
   DirectorySource,
 } from '@/lib/connectors/directory/types';
+import { pagesNotTold } from '@/lib/server/published-list';
 
 const MS_PER_SECOND = 1_000;
 const CRAWL_BUDGET_FRACTION = 0.6;
@@ -453,10 +454,15 @@ async function runIngest(
 
   const wroteSnapshot = mode === 'bootstrap' || hasChanges || siteIcons.resolved.length > 0;
   let snapshot = existing;
+  let notTold: Error | null = null;
   if (wroteSnapshot) {
     const resolvedById = new Map(siteIcons.resolved.map((record) => [record.id, record]));
     snapshot = merged.map((record) => resolvedById.get(record.id) ?? record);
-    await writeSnapshotRecords(snapshot);
+    try {
+      await writeSnapshotRecords(snapshot);
+    } catch (error) {
+      notTold = pagesNotTold(error);
+    }
   }
 
   const lastSyncAt = !exhausted
@@ -472,6 +478,7 @@ async function runIngest(
     authProbeCursor: cursorAfterSweep(plan, probes, syncState.authProbeCursor),
     siteIconCursor: cursorAfterSweep(siteIconPlan, siteIcons, syncState.siteIconCursor),
   });
+  if (notTold) throw notTold;
 
   if (crawl.failedNames.length > 0) {
     logger.warn(

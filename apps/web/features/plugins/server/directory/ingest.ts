@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { pagesNotTold } from '@/lib/server/published-list';
 import {
   GITHUB_AUTHENTICATED_INSPECTIONS_PER_RUN,
   GITHUB_INSPECTION_CONCURRENCY,
@@ -508,7 +509,12 @@ async function runIngest(
   const prunedInspections: PluginInspectionMap = Object.fromEntries(
     Object.entries(inspections).filter(([key]) => referencedKeys.has(key)),
   );
-  await writePluginSnapshotRecords(merged.entries);
+  let notTold: Error | null = null;
+  try {
+    await writePluginSnapshotRecords(merged.entries);
+  } catch (error) {
+    notTold = pagesNotTold(error);
+  }
   await writePluginInspections(prunedInspections);
   const officialHash =
     manifests.fetched.find((marketplace) => marketplace.source.name === OFFICIAL_MARKETPLACE_NAME)
@@ -524,6 +530,7 @@ async function runIngest(
       merged.entries.map((entry) => [entry.id, firstSeenAt[entry.id] ?? entry.createdAt]),
     ),
   });
+  if (notTold) throw notTold;
 
   const skipped = manifests.fetched.reduce(
     (total, marketplace) => total + marketplace.manifest.skipped.length,
