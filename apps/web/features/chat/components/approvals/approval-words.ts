@@ -3,6 +3,7 @@ import {
   mcpToolQuestion,
   type ToolApprovalSay,
 } from '@agiworkforce/cloud-contracts';
+import { toolApprovalFieldLabel } from '@agiworkforce/types';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 
 const TRANSLATED_TOOLS: ReadonlySet<string> = new Set([
@@ -20,6 +21,9 @@ const TRANSLATED_TOOLS: ReadonlySet<string> = new Set([
 
 const TRANSLATED_FIELDS: ReadonlySet<string> = new Set([
   'to',
+  'cc',
+  'bcc',
+  'files',
   'subject',
   'body',
   'title',
@@ -57,5 +61,7 @@ export function approvalWords(toolName: string, say: ToolApprovalSay): ApprovalW
 }
 
 export function approvalField(field: string, say: ToolApprovalSay): string {
-  return TRANSLATED_FIELDS.has(field) ? say(`approval.field.${field}`, field) : field;
+  return TRANSLATED_FIELDS.has(field)
+    ? say(`approval.field.${field}`, field)
+    : toolApprovalFieldLabel(field);
 }

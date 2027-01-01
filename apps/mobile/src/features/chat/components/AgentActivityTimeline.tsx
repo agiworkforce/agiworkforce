@@ -542,6 +542,7 @@ function ToolRow({
               args={toolArgs}
               riskLevel={entry.approval?.riskLevel ?? approvalTool?.approvalRiskLevel}
               review={approvalTool ? toolCallApprovalReview(approvalTool) : undefined}
+              read={approvalTool?.approvalRead}
               decision={approvalDecision}
               approvalScope={approvalScope}
               guidance={approvalTool?.approvalGuidance}

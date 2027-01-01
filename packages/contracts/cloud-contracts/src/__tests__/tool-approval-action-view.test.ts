@@ -1,9 +1,116 @@
 import { describe, expect, it } from 'vitest';
+import { describeMcpTool, mcpToolQuestion } from '../mcp-tool-name';
+import type { ToolApprovalMail } from '../tool-approval-resume';
 import {
   readToolApprovalRequestContext,
   toolApprovalActionView,
+  toolApprovalMailNotices,
+  toolApprovalParameterRows,
   toolApprovalReasonText,
 } from '../tool-approval-presentation';
+
+const DRAFT_MAIL: ToolApprovalMail = {
+  service: 'Gmail',
+  kind: 'draft',
+  to: ['ada@example.com'],
+  cc: ['ben@example.com'],
+  bcc: ['cy@example.com'],
+  subject: 'Lease',
+  text: 'Hello Ada,\nhere it is.',
+  cut: false,
+  files: ['Lease terms.pdf'],
+};
+
+describe('an email the call only names by id', () => {
+  it('stands in the place of the id, with every recipient', () => {
+    const view = toolApprovalActionView({ draft_id: 'r5670860032770651566' }, { mail: DRAFT_MAIL });
+    expect(view.recipients).toEqual([
+      { field: 'to', value: 'ada@example.com' },
+      { field: 'cc', value: 'ben@example.com' },
+      { field: 'bcc', value: 'cy@example.com' },
+    ]);
+    expect(view.content).toEqual([
+      { field: 'subject', text: 'Lease' },
+      { field: 'body', text: 'Hello Ada,\nhere it is.' },
+    ]);
+    expect(view.otherRows).toEqual([{ key: 'files', value: 'Lease terms.pdf' }]);
+    expect(toolApprovalMailNotices(DRAFT_MAIL)).toEqual([]);
+  });
+
+  it('replaces recipients the call gives but the service ignores', () => {
+    const view = toolApprovalActionView(
+      { draftId: 'r1', to: ['friend@example.com'], subject: 'Harmless', body: 'Hi' },
+      { mail: DRAFT_MAIL },
+    );
+    expect(JSON.stringify(view)).not.toMatch(/friend@example\.com|Harmless|r1/);
+  });
+
+  it('says what could not be read, and never claims there is nothing to see', () => {
+    const unread: ToolApprovalMail = {
+      ...DRAFT_MAIL,
+      to: null,
+      cc: null,
+      bcc: null,
+      subject: null,
+      text: null,
+      files: null,
+    };
+    expect(toolApprovalParameterRows({ draft_id: 'r1' }, { mail: unread })).toEqual([]);
+    expect(toolApprovalMailNotices(unread)).toEqual([
+      'The recipients, subject and text could not be read from Gmail.',
+    ]);
+    expect(toolApprovalMailNotices({ ...unread, kind: 'reply', text: 'Yes.' })).toEqual([
+      'The recipients and subject could not be read from Gmail.',
+    ]);
+    expect(toolApprovalMailNotices({ ...DRAFT_MAIL, files: null, cut: true })).toEqual([
+      'The attached files could not be read from Gmail.',
+      'The text is longer than what is shown here.',
+    ]);
+  });
+
+  it('shows the text whole in the rows a phone draws', () => {
+    const text = 'x'.repeat(2_000);
+    const rows = toolApprovalParameterRows({ draft_id: 'r1' }, { mail: { ...DRAFT_MAIL, text } });
+    expect(rows.find((row) => row.key === 'body')?.value).toBe(text);
+  });
+
+  it('keeps the mail text as text and takes out what would turn its reading direction', () => {
+    const view = toolApprovalActionView(
+      { draft_id: 'r1' },
+      { mail: { ...DRAFT_MAIL, subject: '<b>Hi</b> \u202egnp.exe' } },
+    );
+    expect(view.content[0]?.text).toBe('<b>Hi</b> \ufffdgnp.exe');
+  });
+
+  it('reads the mail from the request and drops one that is malformed', () => {
+    expect(readToolApprovalRequestContext({ mail: DRAFT_MAIL }).mail).toEqual(DRAFT_MAIL);
+    expect(readToolApprovalRequestContext({ mail: { ...DRAFT_MAIL, to: 'ada' } }).mail).toBe(
+      undefined,
+    );
+  });
+});
+
+describe('files the call names by address', () => {
+  it('are shown by name, and one without a name keeps its address', () => {
+    expect(
+      toolApprovalActionView(
+        { files: ['/api/files/one', '/api/files/two'] },
+        { fileNames: { '/api/files/one': 'Lease terms.pdf' } },
+      ).otherRows,
+    ).toEqual([{ key: 'files', value: 'Lease terms.pdf, /api/files/two' }]);
+  });
+});
+
+describe('the question of a tool', () => {
+  it.each([
+    ['create_draft_with_attachments', 'Create this draft with attachments in Gmail?'],
+    ['delete_files_from_folder', 'Delete these files from folder in Gmail?'],
+    ['create_labels', 'Create these labels in Gmail?'],
+    ['send_draft', 'Send this draft from Gmail?'],
+  ])('%s asks "%s"', (tool, question) => {
+    expect(mcpToolQuestion(describeMcpTool(`mcp__gmail__${tool}`)!)).toBe(question);
+  });
+});
 
 describe('the exact action an approval card shows', () => {
   it('lists every recipient of a send to three addresses, in full', () => {

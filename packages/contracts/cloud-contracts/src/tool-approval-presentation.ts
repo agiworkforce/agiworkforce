@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/types';
 import {
   ToolApprovalRequestContextWireSchema,
+  type ToolApprovalMail,
   type ToolApprovalRequestContext,
   type ToolApprovalRequestReason,
   type ToolApprovalReview,
@@ -171,12 +172,99 @@ export function toolApprovalParameterValue(value: unknown): string {
     : text;
 }
 
+/** What the server read for the question, beside the call's own arguments. */
+export type ToolApprovalRead = Pick<ToolApprovalRequestContext, 'mail' | 'fileNames'>;
+
+const ID_FIELD = /(?:^|_)ids?$|[a-z0-9]Ids?$/;
+/** Arguments the mail the server read stands for, or that say how to address it. */
+const MAIL_FIELDS = new Set([
+  'to',
+  'cc',
+  'bcc',
+  'subject',
+  'body',
+  'htmlbody',
+  'attachments',
+  'replyall',
+]);
+
+function withFileNames(value: unknown, names: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((entry) => withFileNames(entry, names));
+  return typeof value === 'string' ? (names.get(value) ?? value) : value;
+}
+
+/**
+ * The call as a person reads it: the email or the files the server looked up stand where the call
+ * only names them by id. The arguments themselves stay whole in `toolApprovalRawParameters`.
+ */
+export function toolApprovalShownParameters(
+  parameters: Record<string, unknown> | undefined,
+  { mail, fileNames }: ToolApprovalRead = {},
+): Record<string, unknown> {
+  const names = new Map(Object.entries(fileNames ?? {}));
+  const named = Object.fromEntries(
+    Object.entries(parameters ?? {}).map(([key, value]) => [key, withFileNames(value, names)]),
+  );
+  if (!mail) return named;
+  return {
+    ...(mail.to ? { to: mail.to } : {}),
+    ...(mail.cc?.length ? { cc: mail.cc } : {}),
+    ...(mail.bcc?.length ? { bcc: mail.bcc } : {}),
+    ...(mail.subject !== null ? { subject: mail.subject } : {}),
+    ...(mail.text !== null ? { body: mail.text } : {}),
+    ...(mail.files?.length ? { files: mail.files } : {}),
+    ...Object.fromEntries(
+      Object.entries(named).filter(
+        ([key]) => !ID_FIELD.test(key) && !MAIL_FIELDS.has(key.toLowerCase()),
+      ),
+    ),
+  };
+}
+
+/** What the person must know about the email shown: each part that is missing from it. */
+export function toolApprovalMailNotices(
+  mail: ToolApprovalMail | undefined,
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
+): string[] {
+  if (!mail) return [];
+  const service = { service: mail.service };
+  const notices: string[] = [];
+  if (mail.to === null || mail.cc === null || mail.bcc === null || mail.subject === null) {
+    notices.push(
+      mail.kind === 'draft'
+        ? say(
+            'approval.mail.draftUnread',
+            'The recipients, subject and text could not be read from {{service}}.',
+            service,
+          )
+        : say(
+            'approval.mail.replyUnread',
+            'The recipients and subject could not be read from {{service}}.',
+            service,
+          ),
+    );
+  } else if (mail.files === null) {
+    notices.push(
+      say(
+        'approval.mail.filesUnread',
+        'The attached files could not be read from {{service}}.',
+        service,
+      ),
+    );
+  }
+  if (mail.cut) {
+    notices.push(say('approval.mail.cut', 'The text is longer than what is shown here.'));
+  }
+  return notices;
+}
+
 export function toolApprovalParameterRows(
   parameters: Record<string, unknown> | undefined,
+  read: ToolApprovalRead = {},
 ): ToolApprovalParameterRow[] {
-  return Object.entries(parameters ?? {}).map(([key, value]) => ({
+  return Object.entries(toolApprovalShownParameters(parameters, read)).map(([key, value]) => ({
     key,
-    value: toolApprovalParameterValue(value),
+    value: read.mail ? readableValue(value) : toolApprovalParameterValue(value),
   }));
 }
 
@@ -245,6 +333,8 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
   const agent = shape.agent.safeParse(record['agent']);
   const computer = shape.cloud_computer.safeParse(record['cloud_computer']);
   const taskScope = shape.task_scope.safeParse(record['task_scope']);
+  const mail = shape.mail.safeParse(record['mail']);
+  const fileNames = shape.file_names.safeParse(record['file_names']);
   return {
     ...(actionHash.success && actionHash.data ? { actionHash: actionHash.data } : {}),
     ...(reason.success && reason.data ? { reason: reason.data } : {}),
@@ -261,6 +351,8 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
         }
       : {}),
     ...(taskScope.success && taskScope.data ? { taskScope: true as const } : {}),
+    ...(mail.success && mail.data ? { mail: mail.data } : {}),
+    ...(fileNames.success && fileNames.data ? { fileNames: fileNames.data } : {}),
   };
 }
 
@@ -465,9 +557,10 @@ function recipientValues(value: unknown): string[] {
  */
 export function toolApprovalActionView(
   parameters: Record<string, unknown> | undefined,
+  read: ToolApprovalRead = {},
 ): ToolApprovalActionView {
   const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
-  const entries = Object.entries(parameters ?? {});
+  const entries = Object.entries(toolApprovalShownParameters(parameters, read));
   const currency = entries.find(
     ([key, value]) => key.toLowerCase() === CURRENCY_FIELD && typeof value === 'string' && value,
   );

@@ -23,6 +23,7 @@ import {
   ATTENDED_REPLY_WORK_MODE,
   agentRunLabelFor,
   readPersistedInteractiveCards,
+  ToolApprovalActionHashSchema,
   type AgentPresence,
   type AgentStatus,
   type CloudAgentOriginSurface,
@@ -275,6 +276,7 @@ const PendingToolCallSchema = z.object({
     .string()
     .regex(/^\d{1,19}$/)
     .optional(),
+  shownContentHash: ToolApprovalActionHashSchema.optional(),
   /** What the cloud computer's page read as when this step asked (`cloud-host-safety.ts`). */
   cloudComputerAction: z.enum(CLOUD_COMPUTER_ACTION_CLASSES).optional(),
   cloudComputerSite: z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH).optional(),

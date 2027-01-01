@@ -1039,7 +1039,16 @@
       "path": "Pfad",
       "query": "Suche",
       "description": "Beschreibung",
-      "body": "Text"
+      "body": "Text",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "files": "Dateien"
+    },
+    "mail": {
+      "draftUnread": "Empfänger, Betreff und Text konnten nicht aus {{service}} gelesen werden.",
+      "replyUnread": "Empfänger und Betreff konnten nicht aus {{service}} gelesen werden.",
+      "filesUnread": "Die angehängten Dateien konnten nicht aus {{service}} gelesen werden.",
+      "cut": "Der Text ist länger als hier gezeigt."
     }
   },
   "approvalMode": {

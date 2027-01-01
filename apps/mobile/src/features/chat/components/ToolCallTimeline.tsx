@@ -407,6 +407,7 @@ function ToolCallTimelineRow({
                   args={approvalArgs}
                   riskLevel={tool.approvalRiskLevel}
                   review={toolCallApprovalReview(tool)}
+                  read={tool.approvalRead}
                   decision={tool.approvalDecision}
                   approvalScope={tool.approvalScope}
                   guidance={tool.approvalGuidance}

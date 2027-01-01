@@ -5,7 +5,11 @@ import type {
   ComputeSession,
   GeneratedFile,
 } from '@agiworkforce/types';
-import type { ToolApprovalDecisionValue, ToolApprovalReview } from '@agiworkforce/cloud-contracts';
+import type {
+  ToolApprovalDecisionValue,
+  ToolApprovalRead,
+  ToolApprovalReview,
+} from '@agiworkforce/cloud-contracts';
 import type { MessageSource } from '@/src/features/chat/utils/messageSources';
 
 export type { CanonicalChatMessage };
@@ -61,6 +65,8 @@ export interface ToolCall {
   approvalReview?: ToolApprovalReview;
   /** Names the exact call the server asked about; an approval of an agent's step needs it. */
   approvalActionHash?: string;
+  /** What the server read for the question, such as the email a draft id stands for. */
+  approvalRead?: ToolApprovalRead;
   approvalScope?: ToolApprovalDecisionValue;
   toolCallId?: string;
 }

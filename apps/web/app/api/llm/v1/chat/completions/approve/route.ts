@@ -82,6 +82,7 @@ import {
 import {
   checkToolApprovalActions,
   runTaskGrantEligible,
+  shownContentHashesFor,
   type ToolApprovalActionCheck,
 } from '../lib/tool-approval-action';
 import { toolRiskTier } from '../lib/tool-metadata';
@@ -704,6 +705,7 @@ async function handleToolApproval(
         resume: {
           approvals: enforcedApprovals,
           ...cloudComputerActionsFor(claim.checkpoint.pendingToolCalls, enforcedApprovals),
+          ...shownContentHashesFor(claim.checkpoint.pendingToolCalls, enforcedApprovals),
           ...(resumeFields.guidance ? { guidance: resumeFields.guidance } : {}),
         },
       },

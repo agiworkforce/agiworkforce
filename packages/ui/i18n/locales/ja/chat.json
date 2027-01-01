@@ -1036,7 +1036,16 @@
       "path": "パス",
       "query": "検索",
       "description": "説明",
-      "body": "本文"
+      "body": "本文",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "files": "ファイル"
+    },
+    "mail": {
+      "draftUnread": "{{service}} から宛先、件名、本文を読み取れませんでした。",
+      "replyUnread": "{{service}} から宛先と件名を読み取れませんでした。",
+      "filesUnread": "{{service}} から添付ファイルを読み取れませんでした。",
+      "cut": "本文はここに表示されている分より長いです。"
     }
   },
   "approvalMode": {

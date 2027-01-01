@@ -135,7 +135,9 @@ function metadataWithoutResults(row: string, scope: Scope, bind: (value: unknown
         when jsonb_typeof(entry.value) = 'object'
          and (${namesOneOf("entry.value ->> 'name'", prefixes)}
               or entry.value ->> 'connectorId' = any(${servers}::text[]))
-        then (select coalesce(jsonb_object_agg(field.key, field.value), '{}'::jsonb)
+        then (select coalesce(jsonb_object_agg(field.key,
+                         case when field.key = 'approvalRequest' and jsonb_typeof(field.value) = 'object'
+                              then field.value - 'mail'::text else field.value end), '{}'::jsonb)
                 from jsonb_each(entry.value) as field
                where field.key = any(${kept}::text[]))
              || case when entry.value ->> 'status' in ('completed', 'failed')

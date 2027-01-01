@@ -106,6 +106,9 @@ const TRANSLATED_THINGS: ReadonlyMap<string, string> = new Map([
   ['comment', 'comment'],
 ]);
 
+/** "draft with attachments" is one draft. */
+const THING_ENDS_BEFORE = /\s(?:with|from|to|in|into|for|of|on|by|as)\s/;
+
 function toolWords(toolName: string): string[] {
   return toolName
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -124,7 +127,8 @@ function englishToolQuestion(words: readonly string[], serverLabel: string): str
   if (!VERBS_WITH_ONE_OBJECT.has(verb) || /^(to|a|an|the|all|from|with)\b/.test(object)) {
     return `${said} ${object} ${place}?`;
   }
-  const several = /[^s]s$/.test(object) && !/(status|canvas|alias)$/.test(object);
+  const thing = object.split(THING_ENDS_BEFORE)[0] ?? object;
+  const several = /[^s]s$/.test(thing) && !/(status|canvas|alias)$/.test(thing);
   return `${said} ${several ? 'these' : 'this'} ${object} ${place}?`;
 }
 

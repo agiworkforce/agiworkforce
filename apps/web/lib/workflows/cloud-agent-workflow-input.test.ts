@@ -529,6 +529,7 @@ describe('cloud agent workflow input', () => {
       approvals: [{ toolCallId: 'call-1', decision: 'approved' }],
       cloudComputerActions: { 'call-1': 'send' },
       cloudComputerSites: { 'call-1': 'https://forms.example.com' },
+      shownContentHashes: { 'call-1': 'a'.repeat(64) },
       inputResponses: [
         {
           toolCallId: 'call-2',

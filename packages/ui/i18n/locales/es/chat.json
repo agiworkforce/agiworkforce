@@ -1039,7 +1039,16 @@
       "path": "ruta",
       "query": "búsqueda",
       "description": "descripción",
-      "body": "texto"
+      "body": "texto",
+      "cc": "cc",
+      "bcc": "cco",
+      "files": "archivos"
+    },
+    "mail": {
+      "draftUnread": "No se pudieron leer los destinatarios, el asunto ni el texto de {{service}}.",
+      "replyUnread": "No se pudieron leer los destinatarios ni el asunto de {{service}}.",
+      "filesUnread": "No se pudieron leer los archivos adjuntos de {{service}}.",
+      "cut": "El texto es más largo de lo que se muestra aquí."
     }
   },
   "approvalMode": {

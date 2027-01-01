@@ -409,6 +409,39 @@ describe('POST /approve accepts consent only for the exact action from the run o
     );
   });
 
+  it('takes an approval only for the email that was shown, and hands that email on', async () => {
+    const DRAFT = {
+      id: 'call_1',
+      qualifiedName: 'mcp__gmail__send_draft',
+      args: { draft_id: 'r567' },
+      shownContentHash: 'c'.repeat(64),
+    };
+    const draftCheckpoint = {
+      ...claimedCheckpoint,
+      checkpoint: { ...claimedCheckpoint.checkpoint, pendingToolCalls: [DRAFT] },
+    };
+    checkpointMocks.claim.mockResolvedValue(draftCheckpoint);
+
+    const { shownContentHash: _shown, ...withoutEmail } = DRAFT;
+    const refused = await POST(
+      makeRequest(decide(toolApprovalActionHash(draftCheckpoint.checkpoint, withoutEmail))),
+    );
+    expect(refused.status).toBe(409);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+
+    const response = await POST(
+      makeRequest(decide(toolApprovalActionHash(draftCheckpoint.checkpoint, DRAFT))),
+    );
+    await response.text();
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        continuation: expect.objectContaining({
+          resume: expect.objectContaining({ shownContentHashes: { call_1: 'c'.repeat(64) } }),
+        }),
+      }),
+    );
+  });
+
   it('clears only the site the checkpoint kept for an approved typing step', async () => {
     const TYPE = { id: 'call_1', qualifiedName: 'device_type', args: { text: 'Ada' } };
     const typeCheckpoint = {
