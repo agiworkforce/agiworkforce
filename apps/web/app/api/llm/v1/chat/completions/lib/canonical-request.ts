@@ -35,6 +35,12 @@ import { openRouterFailoverSlugFor, openRouterSlugFor } from '@/lib/services/agg
 import type { ProcessedRequest } from './request-processor';
 import { applyRequestParameters } from './request-parameters';
 import { nativeDocumentAdmission, withNativeDocuments } from './media-input';
+import {
+  deferredToolDefinitions,
+  isAccountTool,
+  loadsDeferredTools,
+  preloadedToolMessages,
+} from './deferred-tools';
 
 type InternalMessage = ProcessedRequest['llmRequest']['messages'][number];
 
@@ -65,6 +71,32 @@ function toWireMessage(
     wire.__canonicalBlockOrder = msg.__canonicalBlockOrder;
   if (msg.effort !== undefined) wire.__effort = msg.effort;
   return wire;
+}
+
+/**
+ * Names the loaded connector tools where the history loads them. Only a tool
+ * the request still declares is named: the API refuses a reference to another,
+ * as after the person declined the tool.
+ */
+function withToolReferences(
+  wire: OpenAIWireMessage,
+  source: InternalMessage,
+  declared: ReadonlySet<string>,
+): OpenAIWireMessage {
+  const references = (source.__toolReferences ?? []).filter((name) => declared.has(name));
+  return references.length > 0 ? { ...wire, __toolReferences: references } : wire;
+}
+
+/** Call after the turn context is placed: that only ever joins or follows the question. */
+function withPreloadedTools(
+  messages: OpenAIWireMessage[],
+  source: readonly InternalMessage[],
+  declared: ReadonlySet<string>,
+): OpenAIWireMessage[] {
+  const at = source.findIndex((message) => message.__preloadedTools !== undefined);
+  if (at === -1) return messages;
+  const names = (source[at]!.__preloadedTools ?? []).filter((name) => declared.has(name));
+  return [...messages.slice(0, at + 1), ...preloadedToolMessages(names), ...messages.slice(at + 1)];
 }
 
 /**
@@ -247,16 +279,33 @@ function applyUpstreamPin(chatRequest: ChatRequest, routeId: string, harnessId: 
 
 export function toCanonicalChatRequest(processed: ProcessedRequest): ChatRequest {
   const { llmRequest } = processed;
-  const { functionTools, rawVendorTools } = splitTools(llmRequest.tools);
+  const split = splitTools(llmRequest.tools);
+  const { rawVendorTools } = split;
+  const deferred = llmRequest.deferredTools ?? [];
+  const defersTools =
+    deferred.length > 0 && loadsDeferredTools(processed.provider, llmRequest.model);
+  const deferredDefinitions = deferredToolDefinitions(deferred, defersTools);
+  const functionTools = [...split.functionTools, ...deferredDefinitions].map((tool) =>
+    isAccountTool(tool.function.name) ? { ...tool, __accountScoped: true } : tool,
+  );
+  const loadable = new Set(
+    defersTools ? deferredDefinitions.map((tool) => tool.function.name) : [],
+  );
   const route = dispatchRoute(llmRequest.model, processed.provider);
   const harnessId = route?.harnessId;
   const admitDocument = nativeDocumentAdmission(llmRequest.model, harnessId);
 
   const wireRequest: OpenAIWireChatRequest = {
     model: wireModelId(llmRequest.model, processed.provider),
-    messages: withTurnContext(
-      llmRequest.messages.map((message) => toWireMessage(message, admitDocument)),
-      llmRequest.turnContext,
+    messages: withPreloadedTools(
+      withTurnContext(
+        llmRequest.messages.map((message) =>
+          withToolReferences(toWireMessage(message, admitDocument), message, loadable),
+        ),
+        llmRequest.turnContext,
+      ),
+      llmRequest.messages,
+      loadable,
     ),
     ...(llmRequest.stream !== undefined ? { stream: llmRequest.stream } : {}),
     ...(llmRequest.temperature !== undefined ? { temperature: llmRequest.temperature } : {}),

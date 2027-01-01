@@ -8,6 +8,7 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import type { DeferredToolDefinition } from './deferred-tools';
 import { autoNeedsProprietaryShare, describeAutoRefusal } from './auto-refusal';
 import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
 import { conversationHoldsOutsideContent } from './stored-outside-content';
@@ -2638,12 +2639,18 @@ export type ProcessedRequest = {
         /** Where an earlier step's reasoning, text and calls sat; see the provider protocol. */
         __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
         __retainedToolResultReference?: string;
+        /** Connector tools whose schemas this question brings with it, loaded right after it. */
+        __preloadedTools?: string[];
+        /** Connector tools this directory result loaded. */
+        __toolReferences?: string[];
       }
     >;
     temperature?: number;
     max_tokens: number;
     stream?: boolean;
     tools?: unknown[];
+    /** Connector tools declared apart from `tools`, for a provider that loads them on demand. */
+    deferredTools?: DeferredToolDefinition[];
     tool_choice?: unknown;
     thinking_mode?: boolean;
     thinking?: { type: string; budget_tokens?: number };

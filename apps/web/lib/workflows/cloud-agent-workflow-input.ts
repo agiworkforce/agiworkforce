@@ -81,6 +81,8 @@ const MessageSchema = z
     __canonicalThinking: z.array(z.unknown()).optional(),
     __canonicalBlockOrder: z.array(z.unknown()).optional(),
     __retainedToolResultReference: z.string().uuid().optional(),
+    __preloadedTools: z.array(z.string().min(1)).optional(),
+    __toolReferences: z.array(z.string().min(1)).optional(),
     name: z.literal(MANAGED_TOOL_INVENTORY_MESSAGE_NAME).optional(),
     __managedToolInventoryVersion: ManagedToolInventoryVersionSchema.optional(),
   })
@@ -166,6 +168,9 @@ const LlmRequestSchema = z
     max_tokens: z.number().int().positive(),
     stream: z.boolean().optional(),
     tools: z.array(z.unknown()).optional(),
+    deferredTools: z
+      .array(z.object({ definition: z.unknown(), loaded: z.boolean() }).strict())
+      .optional(),
     tool_choice: z.unknown().optional(),
     thinking_mode: z.boolean().optional(),
     thinking: ThinkingConfigSchema.optional(),

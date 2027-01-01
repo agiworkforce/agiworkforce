@@ -49,6 +49,8 @@ export interface SelectToolSchemasInput {
   turnText?: string;
   pinnedQualifiedNames?: readonly string[];
   budget?: Partial<ToolSchemaBudget>;
+  /** What a turn that names no connected tool gets: the schemas the budget holds, or none. */
+  whenNoneRelevant?: 'load' | 'defer';
 }
 
 export interface DeferredTool {
@@ -142,7 +144,9 @@ export function selectToolSchemas(input: SelectToolSchemasInput): SelectedToolSc
       entry.pinned ||
       (tools.length < budget.maxTools &&
         bytes + size <= budget.maxSchemaBytes &&
-        (!budget.relevantOnly || !anyRelevant || entry.score >= MIN_RELEVANT_SCORE));
+        (!budget.relevantOnly ||
+          entry.score >= MIN_RELEVANT_SCORE ||
+          (!anyRelevant && input.whenNoneRelevant !== 'defer')));
     if (!admissible) {
       deferred.push(deferredEntry(entry.tool));
       continue;
@@ -170,7 +174,26 @@ export function expandDeferredToolSchemas(
   return tools.filter((tool) => requested.has(tool.qualifiedName));
 }
 
-export function toolDirectoryToolDef(deferred: readonly DeferredTool[]): WebMcpToolDef | null {
+const NOT_INCLUDED_LEAD =
+  'Load the full input schema for connected tools that were not included in this turn, by exact name or by keyword. Call this before using any of them.';
+const ALL_CONNECTED_LEAD =
+  'Load the full input schema for connected tools, by exact name or by keyword. Call this before using one that is not loaded yet.';
+
+/**
+ * The directory of every connected tool, loaded or not. It is the same text for
+ * every question and after every load, so it can sit in a cached prefix.
+ */
+export function connectedToolDirectoryDef(tools: readonly WebMcpToolDef[]): WebMcpToolDef | null {
+  const entries = [...tools]
+    .sort((a, b) => a.qualifiedName.localeCompare(b.qualifiedName))
+    .map(deferredEntry);
+  return toolDirectoryToolDef(entries, ALL_CONNECTED_LEAD);
+}
+
+export function toolDirectoryToolDef(
+  deferred: readonly DeferredTool[],
+  lead: string = NOT_INCLUDED_LEAD,
+): WebMcpToolDef | null {
   if (deferred.length === 0) return null;
   const listing = deferred.map((entry) => `- ${entry.qualifiedName}: ${entry.summary}`).join('\n');
   return {
@@ -178,7 +201,7 @@ export function toolDirectoryToolDef(deferred: readonly DeferredTool[]): WebMcpT
     serverId: 'agiworkforce',
     toolName: TOOL_DIRECTORY_TOOL_NAME,
     origin: 'operator',
-    description: `Load the full input schema for connected tools that were not included in this turn, by exact name or by keyword. Call this before using any of them.\n\n${listing}`,
+    description: `${lead}\n\n${listing}`,
     inputSchema: {
       type: 'object',
       properties: {

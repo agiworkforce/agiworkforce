@@ -414,6 +414,7 @@ const ToolResultSchema = z
     content: z.string(),
     isError: z.boolean(),
     retainedReference: z.string().uuid().optional(),
+    loadedTools: z.array(z.string().min(1)).optional(),
     searchOutcome: z.enum(['no_results', 'allowance_spent']).optional(),
     unavailable: z.boolean().optional(),
     unavailableFamily: z.literal('execution').optional(),

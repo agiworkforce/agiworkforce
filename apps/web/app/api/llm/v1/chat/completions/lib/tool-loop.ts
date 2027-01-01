@@ -208,12 +208,14 @@ import {
   type WebMcpToolDef,
 } from '@/lib/mcp-tool-executor';
 import {
+  connectedToolDirectoryDef,
   expandDeferredToolSchemas,
   selectToolSchemas,
   toolDirectoryToolDef,
   toolSchemaBudgetFor,
   TOOL_DIRECTORY_TOOL_NAME,
 } from './tool-schema-loader';
+import { loadsDeferredTools, withLoadedTools } from './deferred-tools';
 import { toolShortlistShadowInput } from './tool-shortlist-shadow';
 import { scheduleToolShortlistShadow } from '@/lib/services/semantic-decisions/consumers/tool-shortlist';
 import { resolveToolAccessMode } from '@/lib/server/tool-access-policy';
@@ -1047,6 +1049,8 @@ export interface ToolLoopToolResult {
   content: string;
   isError: boolean;
   retainedReference?: string;
+  /** The connector tools a directory call loaded. */
+  loadedTools?: string[];
   /**
    * `allowance_spent`: the plan's search allowance is used up. A required search
    * that hits it is answered without search instead of failing the turn.
@@ -5237,6 +5241,23 @@ export async function executeOfferedToolCall(
   };
 }
 
+/**
+ * Notes on the person's question which connector tools it brings along. The
+ * note travels with the message into a checkpoint, so a resumed turn repeats
+ * the same history. A tool an earlier step loaded is already named there.
+ */
+function preloadToolsWithQuestion(
+  messages: ProcessedRequest['llmRequest']['messages'],
+  loadedToolNames: ReadonlySet<string>,
+): void {
+  if (messages.some((message) => message.__preloadedTools !== undefined)) return;
+  const loadedByCall = new Set(messages.flatMap((message) => message.__toolReferences ?? []));
+  const names = [...loadedToolNames].filter((name) => !loadedByCall.has(name)).sort();
+  const question = messages.findLastIndex((message) => message.role === 'user');
+  if (names.length === 0 || question === -1) return;
+  messages[question] = { ...messages[question]!, __preloadedTools: names };
+}
+
 export async function* runToolLoop(
   processed: ProcessedRequest,
   options: ToolLoopOptions = {},
@@ -5359,13 +5380,21 @@ export async function* runToolLoop(
           options.signal,
         )
       : DEFAULT_TOOL_ACCESS_MODE;
+  const connectorToolsDeferrable =
+    schemaTools.length > 0 && loadsDeferredTools(processed.provider, processed.llmRequest.model);
+  const defersToolSchemas = connectorToolsDeferrable && toolAccessMode !== 'always';
   const toolSchemaSelection = selectToolSchemas({
     tools: schemaTools,
+    ...(defersToolSchemas ? { whenNoneRelevant: 'defer' as const } : {}),
     turnText: lastUserTurnText(processed.chatRequest?.messages),
     pinnedQualifiedNames: restoredSchemaState.success
       ? restoredSchemaState.data.loadedQualifiedNames.filter((name) => currentSchemaNames.has(name))
       : [],
-    budget: toolSchemaBudgetFor(toolAccessMode),
+    // A resumed turn keeps what it had loaded; its question was ranked when it began.
+    budget:
+      defersToolSchemas && restoredSchemaState.success
+        ? toolSchemaBudgetFor('on_demand')
+        : toolSchemaBudgetFor(toolAccessMode),
   });
   if (processed.decisionScope && schemaTools.length > 0) {
     scheduleToolShortlistShadow(
@@ -5381,7 +5410,11 @@ export async function* runToolLoop(
   processed.toolSchemaState = createToolSchemaState(loadedToolNames);
   let deferredToolSchemas = toolSchemaSelection.deferred;
   const earlierStoredResults = await earlierStoredResultsLoaded;
+  const connectedToolDirectory = defersToolSchemas ? connectedToolDirectoryDef(schemaTools) : null;
   const offeredMcpToolDefs = (): WebMcpToolDef[] => {
+    // Both are offered from the first step on: a tool that joins the list later
+    // rewrites the cached prefix, and neither does anything until it is named.
+    if (connectedToolDirectory) return [connectedToolDirectory, toolResultReaderToolDef()];
     const loaded = schemaTools.filter((tool) => loadedToolNames.has(tool.qualifiedName));
     const directory = toolDirectoryToolDef(deferredToolSchemas);
     const storedResults =
@@ -5415,7 +5448,8 @@ export async function* runToolLoop(
         isError: true,
       };
     }
-    for (const tool of loaded) loadedToolNames.add(tool.qualifiedName);
+    const loadedTools = loaded.map((tool) => tool.qualifiedName);
+    for (const name of loadedTools) loadedToolNames.add(name);
     processed.toolSchemaState = createToolSchemaState(loadedToolNames);
     deferredToolSchemas = deferredToolSchemas.filter(
       (entry) => !loadedToolNames.has(entry.qualifiedName),
@@ -5434,13 +5468,13 @@ export async function* runToolLoop(
           .map((tool) => `- ${tool.qualifiedName}: ${tool.description ?? tool.toolName}`)
           .join('\n')}\nCall them on the next step.`,
         isError: false,
+        loadedTools,
       };
     }
     return {
-      content: `Loaded ${loaded.length} tool schema(s): ${loaded
-        .map((tool) => tool.qualifiedName)
-        .join(', ')}. Call them on the next step.`,
+      content: `Loaded ${loaded.length} tool schema(s): ${loadedTools.join(', ')}. Call them on the next step.`,
       isError: false,
+      loadedTools,
     };
   };
   // A turn told about server skills keeps the skill tool after any resume: the
@@ -5518,7 +5552,7 @@ export async function* runToolLoop(
   const availableTools = new Set([
     ...mcpTools.map((tool) => tool.qualifiedName),
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
-    ...(deferredToolSchemas.length > 0 ? [TOOL_DIRECTORY_TOOL_NAME] : []),
+    ...(connectedToolDirectory || deferredToolSchemas.length > 0 ? [TOOL_DIRECTORY_TOOL_NAME] : []),
   ]);
   logger.debug(
     { requestId: processed.requestId, offeredTools: [...availableTools].sort() },
@@ -5565,6 +5599,7 @@ export async function* runToolLoop(
   const observedUsage = options.usage ?? createObservedProviderUsage();
 
   const messages: ProcessedRequest['llmRequest']['messages'] = [...llmRequest.messages];
+  if (defersToolSchemas) preloadToolsWithQuestion(messages, loadedToolNames);
   // Earlier turns' tool calls and results are history: what this turn declined,
   // loaded or was offered is read from its own messages only.
   const earlierTurns = earlierTurnMessages(messages);
@@ -5881,7 +5916,10 @@ export async function* runToolLoop(
   const freeHoldAt = (request: ProcessedRequest['llmRequest']) => {
     if (!processed.freeTrial) return {};
     const spent = freeTurnCost();
-    return { request, spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd };
+    return {
+      request: withLoadedTools(request),
+      spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd,
+    };
   };
   let emptyResponseRotationUsed = false;
   let freePostToolEmptyRetryUsed = false;
@@ -6833,7 +6871,7 @@ export async function* runToolLoop(
       // The planning call comes before the first step and shares its number.
       step: Math.max(FIRST_PROVIDER_STEP, step),
       serving,
-      request,
+      request: withLoadedTools(request),
       hostedSearches: Math.max(1, nativeSearchCap - nativeSearchUses),
       ...(options.hasToFinish ? { hasToFinish: true } : {}),
     });
@@ -8643,6 +8681,7 @@ export async function* runToolLoop(
       backgroundTask,
       scriptCalls,
       retainedReference,
+      loadedTools,
       deviceScreenshot,
       untrustedContent: resultUntrustedContent,
     } of results) {
@@ -8848,6 +8887,7 @@ export async function* runToolLoop(
         ...(retainedReference && policedContent === content
           ? { __retainedToolResultReference: retainedReference }
           : {}),
+        ...(defersToolSchemas && loadedTools?.length ? { __toolReferences: loadedTools } : {}),
       });
       if (!isError && interactiveCard && isMapSearchTool(tc.qualifiedName)) {
         if (
@@ -9739,7 +9779,12 @@ export async function* runToolLoop(
           !callerContinuation);
       if (finalAnswerStep) {
         const last = messages.at(-1);
-        if ((last?.role === 'tool' || last?.role === 'user') && typeof last.content === 'string') {
+        // A result that loads tools is sent as their names, so text on it would be lost.
+        if (
+          (last?.role === 'tool' || last?.role === 'user') &&
+          typeof last.content === 'string' &&
+          last.__toolReferences === undefined
+        ) {
           messages[messages.length - 1] = {
             ...last,
             content: `${last.content}\n\n[harness] ${FINAL_ANSWER_STEP_DIRECTIVE}`,
@@ -9775,7 +9820,12 @@ export async function* runToolLoop(
       // A provider-run page fetch is never offered beside untrusted content, and
       // a result this turn brought in can be the first of it; the gated fetch
       // takes its place from the next step on.
-      const fetchGatedTools = turnTrust.untrusted ? withGatedPageFetch(requestTools) : requestTools;
+      // With connected tools Claude starts on the gated fetch: the first result
+      // it reads would swap the tools mid-turn and rewrite the cached prefix.
+      const fetchGatedTools =
+        turnTrust.untrusted || connectorToolsDeferrable
+          ? withGatedPageFetch(requestTools)
+          : requestTools;
       if (fetchGatedTools !== requestTools) availableTools.add(URL_FETCH_TOOL);
       const turnTools =
         stepMcpTools.length > 0 ? [...(fetchGatedTools ?? []), ...stepMcpTools] : fetchGatedTools;
@@ -9802,10 +9852,23 @@ export async function* runToolLoop(
         ...toolsDeclinedThisTurn,
         ...(mapSearchBatchCompleted || mapSearchFoundNoPlaces ? [MAP_SEARCH_TOOL_NAME] : []),
       ].some((name) => isForcedToolChoiceFor(llmRequest.tool_choice, name));
+      const deferredTools = defersToolSchemas
+        ? schemaTools
+            .filter(
+              (tool) =>
+                !callerOwnedTools.has(tool.qualifiedName) && !declinedTools.has(tool.qualifiedName),
+            )
+            .sort((a, b) => a.qualifiedName.localeCompare(b.qualifiedName))
+            .map((tool) => ({
+              definition: toOpenAiToolDef(tool),
+              loaded: loadedToolNames.has(tool.qualifiedName),
+            }))
+        : [];
       const stepRequest = {
         ...llmRequest,
         messages,
         ...(stepTools && stepTools.length > 0 ? { tools: stepTools } : { tools: undefined }),
+        ...(deferredTools.length > 0 ? { deferredTools } : {}),
         ...(step > 1 &&
         processed.chatRequest?.tool_choice === undefined &&
         (isRequiredExecutionToolChoice(llmRequest.tool_choice) ||
@@ -9848,13 +9911,14 @@ export async function* runToolLoop(
       // sent to, not only a promotion's ceiling: tool results grow a turn past
       // what admission measured. A step that cannot fit is trimmed; the next
       // turn's admission decides whether the chat is full.
+      const countedTools = withLoadedTools(stepRequest).tools;
       const stepSizing = stepContextSizing({
         planTier: processed.contextPlanTier ?? processed.subscriptionTier,
         model: stepRequest.model,
         maxOutputTokens: stepRequest.max_tokens,
-        tools: stepRequest.tools,
+        tools: countedTools,
         ...(processed.freeTrial?.promotion
-          ? { promotionSizing: freeModelPromotionStepSizing(stepRequest.tools) }
+          ? { promotionSizing: freeModelPromotionStepSizing(countedTools) }
           : {}),
       });
       if (stepSizing) {
@@ -9875,9 +9939,10 @@ export async function* runToolLoop(
       if (processed.freeTrial) {
         const spent = freeTurnCost();
         const moved = movedOffFreeModel(servingProcessed);
-        const pricedRequest = moved
-          ? { ...stepRequest, model: servingProcessed.llmRequest.model }
-          : stepRequest;
+        const pricedRequest = {
+          ...withLoadedTools(stepRequest),
+          ...(moved ? { model: servingProcessed.llmRequest.model } : {}),
+        };
         const fitted = freeTrialSpend?.exhausted()
           ? null
           : applyFreeTrialProviderBudget({
@@ -9887,6 +9952,7 @@ export async function* runToolLoop(
               priorCostMicrousd: spent.tokenMicrousd + spent.toolMicrousd,
             });
         stepRequest.max_tokens = pricedRequest.max_tokens;
+        if (!moved && pricedRequest.usePromptCache === false) stepRequest.usePromptCache = false;
         if (!fitted?.ok) {
           yield* endUnfinishedStep(stopAtFreeTrialLimit(processed.freeTrial));
           return;
