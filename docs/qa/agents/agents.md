@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 See the agents, make one, set what it is and may do, publish, share, pause and delete it. Its files, its schedule, its chat and its computer are in [files-schedules-and-chat.md](files-schedules-and-chat.md).
 
@@ -131,7 +131,7 @@ First run: to confirm
 | 10 | Type `5` in "Messages a day, per person" (grey "No limit") | "5", with "Messages each person can send a day. Resets at midnight UTC." | 3 s |
 | 11 | Type `100` in "Credits a month, across everyone" | "100", with "The agent stops after this many credits a month (UTC)." | 3 s |
 | 12 | Look for "Permissions" | "When it acts" reads "Same as my account" with "Follows your account. Work you aren't watching asks before changes." Under "Where it works", On a plan with cloud computers: "Cloud", "Searches the web, runs code and uses your connectors.", "Chosen when the agent was created."; "Cloud computer" is not listed | 3 s |
-| 13 | Scroll to "Connectors and skills" | "Connectors" with "Connectors are coming soon." (once released: your connectors, or "Connect one"), then "Skills", "Skills are available only when the person chatting has them enabled.", "Use each person's enabled skills" ("Inherit their skills automatically, including ones they enable later.", chosen) and "Choose individual skills" ("Keep a fixed selection for this agent.") | 10 s |
+| 13 | Scroll to "Connectors and skills" | "Connectors" with "Connectors are coming soon." (once released: your connectors, or "Connect one"), then "Skills", "Skills are available only when the person chatting has them enabled.", "Use each person's enabled skills" ("Includes skills they turn on later.", chosen) and "Choose individual skills" ("Keep a fixed selection for this agent.") | 10 s |
 | 14 | Click "Choose individual skills" (in the group read aloud "Skill selection") | "0 selected", "Search skills" with grey "Search names or descriptions", a count of results, "Select all", "Clear selection", the list "Skills" and "No skills selected. This agent will not load any skills." | 10 s |
 | 15 | Type `zzz` in "Search names or descriptions" | "0 results", "No skills match your search.", and the buttons read "Select results" and "Clear results", both grey | 5 s |
 | 16 | Click "Save draft" | The notice "Draft saved." and "All changes saved." at the bottom | 20 s |
@@ -215,7 +215,7 @@ First run: to confirm
 | 8 | Scroll to "Sharing" | "Only you" ("Nobody else can see or use it.", chosen), "Specific people" ("Members of this workspace you pick can chat with the published version."), "Everyone in the workspace in" the workspace name ("Every member can find it under Agents and chat with the published version."); "Save sharing" grey | 10 s |
 | 9 | Click "Everyone in the workspace" | The members list goes; "Save sharing" is no longer grey | 3 s |
 | 10 | Click "Save sharing" | "Sharing saved." and the line under the name reads "Shared with workspace" (with "Unpublished changes" after it) | 20 s |
-| 11 | Click the tab "Sessions" | "Activity" with "Chats", "People", "Messages", "Everyone’s use in the last" some days, "Your chats with it" ("None yet.") and "Routines it runs" ("No routines yet. Give it a schedule."; one that ran shows "Last run" with a time) | 15 s |
+| 11 | Click the tab "Sessions" | "Activity" with "Chats", "People", "Messages", "Everyone’s use in the last" some days, "Your chats with it" ("None yet.") and "Scheduled tasks" ("No scheduled tasks yet.", "Add one"; one that ran shows "Last run" with a time) | 15 s |
 | 12 | Scroll to "Manage" | "Pause", "Retire", "Export as Claude Code agent", "Paused agents take no new chats or runs. Export saves a Markdown file.", "Transfer ownership", then "Delete" and "Deletes its memories and routines. Its thread moves to Recently deleted." | 5 s |
 | 13 | Click "Export as Claude Code agent" | "qa-helper.md" is saved in Downloads | 15 s |
 | 14 | Click "Pause" | The label by the name reads "Paused", "Chat" is gone and the button reads "Resume" | 15 s |

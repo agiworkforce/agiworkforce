@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 The download, status, release notes, sitemap, countries, compare and documentation pages that sit with them, the application forms, and the pages a visitor meets when offline, refused or connecting a device. Operator emails are in messages/emails.md.
 
@@ -207,7 +207,7 @@ First run: to confirm
 | 35 | Offline | Click "Apply to test" | "Your application was not recorded, so nothing was stored." | 10 s |
 | 36 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
 | 37 | Offline | Click "Apply to test" | "Application updated." or "Application received." | 20 s |
-| 38 | Refresh | Open `http://localhost:3000/waitlist` | "Enterprise access, by contract.", a letter with "sign in and start", "pricing", "apply to the beta programme", "/privacy/requests", an email form and "Available routes and release status." | 20 s |
+| 38 | Refresh | Open `http://localhost:3000/waitlist` | "Enterprise access, by contract.", a letter with "sign in and start", "pricing", "apply to the beta program", "/privacy/requests", an email form and "Available routes and release status." | 20 s |
 
 ### Pass
 

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 What an answer can hold and what each control in it does. Copying, editing and rating whole messages are in `chat/transcript-and-message-actions.md`; the artifact panel is in `chat/artifacts-panel.md`.
 
@@ -14,6 +14,7 @@ The test model makes each block from its own cue (README, "The same answer every
 
 - `panel:web/markdown-content`
 - `dialog:web/markdown-table`
+- `panel:web/delimited-table`
 - `dialog:web/code-block`
 - `panel:web/html-code-preview`
 - `menu:web/artifact-renderer`
@@ -57,7 +58,7 @@ The test model makes each block from its own cue (README, "The same answer every
 
 ## Flow CHAT-BLOCKS-01: Tables, code, links, images and a web page preview
 
-Covers: `panel:web/markdown-content`, `dialog:web/markdown-table`, `dialog:web/code-block`, `panel:web/html-code-preview`, `menu:web/artifact-renderer`, `panel:web/image-trust`, `dialog:web/message-generated-files`
+Covers: `panel:web/markdown-content`, `dialog:web/markdown-table`, `panel:web/delimited-table`, `dialog:web/code-block`, `panel:web/html-code-preview`, `menu:web/artifact-renderer`, `panel:web/image-trust`, `dialog:web/message-generated-files`
 
 First run: to confirm
 
@@ -75,7 +76,7 @@ First run: to confirm
 | 2 | Press Return | A heading "Test heading", bold and italic words, a link, two lists and a quote; no `#` or `*` showing | 20 s |
 | 3 | Click the link | The other site opens in a new tab. Close the tab | 10 s |
 | 4 | Type `QA table` | The words stand in the field | 2 s |
-| 5 | Press Return | A table "Item", "Count", "Price" with 3 rows and icons "Copy table", "Download as CSV", "Expand table" | 20 s |
+| 5 | Press Return | A table "Item", "Count", "Price" with 3 rows and icons "Copy table", "Download as CSV", "Expand table". An answer that holds comma-separated text shows the same kind of table, with "Open this table beside the chat" | 20 s |
 | 6 | Click "Copy table" | The tick and "Table copied"; pasting gives the 3 rows | 3 s |
 | 7 | Click "Download as CSV" | A file of the table in Downloads | 5 s |
 | 8 | Click "Expand table" | "Close expanded table" is on screen | 2 s |
@@ -173,7 +174,7 @@ First run: to confirm
 | 10 | Type `Green` in "Other answer for Color" | The words are in the field | 3 s |
 | 11 | Click "Send answers" | "Sending", then your answer is in the chat and the card says it is answered | 20 s |
 | 12 | Type `Quiz me. QA tool create_quiz {"title":"Sums","questions":[{"prompt":"2+2?","options":["4","5"],"correct_option":0,"explanation":"Basic","hint":"Count"}]}` | The words stand in the field | 2 s |
-| 13 | Press Return | A card "Sums" with "Quiz" and "Flashcards", "2+2?", "Show a hint" | 30 s |
+| 13 | Press Return | A card "Sums" with "Quiz" and "Flashcards", "2+2?", "Show a hint". After a click the right answer reads "Correct" with a check, and a wrong one you chose reads "Your answer" with a cross | 30 s |
 | 14 | Click "Show a hint" | "5" is on screen | 2 s |
 | 15 | Click "5" | "Count"; then "Not quite. The answer is 4." and "See score" | 5 s |
 | 16 | Click "See score" | A score line and "Try again" | 3 s |

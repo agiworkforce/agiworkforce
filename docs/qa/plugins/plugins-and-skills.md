@@ -119,10 +119,10 @@ First run: to confirm
 | 8 | Click that switch | The switch is off and the row moves to "Not active" | 20 s |
 | 9 | Click that switch again | It is on again | 20 s |
 | 10 | Click the three dots ("More actions for" and the name) on that row | A menu with "Open details" | 2 s |
-| 11 | Click "Open details" | The plugin's page: "Back", its name, "Installed", "Uninstall", a switch "Enabled" with "Turn this off to keep the plugin installed without using it." and its contents | 30 s |
+| 11 | Click "Open details" | The plugin's page: one back arrow (read aloud "Back to the list"), its name, "Installed", "Uninstall", a switch "Enabled" with "Turn this off to keep the plugin installed without using it." and its contents | 30 s |
 | 12 | Look for tabs | Those of "Commands", "Skills", "Agents" and "Connectors" that the plugin has; a skill row has its own switch | 5 s |
 | 13 | Click "Uninstall" | No question is asked; the page shows "Install" instead of "Installed" | 30 s |
-| 14 | Click "Back" | The list | 10 s |
+| 14 | Click the back arrow ("Back to the list") | The list | 10 s |
 | 15 | Clear "Filter your plugins" | All rows again | 2 s |
 | 16 | Click "Browse plugins" | "Browse plugins" with a back arrow, chips "All", "Connectors", "Skills", a box "Search the directory", and blocks such as "Most used", "Plugins", "Connectors", "Skills", each with "Show all" on the three kinds | 30 s |
 | 17 | Click "Show all" beside "Plugins" | "All plugins" or grouped plugin cards with "Search plugins" and a "+" button ("Add marketplace") | 20 s |
@@ -198,7 +198,7 @@ First run: to confirm
 | 8 | Type `QA skill test` in "Description" | The words stand in the field | 2 s |
 | 9 | Type `Answer with QA.` in "Instructions" | The words stand in the field | 2 s |
 | 10 | Click "Create skill" | "Saving…", then the dialog closes and the list holds "Qa skill" | 20 s |
-| 11 | Click the name "Qa skill" | Its page: "Back", "Installed", a gear ("Settings Qa skill"), "Try in chat", "Source and access", a file list with "SKILL.md", "Description" and "Delete skill" | 20 s |
+| 11 | Click the name "Qa skill" | Its page: one back arrow ("Back to the list"), "Installed", a gear ("Settings Qa skill"), "Try in chat", "Source and access", a file list with "SKILL.md", "Description" and "Delete skill" | 20 s |
 | 12 | Click the eye ("Rendered") | The text as paragraphs | 2 s |
 | 13 | Click the code button ("Raw") | The text with line numbers | 2 s |
 | 14 | Click the gear | The dialog "Edit skill" with the saved text and "Save changes" | 10 s |
@@ -211,7 +211,7 @@ First run: to confirm
 | 21 | Choose `SKILL.md` in `agi-qa-files` | The name "SKILL.md" stands under the field and "Upload" is dark | 3 s |
 | 22 | Click "Upload" | "Uploading", then "Skill added" with "/qa-upload" and "Done" | 30 s |
 | 23 | Click "Done" | The dialog closes and the list holds "Qa upload" | 10 s |
-| 24 | Click the name of a skill made by AGI that is installed | Its page with a switch "Enable skill" and "Turn this off to keep it in the catalogue without offering it."; leave the switch on | 20 s |
+| 24 | Click the name of a skill made by AGI that is installed | Its page with a switch "Enable skill" and "Turn this off to keep it in the catalog without offering it."; leave the switch on | 20 s |
 
 ### Edge cases
 
@@ -293,7 +293,7 @@ First run: to confirm
 | 20 | Click "Edit plugin" | The dialog "Edit plugin" with the saved words and "Save changes" | 20 s |
 | 21 | Click "Cancel" | It closes without a question | 3 s |
 | 22 | Click "Uninstall" | The page shows "Install" | 30 s |
-| 23 | Click "Back" | The list | 10 s |
+| 23 | Click the back arrow ("Back to the list") | The list | 10 s |
 | 24 | Click "Add" | The menu | 3 s |
 | 25 | Click "Upload a plugin" | "Upload plugin" with "Choose file", "No file chosen yet." and a greyed out "Upload" | 5 s |
 | 26 | Click "Choose file" | The file window | 3 s |
