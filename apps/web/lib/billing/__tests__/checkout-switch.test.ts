@@ -22,6 +22,8 @@ vi.mock('@/lib/server/key-value', async (importOriginal) => ({
 
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 
+import { renewShownLevers } from '@/lib/feature-flags/platform-levers';
+
 import { checkoutShownOpen } from '../checkout-shown';
 import { checkoutChargesEnabled } from '../checkout-switch';
 
@@ -100,5 +102,21 @@ describe('checkoutShownOpen', () => {
     await expect(checkoutShownOpen()).resolves.toBe(false);
     store.getFlagDefinition.mockResolvedValue(stored('on'));
     await expect(checkoutShownOpen()).resolves.toBe(true);
+  });
+
+  it('lets visits all hour pass without the database while checkout is closed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.stubEnv('AGI_DB_LOW_POWER', '1');
+      await renewShownLevers();
+      store.getFlagDefinition.mockClear();
+      for (const minutes of [16, 20, 23]) {
+        vi.setSystemTime(Date.now() + minutes * 60_000);
+        await expect(checkoutShownOpen()).resolves.toBe(false);
+      }
+      expect(store.getFlagDefinition).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

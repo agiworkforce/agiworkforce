@@ -21,7 +21,9 @@ vi.mock('@/shared/utils/request-json', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...http,
 }));
-const stepUp = vi.hoisted(() => ({ sendWithStepUp: vi.fn(async () => ({ lever: {} })) }));
+const stepUp = vi.hoisted(() => ({
+  sendWithStepUp: vi.fn(async (): Promise<unknown> => ({ lever: {} })),
+}));
 vi.mock('./staff-admin-request', () => stepUp);
 vi.mock('@/features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({ withStepUp: vi.fn(), dialog: null }),
@@ -170,6 +172,19 @@ describe('PlatformLeversPanel', () => {
         'platform.support_agent',
         expect.any(String),
       ),
+    );
+  });
+
+  it('warns when the public pages could not be told of a change', async () => {
+    stepUp.sendWithStepUp.mockResolvedValueOnce({
+      lever: { warning: 'The public pages could not be told.' },
+    });
+    render(<PlatformLeversPanel />);
+    const support = await waitFor(() => lever('Automated support answers'));
+    fireEvent.click(within(support).getByRole('button', { name: 'Turn on' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The public pages could not be told.',
     );
   });
 });

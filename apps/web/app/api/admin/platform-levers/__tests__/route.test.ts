@@ -134,6 +134,8 @@ import {
   PRODUCT_IMPROVEMENT_LEVER,
   SOFT_DELETED_PURGE_LEVER,
   SOFT_DELETED_PURGE_PHRASE,
+  SUPPORT_AGENT_LEVER,
+  platformLeverOn,
   platformLeverShownOn,
 } from '@/lib/feature-flags/platform-levers';
 import {
@@ -262,6 +264,47 @@ describe('platform levers route', () => {
 
     vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'false');
     expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+  });
+});
+
+describe('a change the public pages could not be told', () => {
+  const close = async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    const store = createMemoryKeyValueStore();
+    keyValue.getKeyValueStore.mockReturnValue(store);
+    await POST(post({ action: 'set', key: CHECKOUT_LEVER, setting: 'on' }));
+    vi.spyOn(store, 'set').mockRejectedValue(new Error('store down'));
+    return POST(post({ action: 'set', key: CHECKOUT_LEVER, setting: 'off' }));
+  };
+
+  it('is made, and its answer warns the operator', async () => {
+    const res = await close();
+    expect(res.status).toBe(200);
+    const { lever } = (await res.json()) as { lever: { effective: string; warning?: string } };
+    expect(lever.effective).toBe('off');
+    expect(lever.warning).toContain('up to 15 minutes');
+    expect(await platformLeverOn(CHECKOUT_LEVER)).toBe(false);
+  });
+
+  it('is on the pages fifteen minutes later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await close();
+      expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(true);
+      vi.setSystemTime(Date.now() + 15 * 60_000);
+      expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is not claimed for a lever no public page speaks of', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    keyValue.getKeyValueStore.mockImplementation(() => {
+      throw new Error('store down');
+    });
+    const res = await POST(post({ action: 'set', key: SUPPORT_AGENT_LEVER, setting: 'off' }));
+    expect(((await res.json()) as { lever: { warning?: string } }).lever.warning).toBeUndefined();
   });
 });
 

@@ -16,7 +16,7 @@ import {
   platformLever,
   platformLeverDefinition,
   readStoredLever,
-  rememberStoredLever,
+  rememberShownLever,
   resolveLever,
   type LeverResolution,
   type LeverSetting,
@@ -35,6 +35,8 @@ export interface LeverActor {
 }
 
 export interface PlatformLeverView extends LeverResolution {
+  /** What the change did not reach. Only on the answer to a change. */
+  warning?: string;
   key: string;
   label: string;
   envVar: string;
@@ -101,6 +103,11 @@ export async function listPlatformLevers({
   );
 }
 
+const PAGES_NOT_TOLD: Readonly<Record<LeverSetting, string>> = {
+  off: 'The change applies to every request, but the public pages could not be told. They may still say it is on for up to 15 minutes. Turn it off again to tell them.',
+  on: 'The change applies to every request, but the public pages could not be told. They may still say it is off for up to an hour. Turn it on again to tell them.',
+};
+
 /**
  * Store a lever's runtime value. The direction a lever marks as harmful needs
  * its typed phrase here, not only in the page, and an explicit "off" in the
@@ -151,7 +158,7 @@ export async function setPlatformLever(
     ? prepared
     : await updateFlagDefinition({ ...stored, defaultVariant, killSwitch: false }, version);
   if (!updated) throw createError.conflict('The lever changed while it was being written.');
-  await rememberStoredLever(lever.key, setting);
+  const pagesTold = await rememberShownLever(lever.key, setting);
 
   await recordAuditEvent({
     userId: actor.userId,
@@ -177,7 +184,8 @@ export async function setPlatformLever(
     undefined,
     actor.viewer,
   );
-  return present(lever, setting, lastChanges.get(lever.key) ?? null, actor.holds);
+  const view = present(lever, setting, lastChanges.get(lever.key) ?? null, actor.holds);
+  return pagesTold ? view : { ...view, warning: PAGES_NOT_TOLD[setting] };
 }
 
 /** Put a lever back to the value its last audited change replaced. */

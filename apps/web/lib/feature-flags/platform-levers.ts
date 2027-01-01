@@ -257,33 +257,63 @@ export async function platformLeverOn(key: PlatformLeverKey): Promise<boolean> {
   return (await readPlatformLever(key)).effective === 'on';
 }
 
-const REMEMBERED_LEVER_KEY_PREFIX = 'agi-platform-lever:stored:';
-const REMEMBERED_LEVER_TTL_SECONDS = 6 * 60 * 60;
+/** The levers a public page speaks of. */
+const SHOWN_LEVERS: ReadonlySet<PlatformLeverKey> = new Set([CHECKOUT_LEVER]);
 
-/** Keeps a stored value beside the database, for the pages that only show it. */
-export async function rememberStoredLever(
+const SHOWN_LEVER_KEY_PREFIX = 'agi-platform-lever:stored:';
+/**
+ * "On" is a promise to the reader, so a page repeats it only this long after the
+ * database said so, a change that could not be told included.
+ */
+const SHOWN_ON_TTL_SECONDS = 15 * 60;
+/**
+ * "Off" promises nothing and is what stands until launch. It lasts until the
+ * hourly renewal, with one missed probe to spare, so that no visit wakes the
+ * database for it.
+ */
+const SHOWN_OFF_TTL_SECONDS = 2 * 60 * 60;
+
+/**
+ * Keeps a stored value beside the database, for the pages that only show it.
+ * False when the pages could not be told, which the operator has to hear.
+ */
+export async function rememberShownLever(
   key: PlatformLeverKey,
   stored: LeverSetting | 'absent',
-): Promise<void> {
-  if (!dbLowPowerEnabled()) return;
+): Promise<boolean> {
+  const lever = LEVERS_BY_KEY.get(key);
+  if (!lever || !SHOWN_LEVERS.has(key) || !dbLowPowerEnabled()) return true;
+  const on = resolveLever(lever, lever.envValue(), stored).effective === 'on';
   try {
-    await getKeyValueStore()?.set(`${REMEMBERED_LEVER_KEY_PREFIX}${key}`, stored, {
-      ttlSeconds: REMEMBERED_LEVER_TTL_SECONDS,
+    const store = getKeyValueStore();
+    if (!store) return true;
+    return await store.set(`${SHOWN_LEVER_KEY_PREFIX}${key}`, stored, {
+      ttlSeconds: on ? SHOWN_ON_TTL_SECONDS : SHOWN_OFF_TTL_SECONDS,
     });
   } catch (error) {
-    logger.warn({ error, lever: key }, '[platform-levers] stored value could not be remembered');
+    logger.error({ error, lever: key }, '[platform-levers] public pages could not be told');
+    return false;
   }
 }
 
-async function recallStoredLever(key: PlatformLeverKey): Promise<StoredLever | null> {
+async function recallShownLever(key: PlatformLeverKey): Promise<StoredLever | null> {
   if (!dbLowPowerEnabled()) return null;
   try {
-    const value = await getKeyValueStore()?.get<string>(`${REMEMBERED_LEVER_KEY_PREFIX}${key}`);
+    const value = await getKeyValueStore()?.get<string>(`${SHOWN_LEVER_KEY_PREFIX}${key}`);
     return value === 'on' || value === 'off' || value === 'absent' ? value : null;
   } catch (error) {
     logger.warn({ error, lever: key }, '[platform-levers] remembered value unreadable');
     return null;
   }
+}
+
+async function readAndRememberLever(key: PlatformLeverKey): Promise<LeverResolution> {
+  const resolution = await readPlatformLever(key);
+  if (resolution.source === 'runtime') await rememberShownLever(key, resolution.effective);
+  else if (resolution.source === 'default' || resolution.source === 'env_default') {
+    await rememberShownLever(key, 'absent');
+  }
+  return resolution;
 }
 
 /**
@@ -292,15 +322,16 @@ async function recallStoredLever(key: PlatformLeverKey): Promise<StoredLever | n
  * not wake the database. Whatever acts on a lever asks {@link platformLeverOn}.
  */
 export async function platformLeverShownOn(key: PlatformLeverKey): Promise<boolean> {
-  const recalled = await recallStoredLever(key);
+  const recalled = await recallShownLever(key);
   const lever = LEVERS_BY_KEY.get(key);
   if (recalled !== null && lever) {
     return resolveLever(lever, lever.envValue(), recalled).effective === 'on';
   }
-  const resolution = await readPlatformLever(key);
-  if (resolution.source === 'runtime') await rememberStoredLever(key, resolution.effective);
-  else if (resolution.source === 'default' || resolution.source === 'env_default') {
-    await rememberStoredLever(key, 'absent');
-  }
-  return resolution.effective === 'on';
+  return (await readAndRememberLever(key)).effective === 'on';
+}
+
+/** Reads the shown levers again, for the hourly run that has the database up anyway. */
+export async function renewShownLevers(): Promise<void> {
+  if (!dbLowPowerEnabled()) return;
+  for (const key of SHOWN_LEVERS) await readAndRememberLever(key);
 }
