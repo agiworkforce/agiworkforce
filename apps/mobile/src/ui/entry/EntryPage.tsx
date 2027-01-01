@@ -15,6 +15,7 @@ import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useWindowControlsInset } from '@/src/platform/windowControls';
 import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '@/src/shared/layout/contentColumn';
 import { useFocusedFieldReveal } from '@/src/features/settings/personalization/personalizationFieldReveal';
 import { EntryRevealContext } from './EntryFieldGroup';
@@ -58,11 +59,22 @@ export function EntryPage({
   children: ReactNode;
 }) {
   const colors = useEntryColors();
+  // A resized iPad window draws its own buttons over this corner, and they take the touch.
+  const windowControls = useWindowControlsInset();
   return (
     <View testID={testID} style={[styles.page, { backgroundColor: colors.ground }]}>
       <EntryPaper />
       <SafeAreaView edges={PAGE_EDGES} style={styles.page}>
-        <View testID={headerTestID} style={styles.header}>
+        <View
+          testID={headerTestID}
+          style={[
+            styles.header,
+            {
+              paddingStart: PAGE_GUTTER + windowControls.leading,
+              paddingEnd: PAGE_GUTTER + windowControls.trailing,
+            },
+          ]}
+        >
           {back ? (
             <HeaderButton action={back}>
               <ChevronLeft size={24} color={colors.ink} />
@@ -239,7 +251,6 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   header: {
     minHeight: 56,
-    paddingHorizontal: PAGE_GUTTER,
     flexDirection: 'row',
     alignItems: 'center',
   },
