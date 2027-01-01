@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   drain: vi.fn(),
   lowPower: vi.fn(),
   takeDueJobMarks: vi.fn(),
+  markJobDue: vi.fn(),
   deadlines: vi.fn(),
   alerts: vi.fn(),
 }));
@@ -45,6 +46,7 @@ vi.mock('@/lib/server/cron-low-power', async (importOriginal) => ({
 }));
 vi.mock('@/lib/jobs/due-marks', async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
+  markJobDue: mocks.markJobDue,
   takeDueJobMarks: mocks.takeDueJobMarks,
 }));
 
@@ -68,6 +70,7 @@ beforeEach(() => {
   mocks.advance.mockResolvedValue({ enabled: false, failed: [] });
   mocks.lowPower.mockReturnValue(null);
   mocks.takeDueJobMarks.mockResolvedValue(false);
+  mocks.markJobDue.mockReset();
   mocks.deadlines.mockResolvedValue({ breached: 0 });
   mocks.alerts.mockResolvedValue({});
 });
@@ -159,11 +162,30 @@ describe('background cleanup cron admission', () => {
     );
   });
 
-  it('reports a dispatch failure without claiming jobs or exposing internal details', async () => {
+  it('drains all the same when the cleanup cannot be queued', async () => {
     mocks.dispatch.mockRejectedValue(new Error('fixture-private-storage-detail'));
+    const response = await GET(request(`Bearer ${secret}`));
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(await response.json())).not.toContain('fixture-private-storage-detail');
+    expect(mocks.drain).toHaveBeenCalled();
+  });
+
+  it('marks the work again when a drain that had due jobs fails, without exposing why', async () => {
+    mocks.takeDueJobMarks.mockResolvedValue(true);
+    mocks.drain.mockRejectedValue(new Error('fixture-private-storage-detail'));
+    const before = Date.now();
     const response = await GET(request(`Bearer ${secret}`));
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain('fixture-private-storage-detail');
-    expect(mocks.drain).not.toHaveBeenCalled();
+    expect(mocks.markJobDue).toHaveBeenCalledOnce();
+    const [, dueAt] = mocks.markJobDue.mock.calls[0]!;
+    expect(dueAt - before).toBeGreaterThanOrEqual(10 * 60_000);
+    expect(dueAt - before).toBeLessThan(11 * 60_000);
+  });
+
+  it('marks nothing when a drain fails that had no due job', async () => {
+    mocks.drain.mockRejectedValue(new Error('down'));
+    expect((await GET(request(`Bearer ${secret}`))).status).toBe(500);
+    expect(mocks.markJobDue).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { logger } from '@/lib/logger';
 import { advanceDidWork, advanceImprovement } from '@/lib/improvement/advance';
-import { takeDueJobMarks } from '@/lib/jobs/due-marks';
+import { markJobDue, takeDueJobMarks } from '@/lib/jobs/due-marks';
 import { drainBackgroundJobs } from '@/lib/jobs/job-drain';
 import { recoverMcpBackgroundTasks } from '@/lib/connectors/mcp-background-task-recovery';
 import { BACKGROUND_JOB_HANDLERS } from '@/lib/jobs/job-handlers';
@@ -22,6 +22,8 @@ export const maxDuration = 300;
 const DRAIN_BUDGET_MS = 250_000;
 const MAX_JOBS_IN_FLIGHT = 12;
 const SUPPORT_ALERTS_PER_TICK = 20;
+/** Apart from the next tick, so that a drain that keeps failing leaves the database some sleep. */
+const RETRY_FAILED_DRAIN_MS = 10 * 60 * 1000;
 
 /** An overdue case and an alert whose first send failed wait for no request to come by. */
 async function sendSupportAlerts(db: ReturnType<typeof getNeonDb>): Promise<void> {
@@ -41,7 +43,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const db = getNeonDb();
-    await dispatchProjectKnowledgeCleanup(db, { region: DEFAULT_DATA_REGION });
+    await dispatchProjectKnowledgeCleanup(db, { region: DEFAULT_DATA_REGION }).catch(
+      (error: unknown) => {
+        logger.error({ error }, 'Project knowledge cleanup was not queued');
+      },
+    );
     const mcpTasks = await recoverMcpBackgroundTasks(db).catch((error: unknown) => {
       logger.warn({ error }, 'MCP background task recovery did not run');
       return null;
@@ -76,6 +82,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { error: error instanceof Error ? error.message : String(error) },
       'Background job drain failed',
     );
+    // The marks are spent, and the jobs behind them still wait.
+    if (jobDue) await markJobDue('failed-drain', Date.now() + RETRY_FAILED_DRAIN_MS);
     return NextResponse.json({ error: 'Background job drain failed' }, { status: 500 });
   }
 }
