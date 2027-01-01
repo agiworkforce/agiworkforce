@@ -128,7 +128,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- The soft-delete purge cron is scheduled daily at 04:10 but switched off by default (vercel.json:86-87; route.ts:14-17).
+- The soft-delete purge cron is scheduled daily at 04:03 but switched off by default (vercel.json:86-87; route.ts:14-17).
 
 **Not available**
 

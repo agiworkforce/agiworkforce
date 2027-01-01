@@ -105,7 +105,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Program terms are constants in REFERRAL_PROGRAM: friend trial days, reward credits, hold days, attribution days, network match days, new-account window hours, monthly and yearly caps, bonus expiry (apps/web/lib/services/referral-program.ts:8-18).
 - Feature flag for usage promotions: USAGE_PROMOTIONS_FLAG_KEY (apps/web/lib/feature-flags/usage-promotions-gate.ts:7).
-- Cron schedule for reward settlement and bonus-credit expiry (vercel.json: grant-referral-rewards daily 01:02, expire-bonus-credits daily 00:03).
+- Cron schedule for reward settlement and bonus-credit expiry (vercel.json: grant-referral-rewards daily 01:02, expire-bonus-credits daily 02:01).
 
 ## 3. Current implementation
 

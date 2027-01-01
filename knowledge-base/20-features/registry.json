@@ -74172,7 +74172,7 @@
     "Expired memories stop appearing in replies at once (the read query also checks the expiry time)."
    ],
    "how_it_should_work": [
-    "The daily cron runs at 03:05 UTC and sweeps expired rows in batches of 500, with a time budget of 240 seconds and at most 200 batches per run.",
+    "The daily cron runs at 03:03 UTC and sweeps expired rows in batches of 500, with a time budget of 240 seconds and at most 200 batches per run.",
     "If the sweep is not finished, consolidation is skipped for that run and the next run continues.",
     "Failure: the route returns HTTP 500 and logs the error; unauthorized calls get 401.",
     "The sweep is a soft delete (tombstone), not a row removal."
