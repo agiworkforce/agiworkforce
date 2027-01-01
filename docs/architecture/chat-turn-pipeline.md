@@ -296,10 +296,29 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    the key-value store the turn is charged. A failure of the provider or of our account with it is counted and
    never charged (`providerFailedByItself`): a status 5xx other than a gateway timeout, 401, 402 or 429, or its
    overload event. So is a background call nobody asked for.
+   Neither is a replaced durable step, nor a council call the platform lost, moved or ended: nobody left it.
 7. Where no counts came, an uncharged call is booked at an estimate: the prompt, and the thinking and text that
    had arrived. That holds for the plain stream, the tool loop, Deep Research, scheduled and Slack runs and the
    calls of an artifact, in the cost ledger and on the shared Free day. A call the provider refused has cost
    nothing and is booked nowhere.
+8. Each call of a council settles by the same points (`makeCall` in `apps/web/lib/council/model-call.ts`):
+
+   | How the call ended                                         | Who pays                                            | Booked at                                 |
+   | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
+   | It answered                                                | The account, at the list price of its counts        | Its counts                                |
+   | The person stopped it after they could read some of it     | The account, for what it used, never above its hold | Its counts, or the estimate of point 7    |
+   | The person stopped it before that                          | Nobody, within the day of point 6                   | Its counts, or the estimate               |
+   | It took too long, or its reply was no use                  | Nobody, within the day                              | Its counts, or the estimate               |
+   | The provider failed by itself                              | Nobody                                              | What had arrived                          |
+   | The provider refused the request                           | Nobody                                              | Nothing                                   |
+   | The council went to another workflow, or the run was ended | Nobody                                              | Its counts, or the estimate               |
+   | Its process went away                                      | Nobody                                              | The hold: nobody knows how far it had got |
+
+   What the person could read is what the council had saved and its page shows (`readableOutput`); a reply in
+   the council's own notation shows nothing while it is written. Who ended a call comes from its heartbeat
+   (`renewTask` in `task-store.ts`): a request to stop on a run that is still open, or a stopped agent, is the
+   person. Searches and sandbox time of a call are charged as they run, whatever becomes of it. Quick Write
+   and project memory edits that are stopped or run out of time book the same estimate within the day.
 
 The tool and research streams settle through `settle` in `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts`, which
 finalizes a paid hold through `finalizeObservedManagedUsage` or a Free hold through

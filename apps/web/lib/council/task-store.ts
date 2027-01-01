@@ -134,10 +134,11 @@ export async function recordStarted(
 }
 
 /**
- * What became of a call while it ran: it goes on, somebody stopped it, the
- * council went to another workflow, or another process took the task.
+ * What became of a call while it ran: it goes on, the person stopped it, its run
+ * was ended without them, the council went to another workflow, or another
+ * process took the task.
  */
-export type TaskHeartbeat = 'on' | 'stopped' | 'moved' | 'taken';
+export type TaskHeartbeat = 'on' | 'stopped' | 'ended' | 'moved' | 'taken';
 
 /** Renews the lease, stores what is written so far, and says whether the call may go on. */
 export async function renewTask(
@@ -146,7 +147,7 @@ export async function renewTask(
   task: { taskId: string; leaseToken: string; launchId: string },
   draft: string | null,
 ): Promise<TaskHeartbeat> {
-  const [row] = await db.query<{ stopped: boolean; moved: boolean }>(
+  const [row] = await db.query<{ stopped: boolean; ended: boolean; moved: boolean }>(
     `update public.council_tasks task
         set lease_expires_at = now() + make_interval(secs => $6),
             output = coalesce($7, task.output)
@@ -160,6 +161,7 @@ export async function renewTask(
       returning (run.cancellation_requested_at is not null
                  or run.completed_at is not null
                  or agent.control = 'cancelled') as stopped,
+                (run.completed_at is not null and run.state <> 'cancelled') as ended,
                 council.launch_id <> $5::uuid as moved`,
     [
       key.runId,
@@ -174,7 +176,10 @@ export async function renewTask(
   );
   if (draft !== null) await touchCouncil(db, key);
   if (!row) return 'taken';
-  return row.stopped ? 'stopped' : row.moved ? 'moved' : 'on';
+  // A run that the platform ended carries a request to cancel as well.
+  if (row.ended) return 'ended';
+  if (row.stopped) return 'stopped';
+  return row.moved ? 'moved' : 'on';
 }
 
 export interface StoredAnswer {

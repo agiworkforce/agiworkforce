@@ -17,6 +17,7 @@ import {
   readCouncilToolCharge,
   releaseCouncilHold,
   settleCouncilReceipt,
+  type CouncilCall,
   type CouncilCallOutcome,
   type CouncilToolCharge,
 } from './model-call';
@@ -28,7 +29,7 @@ import {
   labelsShownTo,
   type CouncilPrompt,
 } from './prompts';
-import { isUsable, namesOfWithheld, readReply } from './reply';
+import { isUsable, namesOfWithheld, readableOutput, readReply } from './reply';
 import { readWorkspaceMaxEffort } from './resources';
 import { readCouncilSettings } from './settings';
 import {
@@ -244,8 +245,8 @@ export async function runCouncilTask(input: {
   const found = councilSources(state).map((source) => source.url);
   const said = state.messages.filter((message) => message.author === 'person');
   const { outcome, heartbeat } = await callWhileOwned(
-    { db, key, launchId, owned, state, planTier, timeoutMs: settings.callTimeoutMs },
-    (signal, onText) =>
+    { db, key, owned, kind: task.kind },
+    ({ signal, onText, endedBy, wasShown }) =>
       callCouncilModel({
         db,
         userId: key.userId,
@@ -264,6 +265,8 @@ export async function runCouncilTask(input: {
         allowanceMicrousd: allowance,
         timeoutMs: settings.callTimeoutMs,
         signal,
+        endedBy,
+        wasShown,
         // As in a chat, how the person wants replies written is not something they keep private.
         privateContext: state.contextText !== '' || said.length > 0,
         shownUrls: addressesIn(
@@ -359,18 +362,18 @@ async function callWhileOwned(
   scope: {
     db: DatabaseAdapter;
     key: CouncilKey;
-    launchId: string;
     owned: { taskId: string; leaseToken: string; launchId: string };
-    state: CouncilState;
-    planTier: string;
-    timeoutMs: number;
+    kind: CouncilTaskKind;
   },
-  call: (signal: AbortSignal, onText: (text: string) => void) => Promise<CouncilCallOutcome>,
+  call: (
+    watch: Pick<CouncilCall, 'signal' | 'onText' | 'endedBy' | 'wasShown'>,
+  ) => Promise<CouncilCallOutcome>,
 ): Promise<{ outcome: CouncilCallOutcome; heartbeat: TaskHeartbeat }> {
-  const { db, key, owned } = scope;
+  const { db, key, owned, kind } = scope;
   const controller = new AbortController();
   let written = '';
   let stored = '';
+  let shown = false;
   let beats = 0;
   let busy = false;
   let heartbeat: TaskHeartbeat = 'on';
@@ -383,6 +386,15 @@ async function callWhileOwned(
       stored = draft;
       if (heartbeat === 'on') heartbeat = now;
       if (now !== 'on') controller.abort();
+      else if (!shown) {
+        const read = readableOutput({
+          kind,
+          status: 'in_progress',
+          output: stored,
+          structured: null,
+        });
+        shown = read.trim() !== '';
+      }
       beats += 1;
       if (beats % LIVENESS_EVERY === 1) {
         await recordCloudAgentRunAlive(db, {
@@ -400,8 +412,13 @@ async function callWhileOwned(
   const timer = setInterval(() => void beat(), RENEW_INTERVAL_MS);
   try {
     await beat();
-    const outcome = await call(controller.signal, (text) => {
-      written = text;
+    const outcome = await call({
+      signal: controller.signal,
+      onText: (text) => {
+        written = text;
+      },
+      endedBy: () => (heartbeat === 'on' ? null : heartbeat === 'stopped' ? 'person' : 'platform'),
+      wasShown: () => shown,
     });
     return { outcome, heartbeat };
   } finally {
