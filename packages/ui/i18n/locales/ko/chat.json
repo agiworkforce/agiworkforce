@@ -1042,8 +1042,8 @@
       "files": "파일"
     },
     "mail": {
-      "draftUnread": "{{service}}에서 받는 사람, 제목, 본문을 읽지 못했습니다.",
-      "replyUnread": "{{service}}에서 받는 사람과 제목을 읽지 못했습니다.",
+      "draftUnread": "{{service}}에서 받는 사람, 제목, 본문을 읽지 못해 아무것도 보내지 않습니다.",
+      "replyUnread": "{{service}}에서 받는 사람과 제목을 읽지 못해 아무것도 보내지 않습니다.",
       "filesUnread": "{{service}}에서 첨부 파일을 읽지 못했습니다.",
       "cut": "본문이 여기에 표시된 것보다 깁니다."
     }

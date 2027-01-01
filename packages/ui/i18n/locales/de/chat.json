@@ -1045,8 +1045,8 @@
       "files": "Dateien"
     },
     "mail": {
-      "draftUnread": "Empfänger, Betreff und Text konnten nicht aus {{service}} gelesen werden.",
-      "replyUnread": "Empfänger und Betreff konnten nicht aus {{service}} gelesen werden.",
+      "draftUnread": "Empfänger, Betreff und Text konnten nicht aus {{service}} gelesen werden, daher wird nichts gesendet.",
+      "replyUnread": "Empfänger und Betreff konnten nicht aus {{service}} gelesen werden, daher wird nichts gesendet.",
       "filesUnread": "Die angehängten Dateien konnten nicht aus {{service}} gelesen werden.",
       "cut": "Der Text ist länger als hier gezeigt."
     }

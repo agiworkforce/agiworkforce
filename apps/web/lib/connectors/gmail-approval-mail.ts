@@ -11,19 +11,17 @@ import {
 
 import { parseConnectorAuthorizationRequired } from '@/lib/connectors/connect-required';
 import {
-  GMAIL_SEND_DRAFT_ACTION,
   GMAIL_SERVER_GET_DRAFT,
   GMAIL_SERVER_GET_MESSAGE,
-  GMAIL_SERVER_SEND_MESSAGE,
   callGmailServer,
   gmailMessageAttachments,
   type GmailActionResult,
 } from '@/lib/connectors/gmail-actions';
+import { gmailArguments, gmailMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { mailHtmlText } from '@/lib/connectors/mail-html-text';
 import type { ConnectorServerToolCall } from '@/lib/user-connector-tools';
 
 const GMAIL_LABEL = 'Gmail';
-const SERVER_REPLY = 'reply';
 const SENT_LABEL = 'SENT';
 const ADDRESS_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+$/;
 const MAX_ADDRESS_CHARS = 320;
@@ -37,29 +35,11 @@ const REPLY_CHANGED_MESSAGE =
 
 type MailCall = { kind: 'draft'; draftId: string } | { kind: 'reply'; messageId: string };
 
-/** The calls that send an email the arguments only name by id. */
-function mailCallOf(toolName: string, args: Record<string, unknown>): MailCall | null {
-  const text = (key: string) => {
-    const value = args[key];
-    return typeof value === 'string' && value.trim() ? value.trim() : null;
-  };
-  if (toolName === GMAIL_SEND_DRAFT_ACTION) {
-    const draftId = text('draft_id');
-    return draftId ? { kind: 'draft', draftId } : null;
-  }
-  if (toolName === GMAIL_SERVER_SEND_MESSAGE) {
-    const draftId = text('draftId');
-    return draftId ? { kind: 'draft', draftId } : null;
-  }
-  if (toolName === SERVER_REPLY) {
-    const messageId = text('messageId');
-    return messageId ? { kind: 'reply', messageId } : null;
-  }
-  return null;
-}
-
-export function sendsMailById(toolName: string, args: Record<string, unknown>): boolean {
-  return mailCallOf(toolName, args) !== null;
+function mailCallOf(toolName: string, given: Record<string, unknown>): MailCall | null {
+  const kind = gmailMailById(toolName, given);
+  const id = kind && given[kind === 'draft' ? 'draftId' : 'messageId'];
+  if (typeof id !== 'string' || !id.trim()) return null;
+  return kind === 'draft' ? { kind, draftId: id.trim() } : { kind: 'reply', messageId: id.trim() };
 }
 
 function addressOf(value: unknown): string | null {
@@ -287,47 +267,36 @@ function readMail(
     : readReply(call, toolName, target.messageId, args, ownAddresses);
 }
 
-function unreadMail(target: MailCall, args: Record<string, unknown>): GmailApprovalMail {
-  if (target.kind === 'draft') {
+/** The email of a call nobody could look up: what its own arguments say, and the rest missing. */
+export function unreadGmailMail(toolName: string, args: Record<string, unknown>): ToolApprovalMail {
+  const given = gmailArguments(args);
+  if (!given || gmailMailById(toolName, args) === 'draft') {
     const nothing = { to: null, cc: null, bcc: null, subject: null, text: null, cut: false };
-    return { mail: shown('draft', nothing, null) };
+    return shown('draft', nothing, null);
   }
-  const asked = (key: string) => (listed(args[key]) ? addressesOf(args[key]) : null);
-  return {
-    mail: shown(
-      'reply',
-      {
-        to: asked('to'),
-        cc: asked('cc'),
-        bcc: asked('bcc'),
-        subject: null,
-        ...replyText(args),
-      },
-      replyFiles(args),
-    ),
-  };
+  const asked = (key: string) => (listed(given[key]) ? addressesOf(given[key]) : null);
+  const asks = { to: asked('to'), cc: asked('cc'), bcc: asked('bcc'), subject: null };
+  return shown('reply', { ...asks, ...replyText(given) }, replyFiles(given));
 }
 
-/** The email the call would send now, for the question; null when the arguments already show it. */
+/** The email the call would send now, for the question. */
 export async function readGmailApprovalMail(
   toolName: string,
   args: Record<string, unknown>,
   call: ConnectorServerToolCall,
   ownAddresses: readonly string[],
-): Promise<GmailApprovalMail | null> {
-  const target = mailCallOf(toolName, args);
-  if (!target) return null;
-  try {
-    const read = await readMail(toolName, target, args, call, ownAddresses);
-    if (!read.ok) return unreadMail(target, args);
-    const files =
-      target.kind === 'draft'
-        ? await draftFiles(call, toolName, read.messageId).catch(() => null)
-        : replyFiles(args);
-    return { mail: shown(target.kind, read.whole, files), contentHash: read.contentHash };
-  } catch {
-    return unreadMail(target, args);
-  }
+): Promise<GmailApprovalMail> {
+  const given = gmailArguments(args);
+  const target = given && mailCallOf(toolName, given);
+  if (!target) return { mail: unreadGmailMail(toolName, args) };
+  const read = await readMail(toolName, target, given, call, ownAddresses).catch(() => unreadable);
+  if (!read.ok) return { mail: unreadGmailMail(toolName, args) };
+  const { contentHash } = read;
+  const files =
+    target.kind === 'draft'
+      ? await draftFiles(call, toolName, read.messageId).catch(() => null)
+      : replyFiles(given);
+  return { mail: { ...shown(target.kind, read.whole, files), hash: contentHash }, contentHash };
 }
 
 export type ApprovedGmailCall =
@@ -341,9 +310,10 @@ export async function approvedGmailCall(
   call: ConnectorServerToolCall,
   ownAddresses: readonly string[],
 ): Promise<ApprovedGmailCall> {
-  const target = mailCallOf(toolName, args);
+  const given = gmailArguments(args);
+  const target = given && mailCallOf(toolName, given);
   if (!target) return { ok: false, result: { content: UNREADABLE_MESSAGE, isError: true } };
-  const read = await readMail(toolName, target, args, call, ownAddresses).catch(() => unreadable);
+  const read = await readMail(toolName, target, given, call, ownAddresses).catch(() => unreadable);
   if (!read.ok) {
     return {
       ok: false,
@@ -358,7 +328,7 @@ export async function approvedGmailCall(
   }
   if (target.kind === 'draft') return { ok: true, args };
   const { to, cc } = read.whole;
-  const { cc: _askedCc, ...rest } = args;
+  const { cc: _askedCc, ...rest } = given;
   return {
     ok: true,
     args: { ...rest, to, ...(cc.length > 0 ? { cc } : {}), replyAll: false },

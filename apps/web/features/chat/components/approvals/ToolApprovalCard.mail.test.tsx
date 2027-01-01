@@ -80,7 +80,9 @@ describe('the question before an email leaves', () => {
 
   it('is asked all the same when Gmail did not answer, and says so', () => {
     const text = ask('send_draft', { draft_id: 'r567' }, { mail: UNREAD });
-    expect(text).toContain('The recipients, subject and text could not be read from Gmail.');
+    expect(text).toContain(
+      'The recipients, subject and text could not be read from Gmail, so nothing will be sent.',
+    );
     expect(text).not.toContain('No parameters.');
     expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
   });

@@ -42,6 +42,8 @@ export const ToolApprovalDecisionSchema = z.object({
   tool_call_id: z.string().min(1).max(TOOL_CALL_ID_MAX_LENGTH),
   decision: z.enum(TOOL_APPROVAL_DECISIONS),
   action_hash: ToolApprovalActionHashSchema.optional(),
+  /** The `hash` of the email the surface showed; without it a send by id is refused. */
+  mail_hash: ToolApprovalActionHashSchema.optional(),
 });
 export type ToolApprovalDecisionWire = z.infer<typeof ToolApprovalDecisionSchema>;
 
@@ -183,6 +185,8 @@ export const ToolApprovalMailSchema = z.object({
   /** The text goes on after what is here. */
   cut: z.boolean(),
   files: z.array(FileNameSchema).max(TOOL_APPROVAL_MAX_NAMED_FILES).nullable(),
+  /** Names exactly this email; absent when it could not be read. */
+  hash: ToolApprovalActionHashSchema.optional(),
 });
 export type ToolApprovalMail = z.infer<typeof ToolApprovalMailSchema>;
 

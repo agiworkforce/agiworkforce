@@ -35,7 +35,12 @@ function checkpoint() {
         args: { x: 200, y: 212 },
         cloudComputerAction: 'send' as const,
       },
-      { id: 'call_search', qualifiedName: 'web_search', args: { query: 'q' } },
+      {
+        id: 'call_search',
+        qualifiedName: 'web_search',
+        args: { query: 'q' },
+        shownContentHash: 'c'.repeat(64),
+      },
     ],
     route: { provider: 'p', providerModelId: 'm', modelKey: 'm', routeId: 'r' },
     sensitiveContextPresent: false,
@@ -58,6 +63,10 @@ async function resumeWith(decision: 'approved' | 'rejected') {
 }
 
 describe('a schedule or Slack approval of a cloud computer step', () => {
+  it('names no email as shown, because neither place shows one', async () => {
+    expect(await resumeWith('approved')).not.toHaveProperty('shownContentHashes');
+  });
+
   it('carries the class the page read as when it asked, from the stored checkpoint', async () => {
     expect(await resumeWith('approved')).toEqual({
       approvals: [

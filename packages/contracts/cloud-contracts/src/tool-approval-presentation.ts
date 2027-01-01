@@ -234,12 +234,12 @@ export function toolApprovalMailNotices(
       mail.kind === 'draft'
         ? say(
             'approval.mail.draftUnread',
-            'The recipients, subject and text could not be read from {{service}}.',
+            'The recipients, subject and text could not be read from {{service}}, so nothing will be sent.',
             service,
           )
         : say(
             'approval.mail.replyUnread',
-            'The recipients and subject could not be read from {{service}}.',
+            'The recipients and subject could not be read from {{service}}, so nothing will be sent.',
             service,
           ),
     );

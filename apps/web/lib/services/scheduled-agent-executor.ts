@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { shownContentHashesFor } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
 import { scheduleRunOverPlanAllowance } from './schedule-service-plan-allowance';
@@ -916,7 +915,6 @@ export async function runScheduledToolLoop(input: {
             return {
               approvals,
               ...cloudComputerActionsFor(resume.checkpoint.pendingToolCalls, approvals),
-              ...shownContentHashesFor(resume.checkpoint.pendingToolCalls, approvals),
             };
           })(),
           eventSessionId: resume.checkpoint.sessionId,

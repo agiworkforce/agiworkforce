@@ -65,18 +65,30 @@ export function toolApprovalActionHash(
     .digest('hex');
 }
 
-/** What each approved call was shown to send, read from the server's own checkpoint. */
+/**
+ * The email behind each approved call, when the decision names the very one the checkpoint keeps.
+ * A surface can only name it if it was given the email to show, so an approval from one that
+ * showed an id alone leaves the call without a hash, and the tool loop does not send it.
+ */
 export function shownContentHashesFor(
-  pending: readonly { id: string; shownContentHash?: unknown }[],
-  approvals: readonly { toolCallId: string; decision: string }[],
+  pending: readonly { id: string; shownContentHash?: string | undefined }[],
+  decisions: readonly Pick<ToolApprovalDecisionWire, 'tool_call_id' | 'mail_hash'>[],
 ): { shownContentHashes?: Record<string, string> } {
-  const approved = new Set(
-    approvals.flatMap(({ toolCallId, decision }) => (decision === 'approved' ? [toolCallId] : [])),
+  return contentHashes(
+    pending.filter(({ id, shownContentHash }) =>
+      decisions.some(
+        (decision) => decision.tool_call_id === id && decision.mail_hash === shownContentHash,
+      ),
+    ),
   );
-  const hashes = pending.flatMap(({ id, shownContentHash }) =>
-    approved.has(id) && typeof shownContentHash === 'string'
-      ? [[id, shownContentHash] as const]
-      : [],
+}
+
+/** The emails of calls that were approved before the connector's server asked its own question. */
+export function contentHashes(
+  calls: readonly { id: string; shownContentHash?: string | undefined }[],
+): { shownContentHashes?: Record<string, string> } {
+  const hashes = calls.flatMap(({ id, shownContentHash }) =>
+    shownContentHash ? [[id, shownContentHash] as const] : [],
   );
   return hashes.length > 0 ? { shownContentHashes: Object.fromEntries(hashes) } : {};
 }

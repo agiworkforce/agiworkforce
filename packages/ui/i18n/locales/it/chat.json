@@ -1045,8 +1045,8 @@
       "files": "file"
     },
     "mail": {
-      "draftUnread": "Impossibile leggere destinatari, oggetto e testo da {{service}}.",
-      "replyUnread": "Impossibile leggere destinatari e oggetto da {{service}}.",
+      "draftUnread": "Impossibile leggere destinatari, oggetto e testo da {{service}}, quindi non verrà inviato nulla.",
+      "replyUnread": "Impossibile leggere destinatari e oggetto da {{service}}, quindi non verrà inviato nulla.",
       "filesUnread": "Impossibile leggere i file allegati da {{service}}.",
       "cut": "Il testo è più lungo di quanto mostrato qui."
     }

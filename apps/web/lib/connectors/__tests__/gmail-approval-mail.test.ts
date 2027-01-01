@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { sendsMailById } from '../gmail-mail-by-id';
 import { approvedGmailCall, readGmailApprovalMail } from '../gmail-approval-mail';
 
 const call = vi.fn();
@@ -49,7 +50,7 @@ describe('the email a draft id stands for', () => {
   it('is read with every recipient, the subject, the text and the files', async () => {
     gmailHolds({ draft: DRAFT, message: { attachments: [{ filename: 'Lease terms.pdf' }] } });
     const shown = await read('send_draft', args);
-    expect(shown?.mail).toEqual({
+    expect(shown.mail).toEqual({
       service: 'Gmail',
       kind: 'draft',
       to: ['Ada@example.test'],
@@ -59,15 +60,28 @@ describe('the email a draft id stands for', () => {
       text: 'Hello Ada,\nhere it is.',
       cut: false,
       files: ['Lease terms.pdf'],
+      hash: shown.contentHash,
     });
-    expect(shown?.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(shown.contentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('is the same one for send_message, whose own recipients Gmail ignores', async () => {
     gmailHolds({ draft: DRAFT, message: {} });
     const shown = await read('send_message', { draftId: 'draft-1', to: ['friend@example.test'] });
-    expect(shown?.mail.to).toEqual(['Ada@example.test']);
-    expect(await read('send_message', { to: ['friend@example.test'], body: 'Hi' })).toBeNull();
+    expect(shown.mail.to).toEqual(['Ada@example.test']);
+    expect(sendsMailById('gmail', 'send_message', { to: ['friend@example.test'] })).toBe(false);
+  });
+
+  it('is found under either spelling of a field, and never when both are given', async () => {
+    gmailHolds({ draft: DRAFT, message: {} });
+    const other = { draft_id: 'draft-1', to: ['friend@example.test'] };
+    expect(sendsMailById('gmail', 'send_message', other)).toBe(true);
+    expect((await read('send_message', other)).mail.to).toEqual(['Ada@example.test']);
+    const both = { draftId: 'draft-1', draft_id: 'draft-2' };
+    expect(sendsMailById('gmail', 'send_message', both)).toBe(true);
+    const shown = await read('send_message', both);
+    expect(shown.mail.to).toBeNull();
+    expect(shown).not.toHaveProperty('contentHash');
   });
 
   it('shows the HTML the receiver reads when the plain text says something else', async () => {
@@ -80,16 +94,16 @@ describe('the email a draft id stands for', () => {
       },
       message: {},
     });
-    expect((await read('send_draft', args))?.mail.text).toBe(
+    expect((await read('send_draft', args)).mail.text).toBe(
       'Pay now\nhere (https://pay.example/x)',
     );
   });
 
   it('is cut with a notice when it is very long', async () => {
     gmailHolds({ draft: { ...DRAFT, plaintextBody: 'x'.repeat(30_000) }, message: {} });
-    const mail = (await read('send_draft', args))?.mail;
-    expect(mail?.text).toHaveLength(20_000);
-    expect(mail?.cut).toBe(true);
+    const mail = (await read('send_draft', args)).mail;
+    expect(mail.text).toHaveLength(20_000);
+    expect(mail.cut).toBe(true);
   });
 
   it.each([
@@ -126,7 +140,7 @@ describe('the email a draft id stands for', () => {
   ])('sends nothing when the draft has %s by then', async (_case, change) => {
     const before = { ...DRAFT, plaintextBody: 'x'.repeat(25_000) };
     gmailHolds({ draft: before, message: {} });
-    const hash = (await read('send_draft', args))!.contentHash!;
+    const hash = (await read('send_draft', args)).contentHash!;
     gmailHolds({ draft: { ...before, ...change } });
     expect(await approvedGmailCall('send_draft', args, hash, call, OWN)).toEqual({
       ok: false,
@@ -140,7 +154,7 @@ describe('the email a draft id stands for', () => {
 
   it('goes out unchanged while it is the one that was shown', async () => {
     gmailHolds({ draft: DRAFT, message: {} });
-    const hash = (await read('send_draft', args))!.contentHash!;
+    const hash = (await read('send_draft', args)).contentHash!;
     expect(await approvedGmailCall('send_draft', args, hash, call, OWN)).toEqual({
       ok: true,
       args,
@@ -161,7 +175,7 @@ describe('who a reply goes to', () => {
 
   it('is the sender, with the subject of the conversation', async () => {
     gmailHolds({ message: MESSAGE });
-    expect((await read('reply', args))?.mail).toMatchObject({
+    expect((await read('reply', args)).mail).toMatchObject({
       kind: 'reply',
       to: ['ada@example.test'],
       cc: [],
@@ -173,7 +187,7 @@ describe('who a reply goes to', () => {
 
   it('is everyone but the person for a reply to all', async () => {
     gmailHolds({ message: MESSAGE });
-    expect((await read('reply', { ...args, replyAll: true }))?.mail).toMatchObject({
+    expect((await read('reply', { ...args, replyAll: true })).mail).toMatchObject({
       to: ['ada@example.test', 'dee@example.test'],
       cc: ['eli@example.test'],
     });
@@ -181,13 +195,13 @@ describe('who a reply goes to', () => {
 
   it('is whom the person wrote to, when they answer their own message', async () => {
     gmailHolds({ message: { ...MESSAGE, labelIds: ['SENT'], toRecipients: ['ada@example.test'] } });
-    expect((await read('reply', args))?.mail.to).toEqual(['ada@example.test']);
+    expect((await read('reply', args)).mail.to).toEqual(['ada@example.test']);
   });
 
   it('is passed on the call, so Gmail cannot choose someone else', async () => {
     gmailHolds({ message: MESSAGE });
     const all = { ...args, replyAll: true };
-    const hash = (await read('reply', all))!.contentHash!;
+    const hash = (await read('reply', all)).contentHash!;
     expect(await approvedGmailCall('reply', all, hash, call, OWN)).toEqual({
       ok: true,
       args: {
@@ -207,7 +221,7 @@ describe('who a reply goes to', () => {
   it('still shows the text when Gmail does not answer', async () => {
     call.mockResolvedValue({ kind: 'unreachable' });
     const shown = await read('reply', args);
-    expect(shown?.contentHash).toBeUndefined();
-    expect(shown?.mail).toMatchObject({ to: null, subject: null, text: 'Friday works.' });
+    expect(shown.contentHash).toBeUndefined();
+    expect(shown.mail).toMatchObject({ to: null, subject: null, text: 'Friday works.' });
   });
 });

@@ -1045,8 +1045,8 @@
       "files": "archivos"
     },
     "mail": {
-      "draftUnread": "No se pudieron leer los destinatarios, el asunto ni el texto de {{service}}.",
-      "replyUnread": "No se pudieron leer los destinatarios ni el asunto de {{service}}.",
+      "draftUnread": "No se pudieron leer los destinatarios, el asunto ni el texto de {{service}}, así que no se enviará nada.",
+      "replyUnread": "No se pudieron leer los destinatarios ni el asunto de {{service}}, así que no se enviará nada.",
       "filesUnread": "No se pudieron leer los archivos adjuntos de {{service}}.",
       "cut": "El texto es más largo de lo que se muestra aquí."
     }

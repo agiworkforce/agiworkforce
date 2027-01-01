@@ -57,10 +57,10 @@ describe('an email the call only names by id', () => {
     };
     expect(toolApprovalParameterRows({ draft_id: 'r1' }, { mail: unread })).toEqual([]);
     expect(toolApprovalMailNotices(unread)).toEqual([
-      'The recipients, subject and text could not be read from Gmail.',
+      'The recipients, subject and text could not be read from Gmail, so nothing will be sent.',
     ]);
     expect(toolApprovalMailNotices({ ...unread, kind: 'reply', text: 'Yes.' })).toEqual([
-      'The recipients and subject could not be read from Gmail.',
+      'The recipients and subject could not be read from Gmail, so nothing will be sent.',
     ]);
     expect(toolApprovalMailNotices({ ...DRAFT_MAIL, files: null, cut: true })).toEqual([
       'The attached files could not be read from Gmail.',
