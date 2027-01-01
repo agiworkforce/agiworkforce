@@ -316,6 +316,15 @@ describe('LoginScreen', () => {
     expect(mockSignUpCreate).not.toHaveBeenCalled();
   });
 
+  it('says that the sign-up email is missing when Continue is tapped', () => {
+    const screen = render(<LoginScreen />);
+    fireEvent.press(screen.getByTestId('mobile-sign-in-native-options'));
+    fireEvent.press(screen.getByTestId('cloud-auth-signUp'));
+    fireEvent.press(screen.getByTestId('mobile-sign-up-continue'));
+    expect(screen.getByText('Enter your email address.')).toBeTruthy();
+    expect(mockSignUpCreate).not.toHaveBeenCalled();
+  });
+
   it('offers the website recovery path when the signup email already has an account', async () => {
     mockSignUpCreate.mockResolvedValueOnce({
       error: { code: 'form_identifier_exists', message: 'Identifier is already taken' },
@@ -367,6 +376,7 @@ describe('LoginScreen', () => {
     await reachSignUpCode(screen);
     pressReturn(screen.getByTestId('mobile-sign-up-code'), '');
     expect(mockVerifyEmailCode).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter the code from your email.')).toBeTruthy();
 
     fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '12345');
     pressReturn(screen.getByTestId('mobile-sign-up-code'), '12345');
@@ -395,6 +405,7 @@ describe('LoginScreen', () => {
     fireEvent.changeText(screen.getByTestId('mobile-sign-up-password'), 'short');
     fireEvent.press(screen.getByTestId('mobile-sign-up-create-password'));
     expect(mockSignUpPassword).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a password of at least 8 characters.')).toBeTruthy();
 
     fireEvent.changeText(screen.getByTestId('mobile-sign-up-password'), 'long enough secret');
     fireEvent.press(screen.getByTestId('mobile-sign-up-create-password'));
@@ -1633,7 +1644,8 @@ describe('LoginScreen', () => {
       expect(
         screen.getByText('Version dated current-policy. We record your agreement.'),
       ).toBeTruthy();
-      expect(screen.getByTestId('mobile-terms-accept')).toBeDisabled();
+      fireEvent.press(screen.getByTestId('mobile-terms-accept'));
+      expect(accept).not.toHaveBeenCalled();
       fireEvent.press(screen.getByTestId('mobile-terms-checkbox'));
       fireEvent.press(screen.getByTestId('mobile-terms-accept'));
       expect(accept).toHaveBeenCalledWith('person-a');
@@ -1736,10 +1748,12 @@ describe('LoginScreen', () => {
 
     try {
       const screen = render(<LoginScreen />);
+      fireEvent.press(screen.getByTestId('mobile-terms-accept'));
+      expect(screen.getByText('Tick the box above to agree.')).toBeTruthy();
+      expect(accept).not.toHaveBeenCalled();
+
       fireEvent.press(screen.getByTestId('mobile-terms-checkbox'));
-      expect(screen.getByTestId('mobile-terms-accept').props.accessibilityState.disabled).toBe(
-        false,
-      );
+      expect(screen.queryByText('Tick the box above to agree.')).toBeNull();
 
       mockUserId = 'person-b';
       act(() => {
@@ -1750,9 +1764,6 @@ describe('LoginScreen', () => {
       expect(screen.getByTestId('mobile-terms-checkbox').props.accessibilityState.checked).toBe(
         false,
       );
-      expect(screen.getByTestId('mobile-terms-accept').props.accessibilityState.disabled).toBe(
-        true,
-      );
       fireEvent.press(screen.getByTestId('mobile-terms-accept'));
       expect(accept).not.toHaveBeenCalled();
 
@@ -1762,9 +1773,6 @@ describe('LoginScreen', () => {
       });
       expect(screen.getByTestId('mobile-terms-checkbox').props.accessibilityState.checked).toBe(
         false,
-      );
-      expect(screen.getByTestId('mobile-terms-accept').props.accessibilityState.disabled).toBe(
-        true,
       );
       fireEvent.press(screen.getByTestId('mobile-terms-accept'));
       expect(accept).not.toHaveBeenCalled();

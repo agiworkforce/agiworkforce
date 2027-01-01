@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,7 +7,6 @@ import {
   View,
   useWindowDimensions,
   type ScrollViewInstance,
-  type ScrollViewProps,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { ChevronLeft, X } from 'lucide-react-native';
@@ -15,8 +14,11 @@ import { agiEntryRadii } from '@agiworkforce/design-tokens';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useWindowControlsInset } from '@/src/platform/windowControls';
 import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '@/src/shared/layout/contentColumn';
+import { useFocusedFieldReveal } from '@/src/features/settings/personalization/personalizationFieldReveal';
+import { EntryRevealContext } from './EntryFieldGroup';
 import { EntryPaper } from './EntryPaper';
 import { useEntryColors } from './useEntryColors';
 
@@ -57,11 +59,22 @@ export function EntryPage({
   children: ReactNode;
 }) {
   const colors = useEntryColors();
+  // A resized iPad window draws its own buttons over this corner, and they take the touch.
+  const windowControls = useWindowControlsInset();
   return (
     <View testID={testID} style={[styles.page, { backgroundColor: colors.ground }]}>
       <EntryPaper />
       <SafeAreaView edges={PAGE_EDGES} style={styles.page}>
-        <View testID={headerTestID} style={styles.header}>
+        <View
+          testID={headerTestID}
+          style={[
+            styles.header,
+            {
+              paddingStart: Math.max(PAGE_GUTTER, windowControls.leading),
+              paddingEnd: Math.max(PAGE_GUTTER, windowControls.trailing),
+            },
+          ]}
+        >
           {back ? (
             <HeaderButton action={back}>
               <ChevronLeft size={24} color={colors.ink} />
@@ -98,21 +111,38 @@ function HeaderButton({ action, children }: { action: EntryHeaderAction; childre
   );
 }
 
+/**
+ * The part of a page above the keyboard. It is measured from the top of the window, because the
+ * page's header and the offline banner stand over it: without them the last rows of a form, its
+ * button among them, stay behind the keyboard.
+ */
+function AboveKeyboard({ testID, children }: { testID?: string; children: ReactNode }) {
+  const keyboard = useKeyboardSafeComposer('screen');
+  return (
+    <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.page}>
+      <KeyboardAvoidingView
+        testID={testID}
+        style={styles.page}
+        behavior={keyboard.behavior}
+        keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
+      >
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 /** The card itself. It scrolls with its page, so large text and an open keyboard never hide it. */
 export function EntryCard({
   testID,
   scrollTestID,
   cardTestID,
-  scrollRef,
-  scrollProps,
   notice,
   children,
 }: {
   testID?: string;
   scrollTestID?: string;
   cardTestID?: string;
-  scrollRef?: Ref<ScrollViewInstance>;
-  scrollProps?: ScrollViewProps;
   /** Something that happened before this page and belongs above its heading. */
   notice?: ReactNode;
   children: ReactNode;
@@ -120,13 +150,11 @@ export function EntryCard({
   const colors = useEntryColors();
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { reveal, scrollProps } = useFocusedFieldReveal(scrollRef);
   const roomy = width >= ROOMY_WINDOW;
   return (
-    <KeyboardAvoidingView
-      testID={testID}
-      style={styles.page}
-      behavior={keyboardAvoidingBehavior('screen')}
-    >
+    <AboveKeyboard testID={testID}>
       <ScrollView
         ref={scrollRef}
         testID={scrollTestID}
@@ -149,10 +177,10 @@ export function EntryCard({
             },
           ]}
         >
-          {children}
+          <EntryRevealContext.Provider value={reveal}>{children}</EntryRevealContext.Provider>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 
@@ -179,7 +207,7 @@ export function EntryFrame({
   const { bottom } = useSafeAreaInsets();
   const height = useFrameHeight();
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={keyboardAvoidingBehavior('screen')}>
+    <AboveKeyboard>
       <ScrollView
         style={styles.page}
         contentContainerStyle={[styles.framePage, { paddingBottom: FRAME_FOOT + bottom }]}
@@ -202,7 +230,7 @@ export function EntryFrame({
         </View>
         {foot ? <View style={styles.frameFoot}>{foot}</View> : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 
@@ -223,7 +251,6 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   header: {
     minHeight: 56,
-    paddingHorizontal: PAGE_GUTTER,
     flexDirection: 'row',
     alignItems: 'center',
   },

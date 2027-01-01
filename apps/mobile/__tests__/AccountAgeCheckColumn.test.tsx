@@ -1,5 +1,6 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ACCOUNT_AGE_REQUIRED_MESSAGE } from '@agiworkforce/types';
 import { AccountAgeCheck } from '@/src/features/auth/components/AccountAgeCheck';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
 import { FORM_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
@@ -32,6 +33,15 @@ describe('the age check after sign-in on a wide window', () => {
     });
     expect(screen.getByTestId('mobile-age-check-input')).toBeOnTheScreen();
     expect(screen.getByTestId('mobile-age-check-continue')).toBeOnTheScreen();
+  });
+
+  it('says that the age is missing when Continue is tapped on an empty field', () => {
+    render(
+      <AccountAgeCheck userId="fixture-user" onContinueLocal={jest.fn()} onSignOut={jest.fn()} />,
+    );
+
+    fireEvent.press(screen.getByTestId('mobile-age-check-continue'));
+    expect(screen.getByText(ACCOUNT_AGE_REQUIRED_MESSAGE)).toBeTruthy();
   });
 
   it('gives the text-only actions a 44 pt target', () => {

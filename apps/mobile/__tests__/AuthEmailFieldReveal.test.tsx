@@ -226,14 +226,14 @@ describe.each(SURFACES)('$name email field above the keyboard', ({ prefix, eleme
     ).toBeGreaterThan(0);
   });
 
-  it('on iPhone leaves scrolling to the system, as before', () => {
+  it('on iOS scrolls the field and Continue above the keyboard too, which the system does not', () => {
     setOS('ios');
-    keyboardUp = true;
     render(element());
 
     fireEvent(screen.getByTestId(`${prefix}-email`), 'focus');
-    keyboardShows('keyboardDidChangeFrame');
-
     expect(scrollTo).not.toHaveBeenCalled();
+
+    keyboardShows('keyboardDidChangeFrame');
+    expect(scrollTo).toHaveBeenCalledWith({ y: EXPECTED_OFFSET, animated: true });
   });
 });

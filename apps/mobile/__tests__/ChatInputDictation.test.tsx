@@ -105,6 +105,7 @@ let capturedVoice: React.ComponentProps<
 const mockVoiceStop = jest.fn();
 const mockVoiceCancel = jest.fn();
 const mockVoiceHold = jest.fn();
+const mockVoiceWasTap = jest.fn();
 
 jest.mock('../src/features/voice/components/VoiceInputButton', () => {
   const React = require('react');
@@ -116,6 +117,7 @@ jest.mock('../src/features/voice/components/VoiceInputButton', () => {
         stop: mockVoiceStop,
         cancel: mockVoiceCancel,
         hold: mockVoiceHold,
+        wasTap: mockVoiceWasTap,
       }));
       return <Pressable testID="voice-input-button" accessibilityLabel="Voice input" />;
     },
@@ -519,8 +521,8 @@ describe('ChatInput hold the field to talk', () => {
     fireEvent(node, 'layout', { nativeEvent: { layout: textFrame } });
   }
 
-  function touch(locationX: number, locationY: number) {
-    return { nativeEvent: { locationX, locationY, pageX: 0, pageY: 0, timestamp: 0 } };
+  function touch(locationX: number, locationY: number, timestamp = Date.now()) {
+    return { nativeEvent: { locationX, locationY, pageX: 0, pageY: 0, timestamp } };
   }
 
   function holdField(view: ReturnType<typeof renderInput>, ms: number) {
@@ -639,6 +641,49 @@ describe('ChatInput hold the field to talk', () => {
     }
   });
 
+  it('focuses the field on a short tap whose release reaches a busy app late', () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    try {
+      const view = renderInput();
+      offerHold();
+      measureTextBlock(view);
+
+      const touchedAt = Date.now();
+      holdField(view, 900);
+      fireEvent(view.getByTestId(HOLD, hidden), 'responderRelease', touch(20, 10, touchedAt + 80));
+
+      expect(focus).toHaveBeenCalled();
+      expect(mockVoiceWasTap).toHaveBeenCalledTimes(1);
+      expect(mockVoiceCancel).toHaveBeenCalledTimes(1);
+      expect(mockVoiceStop).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  it('focuses the field on a short tap that the system takes away from a busy app', () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    try {
+      const view = renderInput();
+      offerHold();
+      measureTextBlock(view);
+
+      const touchedAt = Date.now();
+      holdField(view, 900);
+      fireEvent(
+        view.getByTestId(HOLD, hidden),
+        'responderTerminate',
+        touch(20, 10, touchedAt + 80),
+      );
+
+      expect(focus).toHaveBeenCalled();
+      expect(mockVoiceWasTap).toHaveBeenCalledTimes(1);
+      expect(mockVoiceCancel).toHaveBeenCalledTimes(1);
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
   it('cancels when the finger slides off the field before letting go', () => {
     const view = renderInput();
     offerHold();
@@ -663,6 +708,7 @@ describe('ChatInput hold the field to talk', () => {
     expect(view.getByTestId(HOLD, hidden).props.onResponderTerminationRequest()).toBe(false);
     fireEvent(view.getByTestId(HOLD, hidden), 'responderTerminate', touch(0, 0));
     expect(mockVoiceCancel).toHaveBeenCalledTimes(1);
+    expect(mockVoiceWasTap).not.toHaveBeenCalled();
   });
 
   it('still focuses the field when the system takes a short tap away before the hold engages', () => {

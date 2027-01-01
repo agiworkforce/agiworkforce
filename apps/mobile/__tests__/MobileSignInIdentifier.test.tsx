@@ -134,6 +134,38 @@ describe('the code and password fields', () => {
     );
   });
 
+  it.each([
+    [
+      'password',
+      'mobile-sign-in-password',
+      'mobile-sign-in-submit-password',
+      'Enter your password.',
+    ],
+    [
+      'email_code',
+      'mobile-sign-in-code',
+      'mobile-sign-in-submit-code',
+      'Enter the code from your email.',
+    ],
+  ])('says that the %s is missing when Continue is tapped', async (strategy, field, next, says) => {
+    await reachStep([{ strategy }], field);
+    fireEvent.press(screen.getByTestId(next));
+    await waitFor(() => expect(screen.getByText(says)).toBeTruthy());
+    expect(mockAttempt.password).not.toHaveBeenCalled();
+    expect(mockAttempt.emailCode.verifyCode).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId(field), '1');
+    expect(screen.queryByText(says)).toBeNull();
+  });
+
+  it('says that the email is missing when Continue is tapped', async () => {
+    mockAttempt = makeAttempt([]);
+    renderSignIn();
+    fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+    await waitFor(() => expect(screen.getByText('Enter your email address.')).toBeTruthy());
+    expect(mockAttempt.create).not.toHaveBeenCalled();
+  });
+
   it('does not send a partial code', async () => {
     await reachStep([{ strategy: 'email_code' }], 'mobile-sign-in-code');
     fireEvent.changeText(screen.getByTestId('mobile-sign-in-code'), '4242');

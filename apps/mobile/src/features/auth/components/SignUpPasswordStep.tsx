@@ -5,6 +5,7 @@ import {
   EntryButton,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryLinkButton,
   EntryNote,
   EntryPasswordReveal,
@@ -29,49 +30,59 @@ export function SignUpPasswordStep({
 }) {
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
-  const ready = isLongEnoughPassword(password) && !busy;
+  const [tooShort, setTooShort] = useState(false);
   const submit = (typed: string = password) => {
-    if (isLongEnoughPassword(typed) && !busy) onSubmit(typed);
+    if (busy) return;
+    setTooShort(!isLongEnoughPassword(typed));
+    if (isLongEnoughPassword(typed)) onSubmit(typed);
   };
+  const problem = tooShort
+    ? `Enter a password of at least ${MINIMUM_PASSWORD_LENGTH} characters.`
+    : error;
 
   return (
     <>
       <EntryBody style={styles.lead}>{`You will use it with ${email} to log in.`}</EntryBody>
-      <View style={styles.field}>
-        <EntryField
-          testID="mobile-sign-up-password"
-          label="Password"
-          autoFocus
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!shown}
-          textContentType="newPassword"
-          autoComplete="new-password"
-          autoCapitalize="none"
-          autoCorrect={false}
-          onSubmitText={submit}
-          trailing={
-            <EntryPasswordReveal
-              testID="mobile-sign-up-show-password"
-              shown={shown}
-              onToggle={() => setShown((value) => !value)}
-            />
-          }
+      <EntryFieldGroup>
+        <View style={styles.field}>
+          <EntryField
+            testID="mobile-sign-up-password"
+            label="Password"
+            autoFocus
+            value={password}
+            onChangeText={(value) => {
+              setPassword(value);
+              setTooShort(false);
+            }}
+            secureTextEntry={!shown}
+            textContentType="newPassword"
+            autoComplete="new-password"
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitText={submit}
+            trailing={
+              <EntryPasswordReveal
+                testID="mobile-sign-up-show-password"
+                shown={shown}
+                onToggle={() => setShown((value) => !value)}
+              />
+            }
+          />
+        </View>
+        <EntryNote style={styles.rule}>
+          Use at least {MINIMUM_PASSWORD_LENGTH} characters. Common or leaked passwords aren’t
+          accepted.
+        </EntryNote>
+        {problem ? <EntryError>{problem}</EntryError> : null}
+        <EntryButton
+          testID="mobile-sign-up-create-password"
+          label="Continue"
+          busy={busy}
+          unready={!isLongEnoughPassword(password)}
+          onPress={() => submit()}
+          style={styles.action}
         />
-      </View>
-      <EntryNote style={styles.rule}>
-        Use at least {MINIMUM_PASSWORD_LENGTH} characters. Common or leaked passwords aren’t
-        accepted.
-      </EntryNote>
-      {error ? <EntryError>{error}</EntryError> : null}
-      <EntryButton
-        testID="mobile-sign-up-create-password"
-        label="Continue"
-        busy={busy}
-        disabled={!ready}
-        onPress={() => submit()}
-        style={styles.action}
-      />
+      </EntryFieldGroup>
       <EntryLinkButton
         label="Use a different email"
         disabled={busy}

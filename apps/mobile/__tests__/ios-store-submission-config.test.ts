@@ -868,7 +868,9 @@ describe('the text pasted into the store review fields', () => {
       expect([surface, NOTHING_BOUGHT.test(flat)]).toEqual([surface, true]);
       expect([surface, DEMO_ON_FREE.test(flat)]).toEqual([surface, true]);
       expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
-      expect([surface, /\b2027\b/.test(flat)]).toEqual([surface, false]);
+      // No date on which sales begin. The file's own revision date is no statement to Apple.
+      const claims = flat.replace(/Last updated: \S+/, '');
+      expect([surface, /\b2027\b/.test(claims)]).toEqual([surface, false]);
     }
   });
 

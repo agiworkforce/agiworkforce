@@ -24,6 +24,7 @@ import {
   EntryCard,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryHeading,
   EntryLinkButton,
   EntryOutlineButton,
@@ -53,7 +54,6 @@ import {
 import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
 import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { AuthProviderList } from './AuthProviderList';
-import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -273,7 +273,10 @@ export function MobileSignIn({
     void perform(async () => {
       setAccountMissing(false);
       const identifier = typed.trim();
-      if (!identifier) return;
+      if (!identifier) {
+        setError('Enter your email address.');
+        return;
+      }
       if (!validateEmail(identifier)) {
         setError('Enter a valid email address.');
         return;
@@ -298,7 +301,10 @@ export function MobileSignIn({
 
   const submitPassword = (typed: string = password) =>
     void perform(async () => {
-      if (!typed) return;
+      if (!typed) {
+        setError('Enter your password.');
+        return;
+      }
       const result = await signInRef.current.password({ password: typed });
       if (result.error) {
         setError(authErrorMessage(result.error, 'sign-in'));
@@ -310,7 +316,10 @@ export function MobileSignIn({
   const submitCode = (entered: string = code) =>
     void perform(async () => {
       const value = entered.trim();
-      if (!value) return;
+      if (!value) {
+        setError('Enter the code from your email.');
+        return;
+      }
       const current = signInRef.current;
       const result =
         codeFactor === 'first'
@@ -411,15 +420,8 @@ export function MobileSignIn({
     });
   useHardwareBack(step !== 'email', changeEmail);
 
-  const emailReveal = useAuthEmailFieldReveal();
-
   return (
-    <EntryCard
-      testID="mobile-custom-sign-in"
-      scrollRef={emailReveal.scrollRef}
-      scrollProps={emailReveal.scrollProps}
-      notice={notice}
-    >
+    <EntryCard testID="mobile-custom-sign-in" notice={notice}>
       <EntryHeading>
         {step === 'email'
           ? addingAccount
@@ -459,12 +461,9 @@ export function MobileSignIn({
             />
           ) : null}
           {hasVisibleProvider || continueAsAccount ? <EntryRule label="or" /> : null}
-          <View {...emailReveal.blockProps}>
+          <EntryFieldGroup>
             <EntryField
               label="Email address"
-              inputRef={emailReveal.inputProps.ref}
-              onFocus={emailReveal.inputProps.onFocus}
-              onBlur={emailReveal.inputProps.onBlur}
               placeholder="name@example.com"
               testID="mobile-sign-in-email"
               value={email}
@@ -486,11 +485,11 @@ export function MobileSignIn({
               testID="mobile-sign-in-continue"
               label="Continue"
               busy={busy}
-              disabled={!email.trim()}
+              unready={!email.trim()}
               onPress={() => startEmail()}
               style={styles.action}
             />
-          </View>
+          </EntryFieldGroup>
         </>
       ) : (
         <>
@@ -501,62 +500,70 @@ export function MobileSignIn({
                 ? `Couldn't send a code to ${codeRecipient || admittedEmail}. Try again.`
                 : `Enter the code sent to ${codeRecipient || admittedEmail}.`}
           </EntryBody>
-          {step === 'code' && codeDeliveryFailed ? null : (
-            <View style={styles.field}>
-              <EntryField
-                key={step}
-                label={step === 'password' ? 'Password' : 'Verification code'}
-                autoFocus
-                testID={step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'}
-                placeholder={step === 'code' ? `${EMAIL_CODE_LENGTH}-digit code` : 'Your password'}
-                value={step === 'password' ? password : code}
-                onChangeText={
+          <EntryFieldGroup>
+            {step === 'code' && codeDeliveryFailed ? null : (
+              <View style={styles.field}>
+                <EntryField
+                  key={step}
+                  label={step === 'password' ? 'Password' : 'Verification code'}
+                  autoFocus
+                  testID={step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'}
+                  placeholder={
+                    step === 'code' ? `${EMAIL_CODE_LENGTH}-digit code` : 'Your password'
+                  }
+                  value={step === 'password' ? password : code}
+                  onChangeText={
+                    step === 'password'
+                      ? (value) => {
+                          setPassword(value);
+                          setError(null);
+                        }
+                      : (value) => {
+                          const digits = normalizeEmailCode(value);
+                          setCode(digits);
+                          setError(null);
+                          if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
+                        }
+                  }
+                  secureTextEntry={step === 'password' && !passwordShown}
+                  keyboardType={step === 'code' ? numberKeyboard('number-pad') : 'default'}
+                  textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
+                  autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  onSubmitText={
+                    step === 'password'
+                      ? submitPassword
+                      : (text) => submitCode(normalizeEmailCode(text))
+                  }
+                  trailing={
+                    step === 'password' ? (
+                      <EntryPasswordReveal
+                        testID="mobile-sign-in-show-password"
+                        shown={passwordShown}
+                        onToggle={() => setPasswordShown((shown) => !shown)}
+                      />
+                    ) : undefined
+                  }
+                />
+              </View>
+            )}
+            {error ? <EntryError>{error}</EntryError> : null}
+            {step === 'code' && codeDeliveryFailed ? null : (
+              <EntryButton
+                testID={
                   step === 'password'
-                    ? setPassword
-                    : (value) => {
-                        const digits = normalizeEmailCode(value);
-                        setCode(digits);
-                        if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
-                      }
+                    ? 'mobile-sign-in-submit-password'
+                    : 'mobile-sign-in-submit-code'
                 }
-                secureTextEntry={step === 'password' && !passwordShown}
-                keyboardType={step === 'code' ? numberKeyboard('number-pad') : 'default'}
-                textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
-                autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
-                autoCapitalize="none"
-                autoCorrect={false}
-                onSubmitText={
-                  step === 'password'
-                    ? submitPassword
-                    : (text) => submitCode(normalizeEmailCode(text))
-                }
-                trailing={
-                  step === 'password' ? (
-                    <EntryPasswordReveal
-                      testID="mobile-sign-in-show-password"
-                      shown={passwordShown}
-                      onToggle={() => setPasswordShown((shown) => !shown)}
-                    />
-                  ) : undefined
-                }
+                label="Continue"
+                busy={busy}
+                unready={!(step === 'password' ? password : code.trim())}
+                onPress={() => (step === 'password' ? submitPassword() : submitCode())}
+                style={styles.action}
               />
-            </View>
-          )}
-          {error ? <EntryError>{error}</EntryError> : null}
-          {step === 'code' && codeDeliveryFailed ? null : (
-            <EntryButton
-              testID={
-                step === 'password'
-                  ? 'mobile-sign-in-submit-password'
-                  : 'mobile-sign-in-submit-code'
-              }
-              label="Continue"
-              busy={busy}
-              disabled={!(step === 'password' ? password : code.trim())}
-              onPress={() => (step === 'password' ? submitPassword() : submitCode())}
-              style={styles.action}
-            />
-          )}
+            )}
+          </EntryFieldGroup>
           <View style={styles.asides}>
             {step === 'code' ? (
               <EntryLinkButton label="Send a new code" disabled={busy} onPress={resendCode} />

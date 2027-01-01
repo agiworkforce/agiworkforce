@@ -2,13 +2,14 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
+import { ACCOUNT_AGE_REQUIRED_MESSAGE, ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
 import {
   EntryBody,
   EntryButton,
   EntryCard,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryHeading,
   EntryNote,
   EntryPage,
@@ -115,6 +116,10 @@ export default function AgeGateScreen() {
   }, [accountCoversGate, handleComplete, refused, restoringSession]);
 
   const handleContinue = (typed: string) => {
+    if (!typed.trim()) {
+      setError(ACCOUNT_AGE_REQUIRED_MESSAGE);
+      return;
+    }
     const parsed = parseInt(typed, 10);
     if (isNaN(parsed) || parsed < 1 || parsed > 120) {
       setError('Please enter a valid age.');
@@ -172,31 +177,33 @@ export default function AgeGateScreen() {
         <EntryBody testID="age-gate-subtitle" style={styles.lead}>
           {ACCOUNT_AGE_REQUIREMENT_NOTICE}
         </EntryBody>
-        <View style={styles.field}>
-          <EntryField
-            label="Your age"
-            testID="age-gate-input"
-            value={ageText}
-            onChangeText={(text) => {
-              setAgeText(ageDigits(text));
-              setError(null);
-            }}
-            keyboardType={numberKeyboard('number-pad')}
-            maxLength={3}
-            returnKeyType="done"
-            onSubmitText={(text) => handleContinue(ageDigits(text))}
-            accessibilityLabel="Enter your age in years"
-            invalid={error !== null}
+        <EntryFieldGroup>
+          <View style={styles.field}>
+            <EntryField
+              label="Your age"
+              testID="age-gate-input"
+              value={ageText}
+              onChangeText={(text) => {
+                setAgeText(ageDigits(text));
+                setError(null);
+              }}
+              keyboardType={numberKeyboard('number-pad')}
+              maxLength={3}
+              returnKeyType="done"
+              onSubmitText={(text) => handleContinue(ageDigits(text))}
+              accessibilityLabel="Enter your age in years"
+              invalid={error !== null}
+            />
+            {error ? <EntryError testID="age-gate-error">{error}</EntryError> : null}
+          </View>
+          <EntryButton
+            testID="age-gate-continue-btn"
+            label="Continue"
+            unready={!canContinue}
+            onPress={() => handleContinue(ageText)}
+            style={styles.action}
           />
-          {error ? <EntryError testID="age-gate-error">{error}</EntryError> : null}
-        </View>
-        <EntryButton
-          testID="age-gate-continue-btn"
-          label="Continue"
-          disabled={!canContinue}
-          onPress={() => handleContinue(ageText)}
-          style={styles.action}
-        />
+        </EntryFieldGroup>
         <EntryNote testID="age-gate-policy-note" style={styles.note}>
           AGI saves only whether you’re old enough, not your age.
         </EntryNote>

@@ -179,6 +179,15 @@ interface FieldHold {
   timer: ReturnType<typeof setTimeout> | null;
   engaged: boolean;
   outside: boolean;
+  touchedAt: number;
+}
+
+/**
+ * The timer of a hold runs on a thread that can be busy, as right after sign-in. The finger's own
+ * times say whether a touch that ends late was a tap, which has to reach the field.
+ */
+function wasTap(hold: FieldHold, end: GestureResponderEvent): boolean {
+  return end.nativeEvent.timestamp - hold.touchedAt < HOLD_TO_TALK_THRESHOLD_MS;
 }
 
 function mergeTranscript(previous: string, transcript: string): string {
@@ -1567,20 +1576,28 @@ ${current}`
     [],
   );
 
-  const handleFieldHoldGrant = useCallback(() => {
-    const hold: FieldHold = { timer: null, engaged: false, outside: false };
-    hold.timer = setTimeout(() => {
-      hold.timer = null;
-      if (fieldHoldRef.current !== hold || hold.outside) return;
-      hold.engaged = true;
-      if (hapticsEnabled) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }
-      voiceControlRef.current?.hold();
-    }, HOLD_TO_TALK_THRESHOLD_MS);
-    fieldHoldRef.current = hold;
-    setFieldHoldActive(true);
-  }, [hapticsEnabled]);
+  const handleFieldHoldGrant = useCallback(
+    (event: GestureResponderEvent) => {
+      const hold: FieldHold = {
+        timer: null,
+        engaged: false,
+        outside: false,
+        touchedAt: event.nativeEvent.timestamp,
+      };
+      hold.timer = setTimeout(() => {
+        hold.timer = null;
+        if (fieldHoldRef.current !== hold || hold.outside) return;
+        hold.engaged = true;
+        if (hapticsEnabled) {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }
+        voiceControlRef.current?.hold();
+      }, HOLD_TO_TALK_THRESHOLD_MS);
+      fieldHoldRef.current = hold;
+      setFieldHoldActive(true);
+    },
+    [hapticsEnabled],
+  );
 
   const handleFieldHoldMove = useCallback(
     (event: GestureResponderEvent) => {
@@ -1596,26 +1613,37 @@ ${current}`
     [textFrame],
   );
 
-  const handleFieldHoldRelease = useCallback(() => {
-    const hold = endFieldHold();
-    if (!hold) return;
-    if (hold.engaged) {
-      if (hold.outside) handleDictationCancel();
-      else voiceControlRef.current?.stop('insert');
-      return;
-    }
-    if (!hold.outside) inputRef.current?.focus();
-  }, [endFieldHold, handleDictationCancel]);
+  const handleFieldHoldRelease = useCallback(
+    (event: GestureResponderEvent) => {
+      const hold = endFieldHold();
+      if (!hold) return;
+      const tapped = wasTap(hold, event);
+      if (hold.engaged) {
+        if (tapped) voiceControlRef.current?.wasTap();
+        if (hold.outside || tapped) handleDictationCancel();
+        else voiceControlRef.current?.stop('insert');
+      }
+      if (!hold.outside && (tapped || !hold.engaged)) inputRef.current?.focus();
+    },
+    [endFieldHold, handleDictationCancel],
+  );
 
   // A tap the system takes away before the hold engages (a navigator or list
   // gesture claiming the touch) is still a tap on the field: without focus the
   // keys typed next queue up in iOS and land later as one autocorrected burst.
-  const handleFieldHoldTerminate = useCallback(() => {
-    const hold = endFieldHold();
-    if (!hold) return;
-    if (hold.engaged) handleDictationCancel();
-    else if (!hold.outside) inputRef.current?.focus();
-  }, [endFieldHold, handleDictationCancel]);
+  const handleFieldHoldTerminate = useCallback(
+    (event: GestureResponderEvent) => {
+      const hold = endFieldHold();
+      if (!hold) return;
+      const tapped = wasTap(hold, event);
+      if (hold.engaged) {
+        if (tapped) voiceControlRef.current?.wasTap();
+        handleDictationCancel();
+      }
+      if (!hold.outside && (tapped || !hold.engaged)) inputRef.current?.focus();
+    },
+    [endFieldHold, handleDictationCancel],
+  );
 
   const handleInputFocus = useCallback(() => setInputFocused(true), []);
   const handleInputBlur = useCallback(() => setInputFocused(false), []);

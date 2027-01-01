@@ -133,6 +133,22 @@ describe('VoiceInputButton words heard and hold to talk', () => {
     expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled();
   });
 
+  it('takes the dictation intro away again when the first hold was a tap', async () => {
+    useSettingsStore.setState({ dictationOnboardingSeen: false });
+    const controlRef = React.createRef<VoiceInputHandle>();
+    const view = render(<VoiceInputButton controlRef={controlRef} onTranscription={jest.fn()} />);
+
+    await act(async () => {
+      controlRef.current?.hold();
+      controlRef.current?.wasTap();
+      controlRef.current?.cancel();
+    });
+    expect(view.queryByTestId('dictation-intro')).toBeNull();
+
+    await act(async () => controlRef.current?.hold());
+    expect(view.getByTestId('dictation-intro')).toBeTruthy();
+  });
+
   it('ignores a hold while answering is in progress', async () => {
     const controlRef = React.createRef<VoiceInputHandle>();
     render(<VoiceInputButton controlRef={controlRef} onTranscription={jest.fn()} disabled />);

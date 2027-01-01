@@ -2,7 +2,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE, ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
+import {
+  ACCOUNT_AGE_REQUIRED_MESSAGE,
+  ACCOUNT_AGE_REQUIREMENT_NOTICE,
+  ACCOUNT_MINIMUM_AGE,
+} from '@agiworkforce/types';
 import {
   AGE_GATE_SESSION_RESTORE_MAX_MS,
   clearAgeGate,
@@ -335,6 +339,16 @@ describe('the age screen', () => {
 
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/(public)/onboarding');
+  });
+
+  it('says that the age is missing when Continue is tapped on an empty field', () => {
+    render(<AgeGateScreen />);
+
+    fireEvent.press(screen.getByTestId('age-gate-continue-btn'));
+
+    expect(screen.getByText(ACCOUNT_AGE_REQUIRED_MESSAGE)).toBeTruthy();
+    expect(isAgeGateConfirmed()).toBe(false);
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('says what went wrong instead of ignoring the button', () => {
