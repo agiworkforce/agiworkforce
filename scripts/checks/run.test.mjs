@@ -161,16 +161,33 @@ test('a commit on main is green for the change it brought, or for every lane', o
   const itself = checks('--status');
   assert.equal(itself.status, 1);
   assert.match(itself.stdout, /NOT UP TO DATE: this commit was already on origin\/main/);
+
+  git('commit', '--quiet', '--allow-empty', '-m', 'merges it, with the same files');
+  main(git('rev-parse', 'HEAD'));
+  const merge = checks('--status');
+  assert.equal(merge.status, 1, merge.stdout);
+  assert.match(merge.stdout, /the same files as[^]*NOT UP TO DATE: this commit was already/);
   assert.equal(checks('--all').status, 0);
   assert.equal(checks('--status').status, 0);
 });
 
-test('a lane that failed on a commit counts until it passes', options, (t) => {
-  const { checks, place, write } = repository(t, (path_) => ({
+test('a lane that failed on a commit counts until it passes', options, async (t) => {
+  const { checks, start, record, place, write } = repository(t, (path_) => ({
     quick,
-    aside: job(step(`[ -e '${path_('repaired')}' ]`), "    if: github.event_name == 'push'\n"),
+    aside: job(
+      step(`[ ! -e '${path_('hold')}' ] || sleep 60; [ -e '${path_('repaired')}' ]`),
+      "    if: github.event_name == 'push'\n",
+    ),
   }));
   assert.equal(checks('--all').status, 1);
+  write(place('hold'), '');
+  const before = record().updatedAt;
+  const again = start('--all');
+  const ended = new Promise((resolve) => again.once('exit', resolve));
+  for (let tries = 0; tries < 300 && record().updatedAt === before; tries += 1) await sleep(100);
+  again.kill('SIGINT');
+  assert.equal(await ended, 130);
+  fs.rmSync(place('hold'));
   const narrower = checks();
   assert.equal(narrower.status, 1, narrower.stdout);
   assert.match(narrower.stdout, /ci\/aside +failed/);

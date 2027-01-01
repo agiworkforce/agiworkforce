@@ -75,11 +75,13 @@ export function covers(previous, { scope, base }) {
 }
 
 /**
- * The record of a run that starts. `again` names the lanes it will run: what they had is dropped
- * first, so a lane that never gets its turn does not keep the result of an earlier run.
+ * The record of a run that starts. `again` names the lanes it will run: a pass they had is dropped
+ * first, so a lane that never gets its turn does not keep it. A failure stays until the lane passes.
  */
 export function mergeRecord(previous, { commit, tree, plan, machine, lanes, at, again = [] }) {
-  const kept = Object.entries(previous?.lanes ?? {}).filter(([id]) => !again.includes(id));
+  const kept = Object.entries(previous?.lanes ?? {}).filter(
+    ([id, lane]) => !again.includes(id) || lane.result !== 'passed',
+  );
   return {
     version: VERSION,
     commit,

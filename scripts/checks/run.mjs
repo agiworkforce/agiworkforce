@@ -198,8 +198,8 @@ class Checks {
     return `${JSON.parse(this.git(['show', `${this.sha}:package.json`])).repository.url}`;
   }
 
-  /** Why a record does not speak for a merge into the base of today. */
-  stale(plan) {
+  /** Why a record does not speak for a merge into the base of today. `madeFor` is the commit that ran. */
+  stale(plan, madeFor = this.sha) {
     const baseRef = this.options.base;
     const isAncestor = (older, newer) => {
       try {
@@ -216,7 +216,7 @@ class Checks {
       return `origin/${baseRef} is unknown here; run git fetch origin ${baseRef}`;
     }
     return outdated(plan, {
-      commit: this.sha,
+      commit: madeFor,
       baseRef,
       mergeBase: this.git(['merge-base', base, this.sha]).trim(),
       onBase: isAncestor(this.sha, base),
@@ -500,7 +500,7 @@ function showStatus(checks) {
     checks.say(`no result is recorded for ${checks.sha}; run pnpm checks`);
     return 1;
   }
-  const stale = checks.stale(record.plan);
+  const stale = checks.stale(record.plan, sameFilesAs ?? checks.sha);
   const green = standing(record).green && !stale;
   console.log(
     checks.options.json
