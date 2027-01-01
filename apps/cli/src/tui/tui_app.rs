@@ -15071,10 +15071,10 @@ mod tests {
             "Account usage",
             "  Plan: Premium",
             "  Subscription: active",
-            "  5-hour window: 5% used, resets in 4h 33m",
-            "  Weekly: 11% used, resets in 6d 5h",
-            "  Monthly: 6% used, resets in 19d 14h",
-            "  Advanced models: 20% used, resets in 6d 5h",
+            "  Current session: 5% used, resets in 4h 33m",
+            "  This week: 11% used, resets in 6d 5h",
+            "  This billing period: 6% used, resets in 19d 14h",
+            "  Proprietary models: 20% used, resets in 6d 5h",
             "  Purchased credits: 0 credits, overage off",
             "  Requests by model and day: run agi usage in a terminal.",
         ];
@@ -15095,7 +15095,7 @@ mod tests {
         });
         let followed = draw_app(&app, 80, 24);
         assert!(
-            !followed.contains("5-hour window"),
+            !followed.contains("Current session"),
             "the fixture must overflow the view: {followed}"
         );
 
@@ -15103,10 +15103,10 @@ mod tests {
         app.push_command_report(premium_usage_report());
         let opened = draw_app(&app, 80, 24);
         for window in [
-            "5-hour window: 5% used",
-            "Weekly: 11% used",
-            "Monthly: 6% used",
-            "Advanced models: 20% used",
+            "Current session: 5% used",
+            "This week: 11% used",
+            "This billing period: 6% used",
+            "Proprietary models: 20% used",
         ] {
             assert!(opened.contains(window), "{window}: {opened}");
         }
