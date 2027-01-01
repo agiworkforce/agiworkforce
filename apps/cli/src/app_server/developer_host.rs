@@ -2516,7 +2516,7 @@ impl CliDeveloperSessionHost {
                     || !matches!(agent.provider, Provider::ManagedCloud)
                 {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "Managed Auto routing cannot replace a Local or Your key session; start a Managed session",
+                        "AGI Cloud Auto routing cannot replace a Local or Your key session; start an AGI Cloud session",
                     ));
                 }
                 agent.model = resolved.provider_model_id;
@@ -2527,7 +2527,7 @@ impl CliDeveloperSessionHost {
             agiworkforce_model_registry::TrustMode::Byok => {
                 if agent.privacy_mode != crate::agent::PrivacyMode::Byok {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "Auto routing with your key cannot replace a Local or Managed session; start a Your key session",
+                        "Auto routing with your key cannot replace a Local or AGI Cloud session; start a Your key session",
                     ));
                 }
                 agent
@@ -7337,7 +7337,7 @@ fn auto_not_local(provider: &str, suggestion: Option<String>) -> DeveloperSessio
         provider,
         crate::local_models::LocalModelRefusalKind::AutoNotLocal,
         format!(
-            "Auto routes within your Managed Cloud plan and does not choose among the local models on this device. {pick}, or start a Managed session to use Auto."
+            "Auto routes within your AGI Cloud plan and does not choose among the local models on this device. {pick}, or start an AGI Cloud session to use Auto."
         ),
     )
     .with_alternative_model(suggestion);
@@ -12633,7 +12633,7 @@ mod tests {
             .expect_err("incompatible authority must not resume");
         assert!(resume_error
             .to_string()
-            .contains("incompatible Managed trust"));
+            .contains("incompatible AGI Cloud trust"));
     }
 
     #[tokio::test]

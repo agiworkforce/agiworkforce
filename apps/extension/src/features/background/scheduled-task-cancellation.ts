@@ -24,7 +24,7 @@ const CANCELLATION_IO_TIMEOUT_MS = 10_000;
 
 class ScheduledTaskCancellationIoTimeoutError extends Error {
   constructor() {
-    super('Scheduled Managed Cloud cancellation I/O timed out.');
+    super('Scheduled AGI Cloud cancellation I/O timed out.');
     this.name = 'ScheduledTaskCancellationIoTimeoutError';
   }
 }

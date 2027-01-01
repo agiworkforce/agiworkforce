@@ -225,7 +225,7 @@ pub(crate) async fn discover_gateway_models_for(
     catalog.cache_owner = context.owner.clone();
     context
         .with_current(|| catalog)
-        .ok_or_else(|| anyhow::anyhow!("Managed account changed; retry model discovery"))
+        .ok_or_else(|| anyhow::anyhow!("Your AGI account changed; retry model discovery"))
 }
 
 /// The plan the gateway states, read by the one CLI plan parser: a key the
@@ -306,11 +306,11 @@ pub fn current_discovery(catalog: GatewayCatalog) -> Result<GatewayCatalog> {
     let context = crate::tier_cache::ManagedRequestContext::capture()?;
     anyhow::ensure!(
         catalog.cache_owner.is_some() && catalog.cache_owner == context.owner,
-        "Managed account changed or cannot be identified; retry model discovery"
+        "Your AGI account changed or cannot be identified; retry model discovery"
     );
     context
         .with_current(|| catalog)
-        .ok_or_else(|| anyhow::anyhow!("Managed account changed; retry model discovery"))
+        .ok_or_else(|| anyhow::anyhow!("Your AGI account changed; retry model discovery"))
 }
 
 pub fn store_live_catalog(catalog: GatewayCatalog) {

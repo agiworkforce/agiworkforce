@@ -160,7 +160,7 @@ fn cache_path(config_dir: &Path) -> PathBuf {
 }
 
 fn account_changed() -> CloudError {
-    CloudError::Transport("Managed account changed; retry the policy read".to_string())
+    CloudError::Transport("Your AGI account changed; retry the policy read".to_string())
 }
 
 fn policy_fresh(fetched_at: u64, now: u64) -> bool {

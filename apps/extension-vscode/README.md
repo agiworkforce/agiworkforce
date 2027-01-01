@@ -35,7 +35,7 @@ driven by the AGI CLI running on your own machine.
   you trust the folder; git and terminal commands and inline completions are
   disabled; and endpoint, CLI path, model, and startup settings cannot be
   overridden by workspace settings.
-- An AGI Cloud account only when you choose Managed Cloud or cloud-backed
+- An AGI account only when you choose AGI Cloud or cloud-backed
   editor extras such as inline completions, memory, and feedback. Local models
   and provider API keys stay available through the AGI CLI without an AGI
   subscription.
@@ -97,7 +97,7 @@ providers; the default `auto` routes each turn by task. The status bar shows
 the active model and non-default agent mode.
 
 **Session history per workspace.** **AGI Code: Show Sessions History** lists the
-developer sessions the local runtime owns for this folder, so you can reopen
+chats the local runtime owns for this folder, so you can reopen
 or delete earlier conversations.
 
 **Editor utilities.** Explain selection, fix, refactor, generate tests,
@@ -123,7 +123,7 @@ Use **More → Output style** to select a preset or edit custom response instruc
 The selection applies to future turns in the current panel. Custom text is saved
 in your VS Code profile for reuse.
 
-In an open Managed Cloud chat in a trusted local workspace, select the microphone
+In an open AGI Cloud chat in a trusted local workspace, select the microphone
 button to open the recording page in your browser. After you stop recording,
 AGI Cloud returns the transcript to the composer. You can edit it before sending.
 
@@ -192,13 +192,13 @@ explanations.
 
 - The developer-session host runs through the AGI CLI on your machine. Local
   models stay on-device, provider API keys send directly to the named
-  provider, and Managed Cloud sends to AGI infrastructure. The chat header
-  names the boundary in use, Local, Your key, or Managed Cloud, before a request
+  provider, and AGI Cloud sends to AGI infrastructure. The chat header
+  names the boundary in use, Local, Your key, or AGI Cloud, before a request
   is sent, and switching a live session across a provider boundary starts a
   new thread instead of forwarding the earlier transcript.
 - VS Code sessions stay scoped to the workspace folder. A session on a local
   model or your own provider key stays on this machine. When a chat runs on
-  Managed Cloud, its messages are also saved to your AGI account's chat history,
+  AGI Cloud, its messages are also saved to your AGI account's chat history,
   where AGI on the web and your other signed-in AGI apps can show them.
 - Account, plan and device checks wait until you open the AGI view, run an
   AGI command, or reopen an AGI session, unless you turn on
@@ -234,7 +234,7 @@ explanations.
 
 Usage events are **off** by default. When `agiWorkforce.telemetryEnabled` is
 on, VS Code's telemetry setting allows it, and your account's privacy choices
-allow product analytics, the extension sends a few named events from Managed
+allow product analytics, the extension sends a few named events from AGI
 Cloud work (for example, stopping a response or accepting a suggested edit) to
 your account at `/api/analytics/events`. Events carry no prompt, code, or file
 names, and nothing is sent for sessions on a local model or your own key.

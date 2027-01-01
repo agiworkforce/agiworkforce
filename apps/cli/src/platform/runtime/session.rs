@@ -331,7 +331,7 @@ impl PrivacyMode {
     }
 
     /// The trust-boundary word shown to a person: "Local" / "Your key" /
-    /// "Managed", the same vocabulary the VS Code extension and the TUI's
+    /// "AGI Cloud", the same vocabulary the VS Code extension and the TUI's
     /// `AccessMode::trust_word` use. `label` stays the lowercase config value
     /// (persisted project settings, `--privacy` arg parsing) and must not
     /// change to match.
@@ -339,7 +339,7 @@ impl PrivacyMode {
         match self {
             Self::Local => "Local",
             Self::Byok => "Your key",
-            Self::Managed => "Managed",
+            Self::Managed => "AGI Cloud",
         }
     }
 
@@ -349,7 +349,7 @@ impl PrivacyMode {
             Self::Byok => {
                 "selected context may be sent with your key to its provider, or to the address you set for that provider"
             }
-            Self::Managed => "selected context may be sent through AGI managed cloud",
+            Self::Managed => "selected context may be sent through AGI Cloud",
         }
     }
 
@@ -2565,7 +2565,7 @@ mod tests {
         assert_eq!(PrivacyMode::Managed.label(), "managed");
         assert_eq!(PrivacyMode::Local.trust_word(), "Local");
         assert_eq!(PrivacyMode::Byok.trust_word(), "Your key");
-        assert_eq!(PrivacyMode::Managed.trust_word(), "Managed");
+        assert_eq!(PrivacyMode::Managed.trust_word(), "AGI Cloud");
     }
 
     fn sample_messages() -> Vec<Message> {

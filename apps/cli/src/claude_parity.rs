@@ -225,9 +225,7 @@ pub fn handle_shared_command(
                     destination: PrivacyMode::Byok,
                     provider: crate::models::provider_persistence_name(&session.provider),
                 },
-                Err(error) => ParityCommandResult::SystemMessage(format!(
-                    "Unable to draft a continuation with your key: {error:#}"
-                )),
+                Err(error) => ParityCommandResult::SystemMessage(format!("{error:#}")),
             }
         }
         "/continue-with-cloud" | "/fork-cloud" | "/managed-cloud" => {
@@ -238,9 +236,7 @@ pub fn handle_shared_command(
                     destination: PrivacyMode::Managed,
                     provider: crate::models::provider_persistence_name(&session.provider),
                 },
-                Err(error) => ParityCommandResult::SystemMessage(format!(
-                    "Unable to create a Managed Cloud continuation draft: {error:#}"
-                )),
+                Err(error) => ParityCommandResult::SystemMessage(format!("{error:#}")),
             }
         }
         "/rate-limit-options" => {
@@ -441,11 +437,11 @@ pub fn render_privacy_settings(session: &AgentSession) -> String {
         "  Local file access: explicit workspace roots only".to_string(),
         "  Additional roots: opt-in with --add-dir or /add-dir".to_string(),
         "  Local -> Your key: explicit only with /continue-with-your-key".to_string(),
-        "  Local -> Managed Cloud: explicit only with /continue-with-cloud".to_string(),
+        "  Local -> AGI Cloud: explicit only with /continue-with-cloud".to_string(),
         "  Attached files: never included in handoff drafts automatically".to_string(),
-        "  Telemetry: CLI-local unless managed cloud features are enabled".to_string(),
+        "  Telemetry: CLI-local unless AGI Cloud features are enabled".to_string(),
         "  Sync: opt-in with agi sync".to_string(),
-        "  History: a Managed Cloud chat stays in your account history until you delete it; Local and Your key sessions stay on this computer".to_string(),
+        "  History: an AGI Cloud chat stays in your account history until you delete it; Local and Your key sessions stay on this computer".to_string(),
         "  Model training: AGI Workforce does not train its own models on your prompts, responses or files, so there is no training opt-in; on the Free plan the providers' free models may train on what you send unless you turn on Only use models that do not train on your chats in Settings > Privacy".to_string(),
         "  Retention: a deleted chat stays in Recently deleted for 30 days, then is deleted for good; a temporary chat and its attachments are removed after 30 days".to_string(),
     ]
@@ -466,7 +462,7 @@ pub fn handle_privacy_mode(session: &mut AgentSession, arg: &str) -> String {
         if session.privacy_mode == PrivacyMode::Local && mode != PrivacyMode::Local {
             let (label, command) = match mode {
                 PrivacyMode::Byok => ("Your key", "/continue-with-your-key"),
-                PrivacyMode::Managed => ("Managed Cloud", "/continue-with-cloud"),
+                PrivacyMode::Managed => ("AGI Cloud", "/continue-with-cloud"),
                 PrivacyMode::Local => unreachable!("different mode was already checked"),
             };
             return [
@@ -499,7 +495,7 @@ pub fn continue_with_byok_draft(session: &AgentSession, arg: &str) -> String {
 }
 
 pub fn continue_with_cloud_draft(session: &AgentSession, arg: &str) -> String {
-    continue_with_handoff_draft(session, arg, "Managed Cloud", "AGI managed cloud")
+    continue_with_handoff_draft(session, arg, "AGI Cloud", "AGI Cloud")
 }
 
 fn continue_with_handoff_draft(
@@ -1083,7 +1079,7 @@ pub fn schedule_prompt(arg: &str) -> String {
         request => format!("Here is what I want: {request}"),
     };
     format!(
-        "Help me manage my routines: schedules that run an agent task in AGI cloud on a clock, when an event arrives, or both. {request} \
+        "Help me manage my routines: schedules that run an agent task in AGI Cloud on a clock, when an event arrives, or both. {request} \
 Create a clock schedule with cron_create and see existing ones with cron_list. For everything else run `agi schedules` in the shell: \
 `agi schedules edit|pause|resume|run|runs|approve|deny <schedule>`, and to start a schedule when an event arrives, \
 `agi schedules triggers add <schedule> --source github|slack|gmail|google_calendar|connector [--event TYPE] [--account ACCOUNT] [--when \"FIELD OPERATOR VALUE\"] [--debounce SECONDS]`, \
@@ -1384,7 +1380,7 @@ fn output_style_overview(session: &AgentSession) -> String {
         "  Account        your personalization and custom instructions (see /personalize)".to_string()
     } else {
         format!(
-            "  Account        not applied: this session is {}, account preferences reach Managed Cloud turns only",
+            "  Account        not applied: this session is {}, account preferences reach AGI Cloud turns only",
             session.privacy_mode.trust_word()
         )
     });
@@ -2515,7 +2511,7 @@ pub mod connectors {
     }
 
     fn account_changed() -> CloudError {
-        CloudError::Transport("Managed account changed; retry the policy read".to_string())
+        CloudError::Transport("Your AGI account changed; retry the policy read".to_string())
     }
 
     /// What a tool that runs on this machine in any privacy mode, such as
@@ -2761,7 +2757,7 @@ pub mod connectors {
         match privacy {
             PrivacyMode::Managed => "Your account's connectors\n  Connectors you connected at https://agiworkforce.com/connectors, such as Google Drive, Slack and Notion, are offered to this session's turns. Each call asks first unless you allowed that tool there.".to_string(),
             PrivacyMode::Byok | PrivacyMode::Local => format!(
-                "Your account's connectors\n  This {} session keeps your data out of AGI Cloud, so the connectors on your account are not offered to it. Use them from a Managed Cloud session, or add an MCP server here with agi mcp add.",
+                "Your account's connectors\n  This {} session keeps your data out of AGI Cloud, so the connectors on your account are not offered to it. Use them from an AGI Cloud session, or add an MCP server here with agi mcp add.",
                 privacy.label()
             ),
         }
@@ -2770,7 +2766,7 @@ pub mod connectors {
     pub fn render_policy() -> String {
         let Some(policy) = cached_policy() else {
             return "Workspace connectors\n  No workspace connector policy has been read in this \
-                    session. Sign in with /login on a Managed session to load it."
+                    session. Sign in with /login in an AGI Cloud session to load it."
                 .to_string();
         };
         let list = |values: &[String]| {
@@ -3811,6 +3807,23 @@ mod tests {
     }
 
     #[test]
+    fn a_continuation_refused_outside_a_local_chat_says_what_to_do() {
+        for command in ["/continue-with-your-key", "/continue-with-cloud"] {
+            let mut session = test_session();
+            session.set_privacy_mode(PrivacyMode::Managed);
+            let ParityCommandResult::SystemMessage(message) =
+                handle_shared_command(command, "", &mut session)
+            else {
+                panic!("{command} must refuse outside a Local chat");
+            };
+            assert_eq!(
+                message,
+                "This only works from a Local chat. Start one with `agi --model` and a local model, then try again."
+            );
+        }
+    }
+
+    #[test]
     fn privacy_mode_command_cannot_move_an_established_byok_session_to_local() {
         let mut session = test_session();
         session.set_privacy_mode(PrivacyMode::Byok);
@@ -3972,9 +3985,9 @@ mod tests {
             } => {
                 assert_eq!(destination, PrivacyMode::Managed);
                 assert_eq!(provider, "managed_cloud");
-                assert!(prompt.contains("Local chat in Managed Cloud mode"));
+                assert!(prompt.contains("Local chat in AGI Cloud mode"));
                 assert!(prompt.contains("Destination provider: managed_cloud"));
-                assert!(prompt.contains("Destination trust mode: Managed"));
+                assert!(prompt.contains("Destination trust mode: AGI Cloud"));
                 assert!(prompt.contains("[REDACTED]"));
                 assert!(!prompt.contains("sk-test-managed-secret"));
             }

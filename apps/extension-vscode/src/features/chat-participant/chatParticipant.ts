@@ -306,7 +306,7 @@ function authorityFromThread(
   thread: ThreadSummary & { trustMode: VerifiedTrustMode },
 ): LocalThreadAuthorityMetadata {
   if (thread.model === undefined || thread.model === '') {
-    throw new Error('The local runtime did not return the developer session model authority.');
+    throw new Error('The local runtime did not return the chat model authority.');
   }
   return {
     id: thread.id,
@@ -384,7 +384,7 @@ export function describeParticipantBoundary(authority: {
       authority.provider === undefined ? 'the provider' : providerDisplayLabel(authority.provider);
     return `${model}, Your ${provider} key. Prompts go straight to ${provider}.`;
   }
-  return `${model}, AGI Managed Cloud. Prompts run on AGI servers under your plan.`;
+  return `${model}, AGI Cloud. Prompts run on AGI servers under your plan.`;
 }
 
 function threadResultMetadata(
@@ -495,13 +495,13 @@ export function createChatHandler(
     if (workspace === undefined || localRuntimes === undefined) {
       const message =
         workspace === undefined
-          ? 'Open a workspace folder before starting a developer session.'
+          ? 'Open a workspace folder before starting a chat.'
           : 'The AGI local runtime is unavailable.';
       stream.markdown(`> **${PRODUCT_NAMES.code}**: ${message}`);
       return { errorDetails: { message } };
     }
     if (!vscode.workspace.isTrusted) {
-      const message = 'Trust this workspace before starting a developer session.';
+      const message = 'Trust this workspace before starting a chat.';
       stream.markdown(`> **${PRODUCT_NAMES.code}**: ${message}`);
       return { errorDetails: { message } };
     }
@@ -635,7 +635,7 @@ export function createChatHandler(
           stream.progress('Local MCP integrations ready');
         } else {
           stream.markdown(
-            `\n\n> **MCP unavailable**: ${event.message ?? 'Local MCP integrations could not be loaded. The developer session will continue without them.'}`,
+            `\n\n> **MCP unavailable**: ${event.message ?? 'Local MCP integrations could not be loaded. The chat will continue without them.'}`,
           );
         }
         return;
@@ -785,7 +785,7 @@ export function createChatHandler(
       if (threadId === undefined) {
         const thread = await runtime.startThread({
           cwd,
-          title: request.prompt.trim().slice(0, 80) || 'Developer session',
+          title: request.prompt.trim().slice(0, 80) || 'Chat',
           model,
           ...(provider === undefined ? {} : { provider }),
         });
@@ -795,7 +795,7 @@ export function createChatHandler(
         assertRequestedThreadAuthority(requestedModel, threadAuthority);
         if (boundaryChanged) {
           stream.markdown(
-            `> **${PRODUCT_NAMES.code}**: Provider or model boundary changed. A new developer session was started without forwarding the earlier transcript.\n\n`,
+            `> **${PRODUCT_NAMES.code}**: Provider or model boundary changed. A new chat was started without forwarding the earlier transcript.\n\n`,
           );
         }
       }

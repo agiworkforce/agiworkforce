@@ -122,14 +122,14 @@ pub fn holder_summary(
             .to_string()
     };
     match lease {
-        None => "no client right now; the next message sent from any client takes it".to_string(),
+        None => "no app right now".to_string(),
         Some(lease) if lease.holder_id == own.id => format!(
             "this terminal ({}), since {}",
             lease.holder_label,
             at(lease.acquired_at)
         ),
         Some(lease) if lease.is_stale(now) => format!(
-            "no client right now; {} stopped at {}",
+            "no app right now; {} stopped at {}",
             lease.holder_label,
             at(lease.renewed_at)
         ),
@@ -390,6 +390,12 @@ mod tests {
 
     fn session_path(dir: &Path) -> PathBuf {
         dir.join("thread-1.jsonl")
+    }
+
+    #[test]
+    fn a_session_nobody_writes_to_is_in_use_by_no_app() {
+        let own = identity("a");
+        assert_eq!(holder_summary(None, &own, Utc::now()), "no app right now");
     }
 
     #[test]

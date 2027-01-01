@@ -192,7 +192,7 @@ Described in: [implementation.md](../../../docs/architecture/web-frontend/implem
 
 ### OtherDevicesNotice
 
-On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it or somebody signs in.
+On the sign-in page: what "Sign out everywhere" could not confirm, until the person closes it or somebody signs in.
 
 File: [`OtherDevicesNotice.tsx`](../../../apps/web/shared/components/OtherDevicesNotice.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/settings/sections/SecuritySection.sessions.test.tsx`.
 

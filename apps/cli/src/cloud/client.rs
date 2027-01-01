@@ -82,7 +82,7 @@ impl std::fmt::Display for CloudError {
             }
             CloudError::NotManaged(mode) => write!(
                 f,
-                "{}: nothing is sent to your AGI cloud account in this mode. Switch to Cloud mode \
+                "{}: nothing is sent to your AGI Cloud account in this mode. Switch to Cloud mode \
                  with /model to use this.",
                 mode.trust_word()
             ),
@@ -473,7 +473,7 @@ impl CloudClient {
             .map_err(|error| CloudError::Transport(error.to_string()))?;
         if context.owner.is_none() {
             return Err(CloudError::Transport(
-                "Managed account identity is unreadable".to_string(),
+                "Your AGI account identity is unreadable".to_string(),
             ));
         }
         Ok(context)
@@ -486,7 +486,7 @@ impl CloudClient {
         let owner = crate::auth::jwt_subject(jwt)
             .filter(|_| context.owner.is_some())
             .ok_or_else(|| {
-                CloudError::Transport("Managed account identity is unreadable".to_string())
+                CloudError::Transport("Your AGI account identity is unreadable".to_string())
             })?;
         let http = reqwest::Client::builder()
             .timeout(CLOUD_TIMEOUT)
@@ -1617,7 +1617,7 @@ mod tests {
         let byok = CloudError::NotManaged(PrivacyMode::Byok).to_string();
         assert_eq!(
             byok,
-            "Your key: nothing is sent to your AGI cloud account in this mode. Switch to Cloud \
+            "Your key: nothing is sent to your AGI Cloud account in this mode. Switch to Cloud \
              mode with /model to use this."
         );
         assert!(!byok.to_lowercase().contains("byok"));

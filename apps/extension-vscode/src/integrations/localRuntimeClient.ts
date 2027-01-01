@@ -2061,7 +2061,7 @@ export class LocalRuntimeClient {
 
   async setThreadPinned(params: ThreadPinParams): Promise<void> {
     if (!(await this.offers('threadPin'))) {
-      throw new Error('Update the AGI CLI to pin developer sessions.');
+      throw new Error('Update the AGI CLI to pin chats.');
     }
     const connection = await this.readyConnection();
     const result = z
@@ -2121,7 +2121,7 @@ export class LocalRuntimeClient {
     const { capabilities } = await this.initialize();
     if (capabilities.threadDelete !== true) {
       throw new Error(
-        'The installed AGI CLI cannot delete developer sessions. Update the AGI CLI, or archive the session instead.',
+        'The installed AGI CLI cannot delete chats. Update the AGI CLI, or archive the chat instead.',
       );
     }
     await connection.request('thread/delete', { threadId });

@@ -1441,7 +1441,7 @@ Opens Account at its part Security.
 - **A person can:**
   - Manage sign-in methods, passkeys and password
   - Turn on Advanced Account Security
-  - Log out of all devices
+  - Sign out of all devices
 - **Needs:** A signed-in account, and a fresh proof of identity for each change.
 - **On a narrow window:** From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.
 - **Sign-in:** Yes: the proxy and `app/settings/layout.tsx` check it.

@@ -1962,7 +1962,7 @@ describe('background service worker security guards', () => {
       });
 
       expect(response['success']).toBe(false);
-      expect(response['error']).toContain('unavailable for Managed Cloud browser actions');
+      expect(response['error']).toContain('unavailable for AGI Cloud browser actions');
       expect(harness.runAgentLoop).not.toHaveBeenCalled();
     });
 

@@ -85,7 +85,7 @@
     "description": "Desktop pairing status after a failed attempt"
   },
   "spPairingRetry": {
-    "message": "Retry Pairing",
+    "message": "Try again",
     "description": "Button that restarts desktop pairing after a failure"
   },
   "spPairingAwaitingCode": {
@@ -121,7 +121,7 @@
     "description": "Quota button that opens the billing settings page"
   },
   "spQuotaPremiumRequired": {
-    "message": "Managed Cloud chat is not available for this account.",
+    "message": "AGI Cloud chat is not available for this account.",
     "description": "Quota row for an account without managed-chat capability"
   },
   "spQuotaManageUsage": {
@@ -145,7 +145,7 @@
     "description": "Button that opens the support page named by the server for a blocked account"
   },
   "spGateUsageLimit": {
-    "message": "Your Managed Cloud usage limit has been reached.",
+    "message": "Your AGI Cloud usage limit has been reached.",
     "description": "Composer gate shown before send when no shared usage remains"
   },
   "spGateChecking": {
@@ -193,11 +193,11 @@
     "description": "Composer chat gate button that re-reads the account"
   },
   "spGateBillingPastDue": {
-    "message": "Update billing to restore Managed Cloud chat.",
+    "message": "Update billing to restore AGI Cloud chat.",
     "description": "Composer chat gate for a past_due subscription"
   },
   "spGateSubscriptionStatus": {
-    "message": "Your subscription is $STATUS$. Update billing to restore Managed Cloud chat.",
+    "message": "Your subscription is $STATUS$. Update billing to restore AGI Cloud chat.",
     "description": "Composer chat gate for any other non-entitled subscription status",
     "placeholders": {
       "status": {
@@ -3140,7 +3140,7 @@
     "description": "Error when the requested project binding has not been acknowledged; the turn is not sent without its intended project context"
   },
   "spProjectChatNeedsAccount": {
-    "message": "This chat is in a project, and projects need chats saved to your account. Turn on \"Save Managed Cloud chats to my account\" in settings, or start a chat outside the project.",
+    "message": "This chat is in a project, and projects need chats saved to your account. Turn on \"Save AGI Cloud chats to my account\" in settings, or start a chat outside the project.",
     "description": "Error when a project chat is sent while saving chats to the account is turned off; the turn is not sent without its project"
   },
   "spWorkChatNotSaved": {
@@ -3576,43 +3576,43 @@
   },
   "optLogoutHint": {
     "message": "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
-    "description": "Hint under the Log out row in Options"
+    "description": "Hint under the Sign out row in Options"
   },
   "optLogoutAsk": {
-    "message": "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
-    "description": "Question shown once before logging out, in Options and in the side panel menu. It says what ends, what is removed and what stays"
+    "message": "Sign out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
+    "description": "Question shown once before signing out, in Options and in the side panel menu. It says what ends, what is removed and what stays"
   },
   "optProfileHint": {
-    "message": "Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. The saved copy is removed when you delete it, and when you log out here or on the AGI web app or your session ends.",
+    "message": "Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. The saved copy is removed when you delete it, and when you sign out here or on the AGI web app or your session ends.",
     "description": "Hint under Autofill profile in Options"
   },
   "optLogoutConfirm": {
-    "message": "Yes, log out",
-    "description": "Button that confirms logging out in Options"
+    "message": "Yes, sign out",
+    "description": "Button that confirms signing out in Options"
   },
   "optLogoutCancel": {
     "message": "Cancel",
-    "description": "Button that cancels logging out in Options"
+    "description": "Button that cancels signing out in Options"
   },
   "optLogoutFailed": {
-    "message": "Could not log out. Try again.",
-    "description": "Label of the Log out button when logging out failed"
+    "message": "Could not sign out. Try again.",
+    "description": "Label of the Sign out button when signing out failed"
   },
   "optLogoutLabel": {
-    "message": "Log out",
-    "description": "Log out button label in Options"
+    "message": "Sign out",
+    "description": "Sign out button label in Options"
   },
   "optLoggingOut": {
-    "message": "Logging out…",
-    "description": "Log out button label while it works"
+    "message": "Signing out…",
+    "description": "Sign out button label while it works"
   },
   "optLogoutNothingChanged": {
-    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
-    "description": "Status after a log out in Options that could not be confirmed"
+    "message": "AGI could not confirm the sign-out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a sign-out in Options that could not be confirmed"
   },
   "optLogoutProfileFailed": {
     "message": "Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.",
-    "description": "Status after logging out when the saved profile could not be removed"
+    "description": "Status after signing out when the saved profile could not be removed"
   },
   "optNavPermissions": {
     "message": "Permissions",
@@ -4840,7 +4840,7 @@
     "description": "More menu entry that opens the plans page on the web"
   },
   "spAccountLogOut": {
-    "message": "Log out",
+    "message": "Sign out",
     "description": "More menu entry that signs this browser out of the AGI account"
   },
   "spAccountLogOutProfileKept": {
@@ -4848,8 +4848,8 @@
     "description": "Status after signing out when the saved autofill profile could not be removed"
   },
   "spAccountLogOutFailed": {
-    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
-    "description": "Status after a log out from the side panel menu that could not be confirmed"
+    "message": "AGI could not confirm the sign-out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a sign-out from the side panel menu that could not be confirmed"
   },
   "spSkills": {
     "message": "Skills",

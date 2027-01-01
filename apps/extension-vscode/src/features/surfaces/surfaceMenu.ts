@@ -127,7 +127,7 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
   },
   {
     name: '/resume',
-    description: 'Resume a developer session',
+    description: 'Resume a chat',
     command: 'agi-workforce.showSessionsHistory',
     aliases: ['sessions', 'history'],
   },

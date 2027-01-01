@@ -65,7 +65,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 17 | Loading | Run `agi schedules list` | A result within the wait | 30 s |
 | 18 | Repeated press | Run `agi schedules pause ID` | The row with a paused status | 30 s |
 | 19 | Repeated press | Run `agi schedules pause ID` | Still one paused row, no error | 30 s |
-| 20 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 20 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 21 | Session ends while idle | Run `agi schedules list` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 22 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 23 | Session ends mid-action | Run `agi schedules list` | The schedules of before | 30 s |
@@ -120,7 +120,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | --- | --- | --- | --- | --- |
 | 9 | Loading | Run `agi marketplace browse qa` | A result within the wait | 30 s |
 | 10 | Repeated press | Run `agi marketplace add https://github.com/OWNER/REPO --ref main --name qa` | Added once: `agi marketplace sources` shows one row | 60 s |
-| 11 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 11 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 12 | Session ends while idle | Run `agi marketplace sources` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 13 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 14 | Session ends mid-action | Run `agi marketplace sources` | The marketplaces of before | 30 s |
@@ -177,7 +177,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 10 | Loading | Run `agi code list` | A result within the wait | 30 s |
 | 11 | Repeated press | Run `agi code start "Add a line to the README"` | The review and the question "Start the cloud session?" | 30 s |
 | 12 | Repeated press | Press Return | "Nothing was started.": Return alone is no | 5 s |
-| 13 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 13 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 14 | Session ends while idle | Run `agi code list` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 15 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 16 | Session ends mid-action | Run `agi code list` | The sessions of before | 30 s |
@@ -253,7 +253,7 @@ A start that got no answer says "The council may have started, so look in its ch
 | 27 | Offline | Run `agi council "Is a week seven days?"` | "could not reach your AGI account:" and the reason; nothing is started | 30 s |
 | 28 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 29 | Refresh | Run `agi council follow ID` | The same answer and report from a new run | 30 s |
-| 30 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 30 | Session ends while idle | Run `agi logout` | "Signed out of 1 provider." | 20 s |
 | 31 | Session ends while idle | Run `agi council follow ID` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
 | 32 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
 | 33 | Session ends mid-action | Run `agi council follow ID` | The council of before, with its answer | 30 s |

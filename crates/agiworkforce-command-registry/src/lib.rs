@@ -537,7 +537,7 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
         ),
         RegistryCommand::builtin_slash(
             "schedule",
-            "Create, change, run or trigger routines that run in AGI cloud",
+            "Create, change, run or trigger routines that run in AGI Cloud",
             false,
             true,
             vec!["routines"],
@@ -549,8 +549,8 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             false,
             vec![],
         ),
-        RegistryCommand::builtin_slash("login", "Login to a provider", true, false, vec![]),
-        RegistryCommand::builtin_slash("logout", "Logout from providers", true, false, vec![]),
+        RegistryCommand::builtin_slash("login", "Sign in to a provider", true, false, vec![]),
+        RegistryCommand::builtin_slash("logout", "Sign out of your account", true, false, vec![]),
         RegistryCommand::builtin_slash(
             "feedback",
             "Send feedback / report bug",
@@ -715,7 +715,7 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
         ),
         RegistryCommand::builtin_slash(
             "continue-with-cloud",
-            "Draft an explicit Local to Managed Cloud continuation",
+            "Draft an explicit Local to AGI Cloud continuation",
             true,
             true,
             vec!["fork-cloud", "managed-cloud"],

@@ -168,7 +168,7 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
             if provider == Provider::ManagedCloud {
                 if !catalog_model.cloud_eligible && !crate::tier_cache::plan_lists_model(model) {
                     return Err(CliError::config(format!(
-                        "Model '{}' is not eligible for AGI managed cloud.",
+                        "Model '{}' is not eligible for AGI Cloud.",
                         model
                     ))
                     .into());

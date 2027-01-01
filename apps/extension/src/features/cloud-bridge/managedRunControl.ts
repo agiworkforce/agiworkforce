@@ -178,7 +178,7 @@ export async function findChromeManagedRunByRequestId(
   signal?: AbortSignal,
 ): Promise<ManagedCloudAgentRunReference | null> {
   if (!ManagedCloudAgentRunRequestIdSchema.safeParse(requestId).success) {
-    throw new Error('Invalid Managed Cloud request identity.');
+    throw new Error('Invalid AGI Cloud request identity.');
   }
   if (signal?.aborted) throw new DOMException('Cancelled.', 'AbortError');
   const resolvedDependencies = { ...DEFAULT_DEPENDENCIES, ...dependencies };
@@ -194,7 +194,7 @@ export async function findChromeManagedRunByRequestId(
     signal,
   });
   if (page.nextCursor !== null) {
-    throw new Error('Exact Managed Cloud request lookup returned an invalid continuation cursor.');
+    throw new Error('Exact AGI Cloud request lookup returned an invalid continuation cursor.');
   }
   const run = page.runs.find(
     (candidate) => candidate.requestId === requestId && candidate.originSurface === 'chrome',
@@ -222,7 +222,7 @@ export async function resumeChromeManagedRun(
     typeof request.alreadyVisibleText !== 'string' ||
     request.alreadyVisibleText.length > MAX_VISIBLE_TEXT_CHARACTERS
   ) {
-    return { status: 'error', code: 'invalid_request', message: 'Invalid Managed Cloud run.' };
+    return { status: 'error', code: 'invalid_request', message: 'Invalid AGI Cloud run.' };
   }
 
   const originalCallerToolNames = request.originalCallerToolNames?.slice();
@@ -404,7 +404,7 @@ export async function cancelChromeManagedRun(
   const resolvedDependencies = { ...DEFAULT_DEPENDENCIES, ...dependencies };
   const run = validateReference(value);
   if (!run) {
-    return { status: 'error', code: 'invalid_request', message: 'Invalid Managed Cloud run.' };
+    return { status: 'error', code: 'invalid_request', message: 'Invalid AGI Cloud run.' };
   }
   const confirmation = new AbortController();
   const timeoutError = new Error(

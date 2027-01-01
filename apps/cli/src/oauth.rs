@@ -713,7 +713,7 @@ pub async fn device_code_login(api_base: &str) -> Result<crate::auth::AuthEntry>
     eprintln!("     {}", ts::link(&device.verification_url));
     eprintln!();
     eprintln!("  2. Check that the page shows this code, then approve:");
-    eprintln!("     {}", ts::success_header(&device.user_code));
+    eprintln!("     {}", ts::header(&device.user_code));
     eprintln!();
     eprintln!("  {}", ts::muted("━".repeat(50)));
     eprintln!();

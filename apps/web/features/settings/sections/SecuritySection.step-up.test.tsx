@@ -161,8 +161,8 @@ async function askToLogOutEverywhere() {
       <SecuritySection />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
 }
 
 beforeEach(() => {
@@ -190,7 +190,7 @@ describe('SecuritySection log out everywhere when the sign-in is not fresh', () 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeEnabled(),
     );
     expect(deletes).toEqual([null]);
     expect(mocks.logout).not.toHaveBeenCalled();

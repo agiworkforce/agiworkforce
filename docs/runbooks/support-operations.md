@@ -438,7 +438,7 @@ the United States. The article `enterprise-security` on `main` already describes
 `apps/web/content/support/account-security.md`.
 
 > In Settings, Account, review the session list and revoke any you do not
-> recognise, or use **Log out of all devices**. Change your password from
+> recognise, or use **Sign out of all devices**. Change your password from
 > Settings, Account, Security, and regenerate any API key you use. If two-factor
 > authentication is off, turn it on there.
 

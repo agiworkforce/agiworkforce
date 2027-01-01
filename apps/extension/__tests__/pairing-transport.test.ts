@@ -89,6 +89,13 @@ describe('pairing uses the canonical loopback transport', () => {
     expect(session['agi_bridge_secret']).toBeUndefined();
   });
 
+  it('says that Desktop could not be reached, in the words of the product', async () => {
+    local['agi_bridge_url'] = await server((request) => request.socket.destroy());
+    const failed = await startPairing();
+    expect(failed.phase).toBe('error');
+    expect(failed.error).toBe("Couldn't reach AGI Desktop. Open it, then try again.");
+  });
+
   it.each(['code', 'operator-secret'] as const)(
     'never follows a 307 redirect carrying a %s credential',
     async (credential) => {

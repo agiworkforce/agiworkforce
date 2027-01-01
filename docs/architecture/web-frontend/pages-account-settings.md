@@ -92,7 +92,7 @@ Seen, except where noted. Files: `AccountSection`, `SecuritySection` and the pan
 - **Change password**: current, new, again. Without a password it reads "Set a password" and asks for the identity
   first. The rule is the one of sign-up, at least `AUTH_PASSWORD_MIN_LENGTH` characters and none that is easy to guess or leaked, and the form says it in
   the same words (`AUTH_PASSWORD_RULE_COPY`, Read). Changing it signs out the other devices.
-- **Log out of all devices**, **Security activity** with a filter and pages, and the switch **Approve sign-in from a device
+- **Sign out of all devices**, **Security activity** with a filter and pages, and the switch **Approve sign-in from a device
   code**, which stops new apps and keeps the ones that are signed in.
 
 ### Deleting the account
@@ -315,7 +315,7 @@ All use the same dialog (`useConfirmAction` or `ConfirmDialog`), whose text name
 
 | Action                                                  | What the question says                                                                          | File                                              |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Log out of all devices                                  | Every session ends, this one too, and unsaved artifact work is lost                             | `SecuritySection`                                 |
+| Sign out of all devices                                 | Every session ends, this one too, and unsaved artifact work is lost                             | `SecuritySection`                                 |
 | End a session, unlink a device                          | That device is signed out and has to sign in or be linked again                                 | `AccountSection`, `LinkedDevicesPanel`            |
 | Remove a passkey or a sign-in method                    | It no longer opens the account; it can be added again                                           | `PasskeysPanel`, `SignInMethodsPanel`             |
 | Turn two-factor on or off, new backup codes             | What sign-in will need, that codes are shown once, that sessions may end                        | `TwoFactorEnrollment`                             |

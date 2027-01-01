@@ -1776,7 +1776,7 @@ async function invalidateManagedCloudOwner(
       journalFailures: journalFailures.map((result) => result.reason),
       uncancelledWithoutJournal,
     });
-    throw new Error('Managed Cloud owner teardown could not durably cancel every admitted run.');
+    throw new Error('AGI Cloud owner teardown could not durably cancel every admitted run.');
   }
 }
 
@@ -1827,7 +1827,7 @@ async function invalidateRejectedManagedCloudCredential(
   }
   if (teardownErrors.length > 0) {
     logger.error('Rejected Managed Cloud credential teardown was incomplete', teardownErrors);
-    throw new Error('Rejected Managed Cloud credential teardown was incomplete.');
+    throw new Error('Rejected AGI Cloud credential teardown was incomplete.');
   }
 }
 
@@ -3561,10 +3561,10 @@ async function requireScheduledTaskCredential(
 ): Promise<NonNullable<Awaited<ReturnType<typeof getManagedCloudAuthContext>>>> {
   const credential = await getManagedCloudAuthContext();
   if (!credential) {
-    throw new ScheduledTaskAuthorityError('No Managed Cloud account is signed in.');
+    throw new ScheduledTaskAuthorityError('No AGI Cloud account is signed in.');
   }
   if (isRetiredManagedCloudOwner(credential.owner)) {
-    throw new ScheduledTaskAuthorityError('The Managed Cloud session changed before this run.');
+    throw new ScheduledTaskAuthorityError('The AGI Cloud session changed before this run.');
   }
   if (!task.managedCloudAccountId) {
     throw new ScheduledTaskAuthorityError(
@@ -3573,7 +3573,7 @@ async function requireScheduledTaskCredential(
   }
   if (task.managedCloudAccountId !== credential.owner.accountId) {
     throw new ScheduledTaskAuthorityError(
-      'This Managed Cloud schedule belongs to a different account.',
+      'This AGI Cloud schedule belongs to a different account.',
       false,
     );
   }
@@ -4529,7 +4529,7 @@ async function runScheduledManagedPrompt(
       const cancelled = await abandonScheduledTaskRun(existing, credential);
       if (!cancelled) {
         throw new ScheduledTaskRecoveryPendingError(
-          'The prior Managed Cloud run is still being cancelled.',
+          'The prior AGI Cloud run is still being cancelled.',
         );
       }
     }
@@ -4555,7 +4555,7 @@ async function runScheduledManagedPrompt(
         }
         await abandonScheduledTaskRun(journal, credential);
         throw new ScheduledTaskRecoveryPendingError(
-          'A superseded Managed Cloud run is being cancelled before this schedule can continue.',
+          'A superseded AGI Cloud run is being cancelled before this schedule can continue.',
         );
       }
     }
@@ -4585,7 +4585,7 @@ async function finishScheduledManagedPrompt(
     outcome.journal.recoveryAttempts < SCHEDULED_RECOVERY_MAX_ATTEMPTS
   ) {
     throw new ScheduledTaskRecoveryPendingError(
-      'The Managed Cloud run was interrupted and will resume automatically.',
+      'The AGI Cloud run was interrupted and will resume automatically.',
     );
   }
   if (
@@ -4671,7 +4671,7 @@ async function executeScheduledTask(
       const credential = managedCredential ?? (await requireScheduledTaskCredential(task));
       managedExecutionOwner = credential.owner;
       if (!managedPrompt) {
-        throw new Error('The Managed Cloud prompt is unavailable.');
+        throw new Error('The AGI Cloud prompt is unavailable.');
       }
       if (
         lease.controller.signal.aborted ||
@@ -4774,7 +4774,7 @@ async function executeScheduledTask(
             publish: () =>
               showNotification(
                 'Task Paused',
-                'A Managed Cloud schedule needs its authorizing account before it can run.',
+                'An AGI Cloud schedule needs its authorizing account before it can run.',
               ),
           },
         );
@@ -6389,7 +6389,7 @@ async function handleMessageAsync(
         (message as ManagedCloudAuthChangedMessage).previousOwner,
       );
       if (!previousOwner) {
-        return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
+        return { success: false, error: 'Invalid AGI Cloud owner' } as ExtensionResponse;
       }
       if (sameManagedCloudOwner(maintenanceObservedOwner, previousOwner)) {
         observeMaintenanceOwner(null);
@@ -6631,7 +6631,7 @@ async function handleMessageAsync(
     case 'CHAT_MESSAGE': {
       const chatMsg = message as ChatMessageMessage;
       const owner = normalizeManagedCloudOwner(chatMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       try {
         createChromeManagedStreamKey(chatMsg.clientInstanceId, chatMsg.id);
       } catch {
@@ -6644,7 +6644,7 @@ async function handleMessageAsync(
     case 'RESUME_CHAT_RUN': {
       const resumeMsg = message as ResumeChatRunMessage;
       const owner = normalizeManagedCloudOwner(resumeMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       try {
         createChromeManagedStreamKey(resumeMsg.clientInstanceId, resumeMsg.id);
       } catch {
@@ -6655,7 +6655,7 @@ async function handleMessageAsync(
           ? undefined
           : normalizeChromeManagedRoutingMetadata(resumeMsg.routing);
       if (resumeMsg.routing !== undefined && !routing) {
-        return { success: false, error: 'Invalid Managed Cloud routing metadata' };
+        return { success: false, error: 'Invalid AGI Cloud routing metadata' };
       }
       void handleResumeChatRun({ ...resumeMsg, owner, ...(routing ? { routing } : {}) });
       return { success: true } as ExtensionResponse;
@@ -6664,7 +6664,7 @@ async function handleMessageAsync(
     case 'ADOPT_CHAT_TURN': {
       const adoptMsg = message as AdoptChatTurnMessage;
       const owner = normalizeManagedCloudOwner(adoptMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       if (typeof adoptMsg.historyConversationId !== 'string') {
         return { success: false, error: 'Invalid conversation identifier' } as ExtensionResponse;
       }
@@ -6727,7 +6727,7 @@ async function handleMessageAsync(
     case 'RESOLVE_CHAT_APPROVAL': {
       const approvalMsg = message as ResolveChatApprovalMessage;
       const owner = normalizeManagedCloudOwner(approvalMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       try {
         createChromeManagedStreamKey(approvalMsg.clientInstanceId, approvalMsg.id);
       } catch {
@@ -6740,7 +6740,7 @@ async function handleMessageAsync(
     case 'RESOLVE_CHAT_INPUT': {
       const inputMsg = message as ResolveChatInputMessage;
       const owner = normalizeManagedCloudOwner(inputMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       try {
         createChromeManagedStreamKey(inputMsg.clientInstanceId, inputMsg.id);
       } catch {
@@ -6756,7 +6756,7 @@ async function handleMessageAsync(
       // no notice to open the panel. A step whose browser task has ended is answered from it now.
       const detachMsg = message as DetachChatTurnMessage;
       const owner = normalizeManagedCloudOwner(detachMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       let streamKey: string;
       try {
         streamKey = resolveChatStreamKey(
@@ -6838,7 +6838,7 @@ async function handleMessageAsync(
     case 'CANCEL_STREAM': {
       const cancelMsg = message as CancelStreamMessage;
       const owner = normalizeManagedCloudOwner(cancelMsg.owner);
-      if (!owner) return { success: false, error: 'Invalid Managed Cloud owner' };
+      if (!owner) return { success: false, error: 'Invalid AGI Cloud owner' };
       let streamKey: string;
       try {
         streamKey = resolveChatStreamKey(
@@ -6849,7 +6849,7 @@ async function handleMessageAsync(
       }
       const active = activeChatStreams.get(streamKey);
       if (active && !sameManagedCloudOwner(active.owner, owner)) {
-        return { success: false, error: 'Managed Cloud stream owner changed' };
+        return { success: false, error: 'AGI Cloud stream owner changed' };
       }
       // Kept even if the cancellation itself cannot complete: a sign-out that follows still ends
       // the reply, and this is the reason its stored turn gives.
@@ -6876,7 +6876,7 @@ async function handleMessageAsync(
           currentCredential,
         );
         if (!credential || isRetiredManagedCloudOwner(owner)) {
-          return { success: false, error: 'Managed Cloud stream owner changed' };
+          return { success: false, error: 'AGI Cloud stream owner changed' };
         }
         const controller = new AbortController();
         try {
@@ -6895,7 +6895,7 @@ async function handleMessageAsync(
           }
           const current = activeChatStreams.get(streamKey);
           if (isRetiredManagedCloudOwner(owner) || (current !== undefined && current !== active)) {
-            return { success: false, error: 'Managed Cloud stream owner changed' };
+            return { success: false, error: 'AGI Cloud stream owner changed' };
           }
           if (active) {
             active.cancelRequested = true;
@@ -7365,7 +7365,7 @@ async function handleMessageAsync(
       if (requiresManagedCloud && (!requestedOwner || !credential)) {
         return {
           success: false,
-          error: 'The Managed Cloud account changed before this schedule could be authorized.',
+          error: 'The AGI Cloud account changed before this schedule could be authorized.',
         } as ExtensionResponse;
       }
       return withoutHiddenSchedules(
@@ -7420,7 +7420,7 @@ async function handleMessageAsync(
       if (touchesManagedCloud && (!requestedOwner || !credential)) {
         return {
           success: false,
-          error: 'Task not found for the current Managed Cloud account.',
+          error: 'Task not found for the current AGI Cloud account.',
         } as ExtensionResponse;
       }
       let response: ExtensionResponse;
@@ -7479,7 +7479,7 @@ async function handleMessageAsync(
       if (touchesManagedCloud && (!requestedOwner || !credential)) {
         return {
           success: false,
-          error: 'Task not found for the current Managed Cloud account.',
+          error: 'Task not found for the current AGI Cloud account.',
         } as ExtensionResponse;
       }
       let mutationGeneration: number | undefined;
@@ -7628,7 +7628,7 @@ async function handleMessageAsync(
       const syncMsg = message as SyncConversationMessage;
       const syncOwner = normalizeManagedCloudOwner(syncMsg.owner);
       if (!syncOwner || isRetiredManagedCloudOwner(syncOwner)) {
-        return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
+        return { success: false, error: 'Invalid AGI Cloud owner' } as ExtensionResponse;
       }
       if (typeof syncMsg.conversationId !== 'string' || syncMsg.conversationId.length === 0) {
         return { success: false, error: 'conversationId is required' } as ExtensionResponse;
@@ -7644,7 +7644,7 @@ async function handleMessageAsync(
       const saveMsg = message as SaveConversationNowMessage;
       const saveOwner = normalizeManagedCloudOwner(saveMsg.owner);
       if (!saveOwner || isRetiredManagedCloudOwner(saveOwner)) {
-        return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
+        return { success: false, error: 'Invalid AGI Cloud owner' } as ExtensionResponse;
       }
       if (typeof saveMsg.conversationId !== 'string' || saveMsg.conversationId.length === 0) {
         return { success: false, error: 'conversationId is required' } as ExtensionResponse;
@@ -7664,7 +7664,7 @@ async function handleMessageAsync(
       const ensureMsg = message as EnsureCloudConversationMessage;
       const ensureOwner = normalizeManagedCloudOwner(ensureMsg.owner);
       if (!ensureOwner || isRetiredManagedCloudOwner(ensureOwner)) {
-        return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
+        return { success: false, error: 'Invalid AGI Cloud owner' } as ExtensionResponse;
       }
       if (typeof ensureMsg.conversationId !== 'string' || ensureMsg.conversationId.length === 0) {
         return { success: false, error: 'conversationId is required' } as ExtensionResponse;
@@ -7685,7 +7685,7 @@ async function handleMessageAsync(
       const delCloudMsg = message as DeleteCloudConversationMessage;
       const delOwner = normalizeManagedCloudOwner(delCloudMsg.owner);
       if (!delOwner || isRetiredManagedCloudOwner(delOwner)) {
-        return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
+        return { success: false, error: 'Invalid AGI Cloud owner' } as ExtensionResponse;
       }
       const queued = await queueCloudConversationDeletion(
         delOwner,
@@ -9743,10 +9743,7 @@ async function handleChatMessage(
   }
   const requestedOwner = message.owner ? normalizeManagedCloudOwner(message.owner) : null;
   if (requestedOwner && isRetiredManagedCloudOwner(requestedOwner)) {
-    return scheduledTaskError(
-      'auth_required',
-      'The Managed Cloud account changed before this turn.',
-    );
+    return scheduledTaskError('auth_required', 'The AGI Cloud account changed before this turn.');
   }
   const credential = await getManagedCloudAuthContext();
   if (admissionSignal?.aborted) {
@@ -9775,7 +9772,7 @@ async function handleChatMessage(
     const result = {
       status: 'error',
       code: 'auth_required',
-      message: 'The Managed Cloud account changed before this turn started.',
+      message: 'The AGI Cloud account changed before this turn started.',
     } as const;
     broadcastManagedChatChunk(requestedOwner, clientInstanceId, id, {
       text: '',
@@ -10170,7 +10167,7 @@ async function handleChatMessage(
         getAuthToken: async () => {
           activeStream.controller.signal.throwIfAborted();
           if (activeChatStreams.get(streamKey) !== activeStream)
-            throw new Error('This Managed Cloud turn is no longer current.');
+            throw new Error('This AGI Cloud turn is no longer current.');
           const current = await getManagedCloudAuthContext();
           activeStream.controller.signal.throwIfAborted();
           if (
@@ -10179,7 +10176,7 @@ async function handleChatMessage(
             isRetiredManagedCloudOwner(current.owner) ||
             !sameManagedCloudOwner(current.owner, owner)
           )
-            throw new Error('The Managed Cloud account changed before this turn.');
+            throw new Error('The AGI Cloud account changed before this turn.');
           activeStream.token = current.token;
           return current.token;
         },
@@ -10311,7 +10308,7 @@ async function handleResumeChatRun(message: ResumeChatRunMessage): Promise<void>
     broadcastManagedChatChunk(message.owner, clientInstanceId, id, {
       text: '',
       done: true,
-      error: 'Invalid Managed Cloud routing metadata.',
+      error: 'Invalid AGI Cloud routing metadata.',
     });
     return;
   }
@@ -10493,7 +10490,7 @@ async function resumeOwnedManagedRun(
             activeChatStreams.get(streamKey) !== activeStream ||
             isRetiredManagedCloudOwner(activeStream.owner)
           )
-            throw new Error('The Managed Cloud account changed.');
+            throw new Error('The AGI Cloud account changed.');
         },
       );
       if (savedCaller?.binding.historyConversationId)
@@ -11072,7 +11069,7 @@ function mapInPagePromptFailure(
 ): InPagePromptResponse {
   switch (result.code) {
     case 'auth_required':
-      return inPagePromptFailure('signed_out', 'Sign in to use AGI Managed Cloud.');
+      return inPagePromptFailure('signed_out', 'Sign in to use AGI Cloud.');
     case 'plan_required':
       return inPagePromptFailure('plan_required', result.message);
     case 'quota_exceeded':
@@ -11169,7 +11166,7 @@ async function handleInPagePrompt(
     );
   }
   if (!credential || isRetiredManagedCloudOwner(credential.owner)) {
-    return inPagePromptFailure('signed_out', 'Sign in to use AGI Managed Cloud.');
+    return inPagePromptFailure('signed_out', 'Sign in to use AGI Cloud.');
   }
   const systemPrompt = senderUrl ? (getPlatformPrompt(senderUrl) ?? undefined) : undefined;
 
@@ -11222,7 +11219,7 @@ async function handleInPagePrompt(
   } catch (error) {
     return inPagePromptFailure(
       'retryable_error',
-      error instanceof Error ? error.message : 'AGI Managed Cloud request failed.',
+      error instanceof Error ? error.message : 'AGI Cloud request failed.',
       true,
     );
   } finally {
@@ -11232,7 +11229,7 @@ async function handleInPagePrompt(
   if (result.status === 'success') {
     return {
       success: true,
-      text: responseText || 'AGI Managed Cloud completed the request without a text response.',
+      text: responseText || 'AGI Cloud completed the request without a text response.',
       provider: 'managed_cloud',
       modelSelection: 'auto',
     };

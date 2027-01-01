@@ -43,17 +43,17 @@ export function assertRunnableStartedThread(
   }
   if (thread.status !== 'idle') {
     throw new Error(
-      `The local runtime returned a new developer session in non-runnable status "${thread.status}".`,
+      `The local runtime returned a new chat in non-runnable status "${thread.status}".`,
     );
   }
   if (thread.trustMode === 'unknown') {
     throw new Error(
-      'The local runtime did not establish a verified Local, Your key, or Managed boundary for this new developer session.',
+      'The local runtime did not establish a verified Local, Your key, or AGI Cloud boundary for this new chat.',
     );
   }
   if (expectedTrustMode !== undefined && thread.trustMode !== expectedTrustMode) {
     throw new Error(
-      `The local runtime returned a ${thread.trustMode} developer session when ${expectedTrustMode} was requested.`,
+      `The local runtime returned a ${thread.trustMode} chat when ${expectedTrustMode} was requested.`,
     );
   }
 }

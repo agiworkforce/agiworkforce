@@ -1823,7 +1823,7 @@ function buildPage(): void {
           unavailable
             ? 'Account status is temporarily unavailable. Browser-local settings remain available.'
             : isClerkExtensionAuthConfigured()
-              ? 'Use your AGI account for Managed Cloud chat and models.'
+              ? 'Use your AGI account for AGI Cloud chat and models.'
               : 'AGI account sign-in is not configured in this development build.',
         ),
       );
@@ -1860,7 +1860,7 @@ function buildPage(): void {
       return;
     }
 
-    accountLeft.appendChild(el('div', { class: 'opt-row-label' }, 'Log out'));
+    accountLeft.appendChild(el('div', { class: 'opt-row-label' }, t('optLogoutLabel')));
     accountLeft.appendChild(el('div', { class: 'opt-row-hint' }, logoutHint(t)));
     accountRow.appendChild(accountLeft);
 

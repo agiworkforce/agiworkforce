@@ -454,7 +454,7 @@ describe('the sessions sheet', () => {
     expect(document.getElementById('sessionsSheetList')?.getAttribute('aria-busy')).toBe('true');
     expect(
       document.getElementById('sessionsSheetList')?.querySelector('[role="status"]')?.textContent,
-    ).toBe('Loading developer sessions…');
+    ).toBe('Loading chats…');
     expect(postMessage).toHaveBeenCalledWith({
       origin: 'chat',
       epoch: 0,

@@ -95,10 +95,10 @@ mod test_support {
 
         let path = ManagedSessionStore::new(store_dir.to_path_buf())
             .save(&managed)
-            .expect("seed a managed session in the temp store");
+            .expect("seed a session in the temp store");
         session
             .adopt_managed_session(managed, path)
-            .expect("adopt the seeded managed session");
+            .expect("adopt the seeded session");
     }
 }
 
@@ -128,21 +128,19 @@ pub fn save_session_for_display(session: &mut AgentSession) -> CommandOutcome {
 
     if session.managed_session_id().is_none() {
         if let Err(error) = session.enable_managed_session() {
-            return CommandOutcome::Error(format!(
-                "Failed to initialize managed session: {error:#}"
-            ));
+            return CommandOutcome::Error(format!("Failed to initialize session: {error:#}"));
         }
     }
 
     if let Err(error) = session.persist_managed_session() {
-        return CommandOutcome::Error(format!("Failed to persist managed session: {error:#}"));
+        return CommandOutcome::Error(format!("Failed to persist session: {error:#}"));
     }
 
     match session.managed_session_id() {
-        Some(session_id) => CommandOutcome::Info(format!("Managed session saved: {}", session_id)),
-        None => CommandOutcome::Error(
-            "Saved nothing, this run has no managed session to write to.".to_string(),
-        ),
+        Some(session_id) => CommandOutcome::Info(format!("Session saved: {}", session_id)),
+        None => {
+            CommandOutcome::Error("Saved nothing, this run has no session to write to.".to_string())
+        }
     }
 }
 
@@ -212,7 +210,7 @@ pub fn handle_load(arg: &str, session: &mut AgentSession) {
                     Ok(saved_mode) => {
                         super::reset_loaded_session_stats(session);
                         output::print_info(&format!(
-                            "Loaded managed session {} ({} messages)",
+                            "Loaded session {} ({} messages)",
                             session_id, message_count
                         ));
                         if let Some(saved) = saved_mode {
@@ -223,12 +221,12 @@ pub fn handle_load(arg: &str, session: &mut AgentSession) {
                         }
                     }
                     Err(error) => output::print_error(&format!(
-                        "Refusing to load managed session with unknown or incompatible routing authority: {error:#}"
+                        "Refusing to load session with unknown or incompatible routing authority: {error:#}"
                     )),
                 }
             }
             Err(error) => {
-                output::print_error(&format!("Failed to load managed session: {error:#}"));
+                output::print_error(&format!("Failed to load session: {error:#}"));
             }
         },
         Err(_) => match conversations::load_conversation(arg) {
@@ -308,7 +306,7 @@ pub fn handle_history() {
 
     match crate::runtime::session_control::list_active_managed_sessions() {
         Ok(summaries) if !summaries.is_empty() => {
-            eprintln!("{}", ts::accent_header("Managed Sessions:"));
+            eprintln!("{}", ts::accent_header("Saved sessions:"));
             for (index, summary) in summaries.iter().take(20).enumerate() {
                 eprintln!(
                     "  {} {}{} {} ({})",
@@ -332,7 +330,7 @@ pub fn handle_history() {
             showed_any = true;
         }
         Ok(_) => {}
-        Err(error) => output::print_error(&format!("Failed to list managed sessions: {error:#}")),
+        Err(error) => output::print_error(&format!("Failed to list sessions: {error:#}")),
     }
 
     // Then show legacy JSON conversations
@@ -411,7 +409,7 @@ pub(super) fn handle_delete(arg: &str) {
     }
 
     if crate::runtime::session_control::delete_managed_session(&id).is_ok() {
-        output::print_info(&format!("Deleted managed session: {}", id));
+        output::print_info(&format!("Deleted session: {}", id));
         return;
     }
 
@@ -948,7 +946,7 @@ pub(super) fn handle_sessions(arg: &str) {
     match sub_cmd {
         "" | "list" => match crate::runtime::session_control::list_active_managed_sessions() {
             Ok(list) if !list.is_empty() => {
-                eprintln!("{}", ts::accent_header("Managed Sessions:"));
+                eprintln!("{}", ts::accent_header("Saved sessions:"));
                 if let Ok(dir) = crate::runtime::session_control::managed_session_dir() {
                     eprintln!("  {}", dir.display().to_string().dimmed());
                 }
@@ -967,7 +965,7 @@ pub(super) fn handle_sessions(arg: &str) {
                     );
                 }
             }
-            Ok(_) => output::print_info("No managed sessions found."),
+            Ok(_) => output::print_info("No sessions found."),
             Err(e) => output::print_error(&format!("Failed to list sessions: {:#}", e)),
         },
         "search" => {
@@ -1010,7 +1008,7 @@ pub(super) fn handle_sessions(arg: &str) {
             };
             match sessions::db_stats(&conn) {
                 Ok(stats) => {
-                    eprintln!("{}", ts::accent_header("Managed Session Stats:"));
+                    eprintln!("{}", ts::accent_header("Session stats:"));
                     eprintln!("  Sessions:   {}", stats.session_count);
                     eprintln!("  Messages:   {}", stats.message_count);
                     eprintln!("  Tool calls: {}", stats.tool_call_count);
@@ -1529,13 +1527,13 @@ fn branch_session_in(
     if session.managed_session_id().is_none() {
         if let Err(error) = session.enable_managed_session() {
             return CommandOutcome::Error(format!(
-                "Failed to initialize a managed session before branching: {error:#}"
+                "Failed to initialize a session before branching: {error:#}"
             ));
         }
     }
 
     let Some(session_id) = session.managed_session_id().map(str::to_string) else {
-        return CommandOutcome::Error("Managed session is unavailable for branching.".to_string());
+        return CommandOutcome::Error("Session is unavailable for branching.".to_string());
     };
 
     if let Err(error) = session.persist_managed_session() {
@@ -1560,11 +1558,11 @@ fn branch_session_in(
                 );
             }
             CommandOutcome::Info(format!(
-                "Branched conversation '{}' as managed session {}. Resume with: agi --resume {}",
+                "Branched conversation '{}' as session {}. Resume with: agi --resume {}",
                 branch_name, forked_session.summary.session_id, forked_session.summary.session_id
             ))
         }
-        Err(error) => CommandOutcome::Error(format!("Failed to fork managed session: {error:#}")),
+        Err(error) => CommandOutcome::Error(format!("Failed to fork session: {error:#}")),
     }
 }
 

@@ -820,7 +820,7 @@ async fn execute_tool_with_scoped_permissions(
             tool_name: canonical_name.to_string(),
             success: false,
             output: format!(
-                "{canonical_name} is unavailable in Local privacy mode: network context must not leave this device. Continue this chat in Your key or Managed mode to use this tool."
+                "{canonical_name} is unavailable in Local privacy mode: network context must not leave this device. Continue this chat in Your key or AGI Cloud mode to use this tool."
             ),
         });
     }
@@ -1403,7 +1403,7 @@ async fn execute_generate_image(
     if opts.privacy_mode != crate::agent::PrivacyMode::Managed {
         return Ok(result(
             false,
-            "generate_image runs on the user's AGI account, so it is available only in Managed sessions.".to_string(),
+            "generate_image runs on the user's AGI account, so it is available only in AGI Cloud sessions.".to_string(),
         ));
     }
     let aspect_ratio = match args

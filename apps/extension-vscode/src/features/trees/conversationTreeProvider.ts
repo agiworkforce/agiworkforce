@@ -50,7 +50,7 @@ export class ConversationTreeItem extends vscode.TreeItem {
     this.contextValue = cloud ? 'cloudConversation' : 'conversation';
     this.command = {
       command: 'agi-workforce.openConversation',
-      title: 'Open Developer Session',
+      title: 'Open Chat',
       arguments: [thread.id],
     };
   }
@@ -77,7 +77,7 @@ export class ConversationTreeErrorItem extends vscode.TreeItem {
         ? `${reason}\n\nSelect this item to manage workspace trust.`
         : partial
           ? `${reason}\n\nSessions already loaded are shown below. Select this item to retry loading the history.`
-          : `${reason}\n\nThe AGI CLI could not list this workspace's developer sessions. Select this item to open runtime setup.`,
+          : `${reason}\n\nThe AGI CLI could not list this workspace's chats. Select this item to open runtime setup.`,
     );
     this.iconPath = new vscode.ThemeIcon(restricted ? 'shield' : 'warning');
     this.accessibilityInformation = {
@@ -404,7 +404,7 @@ export class ConversationTreeProvider implements vscode.TreeDataProvider<vscode.
       response.thread.id !== threadId ||
       (!isCloudThread(response.thread) && !isSameWorkspacePath(owner.cwd, response.thread.cwd))
     ) {
-      throw new Error('Developer session ownership metadata does not match the open workspace.');
+      throw new Error('Chat ownership metadata does not match the open workspace.');
     }
     return {
       response,

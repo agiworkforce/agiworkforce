@@ -66,7 +66,7 @@ First run: to confirm
 | 22 | Wait 70 seconds | The second browser goes by itself to the sign-in page, with "Your session ended. Sign in again to continue." | 75 s |
 | 23 | Reload | The second browser shows the Sign-in page | 20 s |
 | 24 | Switch to the first browser | "Security" | 3 s |
-| 25 | Look at "Sessions" | "Active sessions" with "Remove any device you don't recognize.", and "Log out of all devices" with "Ends every active session, including this one." | 5 s |
+| 25 | Look at "Sessions" | "Active sessions" with "Remove any device you don't recognize.", and "Sign out of all devices" with "Ends every active session, including this one." | 5 s |
 | 26 | Click "Active sessions" | The window scrolls to "Active sessions" under "Account" | 5 s |
 
 ### Edge cases
@@ -94,12 +94,12 @@ First run: to confirm
 | 45 | Session ends mid-action | Set up SIGN-IN with this account | A signed-in page | 30 s |
 | 46 | Session ends while idle | Open `http://localhost:3000/settings/security` | "Sign out after inactivity" says "Never" | 20 s |
 | 47 | Empty | Scroll to "Security activity" | "Recent sign-ins and security-sensitive changes for your account.", a list "Filter security activity" set to "All activity", and lines or "No security activity recorded yet." | 15 s |
-| 48 | Repeated press | Click "Log out" beside "Log out of all devices" | A question "Log out of all devices?" with "Every signed-in session on every device ends immediately, including this one. You will need to sign in again.", "Cancel" and "Log out everywhere" | 3 s |
-| 49 | Repeated press | Rapid-click "Log out everywhere" | The question's button says "Working…" and the one under it "Signing out..."; a dialog "Confirm it is you" if asked, then the sign-in page once | 30 s |
+| 48 | Repeated press | Click "Sign out" beside "Sign out of all devices" | A question "Sign out of all devices?" with "Every signed-in session on every device ends immediately, including this one. You will need to sign in again.", "Cancel" and "Sign out everywhere" | 3 s |
+| 49 | Repeated press | Rapid-click "Sign out everywhere" | The question's button says "Working…" and the one under it "Signing out..."; a dialog "Confirm it is you" if asked, then the sign-in page once | 30 s |
 
 ### Pass
 
-A password was set only after confirming it is you, other browsers were signed out, the idle limit was saved only by its button and "Log out everywhere" ended every session.
+A password was set only after confirming it is you, other browsers were signed out, the idle limit was saved only by its button and "Sign out everywhere" ended every session.
 
 ### Fail
 

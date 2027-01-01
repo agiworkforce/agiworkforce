@@ -1378,7 +1378,7 @@ describe('executeChromeManagedChat', () => {
     ['free', FREE_TRIAL_MODEL],
     ['premium', PAID_ECONOMY_MODEL],
   ])(
-    'admits the %s plan to the shared Managed Cloud chat capability',
+    'admits the %s plan to the shared AGI Cloud chat capability',
     async (subscriptionTier, planModel) => {
       const deps = dependencies({
         getModelAccess: vi.fn(async () => ({

@@ -22,23 +22,23 @@ export interface DataHandlingDisclosure {
 export const DATA_HANDLING_DISCLOSURES: DataHandlingDisclosure[] = [
   {
     id: 'page-injection',
-    label: 'A content script loads on every page',
+    label: 'AGI adds its own code to every page you open',
     body: `AGI loads on every http and https page, which is why Chrome says it can “read and change all your data on all websites”. On sites you haven’t approved it adds no panel and sends nothing. Page text leaves the browser only with something you send or start. On approved sites, the open page goes with each message; remove it with the cross on its chip, or turn off Share the open page by default in the plus menu. Sharing sends up to ${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} characters: the visible text and what is in visible form fields, even if you haven’t sent it. Fields it recognizes as password, card, one-time code, PIN or Social Security fields are left out, and text that looks like a key, token, card number or password is removed.`,
   },
   {
     id: 'debugger',
-    label: 'The debugger permission drives computer use',
+    label: 'Computer use controls the tab through Chrome’s debugger',
     body: 'Browser control uses Chrome’s debugger. It is attached only while a task you approved runs, and Chrome shows a banner.',
   },
   {
     id: 'cookies',
-    label: 'The cookies permission reads only your AGI sign-in',
+    label: 'Of your cookies, AGI reads only your AGI sign-in',
     body: 'AGI reads only your agiworkforce.com sign-in, so you are signed in here too. It never sets cookies or reads them from other sites.',
   },
   {
     id: 'cloud-mirroring',
-    label: 'Managed Cloud chats are mirrored to your account',
-    body: 'Chats on AGI Managed Cloud are copied to your account, so they appear on the web and in the mobile app. Turn this off to keep them in this browser only. AGI Cloud still answers them, and keeps a working record of answers that use a web tool or Deep Research for up to three days.',
+    label: 'AGI Cloud chats are saved to your account',
+    body: 'Chats on AGI Cloud are copied to your account, so they appear on the web and in the mobile app. Turn this off to keep them in this browser only. AGI Cloud still answers them, and keeps a working record of answers that use a web tool or Deep Research for up to three days.',
   },
   {
     id: 'training',
@@ -52,10 +52,10 @@ export const DATA_HANDLING_DISCLOSURES: DataHandlingDisclosure[] = [
   },
 ];
 
-export const CLOUD_MIRRORING_LABEL = 'Save Managed Cloud chats to my account';
+export const CLOUD_MIRRORING_LABEL = 'Save AGI Cloud chats to my account';
 
 export function describeCloudMirroring(enabled: boolean): string {
   return enabled
-    ? 'Managed Cloud chats are mirrored to your AGI account.'
-    : 'Managed Cloud chats stay in this browser only.';
+    ? 'AGI Cloud chats are saved to your AGI account.'
+    : 'AGI Cloud chats stay in this browser only.';
 }

@@ -1,6 +1,6 @@
 /**
- * The Log out control of the options page. Logging out asks once and says what it ends, what it removes
- * and what stays on this computer. A log out that could not be confirmed says that nothing changed and
+ * The Sign out control of the options page. Signing out asks once and says what it ends, what it removes
+ * and what stays on this computer. A sign-out that could not be confirmed says that nothing changed and
  * can be tried again.
  */
 export type LogoutKey =
@@ -15,7 +15,7 @@ export type LogoutKey =
   | 'optLogoutProfileFailed'
   | 'optProfileHint';
 
-/** The hint under the Log out row: what logging out ends. */
+/** The hint under the Sign out row: what signing out ends. */
 export function logoutHint(t: (key: LogoutKey) => string): string {
   return t('optLogoutHint');
 }

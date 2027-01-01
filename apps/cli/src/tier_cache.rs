@@ -118,7 +118,7 @@ impl ManagedRequestContext {
         let context = Self::capture()?;
         anyhow::ensure!(
             context.jwt.as_deref() == Some(jwt),
-            "Managed account changed; retry the request"
+            "Your AGI account changed; retry the request"
         );
         Ok(context)
     }

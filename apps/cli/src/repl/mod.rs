@@ -285,14 +285,14 @@ pub async fn run_repl(
                             .await;
                             crate::claude_parity::connectors::forget_local_tool_policy();
                             if let Err(e) = login_result {
-                                output::print_error(&format!("Login failed: {:#}", e));
+                                output::print_error(&format!("Sign-in failed: {:#}", e));
                             }
                         }
                         SlashResult::Logout => {
                             match crate::sign_out_of_account_keeping_keys().await {
                                 Ok(message) => output::print_info(&message),
                                 Err(error) => {
-                                    output::print_error(&format!("Could not log out: {error:#}"))
+                                    output::print_error(&format!("Could not sign out: {error:#}"))
                                 }
                             }
                         }
@@ -568,7 +568,7 @@ pub async fn run_repl(
                                 "Review the exact {} payload for provider `{provider}`. Enter sends it; editing, Ctrl-C, or EOF cancels and requires a fresh preview.",
                                 match destination {
                                     crate::agent::PrivacyMode::Byok => "Your key",
-                                    crate::agent::PrivacyMode::Managed => "Managed Cloud",
+                                    crate::agent::PrivacyMode::Managed => "AGI Cloud",
                                     crate::agent::PrivacyMode::Local => "Local",
                                 }
                             ));

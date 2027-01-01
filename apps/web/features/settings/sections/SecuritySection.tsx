@@ -210,14 +210,14 @@ function SessionsPanel() {
           {...namedAsSetting('logOutEverywhere')}
           onClick={() =>
             confirm({
-              title: 'Log out of all devices?',
+              title: 'Sign out of all devices?',
               description: [
                 'Every signed-in session on every device ends immediately, including this one. You will need to sign in again.',
                 artifactWorkLostOnLogOut(),
               ]
                 .filter(Boolean)
                 .join(' '),
-              confirmLabel: 'Log out everywhere',
+              confirmLabel: 'Sign out everywhere',
               onConfirm: handleLogOutAll,
             })
           }
@@ -239,7 +239,7 @@ function SessionsPanel() {
           }}
         >
           <LogOut size={14} aria-hidden="true" />
-          {loggingOut ? 'Signing out...' : 'Log out'}
+          {loggingOut ? 'Signing out...' : 'Sign out'}
         </button>
       </div>
       {logoutError ? (

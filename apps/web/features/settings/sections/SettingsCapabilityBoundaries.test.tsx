@@ -138,7 +138,7 @@ describe('Web Settings capability boundaries', () => {
     expect(
       screen.getByText(/Manage sessions and linked devices in Account\./i),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out of all devices' })).toBeInTheDocument();
   });
 });
 

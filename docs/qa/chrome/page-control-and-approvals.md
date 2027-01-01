@@ -384,7 +384,7 @@ First run: to confirm
 | 17 | Input limits | Look | The send button is greyed out while the box is empty | 2 s |
 | 18 | Empty | Click "New question" | The answer area is cleared | 2 s |
 | 19 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
-| 20 | Error | Click "Summarize" | A title such as "Managed Cloud request failed", a sentence, and "Retry" | 30 s |
+| 20 | Error | Click "Summarize" | A title such as "AGI Cloud request failed", a sentence, and "Retry" | 30 s |
 | 21 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
 | 22 | Error | Click "Retry" | The answer | 20 s |
 | 23 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
