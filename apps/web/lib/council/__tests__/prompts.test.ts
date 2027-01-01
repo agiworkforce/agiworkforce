@@ -271,3 +271,28 @@ describe('a team', () => {
     expect(text).not.toContain('OLD PRICES');
   });
 });
+
+describe('what a stopped agent had written', () => {
+  it('is read by nobody who works after it', () => {
+    const { state } = play(newCouncil(testConfig(undefined, 'deep-reasoning')), (call, now) =>
+      call.task.kind === 'plan' ? oneTask() : quietScript(call, now),
+    );
+    for (const kind of ['work', 'respond'] as const) {
+      const stopped = structuredClone(state);
+      const task = stopped.tasks.find((entry) => entry.kind === kind)!;
+      Object.assign(task, {
+        status: 'cancelled',
+        output: 'HALF A SENTENCE',
+        structured: null,
+        note: 'This was stopped.',
+      });
+      const later = stopped.tasks.filter((entry) => entry.id !== task.id);
+      expect(later.length).toBeGreaterThan(3);
+      for (const entry of later) {
+        const { system, messages } = buildCouncilPrompt(stopped, entry);
+        const read = [system, ...messages.map(({ content }) => content)].join('\n');
+        expect(read).not.toContain('HALF A SENTENCE');
+      }
+    }
+  });
+});

@@ -1102,7 +1102,7 @@
       "replaced": "{{model}} 无法作答，由它代替。",
       "share": "占本次 Council 的 {{share}}",
       "stopConfirm": "停止智能体",
-      "stopDetail": "它尚未写完的回答会丢失，Council 会在没有它的情况下继续。此操作无法撤销。",
+      "stopDetail": "它尚未写完的回答会保持未完成，Council 会在没有它的情况下继续。此操作无法撤销。",
       "stopTitle": "停止{{agent}}？",
       "tokens": "输入 {{input}} 个 token，输出 {{output}} 个",
       "version": "版本 {{version}}"
@@ -1439,7 +1439,7 @@
     "stop": {
       "cancel": "继续运行",
       "confirm": "停止 Council",
-      "description": "尚未写完的答案会丢失，也不会有最终答案。已产生的用量仍会计入。",
+      "description": "尚未写完的答案会保持未完成，也不会有最终答案。已产生的用量仍会计入。",
       "title": "停止这个 Council？"
     },
     "switch": {

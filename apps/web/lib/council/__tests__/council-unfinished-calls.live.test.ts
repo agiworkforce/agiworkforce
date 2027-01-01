@@ -8,6 +8,7 @@ import {
   act,
   advance,
   begin,
+  calls,
   connectionString,
   councilWith,
   hurry,
@@ -50,7 +51,7 @@ vi.mock('../settings', async (importOriginal) => {
 type Who = { userId: string; db: DatabaseAdapter };
 type Key = Parameters<typeof read>[1];
 
-const WRITTEN = 'The first option costs less over three years. '.repeat(40);
+const WRITTEN = 'The first option costs less over three years. '.repeat(40).trim();
 const busy = { message: 'overloaded', code: '529', retryable: false };
 const refused = { message: 'bad request', code: '400', retryable: false };
 
@@ -137,6 +138,30 @@ const during =
   (call: ProviderCall): Answer =>
     roleOf(call) === role ? answer : quiet(call);
 
+/** What the person reads of the agents that did this, read from the database as after a reload. */
+async function shownOf(who: Who, key: Key, kind: string) {
+  const state = await read(who, key);
+  const tasks = state.tasks.filter((task) => task.kind === kind);
+  const turns = await Promise.all(
+    tasks.map(async (task) => {
+      const agent = state.agents.find((entry) => entry.id === task.agentId)!;
+      const reply = await view.viewCouncilAgent(who.db, key, state, agent);
+      return reply.turns.find((turn) => turn.taskId === task.id)!;
+    }),
+  );
+  return turns.map(({ status, output, note }) => ({ status, output, note }));
+}
+
+const STOPPED = { status: 'cancelled', output: WRITTEN, note: 'This was stopped.' };
+
+async function chatText(conversationId: string): Promise<string | undefined> {
+  const [row] = await service.query<{ content: string }>(
+    `select content from public.web_messages where conversation_id = $1 and role = 'assistant'`,
+    [conversationId],
+  );
+  return row?.content;
+}
+
 /** What the council says it used is what the ledger took, and nothing is left open. */
 async function booksAgree(who: Who, key: Key): Promise<void> {
   const rows = await ledger(who.userId);
@@ -166,6 +191,7 @@ describe.skipIf(!connectionString)('a call of a council that gave no answer', ()
         expect(row.absorbed).toBe(0);
       }
       await booksAgree(who, key);
+      expect(await shownOf(who, key, 'respond')).toEqual([STOPPED, STOPPED, STOPPED]);
 
       // Its end is told again, as after a restart.
       const paid = total(await ledger(who.userId));
@@ -174,6 +200,87 @@ describe.skipIf(!connectionString)('a call of a council that gave no answer', ()
       await endLostCalls(who.db, key);
       expect(total(await ledger(who.userId))).toBe(paid);
       expect(await unanswered(who.userId)).toEqual(rows);
+      expect(await shownOf(who, key, 'respond')).toEqual([STOPPED, STOPPED, STOPPED]);
+    }, 60_000);
+
+    it('is not paid for when what they had read cannot be kept', async () => {
+      const who = await person();
+      const { key } = await begin(who);
+      world.answer = during('respond', { begins: WRITTEN });
+      world.beforeStatement = (sql) => {
+        if (/set status = 'cancelled', note = \$5, output = \$6/u.test(sql)) {
+          throw new Error('The database went away');
+        }
+      };
+      await stopDuring(who, key, 'respond', 3, true);
+
+      const rows = await unanswered(who.userId);
+      expect(rows).toHaveLength(3);
+      for (const row of rows) expect(row).toMatchObject({ status: 'released', charged: 0 });
+      for (const turn of await shownOf(who, key, 'respond')) expect(turn.output).toBe('');
+      await booksAgree(who, key);
+    }, 60_000);
+
+    it('stays with its agent, and reaches nobody who works after it', async () => {
+      const who = await person();
+      const { key } = await begin(who);
+      let begun = false;
+      world.answer = (call: ProviderCall) => {
+        if (roleOf(call) !== 'respond' || begun) return quiet(call);
+        begun = true;
+        return { begins: WRITTEN };
+      };
+      const running = work();
+      const writing = async () =>
+        (await read(who, key)).tasks.find(
+          (task) => task.kind === 'respond' && task.status === 'in_progress' && task.output !== '',
+        );
+      await expect
+        .poll(async () => (await writing()) !== undefined, { timeout: 20_000 })
+        .toBe(true);
+      const agentId = (await writing())!.agentId;
+      await act(who.db, key, { action: 'cancel_agent', agentId });
+      await running;
+
+      const after = await read(who, key);
+      expect(after.outcome).not.toBe('cancelled');
+      expect(after.answer).toContain('Take option one.');
+      const shown = await shownOf(who, key, 'respond');
+      expect(shown.filter((turn) => turn.status === 'completed')).toHaveLength(2);
+      expect(shown.filter((turn) => turn.status === 'cancelled')).toEqual([STOPPED]);
+      const later = calls().filter((call) => ['review', 'decide'].includes(roleOf(call)));
+      expect(later.length).toBeGreaterThan(1);
+      for (const call of later) expect(call.text).not.toContain('The first option costs less');
+      expect(await unanswered(who.userId)).toMatchObject([{ status: 'completed' }]);
+      await booksAgree(who, key);
+    }, 60_000);
+
+    it('stays in the chat when it was the final answer, until a second try writes one', async () => {
+      const who = await person();
+      const { key, conversationId } = await begin(who);
+      world.answer = during('decide', { begins: WRITTEN });
+      await stopDuring(who, key, 'decide', 1, true);
+
+      const ended = await read(who, key);
+      expect(ended.outcome).toBe('cancelled');
+      expect(ended.limitations.map((entry) => entry.text)).toContain(
+        'You stopped the council before this answer was finished.',
+      );
+      expect((await view.viewCouncil(who.db, key, ended)).answer).toBe(WRITTEN);
+      expect(await chatText(conversationId)).toBe(WRITTEN);
+      expect(await shownOf(who, key, 'decide')).toEqual([STOPPED]);
+      expect(await unanswered(who.userId)).toMatchObject([{ status: 'completed' }]);
+      await booksAgree(who, key);
+
+      world.answer = quiet;
+      const made = calls().length;
+      const next = { ...key, runId: await act(who.db, key, { action: 'continue' }) };
+      await work(1);
+      expect((await read(who, next)).outcome).toBe('completed');
+      expect(await chatText(conversationId)).toContain('Take option one.');
+      for (const call of calls().slice(made)) {
+        expect(call.text).not.toContain('The first option costs less');
+      }
     }, 60_000);
 
     it('is not paid for when it had written nothing, and is recorded at an estimate', async () => {
@@ -215,7 +322,7 @@ describe.skipIf(!connectionString)('a call of a council that gave no answer', ()
       await stopDuring(who, key, 'plan', 1, true);
 
       const state = await read(who, key);
-      expect(state.tasks.filter((task) => task.kind === 'plan')).toHaveLength(1);
+      expect(state.tasks.filter((task) => task.kind === 'plan')).toMatchObject([{ output: '' }]);
       expect(await unanswered(who.userId)).toMatchObject([{ status: 'released', charged: 0 }]);
       await booksAgree(who, key);
     }, 60_000);

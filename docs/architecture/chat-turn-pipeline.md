@@ -314,8 +314,12 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    | The council went to another workflow, or the run was ended | Nobody                                              | Its counts, or the estimate               |
    | Its process went away                                      | Nobody                                              | The hold: nobody knows how far it had got |
 
-   What the person could read is what the council had saved and its page shows (`readableOutput`); a reply in
-   the council's own notation shows nothing while it is written. Who ended a call comes from its heartbeat
+   What the person could read is what the council had saved while it still ran; a reply in the council's own
+   notation shows nothing while it is written (`readableDraft`). It is kept on the stopped task before it is
+   charged (`keepStoppedText`), and a text that cannot be kept is not charged as read. The agent shows it as
+   stopped. It is no result: no later agent, review, decision or second council reads it, because all of them go
+   by the task's status (`hasResult`). The start of a final answer is also the text of the chat message, under
+   the line that says that the council was stopped, as a stopped chat keeps its partial answer. Who ended a call comes from its heartbeat
    (`renewTask` in `task-store.ts`): a request to stop on a run that is still open, or a stopped agent, is the
    person. Searches and sandbox time of a call are charged as they run, whatever becomes of it. Quick Write
    and project memory edits that are stopped or run out of time book the same estimate within the day.

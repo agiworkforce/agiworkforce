@@ -149,8 +149,8 @@ type CallEnd =
       /** The model answered, but not in a way that can be used. Worth asking again once. */
       unreadable?: boolean;
     }
-  /** Somebody stopped it, or another process took it over. */
-  | { kind: 'stopped' };
+  /** Somebody stopped it, or another process took it over. `kept` says its text stays, as stopped. */
+  | { kind: 'stopped'; kept: boolean };
 
 export type CouncilCallOutcome = CallEnd & { tools: CouncilToolCharge };
 
@@ -179,8 +179,11 @@ export interface CouncilCall {
   signal: AbortSignal;
   /** Who ended the call once `signal` is aborted: the person, or the platform taking the work away. */
   endedBy(): CouncilCallEnder | null;
-  /** Whether the person could read some of this answer while it was written. */
-  wasShown(): boolean;
+  /**
+   * Keeps what the person had read of this answer when they stopped it, and ends its task as
+   * stopped. False when they had read nothing, or when it cannot be kept.
+   */
+  keepStopped(): Promise<boolean>;
   /** Whether the prompt holds what the person said or keeps elsewhere, beside the request itself. */
   privateContext: boolean;
   /** Addresses the person wrote, which a tool may open together with the rest of their site. */
@@ -889,8 +892,11 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
       : await complete(call, processed, pricing, spend, signal);
   } catch (error) {
     if (call.signal.aborted) {
-      await release('stopped', payerOfStopped(call));
-      return { kind: 'stopped' };
+      const byPerson = call.endedBy() === 'person';
+      // Kept before it is paid for, so that nobody pays for a text that is gone.
+      const kept = byPerson && (await keptStopped(call));
+      await release('stopped', kept ? 'account' : byPerson ? 'day' : 'nobody');
+      return { kind: 'stopped', kept };
     }
     if (signal.aborted) {
       await release('timed_out');
@@ -970,7 +976,7 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
   });
   if (!(await call.onAnswered(receipt))) {
     await release('superseded', 'nobody');
-    return { kind: 'stopped' };
+    return { kind: 'stopped', kept: false };
   }
   try {
     await finalizeObservedManagedUsage({
@@ -988,13 +994,15 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
 }
 
 /**
- * Who pays for a call that was ended on the way. A person who stopped it pays for an answer they
- * could read, as in a chat; one that showed nothing falls under the day for uncharged calls. Work
- * the platform took away is made again, and nobody pays for the first try.
+ * A person who stopped a call pays for an answer they read and keep, as in a chat; without one it
+ * falls under the day for uncharged calls. Work the platform took away is made again, and nobody
+ * pays for the first try.
  */
-function payerOfStopped(call: CouncilCall): CallPayer {
-  if (call.endedBy() !== 'person') return 'nobody';
-  return call.wasShown() ? 'account' : 'day';
+function keptStopped(call: CouncilCall): Promise<boolean> {
+  return call.keepStopped().catch((error: unknown) => {
+    logger.warn({ error, runId: call.runId }, '[council] the text of a stopped call was not kept');
+    return false;
+  });
 }
 
 function failureText(name: string, category: ErrorCategory): string {

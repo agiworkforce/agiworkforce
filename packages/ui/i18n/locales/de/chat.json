@@ -1105,7 +1105,7 @@
       "replaced": "Springt für {{model}} ein, das nicht antworten konnte.",
       "share": "{{share}} dieses Councils",
       "stopConfirm": "Agent stoppen",
-      "stopDetail": "Die laufende Antwort geht verloren, und der Council macht ohne ihn weiter. Das lässt sich nicht rückgängig machen.",
+      "stopDetail": "Die laufende Antwort bleibt unfertig, und der Council macht ohne ihn weiter. Das lässt sich nicht rückgängig machen.",
       "stopTitle": "{{agent}} stoppen?",
       "tokens": "{{input}} Eingabe-Token, {{output}} Ausgabe",
       "version": "Version {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Weiterlaufen lassen",
       "confirm": "Council stoppen",
-      "description": "Laufende Antworten gehen verloren, und es gibt keine endgültige Antwort. Die bisherige Nutzung zählt weiterhin.",
+      "description": "Laufende Antworten bleiben unfertig, und es gibt keine endgültige Antwort. Die bisherige Nutzung zählt weiterhin.",
       "title": "Diesen Council stoppen?"
     },
     "switch": {

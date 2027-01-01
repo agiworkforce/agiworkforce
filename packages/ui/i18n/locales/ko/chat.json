@@ -1102,7 +1102,7 @@
       "replaced": "답변하지 못한 {{model}}을(를) 대신합니다.",
       "share": "이 Council의 {{share}}",
       "stopConfirm": "에이전트 중지",
-      "stopDetail": "작성 중인 답변은 사라지고 Council은 이 에이전트 없이 계속됩니다. 되돌릴 수 없습니다.",
+      "stopDetail": "작성 중인 답변은 미완성으로 남고 Council은 이 에이전트 없이 계속됩니다. 되돌릴 수 없습니다.",
       "stopTitle": "{{agent}}을(를) 중지할까요?",
       "tokens": "입력 토큰 {{input}}, 출력 {{output}}",
       "version": "버전 {{version}}"
@@ -1439,7 +1439,7 @@
     "stop": {
       "cancel": "계속 진행",
       "confirm": "Council 중지",
-      "description": "작성 중인 답변은 사라지고 최종 답변은 없습니다. 지금까지의 사용량은 계속 차감됩니다.",
+      "description": "작성 중인 답변은 미완성으로 남고 최종 답변은 없습니다. 지금까지의 사용량은 계속 차감됩니다.",
       "title": "이 Council을 중지할까요?"
     },
     "switch": {

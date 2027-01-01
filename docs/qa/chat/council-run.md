@@ -66,7 +66,7 @@ First run: to confirm
 | 20 | Click "Send" | The box is empty and "You to Independent responder 1, instruction" stands under "Messages" | 10 s |
 | 21 | Click "All agents" | The list of agents | 3 s |
 | 22 | Click "Critic 2" | "This agent has not started yet." or, later in the run, its task | 5 s |
-| 23 | Click "Stop" under its name | A question "Stop Critic 2?" that says what it is writing is lost and that "It cannot be started again.", with "Keep going" and "Stop agent" | 3 s |
+| 23 | Click "Stop" under its name | A question "Stop Critic 2?" that says its answer in progress stays unfinished and that "It cannot be started again.", with "Keep going" and "Stop agent" | 3 s |
 | 24 | Click "Keep going" | The question closes and the agent is as before | 3 s |
 | 25 | Click "Pause" under its name | "Paused" beside its name and a button "Resume" | 10 s |
 | 26 | Click "Resume" | The button "Pause" is back | 10 s |
@@ -172,7 +172,7 @@ First run: to confirm
 | 7 | Wait | Nothing starts: the card stays and the clock stands still | 30 s |
 | 8 | Click "Details" | The panel with "Paused" at its top and the same plan and button; at its bottom no "Pause" | 5 s |
 | 9 | Click "Approve and start" in the card | "Starting…", then the line of work goes on | 30 s |
-| 10 | Click the square in the message box ("Stop generation") | A question "Stop this council?": "Answers in progress are lost, and there is no final answer. Usage so far still counts.", with "Keep going" and "Stop council" | 5 s |
+| 10 | Click the square in the message box ("Stop generation") | A question "Stop this council?": "Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.", with "Keep going" and "Stop council" | 5 s |
 | 11 | Click "Keep going" | The question closes and the council goes on | 3 s |
 | 12 | Click "Stop", bottom right of the panel | The same question | 5 s |
 | 13 | Click "Stop council" | "Stopping…", then "Council of 5 agents", a time and "Council stopped." | 60 s |

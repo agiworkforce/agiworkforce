@@ -339,7 +339,7 @@ describe('a council at work', () => {
     await press('council-action-cancel');
     expect(alertSpy).toHaveBeenCalledWith(
       'Stop this council?',
-      'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
+      'Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.',
       expect.anything(),
     );
     expect(mockAct).not.toHaveBeenCalled();

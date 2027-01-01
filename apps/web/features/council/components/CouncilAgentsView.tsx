@@ -139,7 +139,7 @@ function AgentControls({ run, agent }: { run: CouncilRun; agent: CouncilAgent })
               title: t('council.agent.stopTitle', 'Stop {{agent}}?', { agent: name }),
               description: t(
                 'council.agent.stopDetail',
-                "Its answer in progress is lost, and the council goes on without it. This can't be undone.",
+                "Its answer in progress stays unfinished, and the council goes on without it. This can't be undone.",
               ),
               confirmLabel: t('council.agent.stopConfirm', 'Stop agent'),
               cancelLabel: t('council.stop.cancel', 'Keep going'),

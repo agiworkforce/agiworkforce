@@ -148,6 +148,11 @@ const JSON_REPLIES: ReadonlySet<CouncilTaskState['kind']> = new Set([
   'verify',
 ]);
 
+/** What a person can keep of a reply that was stopped. A JSON reply says nothing before it is whole. */
+export function readableDraft(kind: CouncilTaskState['kind'], draft: string): string {
+  return JSON_REPLIES.has(kind) || draft.trim() === '' ? '' : draft;
+}
+
 /** A reply that is one JSON object, in words. Its facts are shown in their own places as well. */
 export function readableOutput(
   task: Pick<CouncilTaskState, 'kind' | 'status' | 'output' | 'structured'>,

@@ -18,6 +18,8 @@ import { publishArtifact, touchCouncil, type CouncilKey } from './store';
  */
 
 const TASK_LEASE_SECONDS = 90;
+/** Shown beside an answer that was stopped while it was written. */
+export const STOPPED_NOTE = 'This was stopped.';
 
 const HoldSchema = z.object({
   idempotencyKey: z.string(),
@@ -303,6 +305,28 @@ export async function returnTask(
   await touchCouncil(db, key);
 }
 
+/**
+ * Ends a task the person stopped with what they had read of it. It is no result: whatever reads
+ * results goes by the task's status. Its books are closed by `recordLostCall`.
+ */
+export async function keepStoppedText(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  task: { taskId: string; leaseToken: string },
+  text: string,
+): Promise<boolean> {
+  const kept = await db.execute(
+    `update public.council_tasks
+        set status = 'cancelled', note = $5, output = $6, lease_expires_at = null,
+            completed_at = now()
+      where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
+        and status = 'in_progress'`,
+    [key.runId, key.userId, task.taskId, task.leaseToken, STOPPED_NOTE, text],
+  );
+  if (kept > 0) await touchCouncil(db, key);
+  return kept > 0;
+}
+
 export async function endTask(
   db: DatabaseAdapter,
   key: CouncilKey,
@@ -436,7 +460,7 @@ export async function recordReuse(
   return updated > 0;
 }
 
-/** A call of an ended council that no process is on any more, and whose hold is still open. */
+/** A call whose task has ended and whose hold is still open, because no process is on it any more. */
 export interface LostCall {
   taskId: string;
   attempt: number;
@@ -479,6 +503,7 @@ export async function recordLostCall(
       where id = $3 and run_id = $1 and user_id = $2 and billing_state in ('reserved', 'started')`,
     [key.runId, key.userId, taskId, ...spentValues(spent)],
   );
+  await touchCouncil(db, key);
 }
 
 export interface UnsettledAnswer {

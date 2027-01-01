@@ -1102,7 +1102,7 @@
       "replaced": "回答できなかった {{model}} の代わりです。",
       "share": "この Council の {{share}}",
       "stopConfirm": "エージェントを停止",
-      "stopDetail": "作成中の回答は失われ、Council はこのエージェントなしで続きます。この操作は元に戻せません。",
+      "stopDetail": "作成中の回答は未完成のまま残り、Council はこのエージェントなしで続きます。この操作は元に戻せません。",
       "stopTitle": "{{agent}} を停止しますか？",
       "tokens": "入力 {{input}} トークン、出力 {{output}}",
       "version": "バージョン {{version}}"
@@ -1439,7 +1439,7 @@
     "stop": {
       "cancel": "続ける",
       "confirm": "Council を停止",
-      "description": "作成中の回答は失われ、最終回答はありません。ここまでの使用量はカウントされます。",
+      "description": "作成中の回答は未完成のまま残り、最終回答はありません。ここまでの使用量はカウントされます。",
       "title": "この Council を停止しますか？"
     },
     "switch": {

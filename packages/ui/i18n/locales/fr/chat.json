@@ -1105,7 +1105,7 @@
       "replaced": "Remplace {{model}}, qui n’a pas pu répondre.",
       "share": "{{share}} de ce Council",
       "stopConfirm": "Arrêter l’agent",
-      "stopDetail": "Sa réponse en cours est perdue et le Council continue sans lui. Cette action est irréversible.",
+      "stopDetail": "Sa réponse en cours reste inachevée et le Council continue sans lui. Cette action est irréversible.",
       "stopTitle": "Arrêter {{agent}} ?",
       "tokens": "{{input}} jetons en entrée, {{output}} en sortie",
       "version": "version {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Continuer",
       "confirm": "Arrêter le Council",
-      "description": "Les réponses en cours sont perdues et il n’y a pas de réponse finale. L’utilisation jusqu’ici est toujours comptée.",
+      "description": "Les réponses en cours restent inachevées et il n’y a pas de réponse finale. L’utilisation jusqu’ici est toujours comptée.",
       "title": "Arrêter ce Council ?"
     },
     "switch": {
