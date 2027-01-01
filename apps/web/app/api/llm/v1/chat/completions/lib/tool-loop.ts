@@ -879,6 +879,7 @@ export interface ToolLoopInputCheckpoint {
     id: string;
     qualifiedName: string;
     args: Record<string, unknown>;
+    shownContentHash?: string;
   }>;
   /** UNTRUSTED, host-bounded remote input-request definitions, per tool call. */
   inputRequests: Record<string, Record<string, unknown>>;
@@ -9015,7 +9016,14 @@ export async function* runToolLoop(
         completedSteps: suspendContext.completedSteps,
         events: inputEvents,
         messages: messages.map((message) => ({ ...message })),
-        pendingToolCalls: inputRequiredCalls.map(({ tc }) => ({ ...tc, args: { ...tc.args } })),
+        pendingToolCalls: inputRequiredCalls.map(({ tc }) => {
+          const shownContentHash = approvedContentHashes.get(tc.id);
+          return {
+            ...tc,
+            args: { ...tc.args },
+            ...(shownContentHash ? { shownContentHash } : {}),
+          };
+        }),
         inputRequests: inputRequestsMap,
         requestState: requestStateMap,
       });

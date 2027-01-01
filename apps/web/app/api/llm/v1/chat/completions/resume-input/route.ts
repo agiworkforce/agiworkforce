@@ -39,6 +39,7 @@ import { processRequest, type ProcessedRequest } from '../lib/request-processor'
 import { settleRefusedFreeTrial } from '../lib/settle-refused-free-trial';
 import { loadMcpToolDefs } from '../lib/tool-loop';
 import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
+import { contentHashes } from '../lib/tool-approval-action';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
@@ -475,6 +476,7 @@ async function handleToolInputResume(
             ...(resumption.requestState ? { requestState: resumption.requestState } : {}),
             round: resumption.round,
           })),
+          ...contentHashes(claim.checkpoint.pendingToolCalls),
           ...(resumeFields.guidance ? { guidance: resumeFields.guidance } : {}),
         },
       },

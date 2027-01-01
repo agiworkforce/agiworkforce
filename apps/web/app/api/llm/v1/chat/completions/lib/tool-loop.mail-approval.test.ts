@@ -20,7 +20,11 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
 }));
 
 import { runToolLoop, type ToolLoopApprovalCheckpoint } from './tool-loop';
-import { shownContentHashesFor, toolApprovalActionHash } from './tool-approval-action';
+import {
+  contentHashes,
+  shownContentHashesFor,
+  toolApprovalActionHash,
+} from './tool-approval-action';
 import { connectorToolPermissionsFromEntries } from './connector-tool-permissions';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
@@ -259,5 +263,46 @@ describe('the question before a draft is sent', () => {
     const again = await ask();
     const sent = await answer(again.saved, (again.request['mail'] as { hash: string }).hash);
     expect(sent.connectorExecutor).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the approved email when the connector asks a question of its own', async () => {
+    const { request, saved } = await ask();
+    const { hash } = request['mail'] as { hash: string };
+    const { onInputCheckpoint } = await answer(saved, hash, {
+      content: 'more input',
+      isError: true,
+      inputRequired: {
+        inputRequests: {
+          confirm: {
+            method: 'elicitation/create',
+            params: {
+              mode: 'form',
+              message: 'Send?',
+              requestedSchema: { type: 'object', properties: { confirm: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    });
+    const paused = onInputCheckpoint.mock.calls[0]![0] as ToolLoopApprovalCheckpoint;
+    expect(paused.pendingToolCalls[0]?.shownContentHash).toBe(hash);
+
+    const connectorExecutor = vi
+      .fn()
+      .mockResolvedValue({ handled: true, content: 'sent', isError: false });
+    provider.stream.mockResolvedValueOnce(answers());
+    await collect(
+      runToolLoop(makeProcessed(saved.messages), {
+        userId: 'user-1',
+        approvalMode: 'manual',
+        mcpTools: [SEND_DRAFT],
+        connectorExecutor,
+        resume: {
+          inputResponses: [{ toolCallId: 'call-1', inputResponses: { confirm: 'yes' }, round: 1 }],
+          ...contentHashes(paused.pendingToolCalls),
+        },
+      }),
+    );
+    expect(connectorExecutor.mock.calls[0]![3]).toMatchObject({ approvedContentHash: hash });
   });
 });
