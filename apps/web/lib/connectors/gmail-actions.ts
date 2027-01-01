@@ -125,7 +125,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
       origin: 'connector',
       ...label,
       description:
-        'Create a Gmail draft with files attached, such as a file you created in this conversation or one the user uploaded. Name each file by its /api/files/<id> address. The draft is not sent; send it with send_draft after the user has seen it.',
+        'Create a Gmail draft with files attached, such as a file you created in this conversation or one the user uploaded. Name each file by its /api/files/<id> address, or by the id in its "[attached file: …]" line. Whenever the user wants a file in the email, use this tool and not create_draft. The draft is not sent; send it with send_draft after the user has seen it.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -137,7 +137,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
           files: {
             type: 'array',
             items: { type: 'string' },
-            description: 'Up to five files to attach, each as /api/files/<id>.',
+            description: 'Up to five files to attach, each as /api/files/<id> or the id alone.',
           },
         },
         required: ['to', 'subject', 'body', 'files'],
