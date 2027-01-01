@@ -106,6 +106,7 @@ export default function LoginScreen() {
     userId: string;
     version: string;
   } | null>(null);
+  const [agreementMissing, setAgreementMissing] = useState(false);
   const termsConfirmed =
     termsStatus === 'required' &&
     termsConfirmation?.userId === userId &&
@@ -269,6 +270,7 @@ export default function LoginScreen() {
                   accessibilityState={{ checked: termsConfirmed }}
                   onPress={() => {
                     if (!userId || !termsVersion) return;
+                    setAgreementMissing(false);
                     setTermsConfirmation(termsConfirmed ? null : { userId, version: termsVersion });
                   }}
                   style={styles.termsRow}
@@ -304,12 +306,21 @@ export default function LoginScreen() {
                     onPress={() => void openWebContentPage(PRIVACY_POLICY_PATH)}
                   />
                 </View>
+                {agreementMissing && !termsConfirmed ? (
+                  <EntryError testID="mobile-terms-agreement-missing">
+                    Tick the box above to agree.
+                  </EntryError>
+                ) : null}
                 <EntryButton
                   testID="mobile-terms-accept"
                   label="Agree and continue"
-                  disabled={!termsConfirmed}
+                  unready={!termsConfirmed}
                   onPress={() => {
-                    if (!userId || !termsConfirmed) return;
+                    if (!userId) return;
+                    if (!termsConfirmed) {
+                      setAgreementMissing(true);
+                      return;
+                    }
                     const currentTerms = useTermsAcceptanceStore.getState();
                     if (
                       currentTerms.userId === userId &&

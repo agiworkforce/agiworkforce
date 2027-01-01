@@ -22,7 +22,10 @@ interface EntryButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The page's one main step. */
+/**
+ * The page's one main step. `unready` is for an answer that is still missing: it looks off, but the
+ * press arrives, so the page can say what is missing. A button that swallows a touch looks broken.
+ */
 export function EntryButton({
   label,
   onPress,
@@ -30,17 +33,19 @@ export function EntryButton({
   accessibilityLabel,
   disabled = false,
   busy = false,
+  unready = false,
   style,
-}: EntryButtonProps) {
+}: EntryButtonProps & { unready?: boolean }) {
   const colors = useEntryColors();
-  const off = disabled || busy;
+  const blocked = disabled || busy;
+  const off = blocked || unready;
   return (
     <PressableBox
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: off, busy }}
-      disabled={off}
+      accessibilityState={{ disabled: blocked, busy }}
+      disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => [
         styles.control,

@@ -29,10 +29,15 @@ export function SignUpPasswordStep({
 }) {
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
-  const ready = isLongEnoughPassword(password) && !busy;
+  const [tooShort, setTooShort] = useState(false);
   const submit = (typed: string = password) => {
-    if (isLongEnoughPassword(typed) && !busy) onSubmit(typed);
+    if (busy) return;
+    setTooShort(!isLongEnoughPassword(typed));
+    if (isLongEnoughPassword(typed)) onSubmit(typed);
   };
+  const problem = tooShort
+    ? `Enter a password of at least ${MINIMUM_PASSWORD_LENGTH} characters.`
+    : error;
 
   return (
     <>
@@ -43,7 +48,10 @@ export function SignUpPasswordStep({
           label="Password"
           autoFocus
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setTooShort(false);
+          }}
           secureTextEntry={!shown}
           textContentType="newPassword"
           autoComplete="new-password"
@@ -63,12 +71,12 @@ export function SignUpPasswordStep({
         Use at least {MINIMUM_PASSWORD_LENGTH} characters. Common or leaked passwords aren’t
         accepted.
       </EntryNote>
-      {error ? <EntryError>{error}</EntryError> : null}
+      {problem ? <EntryError>{problem}</EntryError> : null}
       <EntryButton
         testID="mobile-sign-up-create-password"
         label="Continue"
         busy={busy}
-        disabled={!ready}
+        unready={!isLongEnoughPassword(password)}
         onPress={() => submit()}
         style={styles.action}
       />

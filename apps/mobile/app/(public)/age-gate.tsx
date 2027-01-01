@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
+import { ACCOUNT_AGE_REQUIRED_MESSAGE, ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
 import {
   EntryBody,
   EntryButton,
@@ -115,6 +115,10 @@ export default function AgeGateScreen() {
   }, [accountCoversGate, handleComplete, refused, restoringSession]);
 
   const handleContinue = (typed: string) => {
+    if (!typed.trim()) {
+      setError(ACCOUNT_AGE_REQUIRED_MESSAGE);
+      return;
+    }
     const parsed = parseInt(typed, 10);
     if (isNaN(parsed) || parsed < 1 || parsed > 120) {
       setError('Please enter a valid age.');
@@ -193,7 +197,7 @@ export default function AgeGateScreen() {
         <EntryButton
           testID="age-gate-continue-btn"
           label="Continue"
-          disabled={!canContinue}
+          unready={!canContinue}
           onPress={() => handleContinue(ageText)}
           style={styles.action}
         />

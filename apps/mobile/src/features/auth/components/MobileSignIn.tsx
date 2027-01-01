@@ -273,7 +273,10 @@ export function MobileSignIn({
     void perform(async () => {
       setAccountMissing(false);
       const identifier = typed.trim();
-      if (!identifier) return;
+      if (!identifier) {
+        setError('Enter your email address.');
+        return;
+      }
       if (!validateEmail(identifier)) {
         setError('Enter a valid email address.');
         return;
@@ -298,7 +301,10 @@ export function MobileSignIn({
 
   const submitPassword = (typed: string = password) =>
     void perform(async () => {
-      if (!typed) return;
+      if (!typed) {
+        setError('Enter your password.');
+        return;
+      }
       const result = await signInRef.current.password({ password: typed });
       if (result.error) {
         setError(authErrorMessage(result.error, 'sign-in'));
@@ -310,7 +316,10 @@ export function MobileSignIn({
   const submitCode = (entered: string = code) =>
     void perform(async () => {
       const value = entered.trim();
-      if (!value) return;
+      if (!value) {
+        setError('Enter the code from your email.');
+        return;
+      }
       const current = signInRef.current;
       const result =
         codeFactor === 'first'
@@ -486,7 +495,7 @@ export function MobileSignIn({
               testID="mobile-sign-in-continue"
               label="Continue"
               busy={busy}
-              disabled={!email.trim()}
+              unready={!email.trim()}
               onPress={() => startEmail()}
               style={styles.action}
             />
@@ -512,10 +521,14 @@ export function MobileSignIn({
                 value={step === 'password' ? password : code}
                 onChangeText={
                   step === 'password'
-                    ? setPassword
+                    ? (value) => {
+                        setPassword(value);
+                        setError(null);
+                      }
                     : (value) => {
                         const digits = normalizeEmailCode(value);
                         setCode(digits);
+                        setError(null);
                         if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
                       }
                 }
@@ -552,7 +565,7 @@ export function MobileSignIn({
               }
               label="Continue"
               busy={busy}
-              disabled={!(step === 'password' ? password : code.trim())}
+              unready={!(step === 'password' ? password : code.trim())}
               onPress={() => (step === 'password' ? submitPassword() : submitCode())}
               style={styles.action}
             />

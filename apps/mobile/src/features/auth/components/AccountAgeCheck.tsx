@@ -92,7 +92,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
             <EntryButton
               testID="mobile-age-check-continue"
               label="Continue"
-              disabled={ageText.length === 0}
+              unready={ageText.length === 0}
               onPress={() => submit(ageText)}
               style={styles.action}
             />

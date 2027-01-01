@@ -119,7 +119,10 @@ export function MobileSignUp({
   const startEmail = useCallback(
     async (typed: string = email) => {
       const emailAddress = typed.trim();
-      if (!emailAddress) return;
+      if (!emailAddress) {
+        setError('Enter your email address.');
+        return;
+      }
       if (!validateEmail(emailAddress)) {
         setError('Enter a valid email address.');
         return;
@@ -215,10 +218,12 @@ export function MobileSignUp({
     });
   };
 
-  const canVerifyCode = !busy && code.trim().length > 0;
-
   const verifyEmail = async (entered: string = code) => {
-    if (!entered.trim() || codeDeliveryFailed) return;
+    if (codeDeliveryFailed) return;
+    if (!entered.trim()) {
+      setError('Enter the code from your email.');
+      return;
+    }
     await runRequest(async () => {
       setError(null);
       try {
@@ -370,6 +375,7 @@ export function MobileSignUp({
                 onChangeText={(value) => {
                   const digits = normalizeEmailCode(value);
                   setCode(digits);
+                  setError(null);
                   if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
                 }}
                 keyboardType={numberKeyboard('number-pad')}
@@ -387,7 +393,7 @@ export function MobileSignUp({
               testID="mobile-sign-up-verify"
               label="Continue"
               busy={busy}
-              disabled={!canVerifyCode}
+              unready={!code.trim()}
               onPress={() => void verifyEmail()}
               style={styles.action}
             />
@@ -445,7 +451,7 @@ export function MobileSignUp({
               testID="mobile-sign-up-continue"
               label="Continue"
               busy={busy}
-              disabled={!email.trim()}
+              unready={!email.trim()}
               onPress={() => void startEmail()}
               style={styles.action}
             />
