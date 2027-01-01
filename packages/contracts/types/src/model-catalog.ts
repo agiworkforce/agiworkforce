@@ -884,6 +884,11 @@ export interface ModelMetadata {
      * (OpenAI `configuration_update`) that leaves the cached prefix intact.
      */
     effortUpdates?: boolean;
+    /**
+     * The provider takes tools declared with deferred loading and loads one where
+     * a tool result names it, so loading a tool leaves the cached prefix intact.
+     */
+    deferredTools?: boolean;
   };
 }
 

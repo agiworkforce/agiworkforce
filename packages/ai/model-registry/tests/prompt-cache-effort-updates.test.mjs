@@ -31,3 +31,11 @@ test('every current Claude row declares per-message effort updates and a cache p
     );
   }
 });
+
+// https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool, read 2027-01-01: every
+// current Claude row loads deferred tools, so the tool loop may keep connector schemas out of the prefix.
+test('every current Claude row declares deferred tool loading', () => {
+  for (const [modelKey, model] of claudeRows) {
+    assert.equal(model.cachePolicy.deferredTools, true, `${modelKey} deferredTools`);
+  }
+});

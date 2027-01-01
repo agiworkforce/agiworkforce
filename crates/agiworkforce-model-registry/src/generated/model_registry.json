@@ -14576,6 +14576,13 @@
       "verifiedBy": "official-price-pages-of-openai-anthropic-google-xai-moonshot-zai-alibaba-deepseek-and-minimax-no-live-call",
       "status": "VERIFICATION",
       "notes": "Price check for the new year. The catalog date stays, because this covers less than a full sweep. Standard input and output rates of the 17 chat models the public price list names were read on each maker's own page on 2027-01-01 (UTC), and every one matches its row: developers.openai.com/api/docs/pricing, platform.claude.com/docs/en/about-claude/pricing, aistudio.google.com/docs/pricing, docs.grok.com/docs/models, platform.kimi.ai/docs/pricing/chat, docs.z.ai/guides/overview/pricing, alibabacloud.com/help/en/model-studio/model-pricing (international rows) and api-docs.deepseek.com/quick_start/pricing. Cached input rates, long-prompt rates and context windows were read for the same models and match, except for qwen3.8-flash and qwen3.7-plus, whose cached rate and context window were not on the pages read. No row changed. DeepSeek bills its off-peak hours at half the listed rate and Alibaba shows a limited-time discount on qwen3.7-plus; the rows keep the full rate. Google's cache write charge from 2027-01-12 is already on the Gemini 4 rows. Capabilities and the marketplace rows were not read again."
+    },
+    {
+      "id": "verification/2027-01-01/157",
+      "date": "2027-01-01",
+      "verifiedBy": "official-tool-search-and-prompt-caching-pages-no-live-call",
+      "status": "VERIFICATION",
+      "notes": "The four Claude rows gain cachePolicy.deferredTools. Read 2027-01-01: https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool lists all four among the supported models on the Claude API, without a beta header, and says a tool of our own may load deferred tools by returning tool_reference blocks in its tool_result; https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching says deferred tools stay out of the prompt prefix, so loading one keeps the cache. No live call was made."
     }
   ],
   "retiredModels": {
