@@ -22,6 +22,8 @@ export interface ToolApprovalActionCall {
   id: string;
   qualifiedName: string;
   args: Readonly<Record<string, unknown>>;
+  /** Names what the server read for the question, such as the email a draft id stands for. */
+  shownContentHash?: string | undefined;
 }
 
 // Arguments round-trip through jsonb between the request and the decision, and
@@ -56,10 +58,27 @@ export function toolApprovalActionHash(
           toolCallId: call.id,
           qualifiedName: call.qualifiedName,
           args: call.args,
+          shownContentHash: call.shownContentHash,
         }),
       ),
     )
     .digest('hex');
+}
+
+/** What each approved call was shown to send, read from the server's own checkpoint. */
+export function shownContentHashesFor(
+  pending: readonly { id: string; shownContentHash?: unknown }[],
+  approvals: readonly { toolCallId: string; decision: string }[],
+): { shownContentHashes?: Record<string, string> } {
+  const approved = new Set(
+    approvals.flatMap(({ toolCallId, decision }) => (decision === 'approved' ? [toolCallId] : [])),
+  );
+  const hashes = pending.flatMap(({ id, shownContentHash }) =>
+    approved.has(id) && typeof shownContentHash === 'string'
+      ? [[id, shownContentHash] as const]
+      : [],
+  );
+  return hashes.length > 0 ? { shownContentHashes: Object.fromEntries(hashes) } : {};
 }
 
 export type ToolApprovalActionCheck =

@@ -128,7 +128,14 @@ async function seed(
   const metadata = {
     model: 'fixture',
     tools: [
-      { id: 'c1', name: tool, status: 'completed', args: { query: 'invoice' }, result: SECRET },
+      {
+        id: 'c1',
+        name: tool,
+        status: 'completed',
+        args: { query: 'invoice' },
+        result: SECRET,
+        approvalRequest: { reason: 'tool_set_to_ask', mail: { text: SECRET } },
+      },
       { id: 'c2', name: OTHER_TOOL, status: 'completed', args: {}, result: 'a page' },
     ],
     agentActivity: {
@@ -273,6 +280,7 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
           status: 'completed',
           args: { query: 'invoice' },
           result: CONNECTOR_RESULT_REMOVED_TEXT,
+          approvalRequest: { reason: 'tool_set_to_ask' },
         },
         { id: 'c2', name: OTHER_TOOL, status: 'completed', args: {}, result: 'a page' },
       ]);

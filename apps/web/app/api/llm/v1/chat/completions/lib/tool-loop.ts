@@ -618,6 +618,7 @@ import {
   memoryToolSource,
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
+import type { ConnectorApprovalRead } from '@/lib/connectors/connector-approval-read';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
@@ -787,6 +788,7 @@ export type ConnectorToolExecutor = (
     allowInputRequired?: boolean;
     inputResponses?: Record<string, unknown>;
     requestState?: string;
+    approvedContentHash?: string;
   },
 ) => Promise<{
   handled: boolean;
@@ -829,6 +831,8 @@ export interface ResumeApproval {
   cloudComputerActions?: Record<string, CloudComputerActionClass>;
   /** The site each approved typing step was shown for, from the same checkpoint; it clears that site for the run. */
   cloudComputerSites?: Record<string, string>;
+  /** What each approved call was shown to send, from the same checkpoint (`shownContentHash`). */
+  shownContentHashes?: Record<string, string>;
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -856,6 +860,7 @@ export interface ToolLoopApprovalCheckpoint {
     args: Record<string, unknown>;
     approvalScopes: ToolApprovalScope[];
     permissionGeneration?: string;
+    shownContentHash?: string;
   }>;
 }
 
@@ -3366,6 +3371,7 @@ async function runMcpTool(
     allowInputRequired?: boolean;
     inputResponses?: Record<string, unknown>;
     requestState?: string;
+    approvedContentHash?: string;
     loadSkillInstallOverrides?: () => Promise<SkillInstallOverrides>;
     allowSkill?: (skillName: string) => boolean;
     temporaryChat?: boolean;
@@ -4180,6 +4186,9 @@ async function runMcpTool(
             : {}),
           ...(executionContext?.requestState
             ? { requestState: executionContext.requestState }
+            : {}),
+          ...(executionContext?.approvedContentHash
+            ? { approvedContentHash: executionContext.approvedContentHash }
             : {}),
         },
       );
@@ -5667,10 +5676,38 @@ export async function* runToolLoop(
   let cloudAssessments = new Map<string, CloudHostAssessment>();
   // Approved cloud-computer steps of this resume and the class each was approved as.
   const approvedCloudActions = new Map<string, CloudComputerActionClass>();
+  const approvedContentHashes = new Map<string, string>();
   const cloudSafetyContext = {
     toolApprovalPolicy,
     siteRules: processed.deviceWebDomainPolicy ?? null,
   };
+  async function readApprovals(
+    calls: readonly PendingToolCall[],
+  ): Promise<Map<string, ConnectorApprovalRead>> {
+    const reads = new Map<string, ConnectorApprovalRead>();
+    const { userId, connectorExecutor } = options;
+    const named = calls.flatMap((call) => {
+      const tool = parseQualifiedToolName(call.qualifiedName);
+      return tool ? [{ ...tool, id: call.id, args: call.args }] : [];
+    });
+    if (!userId || !connectorExecutor || named.length === 0) return reads;
+    const { readConnectorApproval } = await import('@/lib/connectors/connector-approval-read');
+    await Promise.all(
+      named.map(async ({ id, serverId, toolName, args }) => {
+        reads.set(
+          id,
+          await readConnectorApproval({
+            userId,
+            organizationId: processed.organizationId ?? null,
+            serverId,
+            toolName,
+            args,
+          }),
+        );
+      }),
+    );
+    return reads;
+  }
   async function assessCloudCalls(calls: readonly PendingToolCall[]): Promise<void> {
     cloudAssessments = new Map();
     const host = processed.cloudHost;
@@ -8380,6 +8417,9 @@ export async function* runToolLoop(
               ...(allowConnectorInputRequired && !fromScript ? { allowInputRequired: true } : {}),
               ...(resumeInput ? { inputResponses: resumeInput.inputResponses } : {}),
               ...(resumeInput?.requestState ? { requestState: resumeInput.requestState } : {}),
+              ...(approvedContentHashes.has(tc.id)
+                ? { approvedContentHash: approvedContentHashes.get(tc.id)! }
+                : {}),
               sensitiveDataRead: () => sensitiveDataRead,
               outsideContentInTurn: () => turnTrust.untrusted || turnTrust.event,
               googleUserDataRead: () => googleUserDataRead,
@@ -9520,6 +9560,8 @@ export async function* runToolLoop(
         ) {
           const approvedClass = options.resume.cloudComputerActions?.[p.id];
           if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
+          const shownContentHash = options.resume.shownContentHashes?.[p.id];
+          if (shownContentHash) approvedContentHashes.set(p.id, shownContentHash);
           if (p.qualifiedName === CLOUD_NAVIGATE_STEP) turnTrust.noteApprovedAddress(p.args['url']);
           const approvedSite = options.resume.cloudComputerSites?.[p.id];
           if (approvedSite) turnTrust.noteApprovedAddress(approvedSite);
@@ -11139,13 +11181,20 @@ export async function* runToolLoop(
         const approvalAgent = processed.agentTurn
           ? { id: processed.agentTurn.agentId, name: processed.agentTurn.config.name }
           : undefined;
+        const approvalReads = await readApprovals(approvalCalls.map(({ tc }) => tc));
         for (const { tc, gate } of approvalCalls) {
+          const read = approvalReads.get(tc.id);
           const review = toolApprovalReview(tc.qualifiedName, gate);
           const cloudAssessment = cloudAssessments.get(tc.id);
           approvalChunks.push(
             encoder.encode(
               toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
-                action_hash: toolApprovalActionHash(approvalPause, tc),
+                action_hash: toolApprovalActionHash(approvalPause, {
+                  ...tc,
+                  shownContentHash: read?.contentHash,
+                }),
+                ...(read?.mail ? { mail: read.mail } : {}),
+                ...(read?.fileNames ? { file_names: read.fileNames } : {}),
                 ...cardReason(gate, cloudAssessment !== undefined, tc.qualifiedName, review),
                 ...(cloudAssessment
                   ? {
@@ -11224,6 +11273,7 @@ export async function* runToolLoop(
               approvalScopes.length > 1 && connectorId
                 ? connectorPermissions.permissionGenerationFor?.(connectorId)
                 : undefined;
+            const shownContentHash = approvalReads.get(call.id)?.contentHash;
             const cloudAction = cloudAssessments.get(call.id)?.actionClass;
             const typingSite = cloudHostStepEntersText(call.qualifiedName, call.args)
               ? cloudAssessments.get(call.id)?.target?.origin
@@ -11233,6 +11283,7 @@ export async function* runToolLoop(
               args: { ...call.args },
               approvalScopes,
               ...(permissionGeneration !== undefined ? { permissionGeneration } : {}),
+              ...(shownContentHash ? { shownContentHash } : {}),
               ...(cloudAction ? { cloudComputerAction: cloudAction } : {}),
               ...(typingSite && typingSite.length <= CLOUD_COMPUTER_SITE_MAX_LENGTH
                 ? { cloudComputerSite: typingSite }
