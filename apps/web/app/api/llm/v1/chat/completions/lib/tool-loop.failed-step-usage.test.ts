@@ -259,6 +259,39 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     expect(mockRecordAbsorbedManagedUsage).not.toHaveBeenCalled();
   });
 
+  it('has counted a step the reader leaves between two lines before the turn settles', async () => {
+    mockBuildToolLoopStream.mockImplementation(async (...args: unknown[]) => {
+      const sink = args[4] as ToolLoopStepSink;
+      const signal = args[5] as AbortSignal;
+      sink.thinkingText = 'Let me see. '.repeat(50);
+      return new ReadableStream({
+        start(controller) {
+          const thought = { choices: [{ index: 0, delta: { content: '<thinking>Let me see.' } }] };
+          controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(thought)}\n\n`));
+          signal.addEventListener('abort', () =>
+            controller.error(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+          );
+        },
+      });
+    });
+    const turn = runToolLoop(
+      { ...pricedProcessed(), managedUsage: { reservationId: 'r-1' } } as never,
+      { approvalMode: 'auto', userId: 'user-1' },
+    );
+    for (;;) {
+      const { value, done } = await turn.next();
+      if (done) throw new Error('the turn ended before the model thought');
+      if (new TextDecoder().decode(value).includes('Let me see.')) break;
+    }
+    expect(mockRecordAbsorbedManagedUsage).not.toHaveBeenCalled();
+
+    await turn.return(undefined);
+
+    expect(mockRecordAbsorbedManagedUsage).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ reason: 'attempt_abandoned' }),
+    );
+  });
+
   it('carries the estimate of a Free step that gave nothing to its settlement', async () => {
     mockBuildToolLoopStream.mockImplementation(
       async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) => {
