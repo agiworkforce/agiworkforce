@@ -77,7 +77,7 @@ const DATA_ROWS: { label: string; value: string }[] = [
   {
     label: 'Uploaded and generated media',
     value:
-      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, listed in our database and served by an authenticated owner-and-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before that change, can be in a public bucket, where anyone who has the storage address can open them.',
+      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, listed in our database and served by an authenticated owner-and-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures are in a public bucket, and files stored before that change can be. Anyone who has the storage address can open those.',
   },
   {
     label: 'Memories, projects, settings',
@@ -119,7 +119,7 @@ const TRANSIT: { label: string; value: string }[] = [
   {
     label: 'Where your connection ends',
     value:
-      'Your encrypted connection ends at Vercel, which runs our web app and API. Vercel can therefore technically see traffic as it passes.',
+      'Your encrypted connection ends at Vercel, which runs our web app and API. Vercel can therefore technically see traffic as it passes. A file you upload can go straight to Cloudflare, where that connection ends.',
   },
   {
     label: 'Mixed content',
@@ -205,7 +205,7 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Rate limiting and abuse',
     value:
-      'Limits are enforced per endpoint through Upstash Redis, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; a few business-critical paths such as checkout are deliberately fail-open, and are marked as such in the code.',
+      'Limits are enforced per endpoint through Upstash Redis, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; about half of all limits, checkout among them, let requests through when the limiter is unreachable, and are marked as such in the code. An operator setting can make the others do so too.',
   },
   {
     label: 'Support access to your workspace',
@@ -449,7 +449,7 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Health-check coverage',
     value:
-      'The live check on /status covers required configuration, Postgres, the payments API, whether the default chat and voice routes have a live model and a working provider behind them, whether the background work queues are draining, and whether the search index is present. Authentication, object storage, the gateway, the rate limiter, and individual model routes are not covered by it.',
+      'The live check on /status covers required configuration, Postgres, the cache store, the payments API, sign-in, whether an email sender is configured, whether the default chat and voice routes have a live model and a working provider behind them, whether the background work queues are draining, and whether the search indexes are present. Object storage, the gateway, the rate limiter itself and individual model routes are not covered by it.',
   },
   {
     label: 'India: DPDP Act, 2023',
@@ -459,7 +459,7 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Automated-abuse verification',
     value:
-      'There is no first-party CAPTCHA or bot-verification check anywhere in our own code, and no server-side verification call for one. Sign-up bot protection is a feature of our identity provider, configured in its dashboard rather than in this repository, which means we cannot demonstrate its state from source, and a reviewer should not assume it. Unauthenticated endpoints that accept personal data are protected by CSRF validation and per-IP rate limiting, which are real controls but are not bot verification.',
+      'On the account appeal and recovery forms, in support chat and in chat without an account, our web app includes Vercel’s check for automated visitors, which reads signals from your browser. Our server refuses a caller on that check only where a setting turns it on, and if the check cannot be reached the request goes through. We have no CAPTCHA of our own. Sign-up bot protection is a feature of our identity provider, set in its dashboard, so we cannot show its state from our code, and a reviewer should not assume it. Public endpoints that accept personal data also have CSRF validation and per-IP rate limits.',
   },
   {
     label: 'Log redaction',

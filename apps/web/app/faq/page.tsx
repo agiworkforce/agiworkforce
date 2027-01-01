@@ -73,7 +73,7 @@ const QA: Question[] = [
   {
     topic: 'data',
     title: 'Who can read my conversations?',
-    body: 'In Local mode, nobody but you. They never reach us. In cloud we store them, so people at AGI can access them, but only those who need it to operate or support the service, and every request is scoped to the account that owns it by two layers of access control. The privacy policy states what those layers are and, more usefully, where each one stops.',
+    body: 'In Local mode, nobody but you. They never reach us. In cloud we store them, so people at AGI can access them, but only those who need it to operate or support the service, and our code limits every request to the account that owns the data, and on some routes the database checks it a second time. The privacy policy states what those layers are and, more usefully, where each one stops.',
   },
   {
     topic: 'data',

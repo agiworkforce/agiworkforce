@@ -456,7 +456,8 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         <strong>Examples:</strong> server logs with bearer tokens redacted, plus an append-only
         security audit log of account-lifecycle and administrative events. On the Free plan, also a
         one-way hash of the network you connect from, with a count of what that network has used
-        that day.
+        that day. On the account appeal and recovery forms, in support chat and in chat without an
+        account, Vercel checks signals from your browser to tell people from automated visitors.
         <br />
         <strong>Why, and how it is protected:</strong> debugging, abuse prevention, and incident
         investigation. The count keeps one network from using up the Free plan for everybody. The
@@ -1027,8 +1028,9 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         of the database so that we can go back to an earlier moment, each for the time it is set to
         keep. Data you delete can stay there until that time is over. We do not operate a separate
         process that removes one person from it, and we will not claim a number we do not set. If we
-        ever have to go back, something you deleted after that moment would come back, and you would
-        have to delete it again.
+        ever have to go back, something you deleted after that moment could come back, and you would
+        have to delete it again. If it was your whole account, write to us through{' '}
+        <PageLink href="/privacy/requests">/privacy/requests</PageLink> and we will delete it again.
       </>
     ),
   },

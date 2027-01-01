@@ -51,9 +51,9 @@ const QUESTIONS = [
     body: (
       <>
         In Cloud your conversations are stored by us, so people at AGI can access them, but access
-        is limited to people who need it to operate or support the service, and two layers of access
-        control scope every request to the account that owns it. What those layers are, and where
-        they stop, is{' '}
+        is limited to people who need it to operate or support the service, and our code limits
+        every request to the account that owns the data. On some routes the database checks it a
+        second time. What these checks are, and where they stop, is{' '}
         <PageLink href={`${CANONICAL_POLICY_ROUTES.privacy}#s-01`}>
           section 01 of the privacy policy
         </PageLink>{' '}

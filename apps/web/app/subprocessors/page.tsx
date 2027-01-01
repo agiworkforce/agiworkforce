@@ -54,7 +54,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Fly.io',
     purpose:
-      'Runtime for a service we operate ourselves: the real-time signaling server used by collaborative and multi-device sessions.',
+      'Runtime for a service we operate ourselves: the real-time signaling server for Remote Control between your devices. Remote Control is not offered yet, so no pairing or session data goes there today.',
     region: 'United States (San Jose)',
     registryProviderIds: [],
   },
@@ -68,7 +68,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cloudflare',
     purpose:
-      'Three roles. (1) Cloudflare R2 file storage: files you upload and files the model generates are stored here. We serve them through a signed-in, active-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before we made that change, can be in a public bucket, where anyone who has the storage address can open them without signing in. (2) The address our apps are downloaded from. (3) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
+      'Three roles. (1) Cloudflare R2 file storage: files you upload and files the model generates are stored here. We serve them through a signed-in, active-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures are in a public bucket, and files stored before we made that change can be. Anyone who has the storage address can open those without signing in. (2) The address our apps are downloaded from. (3) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
     region: 'Global edge',
     registryProviderIds: ['workers_ai'],
   },
@@ -221,7 +221,7 @@ const CORRECTIONS = [
   {
     title:
       'Two gateways were described as carrying requests they no longer carry, found on 29 November 2026',
-    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Neither gateway’s routes are qualified for Cloud, and Cloud refuses routes that are not qualified, so neither receives anything from Cloud. The support assistant uses an OpenAI model. Both rows stay, because the integrations are configured, and now say they receive nothing.',
+    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Neither gateway’s routes are qualified for Cloud, and Cloud refuses routes that are not qualified, so neither receives anything from Cloud. The support assistant used an OpenAI model at that time; the model providers row says what it uses now. Both rows stay, because the integrations are configured, and now say they receive nothing.',
   },
   {
     title: 'The OpenRouter entry was wider than the code, found on 29 November 2026',

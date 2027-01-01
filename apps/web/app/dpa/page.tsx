@@ -164,7 +164,7 @@ const ANNEX_II: readonly LedgerRow[] = [
         <br />
         <strong>Limit:</strong> the encrypted connection from the user&rsquo;s device ends at
         Vercel, which runs the web application. Vercel can therefore technically see traffic as it
-        passes.
+        passes. A file a user uploads can go straight to Cloudflare, where that connection ends.
       </>
     ),
   },
@@ -702,7 +702,9 @@ export default function DpaPage() {
             the vendors&rsquo; own retention configuration. AGI does not operate a separate process
             that reaches into them to remove individual records, and does not claim one. If AGI
             restores the database to an earlier moment, the deletion requests it already held at
-            that moment are carried out again on the next scheduled run.
+            that moment are carried out again on the next scheduled run. A deletion requested or
+            completed after that moment may not be in the restored copy, so that data can come back
+            until it is deleted again.
           </p>
           <p>
             <strong>Data-subject requests.</strong> Where a data subject contacts AGI directly, AGI
