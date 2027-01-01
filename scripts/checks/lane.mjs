@@ -264,6 +264,9 @@ async function runLane(job, context) {
         folder: path.join(folders.workDir, 'postgres'),
         environment: run.host.environment,
         name: `agi-checks-${process.pid}`,
+        onStop: (stop) => {
+          stopService = stop;
+        },
       });
     }
 

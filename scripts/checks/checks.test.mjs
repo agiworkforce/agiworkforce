@@ -28,6 +28,7 @@ import {
   loadRecord,
   mergeRecord,
   report,
+  saveLane,
   saveRecord,
   sortLanes,
   standing,
@@ -264,6 +265,35 @@ describe('the database of a lane', () => {
       }),
     );
   });
+
+  it('can remove a container whose server never comes up', async (t) => {
+    const folder = temporary(t);
+    const calls = path.join(folder, 'calls');
+    fs.writeFileSync(
+      path.join(folder, 'docker'),
+      `#!/bin/sh\necho "$1 $2 $3" >> '${calls}'\n[ "$1" != exec ]\n`,
+      { mode: 0o755 },
+    );
+    const before = process.env.PATH;
+    t.after(() => {
+      process.env.PATH = before;
+    });
+    process.env.PATH = `${folder}:${before}`;
+    let stop;
+    const started = startPostgres({
+      service: { bin: null, image: 'postgres', user: 'app', password: 'x', database: 'app_test' },
+      port: 1,
+      name: 'agi-checks-test',
+      onStop: (remove) => {
+        stop = remove;
+      },
+    });
+    stop();
+    assert.match(fs.readFileSync(calls, 'utf8'), /^rm --force agi-checks-test$/m);
+    // The server answers after all, so that nothing keeps waiting.
+    fs.writeFileSync(path.join(folder, 'docker'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    await started;
+  });
 });
 
 describe('what a lane sees of this machine', () => {
@@ -418,6 +448,22 @@ describe('results', () => {
     assert.match(report(unstarted), /NOT GREEN: 1 of 2 lanes passed, 1 not checked/);
     assert.match(report(unstarted), /NOT CHECKED, this machine cannot run:\n {2}b: needs Windows/);
     assert.equal(standing(record({}, { wanted: [] })).green, false);
+  });
+
+  it('keep what another run of the same commit wrote in the meantime', (t) => {
+    const state = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-results-'));
+    t.after(() => fs.rmSync(state, { recursive: true, force: true }));
+    const first = record({ a: lane('passed'), b: lane('passed') });
+    saveRecord(state, first);
+    saveLane(
+      state,
+      structuredClone(first),
+      'a',
+      lane('failed', { at: '2027-01-01T00:01:00.000Z' }),
+    );
+    saveLane(state, first, 'b', lane('passed', { at: '2027-01-01T00:02:00.000Z' }));
+    assert.equal(loadRecord(state, 'c1').lanes.a.result, 'failed');
+    assert.equal(standing(first).green, false);
   });
 
   it('repeat a lane that failed, and one that passed over a smaller change', () => {

@@ -352,7 +352,8 @@ export function localHost(machine, { folders = laneFolders('/checks'), ports = {
     rustSetup: (toolchain) => {
       const install = `rustup toolchain install ${toolchain} --profile minimal --component clippy,rustfmt`;
       return (
-        `rustup toolchain list | grep -q '^${toolchain}' || ` +
+        // Not grep -q: it stops reading, and under pipefail rustup then fails on the closed pipe.
+        `rustup toolchain list | grep '^${toolchain}' > /dev/null || ` +
         (machine.disposable
           ? install
           : `{ echo "Rust ${toolchain} is not installed here. Install it yourself: ${install}"; exit 1; }`)

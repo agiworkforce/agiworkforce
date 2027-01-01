@@ -27,7 +27,8 @@ switch" first: one of its points needs your decision.
    `release-tags` rules and the merge queue stop on Free. The rule "Before a merge" below replaces them, and only people and
    agents who follow it keep it.
 3. **CodeQL and GitHub's secret scanning stop.** They need a paid licence in a private repository.
-   Semgrep, the secret check, the dependency audits, `cargo deny` and `cargo audit` run with `pnpm checks`.
+   Semgrep, the secret check, the dependency audits and `cargo deny` run with `pnpm checks`, and `cargo audit` with
+   `pnpm checks --weekly`.
 4. **GitHub checks nothing by itself any more.** A push or a pull request starts no check and costs no minute. Nobody is told
    when `main` is broken or a new advisory appears, until somebody runs `pnpm checks`. What ran on a schedule, and what of it is lost, is in
    `docs/development/ci-and-deploys.md`, "What runs on GitHub once the repository is private".

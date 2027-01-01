@@ -90,7 +90,7 @@ function startLocal({ service, port, folder, environment }) {
   return stop;
 }
 
-async function startContainer({ service, port, name }) {
+async function startContainer({ service, port, name, onStop }) {
   const stop = () => {
     try {
       run('docker', ['rm', '--force', name]);
@@ -98,6 +98,8 @@ async function startContainer({ service, port, name }) {
       // Nothing of that name runs.
     }
   };
+  // Before it starts: a run that is stopped while the server comes up has to find it.
+  onStop?.(stop);
   run(
     'docker',
     [
@@ -130,8 +132,8 @@ async function startContainer({ service, port, name }) {
 }
 
 /** Starts the service and returns the function that removes it. */
-export async function startPostgres({ service, port, folder, environment, name }) {
+export async function startPostgres({ service, port, folder, environment, name, onStop }) {
   return service.bin
     ? startLocal({ service, port, folder, environment })
-    : startContainer({ service, port, name });
+    : startContainer({ service, port, name, onStop });
 }

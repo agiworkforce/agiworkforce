@@ -27,6 +27,17 @@ export function saveRecord(stateRoot, record) {
   return file;
 }
 
+/**
+ * Writes down one lane that ended. What another run of the same commit wrote in the meantime stays:
+ * a run must not bring back a pass that another one has just replaced by a failure.
+ */
+export function saveLane(stateRoot, record, id, entry) {
+  const now = loadRecord(stateRoot, record.commit);
+  record.lanes = { ...(now ?? record).lanes, [id]: entry };
+  record.updatedAt = entry.at;
+  return saveRecord(stateRoot, record);
+}
+
 /** A merge commit has another name than the branch it took in, but often the same files. */
 export function findRecordByTree(stateRoot, tree) {
   const folder = path.join(stateRoot, 'results');
@@ -80,9 +91,16 @@ export function mergeRecord(previous, { commit, tree, plan, machine, lanes, at, 
   };
 }
 
-/** Where a commit stands: each wanted lane passed, failed, or was never run for this plan. */
+/**
+ * Where a commit stands: each wanted lane passed, failed, or was never run for this plan. A lane that
+ * failed on this commit counts until it passes, also when a later plan leaves it out.
+ */
 export function standing(record) {
-  const rows = record.plan.wanted.map((id) => {
+  const { wanted } = record.plan;
+  const left = Object.keys(record.lanes).filter(
+    (id) => !wanted.includes(id) && record.lanes[id].result !== 'passed',
+  );
+  const rows = [...wanted, ...left].map((id) => {
     const lane = record.lanes[id];
     if (!lane) return { id, state: 'not run' };
     if (lane.result === 'passed' && !covers(lane, record.plan)) return { id, state: 'not run' };
@@ -101,12 +119,30 @@ function table(rows) {
     .join('\n');
 }
 
+/** Whether what was asked for ran and passed; each text of `--lane` needs a lane of its own. */
+export function answered(record, asked) {
+  const rows = standing(record).rows.filter(
+    ({ id }) => !asked.length || asked.some((text) => id.includes(text)),
+  );
+  const missing = asked.filter((text) => !rows.some(({ id }) => id.includes(text)));
+  const passed = rows.length > 0 && rows.every(({ state }) => state === 'passed');
+  return { passed: passed && !missing.length, missing };
+}
+
 /**
  * Why a result does not speak for a merge into the base as it is now, or ''. A commit that is on
- * the base already has nothing left to merge.
+ * the base already has nothing left to merge, but its lanes must have been chosen for the change it
+ * brought: measured against itself it has none.
  */
-export function outdated(plan, { baseRef, mergeBase, onBase, behind }) {
-  if (onBase) return '';
+export function outdated(plan, { commit, baseRef, mergeBase, onBase, behind }) {
+  if (onBase) {
+    if (plan.scope === 'all') return '';
+    if (plan.baseRef !== baseRef)
+      return `the lanes were chosen against origin/${plan.baseRef}, not origin/${baseRef}; run pnpm checks --all`;
+    if (plan.base === commit)
+      return `this commit was already on origin/${baseRef}, so no change was measured; run pnpm checks --all`;
+    return '';
+  }
   if (behind)
     return `origin/${baseRef} has commits this one lacks; bring the branch up to date, commit and run pnpm checks again`;
   if (plan.scope === 'change' && plan.base !== mergeBase)

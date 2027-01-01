@@ -21,12 +21,14 @@ import {
   probeMachine,
 } from './host.mjs';
 import {
+  answered,
   covers,
   findRecordByTree,
   loadRecord,
   mergeRecord,
   outdated,
   report,
+  saveLane,
   saveRecord,
   sortLanes,
   standing,
@@ -61,10 +63,13 @@ const HELP = `Usage: pnpm checks [options]
   --list           what would run here, what would not, and why
   --status         the recorded result of the commit; starts nothing
   --json           the result as JSON on stdout
-Exit of a run: 0 when every lane asked for passed, 1 when one did not, 2 when nothing could start.
-With --lane only those lanes are asked for, so 0 can stand under a table that says NOT GREEN.
-Exit of --status: 0 only when every lane this machine can run passed and the commit is up to date
-with origin/main. Whether a commit may be merged is the answer of --status and of nothing else.
+Exit of a run: 0 when every lane asked for that this machine can run passed, 1 when one did not, 2
+when nothing could start. With --lane only those lanes are asked for, and each <text> needs one that
+ran and passed, so 0 can stand under a table that says NOT GREEN.
+Exit of --status: 0 only when every lane the change touches and this machine can run passed, no other
+lane failed on this commit, and the commit is up to date with origin/main. Whether a commit may be
+merged is the answer of --status and of nothing else. A commit that was on main before its checks
+needs --all.
 A lane this machine cannot run is listed as not checked and never counts as passed.`;
 
 export function parseArgs(argv) {
@@ -179,7 +184,7 @@ class Checks {
       // Names the repository in the event of a job; nothing is sent there.
       repository: repositorySlug(this.originUrl()),
     };
-    this.plan = { scope: change ? 'change' : 'all', base: this.mergeBase };
+    this.plan = { scope: change ? 'change' : 'all', base: this.mergeBase, baseRef: options.base };
   }
 
   originUrl() {
@@ -211,6 +216,7 @@ class Checks {
       return `origin/${baseRef} is unknown here; run git fetch origin ${baseRef}`;
     }
     return outdated(plan, {
+      commit: this.sha,
       baseRef,
       mergeBase: this.git(['merge-base', base, this.sha]).trim(),
       onBase: isAncestor(this.sha, base),
@@ -431,11 +437,8 @@ class Checks {
           this.worker(slot, [this.job(lane)], known, onStart)
             .then(([result]) => {
               const { outputs: _outputs, jobId: _job, workflow: _workflow, ...kept } = result;
-              if (!this.stopping) {
-                record.lanes[lane.id] = { ...kept, ...this.plan.key, at: now() };
-                record.updatedAt = now();
-                saveRecord(this.state, record);
-              }
+              if (!this.stopping)
+                saveLane(this.state, record, lane.id, { ...kept, ...this.plan.key, at: now() });
               this.say(
                 `${lane.id}: ${result.result.toUpperCase()} in ${result.minutes.toFixed(1)} min${result.failingStep ? ` at "${result.failingStep}"` : ''}`,
               );
@@ -574,8 +577,12 @@ async function main() {
         ? JSON.stringify({ ...record, stale }, null, 2)
         : `\n${report(record, { stale })}`,
     );
-    const asked = standing(record).rows.filter((row) => matches(row.id));
-    return asked.length > 0 && asked.every((row) => row.state === 'passed') ? 0 : 1;
+    const { passed, missing } = answered(record, options.lanes);
+    for (const text of missing)
+      checks.say(
+        `${text}: no lane of that name ran; this machine cannot run it, or the change does not touch it`,
+      );
+    return passed ? 0 : 1;
   } finally {
     // An interrupted run ends when its lanes are gone and its copies are removed.
     if (checks.stopping) await checks.stopped;

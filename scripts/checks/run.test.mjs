@@ -143,7 +143,42 @@ test('the status of a commit is green only for the base as it is now', options, 
   assert.equal(JSON.parse(checks('--status', '--json').stdout).green, false);
 
   main(git('rev-parse', 'HEAD'));
-  assert.equal(checks('--status').status, 0, 'a commit that is on main has nothing left to merge');
+  const merged = checks('--status');
+  assert.equal(merged.status, 1);
+  assert.match(merged.stdout, /NOT UP TO DATE: the lanes were chosen against origin\/feature-a/);
+});
+
+test('a commit on main is green for the change it brought, or for every lane', options, (t) => {
+  const { checks, git } = repository(t, () => ({ quick }));
+  const main = (commitId) => git('update-ref', 'refs/remotes/origin/main', commitId);
+  assert.equal(checks().status, 0);
+  main(git('rev-parse', 'HEAD'));
+  assert.equal(checks('--status').status, 0, 'its change was checked before it was merged');
+
+  git('commit', '--quiet', '--allow-empty', '-m', 'nobody checked this');
+  main(git('rev-parse', 'HEAD'));
+  checks();
+  const itself = checks('--status');
+  assert.equal(itself.status, 1);
+  assert.match(itself.stdout, /NOT UP TO DATE: this commit was already on origin\/main/);
+  assert.equal(checks('--all').status, 0);
+  assert.equal(checks('--status').status, 0);
+});
+
+test('a lane that failed on a commit counts until it passes', options, (t) => {
+  const { checks, place, write } = repository(t, (path_) => ({
+    quick,
+    aside: job(step(`[ -e '${path_('repaired')}' ]`), "    if: github.event_name == 'push'\n"),
+  }));
+  assert.equal(checks('--all').status, 1);
+  const narrower = checks();
+  assert.equal(narrower.status, 1, narrower.stdout);
+  assert.match(narrower.stdout, /ci\/aside +failed/);
+  assert.match(narrower.stdout, /\nNOT GREEN: 3 of 4/);
+  assert.equal(checks('--status').status, 1);
+  write(place('repaired'), '');
+  assert.equal(checks('--all').status, 0);
+  assert.equal(checks('--status').status, 0);
 });
 
 test('a lane that never gets its turn does not keep an older pass', options, async (t) => {
@@ -172,6 +207,17 @@ test('with --lane the exit code speaks for those lanes alone', options, (t) => {
   assert.match(asked.stdout, /\nNOT GREEN: 1 of 4/);
   assert.equal(checks('--status').status, 1);
   assert.match(checks('--help').stdout, /0 can stand under a table that says NOT GREEN/);
+});
+
+test('a lane asked for that cannot run here is not a success', options, (t) => {
+  const { checks } = repository(t, () => ({
+    quick,
+    elsewhere: quick.replace('ubuntu-24.04', 'windows-2025'),
+  }));
+  const asked = checks('--lane', 'ci/quick', '--lane', 'ci/elsewhere');
+  assert.equal(asked.status, 1, asked.stdout);
+  assert.match(asked.stdout, /ci\/elsewhere: no lane of that name ran/);
+  assert.equal(checks('--lane', 'ci/quick').status, 0);
 });
 
 test('a lane finds none of the sign-ins of the home it was started from', options, (t) => {

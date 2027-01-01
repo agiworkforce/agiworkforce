@@ -73,12 +73,12 @@ pnpm checks --status           # the recorded result of HEAD; starts nothing
 - **Postgres.** A new server per lane on a free port, from Postgres.app, Homebrew or Ubuntu's packages, or a Docker container.
   It never touches a server that already runs. Postgres needs pgvector.
 - **The result.** A table, the log of each failed lane, and `~/.cache/agi-checks/results/<commit>.json`, outside the
-  repository. Exit 0 means that every lane you asked for passed, 1 that one did not, 2 that nothing could start. With `--lane` you ask only for those
-  lanes, so the exit code can be 0 while the table, which shows every lane of the change, says `NOT GREEN`.
+  repository. Exit 0 means that every lane you asked for and this machine can run passed, 1 that one did not, 2 that nothing could start. With `--lane` you ask only for those
+  lanes, and each of them has to run and pass, so the exit code can be 0 while the table, which shows every lane of the change, says `NOT GREEN`.
   Running it again on the same commit repeats only what failed or never ran; `--fresh` repeats everything.
-- **Whether it may be merged** is the answer of `pnpm checks --status` alone. It exits 0 and says `GREEN` only when every lane this machine can run passed,
-  the lanes were chosen against the present `origin/main`, and the commit holds all of `origin/main`. Otherwise it says what is missing. A commit that is on `main` already
-  is not measured against it. It asks GitHub nothing, so run `git fetch origin main` first.
+- **Whether it may be merged** is the answer of `pnpm checks --status` alone. It exits 0 and says `GREEN` only when every lane the change touches and this machine can run passed,
+  no other lane failed on this commit, the lanes were chosen against the present `origin/main`, and the commit holds all of `origin/main`. Otherwise it says what is missing. A commit that is on `main` already
+  is green for the change it brought when that was checked before the merge; one that nobody checked before needs `pnpm checks --all`. It asks GitHub nothing, so run `git fetch origin main` first.
 - **Not checked is not passed.** A lane the machine cannot run is listed under "NOT CHECKED" with the reason and is never counted.
   A Mac cannot run the Linux desktop and native lanes; a cloud session cannot run the iOS simulator and the macOS
   lanes; neither runs Windows. Between them they have every lane but the two Windows ones.
