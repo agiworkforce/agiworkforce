@@ -63,7 +63,7 @@ beforeEach(() => {
 describe('Council in the plus sheet', () => {
   it('says what it costs and is not on by itself', () => {
     render(<Offer />);
-    const row = screen.getByRole('button', { name: 'Council, Very high cost' });
+    const row = screen.getByRole('button', { name: /^Council, .*Very high cost/u });
     expect(row.props.accessibilityState).toMatchObject({ disabled: false, selected: false });
     expect(armed()).toBeUndefined();
   });

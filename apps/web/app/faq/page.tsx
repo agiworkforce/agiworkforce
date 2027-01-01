@@ -38,7 +38,7 @@ const QA: Question[] = [
   {
     topic: 'plans',
     title: 'What happens when I reach a usage limit?',
-    body: 'AGI says which limit you reached and when it resets. You can write again after that, or upgrade for more. Your chats stay as they are, and the pricing page has the current numbers.',
+    body: 'AGI says which limit you reached and, where it can, when it resets. You can write again after that, or upgrade for more. Your chats stay as they are, and the pricing page has the current numbers.',
   },
   {
     topic: 'plans',

@@ -2038,7 +2038,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 ### DelimitedTable
 
-File: [`DelimitedTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/DelimitedTable.tsx). Imported by 0 files of the web app and 1 file elsewhere. No test imports it.
+File: [`DelimitedTable.tsx`](../../../packages/ui/unified-chat/src/components/markdown/DelimitedTable.tsx). Imported by 0 files of the web app and 1 file elsewhere. Tested in `__tests__/DelimitedTable.test.tsx`.
 
 Used in: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx`.
 
@@ -2050,6 +2050,7 @@ Built from: `MarkdownTable`, `TableActionButton`; the hooks `useCodeBlockEditor`
 | --- | --- | --- |
 | `data` | `TabularData` | required |
 | `code` | `string` | required |
+| `language` | `string` | required |
 
 ### EmailBlock
 
@@ -2202,6 +2203,8 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | --- | --- | --- |
 | `children` | `React.ReactNode` |  |
 | `actions` | `React.ReactNode` |  |
+| `text` | `string` |  |
+| `onDownload` | `() => void` |  |
 
 ### TableActionButton
 

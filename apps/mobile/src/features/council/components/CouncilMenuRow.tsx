@@ -22,7 +22,7 @@ export function CouncilMenuRow({
   const colors = useThemeColors();
   const armed = useCouncilComposerStore((state) => state.armed[draftKey]);
   const label = interactionMode('council').label;
-  const detail = blockedReason ?? t('council.menu.cost');
+  const detail = blockedReason ?? t('council.menu.about');
   const value = armed ? (armed.name ?? t('council.setup.default')) : null;
   const blocked = blockedReason !== null;
   return (

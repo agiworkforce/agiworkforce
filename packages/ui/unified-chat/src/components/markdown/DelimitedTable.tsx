@@ -1,9 +1,16 @@
 import { SquarePen } from 'lucide-react';
 import { useUiTranslation } from '@agiworkforce/ui';
-import { parseTabular, SPREADSHEET_COLUMN_CAP, SPREADSHEET_ROW_CAP } from '../../lib/tabular';
+import {
+  parseTabular,
+  spreadsheetSafeExport,
+  SPREADSHEET_COLUMN_CAP,
+  SPREADSHEET_ROW_CAP,
+} from '../../lib/tabular';
 import type { TabularData } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
 import { useCodeBlockEditor } from './codeBlockEditor';
+import { codeFileFor } from './codeFileName';
+import { downloadTextFile } from './downloadTextFile';
 import { MarkdownTable, TableActionButton } from './MarkdownTable';
 import { markdownTableCellClass } from './markdownTableCell';
 
@@ -12,19 +19,33 @@ const DELIMITED_LANGUAGES: ReadonlySet<string> = new Set(['csv', 'tsv']);
 /** The table a CSV or TSV block holds, or null when only its text can show all of it. */
 export function delimitedTableFrom(language: string, code: string): TabularData | null {
   if (!DELIMITED_LANGUAGES.has(language)) return null;
-  const data = parseTabular(code);
+  const data = parseTabular(code, language === 'tsv' && code.includes('\t') ? '\t' : undefined);
   if (!data || data.source !== 'delimited' || data.rows.length === 0) return null;
   return data.rows.length > SPREADSHEET_ROW_CAP || data.columns.length > SPREADSHEET_COLUMN_CAP
     ? null
     : data;
 }
 
-export function DelimitedTable({ data, code }: { data: TabularData; code: string }) {
+export function DelimitedTable({
+  data,
+  code,
+  language,
+}: {
+  data: TabularData;
+  code: string;
+  language: string;
+}) {
   const { t } = useUiTranslation('chat');
   const openInPanel = useCodeBlockEditor();
   const alignment = (column: number) => (data.numericColumns[column] ? 'right' : undefined);
   return (
     <MarkdownTable
+      text={code}
+      onDownload={() => {
+        const file = codeFileFor(language);
+        const { body, mimeType } = spreadsheetSafeExport(code, file.extension);
+        downloadTextFile(body, file.fileName, mimeType);
+      }}
       actions={
         openInPanel ? (
           <TableActionButton

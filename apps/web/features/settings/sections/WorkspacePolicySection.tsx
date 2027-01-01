@@ -683,7 +683,7 @@ export function WorkspacePolicySection() {
           policyCapDescription({
             policyCapCredits: draft.monthlySpendCapCredits,
             limitCredits: spendLimit?.configured ? spendLimit.monthlyCapCredits : null,
-            limitBlocks: spendLimit?.enforcement === 'block',
+            enforcement: spendLimit?.enforcement ?? 'off',
             limitKnown: spendLimit !== undefined,
           }),
           creditCostHint(draft.monthlySpendCapCredits ?? 0),

@@ -331,7 +331,7 @@ export const CodeBlock = ({
   }
 
   const table = isStreamTail ? null : delimitedTableFrom(language, code);
-  if (table) return <DelimitedTable data={table} code={code} />;
+  if (table) return <DelimitedTable data={table} code={code} language={language} />;
 
   return (
     <FencedCodeBlock

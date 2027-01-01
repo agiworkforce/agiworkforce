@@ -197,7 +197,7 @@ export default function ProvidersPage() {
         <div className={styles['runtimes']}>
           <h3 className="s-h2">Local runtimes</h3>
           <p className="s-copy">
-            The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries catalogd models,
+            The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries cataloged models,
             because AGI asks the server you started what it is holding rather than assuming.
           </p>
         </div>

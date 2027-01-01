@@ -255,7 +255,7 @@ export function WorkspaceSpendLimit() {
             {policyCapSentence({
               policyCapCredits: policyCapCents === null ? null : creditsFromCents(policyCapCents),
               limitCredits: capInput.trim() !== '' && capCredits > 0 ? capCredits : null,
-              limitBlocks: enforcement === 'block',
+              enforcement,
             })}
           </p>
         ) : null}
