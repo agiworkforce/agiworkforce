@@ -308,6 +308,24 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
     });
   });
 
+  it('goes from a call that went on after the server asked the person', async () => {
+    await rolledBack(async (db) => {
+      const { runId } = await seed(db, userId);
+      await db.execute(
+        `insert into public.cloud_agent_execution_operations
+           (run_id, user_id, operation_key, operation_kind, input_hash, retry_safety, status,
+            result, completed_at)
+         values ($1, $2, 'tool:c1:input:1', 'tool', repeat('b', 64), 'safe', 'completed',
+                 $3::jsonb, now())`,
+        [runId, userId, JSON.stringify({ content: SECRET, isError: false })],
+      );
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+
+      expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
+      expect(await everythingStored(db, userId)).not.toContain(SECRET);
+    });
+  });
+
   it('writes nothing the second time, so no other device syncs again', async () => {
     await rolledBack(async (db) => {
       const { messageId } = await seed(db, userId);

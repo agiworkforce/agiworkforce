@@ -290,8 +290,9 @@ function clearCheckpoints(scope: Scope, runIds: string[]): Promise<Progress> {
 
 function clearOperations(scope: Scope, runIds: string[]): Promise<Progress> {
   const hold = holdOn('work_run', { alias: 'r' });
-  // The operation does not name its tool; the journal does, under the same call id. A running
-  // attempt is its worker's to write, so the daily pass takes its result.
+  // The operation does not name its tool; the journal does, under the same call id. A call that
+  // went on after the person answered the server's own question adds `:input:<n>` to it. A
+  // running attempt is its worker's to write, so the daily pass takes its result.
   const due = ({ bind }: ReturnType<typeof statementParams>) =>
     `from public.cloud_agent_execution_operations o
              join public.cloud_agent_runs r on r.id = o.run_id
@@ -306,7 +307,9 @@ function clearOperations(scope: Scope, runIds: string[]): Promise<Progress> {
                   from public.cloud_agent_events e
                  where e.run_id = o.run_id
                    and e.event_type = 'tool-execution-end'
-                   and 'tool:' || (e.envelope #>> '{event,toolCallId}') = o.operation_key
+                   and ('tool:' || (e.envelope #>> '{event,toolCallId}') = o.operation_key
+                        or starts_with(o.operation_key,
+                             'tool:' || (e.envelope #>> '{event,toolCallId}') || ':input:'))
                    and ${namesOneOf("e.envelope #>> '{event,name}'", bind(scope.toolPrefixes))})`;
   return clearPage(scope, due, hold, () =>
     scope.db.transaction(async (tx) => {
