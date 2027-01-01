@@ -19,7 +19,7 @@ import {
   gmailMessageAttachments,
   type GmailActionResult,
 } from '@/lib/connectors/gmail-actions';
-import { wholeHtmlText } from '@/lib/url-fetch/url-fetch-tool';
+import { mailHtmlText } from '@/lib/connectors/mail-html-text';
 import type { ConnectorServerToolCall } from '@/lib/user-connector-tools';
 
 const GMAIL_LABEL = 'Gmail';
@@ -108,7 +108,7 @@ const sameWords = (left: string, right: string) =>
 function bodyText(plain: unknown, html: unknown): { text: string; cut: boolean } {
   const plainText = typeof plain === 'string' ? plain : '';
   if (typeof html !== 'string' || !html.trim()) return { text: plainText, cut: false };
-  const rich = wholeHtmlText(html);
+  const rich = mailHtmlText(html);
   return !rich.cut && sameWords(rich.text, plainText) ? { text: plainText, cut: false } : rich;
 }
 

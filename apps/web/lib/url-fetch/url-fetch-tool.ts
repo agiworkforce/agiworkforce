@@ -495,39 +495,6 @@ export function extractHtmlText(html: string): string {
     .trim();
 }
 
-const LINK_TARGET = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
-
-function withLinkTargets(html: string): string {
-  const lower = asciiLower(html);
-  let out = '';
-  let cursor = 0;
-  for (let open = findOpenTag(lower, 'a', 0); open !== -1; open = findOpenTag(lower, 'a', cursor)) {
-    const gt = html.indexOf('>', open);
-    const close = gt === -1 ? null : findCloseTag(lower, 'a', gt + 1);
-    if (!close) break;
-    const target = LINK_TARGET.exec(html.slice(open, gt));
-    const href = (target?.[1] ?? target?.[2] ?? target?.[3] ?? '').trim();
-    const text = html.slice(gt + 1, close.start);
-    out += html.slice(cursor, close.start);
-    if (href && !text.includes(href)) out += ` (${href})`;
-    cursor = close.end;
-  }
-  return out + html.slice(cursor);
-}
-
-/** Every word of a piece of HTML, page furniture included, with the address each link goes to. */
-export function wholeHtmlText(html: string): { text: string; cut: boolean } {
-  let doc = stripComments(bound(html));
-  doc = stripDoctype(doc, asciiLower(doc));
-  for (const tag of ['script', 'style']) doc = stripElement(doc, tag);
-  const text = decodeHtmlEntities(toText(withLinkTargets(doc)))
-    .replace(/[ \t\u00a0]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  return { text, cut: html.length > URL_FETCH_MAX_EXTRACT_CHARS };
-}
-
 function titleFromUrl(url: URL): string {
   const segment = url.pathname.split('/').filter(Boolean).pop();
   return segment ? `${url.hostname}/${segment}` : url.hostname;
