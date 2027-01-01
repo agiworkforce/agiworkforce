@@ -3215,7 +3215,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
-          "name": "names no usage multiple and no private ledger values on Premium"
+          "name": "names what Premium gives over Free and no private ledger values"
         }
       ]
     },
