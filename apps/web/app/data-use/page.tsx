@@ -58,8 +58,8 @@ const QUESTIONS = [
           section 01 of the privacy policy
         </PageLink>{' '}
         and the measures table in the <PageLink href={CANONICAL_POLICY_ROUTES.dpa}>DPA</PageLink>,
-        which states the limit of each control next to the control. The founder runs the server that
-        holds the database, and could open it directly.
+        which states the limit of each control next to the control. The founder holds the production
+        credentials and could open the database directly.
       </>
     ),
   },
@@ -158,10 +158,8 @@ const QUESTIONS = [
     title: 'Where is my data physically?',
     body: (
       <>
-        <strong>Our primary database and sign-in service are in the United States.</strong> We run
-        the database ourselves, on one server that is not in a commercial data centre. Your files
-        and our encrypted backups are stored with Cloudflare, which also carries all traffic to the
-        server. The other providers that receive your data are listed on{' '}
+        <strong>Our primary database and sign-in service are in the United States.</strong> Your
+        files are stored with Cloudflare. The other providers that receive your data are listed on{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink> with the
         region each one gives; some are listed as Global edge. We do not offer data residency in the
         EU, the UK or India, so using Cloud means your data is transferred to and processed in the

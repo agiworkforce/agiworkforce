@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Business operations; Legal/compliance for the data, terms and disclosure columns
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 Every outside company that the code or configuration of this repository can reach: what it does for us,
 what data it gets, and what happens if it has to go. Read this page when you add a vendor, answer a
@@ -34,10 +34,8 @@ documents own the neighbouring facts:
 - "Setting unknown" means the code can reach the vendor and this repository does not show whether
   production holds the key.
 
-**Two versions of the public page exist.** The live site printed the version of 2026-12-21 when it was
-last read, on 2026-12-25. `main` holds the version of 2026-12-25, which describes the state after the
-move and is recorded as not to be published before it (`docs/compliance/policy-versions.json`,
-`documents.subprocessors`). The Page column follows `main`.
+The public page describes the state of today: the version of 2027-01-01 names Vercel, Neon, Upstash and
+Fly.io. The Page column follows `main`.
 
 ## How they bill us
 
@@ -319,8 +317,8 @@ These are facts and open questions. This register draws no conclusion from them.
 3. **The support assistant.** The page's model provider row says an Anthropic model, which matches
    `SUPPORT_TURN_MODEL_FAMILY` in `apps/web/lib/support/agent/answer/model-route.ts`. Its correction of
    29 November says an OpenAI model. How should an old correction be marked when the facts change later?
-4. **Vercel.** The row on `main` does not mention BotID. Production still runs on Vercel, where the
-   browser part is on unless a setting turns it off; whether production also refuses on it is unknown. Does the row need it?
+4. **Vercel.** The row names the check for automated visitors (BotID). Its browser part is on unless a setting
+   turns it off; whether production also refuses on it is unknown.
 5. **GitHub.** The page says that repository content is read. The code can also open pull requests and post
    reviews and comments (`apps/web/lib/github-app.ts`). Should the row say so?
 6. **The copyright holder.** Which name belongs in `LICENSE`?

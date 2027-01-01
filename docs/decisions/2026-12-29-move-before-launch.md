@@ -1,6 +1,6 @@
 # The product moves to our own machine before the public launch
 
-Status: Current
+Status: Superseded by [2027-01-01-vercel-first-private-repository](2027-01-01-vercel-first-private-repository.md)
 Owner: Founder
 Last updated: 2026-12-29
 

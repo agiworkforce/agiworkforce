@@ -49,12 +49,12 @@ const EVIDENCE: { label: string; value: string }[] = [
   {
     label: 'Business continuity and disaster recovery',
     value:
-      'docs/runbooks/business-continuity.md and docs/runbooks/self-host.md. How each part is brought back, the evidence for it, and the gaps: one server in one place, no declared objectives, and no measured recovery onto another machine.',
+      'docs/runbooks/business-continuity.md. How each part is brought back, the evidence for it, and the gaps: no declared objectives, no scheduled restore test against the production database, and one region.',
   },
   {
     label: 'Database backup and restore',
     value:
-      'docs/runbooks/self-host.md and docs/runbooks/database-backup-restore.md. The nightly copy, the restore that proves it opens, the procedure a real recovery follows, and how erased accounts are erased again after one.',
+      'docs/runbooks/database-backup-restore.md. The procedure a real recovery follows, and what Neon actually retains.',
   },
   {
     label: 'Production access',
@@ -160,7 +160,7 @@ const COMPLIANCE: { label: string; value: string }[] = [
   {
     label: 'DPDP (India): data residency',
     value:
-      'Not offered. The primary database and the sign-in service are in the United States, and we run the database ourselves; /subprocessors gives the region of each other provider, some of them Global edge. AGI offers no Indian region and has published no plan for one, so using the service means personal data leaves India. As of 2026-12-25.',
+      'Not offered. The primary database and the sign-in service are in the United States; /subprocessors gives the region of each other provider, some of them Global edge. AGI offers no Indian region and has published no plan for one, so using the service means personal data leaves India. As of 2027-01-01.',
   },
 ];
 
@@ -231,17 +231,17 @@ const POSTURE: { label: string; value: string }[] = [
   {
     label: 'Cloud maturity',
     value:
-      'Public alpha, open by default since 27 June 2026. Signed-in users can use cloud compute now. It is not general availability, it runs on one server, and /sla gives no uptime figure. Hosted code execution through E2B stays off unless an operator sets an explicit flag. As of 2026-12-25.',
+      'Public alpha, open by default since 27 June 2026. Signed-in users can use cloud compute now. It is not general availability, and /sla gives no uptime figure. Hosted code execution through E2B stays off unless an operator sets an explicit flag. As of 2027-01-01.',
   },
   {
     label: 'Production access governance',
     value:
-      'Implemented inside the product, with two gaps named. Support access to a workspace needs a grant naming the workspace and its scopes, requested by one operator and approved by a second, expiring within eight hours by database constraint. Requests, the decisions on them and the reads taken under them are appended to a hash-chained log the workspace itself can read. Without a grant the content is left out, which makes no entry, and the check that recomputes the chain is run by our staff, not by the workspace. That check shows an entry changed or removed in the middle, unless the chain from there on was computed again; it does not show that the newest entries were removed. Resolving a workspace’s encryption keys as support passes the same check whether the key is ours or theirs. Offboarding from production is a written runbook. Still open: the founder, who runs the server, can open the database directly without a grant, and that access is not in the log a workspace reads; and there is no periodic access review on a schedule. As of 2026-12-25.',
+      'Implemented inside the product, with two gaps named. Support access to a workspace needs a grant naming the workspace and its scopes, requested by one operator and approved by a second, expiring within eight hours by database constraint. Requests, the decisions on them and the reads taken under them are appended to a hash-chained log the workspace itself can read. Without a grant the content is left out, which makes no entry, and the check that recomputes the chain is run by our staff, not by the workspace. That check shows an entry changed or removed in the middle, unless the chain from there on was computed again; it does not show that the newest entries were removed. Resolving a workspace’s encryption keys as support passes the same check whether the key is ours or theirs. Offboarding from production is a written runbook. Still open: the founder, who holds the production credentials, can open the database directly without a grant, and that access is not in the log a workspace reads; and there is no periodic access review on a schedule. As of 2027-01-01.',
   },
   {
     label: 'Business continuity evidence',
     value:
-      'Summarised, with the gaps named. The service runs on one server in one place, and no second server takes over, so a power cut, a line fault or a broken part stops it until a person repairs it. Each night the database is copied, the copy is restored on the same server to prove that it opens, and it is then encrypted and sent to Cloudflare R2, so up to one day of data can be lost. What is missing: no declared recovery point or recovery time objective, no measured recovery onto another machine, and no copy of uploaded files in that backup. Apart from that, the host-neutral drill runs every week against a throwaway database built from the migrations, which proves the restore commands and the schema. As of 2026-12-25.',
+      'Summarised, with the gaps named. docs/runbooks/business-continuity.md states how each part is recovered, the evidence in the repository for it, and what is not measured: no declared recovery point or recovery time objective, no scheduled restore test against the production database, and no second region or provider for serving. Of the two restore drills, the host-neutral one runs against a throwaway database built from the migrations, which proves the restore commands and the schema but not that this deployment’s data restores. The point-in-time drill against the real database is run by a human, so the recovery point is a property of the configuration rather than a tested outcome. As of 2027-01-01.',
   },
 ];
 
@@ -274,9 +274,9 @@ const VERIFY = [
 
 const CHANGES = [
   {
-    label: '2026-12-25',
+    label: '2027-01-01',
     value:
-      'Six rows changed for the move to a server we run ourselves and one for how it is counted, with no review of the rest of the page. Business continuity evidence and the two documents behind it say that the service runs on one server, that each nightly backup is restored on that server before it is sent away, that up to one day of data can be lost, and that no recovery onto another machine has been measured. Production access governance names a second gap: the founder, who runs the server, can open the database directly, outside the log a workspace reads. It also no longer says that a refused read is logged or that a workspace can verify the log itself, and it says which changes to the log the check does not show. DPDP data residency says we run the database ourselves. Cloud maturity says /sla gives no uptime figure, because the 99.9% target was withdrawn. We hold no certificate for this server, and none that Neon, Vercel, Upstash or Cloudflare holds covers it. Database row-level isolation counted only the route files that name a connection helper in their own text. The count now follows each route through the shared helpers it uses, so it finds about two hundred more routes that reach the database, and it shows that the routes under row-level policy can reach the owner connection as well. The old and new figures count different things, so the difference is not a change in the protection.',
+      'Three rows are corrected, with no review of the rest of the page. Production access governance names a second gap: the founder, who holds the production credentials, can open the database directly, outside the log a workspace reads. It also no longer says that a refused read is logged or that a workspace can verify the log itself, and it says which changes to the log the check does not show. Cloud maturity says /sla gives no uptime figure, because the 99.9% target was withdrawn. Database row-level isolation counted only the route files that name a connection helper in their own text. The count now follows each route through the shared helpers it uses, so it finds about two hundred more routes that reach the database, and it shows that the routes under row-level policy can reach the owner connection as well. The old and new figures count different things, so the difference is not a change in the protection.',
   },
   {
     label: '2026-12-19',

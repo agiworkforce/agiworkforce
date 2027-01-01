@@ -4,7 +4,7 @@ title: AGI managed cloud
 path: /docs
 category: managed-cloud
 tags: managed cloud, hosted, open by default, waitlist, usage, metered, capacity, quota, limit
-updated: 2026-12-26
+updated: 2027-01-01
 description: How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.
 scope: public
 ---
@@ -47,8 +47,7 @@ not run on AGI-operated provider access.
 
 ## Where AGI managed cloud data is hosted
 
-Our primary database and sign-in service are in the United States. We run the
-database ourselves, on one server. The other
+Our primary database and sign-in service are in the United States. The other
 providers that handle hosted data, and the region each one gives, are listed on
 [/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer
 EU or UK residency hosting. Local conversations never leave your device in

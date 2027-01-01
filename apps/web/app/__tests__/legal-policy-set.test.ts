@@ -444,7 +444,7 @@ describe('legal policy set, where data is hosted', () => {
     for (const sentence of [
       'Our primary database and sign-in service are in the United States.',
       'personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States.',
-      'Cloud: a database on our own server (United States).',
+      'Cloud: Neon Postgres (United States).',
       'DPDP data residency said all hosting is in the United States; the primary database and sign-in service are.',
     ]) {
       expect(blanketClaims(sentence), sentence).toEqual([]);

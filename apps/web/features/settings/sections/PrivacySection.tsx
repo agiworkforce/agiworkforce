@@ -533,7 +533,7 @@ export function PrivacySection() {
             ))}
           </dl>
           <p style={{ margin: 'var(--space-2) 0 0' }}>
-            Cloud runs on our own server in the United States. See what each provider receives at{' '}
+            Our Cloud database is in the United States. See what each provider receives at{' '}
             <SettingsPageLink
               href="/subprocessors"
               style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}

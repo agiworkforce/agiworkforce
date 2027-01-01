@@ -338,13 +338,13 @@ describe('static support answers follow the catalogue and the registry', () => {
     }
     expect(answer).toContain(`${free} includes `);
     expect(answer).toContain(
-      `${premium} adds multi-step tasks, Deep Research, and image generation, and more models.`,
+      `${premium} adds more usage, multi-step tasks, Deep Research, and image generation, and more models.`,
     );
-    // Premium's monthly usage is not above Free's yet (D-2026-12-02-05), so none is claimed.
-    expect(getPlanCreditAllowance('premium').monthly).toBeLessThanOrEqual(
-      getPlanCreditAllowance('free').monthly,
-    );
-    expect(answer).not.toMatch(/usage/i);
+    for (const window of ['fiveHour', 'weekly', 'monthly'] as const) {
+      expect(getPlanCreditAllowance('premium')[window], window).toBeGreaterThan(
+        getPlanCreditAllowance('free')[window],
+      );
+    }
   });
 
   it('does not sell Chrome chat or an unreleased surface as a Premium addition', () => {

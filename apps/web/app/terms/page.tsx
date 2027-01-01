@@ -192,7 +192,7 @@ const DATA_PROTECTION_LEDGER: readonly LedgerRow[] = [
   {
     label: 'Where your data is processed',
     value:
-      'Our primary database and sign-in service are in the United States. We run the database ourselves, on one server. The other providers that receive your data, and the region each one gives, are listed at /subprocessors; some are listed as Global edge. We do not offer data residency in India or in the EU/UK, so using the service means your personal data is transferred to and processed in the United States and by the providers on that list. If residency is a requirement for you, we do not meet it.',
+      'Our primary database and sign-in service are in the United States. The other providers that receive your data, and the region each one gives, are listed at /subprocessors; some are listed as Global edge. We do not offer data residency in India or in the EU/UK, so using the service means your personal data is transferred to and processed in the United States and by the providers on that list. If residency is a requirement for you, we do not meet it.',
   },
   {
     label: 'Complaints',
@@ -412,13 +412,13 @@ export default function TermsPage() {
           <p>
             Cloud is offered as a <strong>public alpha</strong>. It is open by default, but it may
             change, break, lose features, or be discontinued, and capacity and model availability
-            may vary. It runs on one server, so it can be unavailable for hours or longer, and up to
-            a day of recent data can be lost if that server fails. No service level agreement
-            applies to it during alpha, and we give no uptime figure; what we do and do not commit
-            to is at <PageLink href="/sla">/sla</PageLink>. Keep your own copy of anything you
-            cannot afford to lose, and do not build a production dependency on Cloud without
-            accepting that. Local and BYOK modes run on your own device and your own provider
-            account respectively, and are not affected by this section.
+            may vary. It depends on one hosting provider and one database provider, so it can be
+            unavailable for hours or longer, and recent data can be lost if one of them fails. No
+            service level agreement applies to it during alpha, and we give no uptime figure; what
+            we do and do not commit to is at <PageLink href="/sla">/sla</PageLink>. Keep your own
+            copy of anything you cannot afford to lose, and do not build a production dependency on
+            Cloud without accepting that. Local and BYOK modes run on your own device and your own
+            provider account respectively, and are not affected by this section.
           </p>
         </Clause>
 

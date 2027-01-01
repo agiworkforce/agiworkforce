@@ -160,12 +160,11 @@ const ANNEX_II: readonly LedgerRow[] = [
     value: (
       <>
         <strong>In place:</strong> HTTPS on all deployed surfaces, with HSTS including subdomains
-        and preload. Cloudflare carries all traffic and passes it to AGI&rsquo;s server through an
-        encrypted tunnel, so that server opens no port to the internet.
+        and preload.
         <br />
         <strong>Limit:</strong> the encrypted connection from the user&rsquo;s device ends at
-        Cloudflare, which opens a second one to AGI. Cloudflare can therefore technically see
-        traffic as it passes.
+        Vercel, which runs the web application. Vercel can therefore technically see traffic as it
+        passes.
       </>
     ),
   },
@@ -173,14 +172,12 @@ const ANNEX_II: readonly LedgerRow[] = [
     label: 'Encryption at rest',
     value: (
       <>
-        <strong>In place:</strong> the disk of the server that holds the database is encrypted, and
-        opens only with a password after the server restarts. Backups are encrypted before they
-        leave the server. Files are stored with Cloudflare, which encrypts them at rest.
+        <strong>In place:</strong> storage is provided by the database and object-storage vendors
+        listed in Annex III, which encrypt at rest as a property of their platforms.
         <br />
-        <strong>Limit:</strong> disk encryption protects a server that is switched off or stolen,
-        not one that is running. AGI does not add a separate layer of encryption over stored
-        Customer content in the database or in file storage, and no third party has attested to this
-        setup.
+        <strong>Limit:</strong> this is a vendor property. AGI does not add a separate layer of
+        encryption over stored Customer content, and holds no third-party report attesting to the
+        vendors&rsquo; implementation.
       </>
     ),
   },
@@ -188,28 +185,26 @@ const ANNEX_II: readonly LedgerRow[] = [
     label: 'Hosting and availability',
     value: (
       <>
-        <strong>In place:</strong> AGI runs the web application, the database, the rate-limit store
-        and their logs on one server, which it operates itself in the United States. Every night a
-        copy of the database is restored on that server to prove that it opens, then encrypted and
-        stored with Cloudflare.
+        <strong>In place:</strong> Vercel runs the web application and keeps its logs, Neon the
+        database and Upstash the rate-limit store, each listed in Annex III. Neon keeps a history of
+        the database that AGI can go back to.
         <br />
-        <strong>Limit:</strong> there is no second server to take over, and the server is not in a
-        commercial data centre. A power cut, a line fault or a broken part stops the service until a
-        person repairs it. Up to one day of data can be lost. AGI states no uptime figure and no
-        recovery time, and uploaded files are not part of the nightly copy.
+        <strong>Limit:</strong> no second provider takes over when one of them is down. Recent data
+        can be lost. AGI states no uptime figure and no recovery time, has not measured a full
+        recovery, and uploaded files are not part of the database history.
       </>
     ),
   },
   {
-    label: 'Administration of the server',
+    label: 'Production administration',
     value: (
       <>
-        <strong>In place:</strong> one person at AGI, the founder, administers the server and holds
-        its password. Support access through the product needs a grant and is written to a log the
-        workspace can read.
+        <strong>In place:</strong> one person at AGI, the founder, holds the production credentials.
+        Support access through the product needs a grant and is written to a log the workspace can
+        read.
         <br />
-        <strong>Limit:</strong> that person can open the database directly on the server, and such
-        access is not written to the log the workspace can read.
+        <strong>Limit:</strong> that person can open the database directly, and such access is not
+        written to the log the workspace can read.
       </>
     ),
   },
@@ -263,8 +258,9 @@ const ANNEX_II: readonly LedgerRow[] = [
         the identity at the authentication provider. The job erases nothing while an active legal
         hold covers the account.
         <br />
-        <strong>Limit:</strong> deleted data can stay in an encrypted backup for up to 35 days.
-        Backups are not opened to remove one person. See section 09.
+        <strong>Limit:</strong> deleted data can stay in the vendors&rsquo; own snapshots and
+        database history for as long as the vendors keep them. AGI does not purge them separately.
+        See section 09.
       </>
     ),
   },
@@ -293,9 +289,8 @@ const ANNEX_II: readonly LedgerRow[] = [
         <strong>In place:</strong> changes pass repository guardrails, type checks, lint and focused
         tests, plus dependency and vulnerability scanning, before release.
         <br />
-        <strong>Limit:</strong> AGI holds no SOC 2, ISO 27001 or comparable third-party attestation,
-        and no certificate held by a sub-processor covers the server AGI operates. See /trust for
-        the dated compliance status.
+        <strong>Limit:</strong> AGI holds no SOC 2, ISO 27001 or comparable third-party attestation.
+        See /trust for the dated compliance status.
       </>
     ),
   },
@@ -364,7 +359,7 @@ const DPDP_DUTIES: readonly LedgerRow[] = [
   {
     label: 'Erasure on withdrawal or purpose end (s. 8(7))',
     value:
-      'AGI erases on the Customer’s instruction and on account deletion, by the mechanism and on the timetable in section 09, and imposes the same obligation on its sub-processors. The backup limit stated in section 09 applies here unchanged; it is not restated as narrower than it is.',
+      'AGI erases on the Customer’s instruction and on account deletion, by the mechanism and on the timetable in section 09, and imposes the same obligation on its sub-processors. The vendor-snapshot limit stated in section 09 applies here unchanged; it is not restated as narrower than it is.',
   },
   {
     label: 'Data Principal rights (ss. 11–14)',
@@ -379,7 +374,7 @@ const DPDP_DUTIES: readonly LedgerRow[] = [
   {
     label: 'Transfer outside India (s. 16)',
     value:
-      'AGI’s primary database and sign-in service are in the United States, and AGI runs the database itself. The other vendors in Annex III give their own regions, some of them Global edge, and AGI offers no Indian data residency. The Act permits transfer except to territories the Central Government restricts by notification; whether any notification affects a country personal data goes to is a question of the live list on the date you read this, and this DPA does not answer it for you.',
+      'AGI’s primary database and sign-in service are in the United States. The other vendors in Annex III give their own regions, some of them Global edge, and AGI offers no Indian data residency. The Act permits transfer except to territories the Central Government restricts by notification; whether any notification affects a country personal data goes to is a question of the live list on the date you read this, and this DPA does not answer it for you.',
   },
   {
     label: 'Significant Data Fiduciary (s. 10)',
@@ -647,11 +642,11 @@ export default function DpaPage() {
         <Clause id="s-06" labelledBy="agi-dpa-s06-title">
           <ClauseTitle id="agi-dpa-s06-title">06 &middot; International transfers</ClauseTitle>
           <p>
-            AGI&rsquo;s primary database and sign-in service are in the United States, and AGI runs
-            the database itself. The other vendors in Annex III give their own regions, some of them
-            Global edge. AGI does not currently offer European or United Kingdom data residency, so
-            personal data of EU, UK and Swiss data subjects is transferred to and processed in the
-            United States, and by the vendors in Annex III in the regions they give.
+            AGI&rsquo;s primary database and sign-in service are in the United States. The other
+            vendors in Annex III give their own regions, some of them Global edge. AGI does not
+            currently offer European or United Kingdom data residency, so personal data of EU, UK
+            and Swiss data subjects is transferred to and processed in the United States, and by the
+            vendors in Annex III in the regions they give.
           </p>
           <Terms caption="Transfer mechanism by region" rows={TRANSFER_LEDGER} />
           <p className="s-small">
@@ -703,12 +698,11 @@ export default function DpaPage() {
             cancel from Settings &gt; Account any time within the 24-hour window.
           </p>
           <p>
-            <strong>Backups.</strong> AGI makes an encrypted copy of the database every night and
-            keeps each copy for up to 35 days. Deleted data can remain in those copies for that
-            time. AGI does not open a backup to remove individual records. If AGI restores a backup,
-            it carries out again the account deletions made since that copy, before it opens the
-            service. Neon, which ran the database before AGI moved it to its own server, keeps the
-            copy from the day of the move until AGI deletes it, and Annex III names Neon until then.
+            <strong>Backups.</strong> Database history and object-storage snapshots are governed by
+            the vendors&rsquo; own retention configuration. AGI does not operate a separate process
+            that reaches into them to remove individual records, and does not claim one. If AGI
+            restores the database to an earlier moment, the deletion requests it already held at
+            that moment are carried out again on the next scheduled run.
           </p>
           <p>
             <strong>Data-subject requests.</strong> Where a data subject contacts AGI directly, AGI

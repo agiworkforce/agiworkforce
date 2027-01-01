@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead; the founder for every outward step
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 How the Free product becomes public on all six surfaces (Web, Desktop, Mobile, Chrome, CLI, VS Code):
 what must be true first, in which order, who says go, and how people are told. The same process serves
@@ -23,35 +23,17 @@ not read. Read the owner again before you trust a cell.
 
 ## Dates and what they mean
 
-Four things name 2027-01-01. The founder settled the order on 2026-12-29 (D-2026-12-29-01): the move first,
-the Free launch two calm weeks after it.
+The founder set the order on 2027-01-01 (D-2027-01-01-01): `main` goes live on Vercel and Neon at once, then again
+when its checks are green, and then the repository becomes private (D-2027-01-01-02). This replaces the order of
+D-2026-12-29-01. The move to our own machine has no date and does not hold up the launch.
 
-| Event                            | What is recorded                                                                                                                                                                                   | Source                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The production database is back  | Paused until about 2027-01-01. Until then nothing that needs an account can be relied on                                                                                                           | `docs/work/mac-studio-first-run.md`                                                                     |
-| The move to the Mac Studio       | The full stack runs there by 2027-01-01 (D-2026-12-25-02). Prepared, not done. The operator checklist asks for 30 days' notice to business customers, and gives 2027-01-25 if posted on 2026-12-26 | `docs/decisions/2026-12-25-zero-infrastructure-cost.md`; `docs/compliance/server-operator-checklist.md` |
-| The public Free launch           | Internal target, not announced. The site says "Release date to be announced"                                                                                                                       | `LAUNCH` in `apps/web/lib/marketing-constants.ts`                                                       |
-| The first day a plan may be sold | A floor, not a date to open (R-07)                                                                                                                                                                 | `docs/decisions/2026-11-28-recorded-founder-instructions.md`                                            |
-
-They depend on each other in four ways:
-
-- The database has to answer before migrations 0487 and later can run, and they must run before the code on
-  `main` serves (`docs/runbooks/release-rollback.md`).
-- The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security`,
-  `/sla`, `/data-use` and the help article `apps/web/content/support/enterprise-security.md`, "Data residency"; most dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
-  service on our own server. On the current hosting they would be untrue, and a production build on Vercel stops while they
-  say so (`apps/web/scripts/check-hosting-disclosure.mjs`). So the code on `main` and the
-  move belong together, unless the policy text is held back.
-- The move is one machine without a second. Its own plan asks for two calm weeks before the old hosting
-  ends.
-- A private repository stops the public CLI download until files are served from our own store
-  (`docs/runbooks/private-repository.md`, Part 1).
-
-**The order:** database back, move with the current `main` and run the
-waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The launch therefore has no date of its own: it is the day of the switch
-plus two calm weeks. If a business uses AGI, the switch waits until 30 days after the notice
-(`docs/compliance/server-operator-checklist.md`). A notice posted on 2026-12-29 allows the switch on 2027-01-28 and the
-launch on 2027-02-11; without a business among the accounts both can come as soon as the database answers.
+- Migrations 0487 and later run before the code on `main` serves (`docs/runbooks/release-rollback.md`).
+- The policy pages of 2027-01-01 describe Vercel and Neon. A production build on Vercel stops if their wording about
+  our own server comes back (`apps/web/scripts/check-hosting-disclosure.mjs`).
+- The first day a plan may be sold is a floor and not a date to open (R-07,
+  `docs/decisions/2026-11-28-recorded-founder-instructions.md`). Sales are a separate decision.
+- A private repository stops a CLI download that still comes from GitHub, so the site that serves downloads from our
+  own store goes live first (`docs/runbooks/private-repository.md`, Part 1).
 
 ## What is true today
 
@@ -101,7 +83,7 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 
 | Gate                                     | State on 2026-12-29                                                                                                                                                                                                                               | Owner                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The order of the events is decided       | Yes: the move, two calm weeks, the Free launch (D-2026-12-29-01)                                                                                                                                                                                  | Founder, this page                                                                            |
+| The order of the events is decided       | Yes: Vercel and Neon first, then a private repository (D-2027-01-01-01 and -02)                                                                                                                                                                   | Founder, this page                                                                            |
 | Proof of ownership in account recovery   | Open: nobody may use the recovery controls until it is decided, while the site offers recovery                                                                                                                                                    | Founder, `audit/decisions/open-questions.md`, 50                                              |
 | Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                                                                                                                         | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
 | Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                                                                                                                        | founder-actions, "[Security] Rotate the credentials"                                          |
