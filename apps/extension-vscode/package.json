@@ -78,7 +78,7 @@
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "AGI Code runs the AGI CLI against a checkout on disk, so agent mode, git, terminal commands and local developer sessions need a real filesystem. Open the repository locally, or through a remote, dev container or WSL window."
+      "description": "AGI Code runs the AGI CLI against a checkout on disk, so agent mode, git, terminal commands and local chats need a real filesystem. Open the repository locally, or through a remote, dev container or WSL window."
     }
   },
   "main": "./out/extension.js",
@@ -1654,7 +1654,7 @@
         "agiWorkforce.agent.thinking": {
           "type": "boolean",
           "default": false,
-          "description": "Enable extended thinking for cloud-backed editor utilities such as Explain, Fix, diagnostics, and inline completion. This setting does not affect local @agi, sidebar, or editor developer sessions, whose reasoning effort is controlled by the Effort setting."
+          "description": "Enable extended thinking for cloud-backed editor utilities such as Explain, Fix, diagnostics, and inline completion. This setting does not affect local @agi, sidebar, or editor chats, whose reasoning effort is controlled by the Effort setting."
         },
         "agiWorkforce.activateOnStartup": {
           "type": "boolean",

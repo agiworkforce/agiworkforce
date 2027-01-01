@@ -3753,7 +3753,7 @@ export function getWebviewContent(
         class="usage-progress"
         id="meterProgress"
         role="progressbar"
-        aria-label="AGI Managed Cloud plan usage"
+        aria-label="AGI Cloud plan usage"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="0"
@@ -3769,7 +3769,7 @@ export function getWebviewContent(
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
   <!-- ── Per-limit usage breakdown ── -->
-  <ul class="usage-bucket-list" id="meterBuckets" aria-label="Managed Cloud usage limits"></ul>
+  <ul class="usage-bucket-list" id="meterBuckets" aria-label="AGI Cloud usage limits"></ul>
   <!-- ── Usage meter collapsed pill ── -->
   <div class="usage-meter-collapsed" id="usageMeterCollapsed">
     <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details"><span class="codicon codicon-chevron-down" aria-hidden="true"></span> <span id="meterCollapsedLabel">Usage</span></button>
@@ -4551,9 +4551,9 @@ export function getWebviewContent(
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
       'user-api-key-missing': { label: 'Not set up', boundary: 'none', showProvider: false, title: 'No AGI sign-in and no saved provider key, so this chat cannot run yet. Sign in to AGI, add a provider key in Settings, or pick a model on this device' },
-      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
-      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
-      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Cloud - prompts are sent to AGI infrastructure' },
+      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include AGI Cloud developer access' },
+      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or AGI Cloud boundary' },
     };
 
     function renderSessionIdentity() {
@@ -4623,7 +4623,7 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing where this chat runs: Local, Your key, or AGI Cloud.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -4636,7 +4636,7 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or AGI Cloud chat can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -5143,7 +5143,7 @@ export function getWebviewContent(
             ? 'Review this workspace first'
             : 'Connect the developer runtime';
         if (copy) copy.textContent = workspaceRequired
-          ? 'Choose a folder to establish the developer-session scope.'
+          ? 'Choose a folder for this chat to work in.'
           : workspaceUntrusted
             ? 'Project context and tools stay disabled until you trust this workspace.'
             : 'AGI starts the AGI CLI in this folder to read files and run commands. Chat is ready once it connects.';
@@ -6692,7 +6692,7 @@ export function getWebviewContent(
       var autoModels = autoGroup && Array.isArray(autoGroup.models) ? autoGroup.models : [];
       var autoRow = autoModels.find(function(model) { return model.id === 'auto'; }) || autoModels[0] || null;
       var autoIds = autoModels.map(function(model) { return model.id; });
-      var boundaryTitles = { cloud: 'Managed Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
+      var boundaryTitles = { cloud: 'AGI Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
       var boundaries = [];
       var models = [];
       safeGroups.forEach(function(group) {
@@ -7748,7 +7748,7 @@ export function getWebviewContent(
         loading.className = 'sessions-sheet-empty';
         loading.setAttribute('role', 'status');
         loading.textContent = sessionsSource === 'local'
-          ? 'Loading developer sessions…'
+          ? 'Loading chats…'
           : 'Loading cloud sessions…';
         sessionsSheetList.appendChild(loading);
         return;

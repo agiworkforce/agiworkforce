@@ -3565,7 +3565,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         class="usage-progress"
         id="meterProgress"
         role="progressbar"
-        aria-label="AGI Managed Cloud plan usage"
+        aria-label="AGI Cloud plan usage"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="0"
@@ -3581,7 +3581,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
   <!-- ── Per-limit usage breakdown ── -->
-  <ul class="usage-bucket-list" id="meterBuckets" aria-label="Managed Cloud usage limits"></ul>
+  <ul class="usage-bucket-list" id="meterBuckets" aria-label="AGI Cloud usage limits"></ul>
   <!-- ── Usage meter collapsed pill ── -->
   <div class="usage-meter-collapsed" id="usageMeterCollapsed">
     <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details"><span class="codicon codicon-chevron-down" aria-hidden="true"></span> <span id="meterCollapsedLabel">Usage</span></button>
@@ -4413,9 +4413,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
       'user-api-key-missing': { label: 'Not set up', boundary: 'none', showProvider: false, title: 'No AGI sign-in and no saved provider key, so this chat cannot run yet. Sign in to AGI, add a provider key in Settings, or pick a model on this device' },
-      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
-      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
-      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Cloud - prompts are sent to AGI infrastructure' },
+      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include AGI Cloud developer access' },
+      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or AGI Cloud boundary' },
     };
 
     function renderSessionIdentity() {
@@ -4485,7 +4485,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing where this chat runs: Local, Your key, or AGI Cloud.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -4498,7 +4498,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or AGI Cloud chat can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -5005,7 +5005,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
             ? 'Review this workspace first'
             : 'Connect the developer runtime';
         if (copy) copy.textContent = workspaceRequired
-          ? 'Choose a folder to establish the developer-session scope.'
+          ? 'Choose a folder for this chat to work in.'
           : workspaceUntrusted
             ? 'Project context and tools stay disabled until you trust this workspace.'
             : 'AGI starts the AGI CLI in this folder to read files and run commands. Chat is ready once it connects.';
@@ -6554,7 +6554,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       var autoModels = autoGroup && Array.isArray(autoGroup.models) ? autoGroup.models : [];
       var autoRow = autoModels.find(function(model) { return model.id === 'auto'; }) || autoModels[0] || null;
       var autoIds = autoModels.map(function(model) { return model.id; });
-      var boundaryTitles = { cloud: 'Managed Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
+      var boundaryTitles = { cloud: 'AGI Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
       var boundaries = [];
       var models = [];
       safeGroups.forEach(function(group) {
@@ -7610,7 +7610,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         loading.className = 'sessions-sheet-empty';
         loading.setAttribute('role', 'status');
         loading.textContent = sessionsSource === 'local'
-          ? 'Loading developer sessions…'
+          ? 'Loading chats…'
           : 'Loading cloud sessions…';
         sessionsSheetList.appendChild(loading);
         return;
@@ -7934,7 +7934,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a chat","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -15376,7 +15376,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         class="usage-progress"
         id="meterProgress"
         role="progressbar"
-        aria-label="AGI Managed Cloud plan usage"
+        aria-label="AGI Cloud plan usage"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="0"
@@ -15392,7 +15392,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
   <!-- ── Per-limit usage breakdown ── -->
-  <ul class="usage-bucket-list" id="meterBuckets" aria-label="Managed Cloud usage limits"></ul>
+  <ul class="usage-bucket-list" id="meterBuckets" aria-label="AGI Cloud usage limits"></ul>
   <!-- ── Usage meter collapsed pill ── -->
   <div class="usage-meter-collapsed" id="usageMeterCollapsed">
     <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details"><span class="codicon codicon-chevron-down" aria-hidden="true"></span> <span id="meterCollapsedLabel">Usage</span></button>
@@ -16224,9 +16224,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
       'user-api-key-missing': { label: 'Not set up', boundary: 'none', showProvider: false, title: 'No AGI sign-in and no saved provider key, so this chat cannot run yet. Sign in to AGI, add a provider key in Settings, or pick a model on this device' },
-      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
-      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
-      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Cloud - prompts are sent to AGI infrastructure' },
+      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include AGI Cloud developer access' },
+      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or AGI Cloud boundary' },
     };
 
     function renderSessionIdentity() {
@@ -16296,7 +16296,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing where this chat runs: Local, Your key, or AGI Cloud.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -16309,7 +16309,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or AGI Cloud chat can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -16816,7 +16816,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
             ? 'Review this workspace first'
             : 'Connect the developer runtime';
         if (copy) copy.textContent = workspaceRequired
-          ? 'Choose a folder to establish the developer-session scope.'
+          ? 'Choose a folder for this chat to work in.'
           : workspaceUntrusted
             ? 'Project context and tools stay disabled until you trust this workspace.'
             : 'AGI starts the AGI CLI in this folder to read files and run commands. Chat is ready once it connects.';
@@ -18365,7 +18365,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       var autoModels = autoGroup && Array.isArray(autoGroup.models) ? autoGroup.models : [];
       var autoRow = autoModels.find(function(model) { return model.id === 'auto'; }) || autoModels[0] || null;
       var autoIds = autoModels.map(function(model) { return model.id; });
-      var boundaryTitles = { cloud: 'Managed Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
+      var boundaryTitles = { cloud: 'AGI Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
       var boundaries = [];
       var models = [];
       safeGroups.forEach(function(group) {
@@ -19421,7 +19421,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         loading.className = 'sessions-sheet-empty';
         loading.setAttribute('role', 'status');
         loading.textContent = sessionsSource === 'local'
-          ? 'Loading developer sessions…'
+          ? 'Loading chats…'
           : 'Loading cloud sessions…';
         sessionsSheetList.appendChild(loading);
         return;
@@ -19745,7 +19745,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a chat","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -27187,7 +27187,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         class="usage-progress"
         id="meterProgress"
         role="progressbar"
-        aria-label="AGI Managed Cloud plan usage"
+        aria-label="AGI Cloud plan usage"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="0"
@@ -27203,7 +27203,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
   <!-- ── Per-limit usage breakdown ── -->
-  <ul class="usage-bucket-list" id="meterBuckets" aria-label="Managed Cloud usage limits"></ul>
+  <ul class="usage-bucket-list" id="meterBuckets" aria-label="AGI Cloud usage limits"></ul>
   <!-- ── Usage meter collapsed pill ── -->
   <div class="usage-meter-collapsed" id="usageMeterCollapsed">
     <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details"><span class="codicon codicon-chevron-down" aria-hidden="true"></span> <span id="meterCollapsedLabel">Usage</span></button>
@@ -28035,9 +28035,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
       'user-api-key-missing': { label: 'Not set up', boundary: 'none', showProvider: false, title: 'No AGI sign-in and no saved provider key, so this chat cannot run yet. Sign in to AGI, add a provider key in Settings, or pick a model on this device' },
-      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
-      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
-      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Cloud - prompts are sent to AGI infrastructure' },
+      'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include AGI Cloud developer access' },
+      'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or AGI Cloud boundary' },
     };
 
     function renderSessionIdentity() {
@@ -28107,7 +28107,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing where this chat runs: Local, Your key, or AGI Cloud.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -28120,7 +28120,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or AGI Cloud chat can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -28627,7 +28627,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
             ? 'Review this workspace first'
             : 'Connect the developer runtime';
         if (copy) copy.textContent = workspaceRequired
-          ? 'Choose a folder to establish the developer-session scope.'
+          ? 'Choose a folder for this chat to work in.'
           : workspaceUntrusted
             ? 'Project context and tools stay disabled until you trust this workspace.'
             : 'AGI starts the AGI CLI in this folder to read files and run commands. Chat is ready once it connects.';
@@ -30176,7 +30176,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       var autoModels = autoGroup && Array.isArray(autoGroup.models) ? autoGroup.models : [];
       var autoRow = autoModels.find(function(model) { return model.id === 'auto'; }) || autoModels[0] || null;
       var autoIds = autoModels.map(function(model) { return model.id; });
-      var boundaryTitles = { cloud: 'Managed Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
+      var boundaryTitles = { cloud: 'AGI Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
       var boundaries = [];
       var models = [];
       safeGroups.forEach(function(group) {
@@ -31232,7 +31232,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         loading.className = 'sessions-sheet-empty';
         loading.setAttribute('role', 'status');
         loading.textContent = sessionsSource === 'local'
-          ? 'Loading developer sessions…'
+          ? 'Loading chats…'
           : 'Loading cloud sessions…';
         sessionsSheetList.appendChild(loading);
         return;
@@ -31556,7 +31556,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a chat","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;

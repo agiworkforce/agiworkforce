@@ -378,7 +378,7 @@ First run: to confirm
 | 2 | Click "QA VS" | A list titled "QA VS" with "Use in this chat" under "Actions" | 20 s |
 | 3 | Choose "Use in this chat" | A note that turns in this workspace now name "QA VS", and a small card "QA VS" with a cross ("Stop using this project") above the message box | 15 s |
 | 4 | Click the cross ("Stop using this project") | The card is gone | 5 s |
-| 5 | Click the model button in the message box | The list now has the heading "Managed Cloud" with providers under it, and "Reasoning effort" with its levels at the bottom when the chosen model takes one | 15 s |
+| 5 | Click the model button in the message box | The list now has the heading "AGI Cloud" with providers under it, and "Reasoning effort" with its levels at the bottom when the chosen model takes one | 15 s |
 | 6 | Click "Auto" | The list closes, the button reads "Auto" and an effort such as "Medium", and a microphone ("Dictate with AGI Cloud") stands left of the send arrow | 10 s |
 | 7 | Click "More actions" | The menu opens | 5 s |
 | 8 | Click "Customize" | It opens to its list | 5 s |

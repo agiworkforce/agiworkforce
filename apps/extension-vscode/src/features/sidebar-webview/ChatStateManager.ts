@@ -3354,7 +3354,7 @@ export class ChatStateManager {
             : autoBoundary === 'byok'
               ? 'Auto uses your configured providers; requests go directly to them'
               : autoBoundary === 'cloud'
-                ? 'Auto routes within your Managed Cloud plan'
+                ? 'Auto routes within your AGI Cloud plan'
                 : tier === undefined || tier === 'local'
                   ? 'Sign in or add a provider key to use Auto'
                   : managedAutoUnlockText(),
@@ -3481,7 +3481,7 @@ export class ChatStateManager {
         : group.boundary === 'byok'
           ? `Your providers, ${heading}`
           : group.boundary === 'cloud'
-            ? `Managed Cloud, ${heading}`
+            ? `AGI Cloud, ${heading}`
             : `Unavailable, ${heading}`;
       group.description = keyMissing
         ? // The sheet lists every such provider under one heading; each row names its own.
@@ -6031,7 +6031,7 @@ export class ChatStateManager {
             type: 'runtimeStatus',
             payload: {
               status: 'workspace-required',
-              message: 'Open a folder or workspace to start a workspace-scoped developer session.',
+              message: 'Open a folder or workspace to start a workspace-scoped chat.',
             },
           });
           return [];
@@ -6903,7 +6903,7 @@ export class ChatStateManager {
       ) {
         const thread = await runtime.startThread({
           cwd,
-          title: text.trim().slice(0, 80) || 'Developer session',
+          title: text.trim().slice(0, 80) || 'Chat',
           model: requestedModel,
           ...(requestedLocalProvider === undefined ? {} : { provider: requestedLocalProvider }),
         });
@@ -6947,7 +6947,7 @@ export class ChatStateManager {
 
       const thread = this._thread;
       if (thread === undefined) {
-        throw new Error('The local runtime did not establish a developer session.');
+        throw new Error('The local runtime did not establish a chat.');
       }
       if (!threadCreated) {
         const writable = await this._prepareToWrite(thread);
@@ -7552,7 +7552,7 @@ export class ChatStateManager {
     }
     if (!this._canDictate()) {
       notify({
-        error: 'Dictation works in Auto drafts and Managed Cloud sessions in a trusted workspace.',
+        error: 'Dictation works in Auto drafts and AGI Cloud sessions in a trusted workspace.',
       });
       return;
     }
@@ -8591,7 +8591,7 @@ export class ChatStateManager {
         this._post({
           type: 'token',
           payload: {
-            text: `\n\n> **MCP unavailable**: ${event.message ?? 'Local MCP integrations could not be loaded. The developer session will continue without them.'}`,
+            text: `\n\n> **MCP unavailable**: ${event.message ?? 'Local MCP integrations could not be loaded. The chat will continue without them.'}`,
           },
         });
       }

@@ -1685,28 +1685,35 @@ export async function manageProviderKeys(adapter: CliCapabilityAdapter): Promise
       load: async () => {
         const result = await adapter.call<ProviderKeyList>('providerKeys');
         if (result.status !== 'ok') return result;
+        if (result.value.providers.length === 0) return { status: 'ok', value: [] };
         return {
           status: 'ok',
-          value: result.value.providers.map((provider) => ({
-            label: `$(${provider.configured ? 'key' : 'circle-large-outline'}) ${provider.label}`,
-            description: provider.configured ? 'Key saved' : 'No key',
-            detail: `Saved in ${result.value.storage}, or read from ${provider.envVar}`,
-            followUp: { run: () => setProviderKey(adapter, provider), reopen: true },
-            ...(provider.configured
-              ? {
-                  actions: [
-                    removeAction(async () =>
-                      (await confirmRemoval(
-                        `Remove your ${provider.label} API key?`,
-                        `It is deleted from ${result.value.storage}, and ${provider.label} models leave Your providers until you add a key again.`,
-                      ))
-                        ? adapter.call('providerKeysRemove', provider.provider)
-                        : undefined,
-                    ),
-                  ],
-                }
-              : {}),
-          })),
+          value: [
+            {
+              label: `Keys are saved in ${result.value.storage}.`,
+              kind: vscode.QuickPickItemKind.Separator,
+            },
+            ...result.value.providers.map((provider) => ({
+              label: `$(${provider.configured ? 'key' : 'circle-large-outline'}) ${provider.label}`,
+              description: provider.configured ? 'Key saved' : 'No key',
+              detail: `Can also be read from ${provider.envVar}`,
+              followUp: { run: () => setProviderKey(adapter, provider), reopen: true },
+              ...(provider.configured
+                ? {
+                    actions: [
+                      removeAction(async () =>
+                        (await confirmRemoval(
+                          `Remove your ${provider.label} API key?`,
+                          `It is deleted from ${result.value.storage}, and ${provider.label} models leave Your providers until you add a key again.`,
+                        ))
+                          ? adapter.call('providerKeysRemove', provider.provider)
+                          : undefined,
+                      ),
+                    ],
+                  }
+                : {}),
+            })),
+          ],
         };
       },
     },

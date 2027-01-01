@@ -1102,9 +1102,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       (thread) => !isCloudThread(thread),
     );
     if (threads.length === 0) {
-      vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: No developer sessions in this window.`,
-      );
+      vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: No chats in this window.`);
       return undefined;
     }
     const picked = await vscode.window.showQuickPick(
@@ -1775,17 +1773,17 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const id =
         typeof idOrItem === 'string'
           ? idOrItem
-          : (idOrItem?.thread ?? (await pickDeveloperSession('Open which session?')))?.id;
+          : (idOrItem?.thread ?? (await pickDeveloperSession('Open which chat?')))?.id;
       if (id === undefined) return;
       await revealFirstPartyChat();
       await sidebarProvider.resumeConversation(id);
     }),
 
     register('agi-workforce.deleteConversation', async (item?: ConversationTreeItem) => {
-      const thread = item?.thread ?? (await pickDeveloperSession('Archive which session?'));
+      const thread = item?.thread ?? (await pickDeveloperSession('Archive which chat?'));
       if (thread === undefined) return;
       const choice = await vscode.window.showWarningMessage(
-        `Archive developer session "${thread.title}"?`,
+        `Archive the chat "${thread.title}"?`,
         { modal: true },
         'Archive',
       );
@@ -1793,38 +1791,33 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         try {
           const archived = await conversationTreeProvider.archiveThread(thread.id);
           if (!archived) {
-            void vscode.window.showWarningMessage(
-              `${PRODUCT_NAMES.code}: Developer session not found.`,
-            );
+            void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Chat not found.`);
           }
         } catch (error) {
           void vscode.window.showWarningMessage(
-            noticeText(
-              error instanceof Error ? error.message : 'Could not archive the conversation.',
-            ),
+            noticeText(error instanceof Error ? error.message : 'Could not archive the chat.'),
           );
         }
       }
     }),
 
     register('agi-workforce.permanentlyDeleteConversation', async (item?: ConversationTreeItem) => {
-      const thread =
-        item?.thread ?? (await pickDeveloperSession('Permanently delete which session?'));
+      const thread = item?.thread ?? (await pickDeveloperSession('Permanently delete which chat?'));
       if (thread === undefined) return;
       const choice = await vscode.window.showWarningMessage(
-        `Permanently delete developer session "${thread.title}"?`,
+        `Delete the chat "${thread.title}" for good?`,
         {
           modal: true,
           detail:
-            "Its transcript, approvals and file changes are deleted from this computer for every AGI app. This can't be undone. Archive it to keep it.",
+            "This removes its messages, approvals and saved undo points from this computer, for every AGI app. Your own files stay as they are. This can't be undone. Archive it to keep it.",
         },
-        'Delete Permanently',
+        'Delete permanently',
       );
-      if (choice !== 'Delete Permanently') return;
+      if (choice !== 'Delete permanently') return;
       try {
         const deleted = await conversationTreeProvider.deleteThread(thread.id);
         if (!deleted) {
-          vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Developer session not found.`);
+          vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Chat not found.`);
         }
       } catch (error) {
         vscode.window.showErrorMessage(
@@ -1837,10 +1830,10 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi-workforce.forkConversation', async (item?: ConversationTreeItem) => {
       const requestingChat = focusedChat();
-      const thread = item?.thread ?? (await pickDeveloperSession('Fork which session?'));
+      const thread = item?.thread ?? (await pickDeveloperSession('Fork which chat?'));
       if (thread === undefined) return;
       const title = await vscode.window.showInputBox({
-        prompt: 'Name for the forked session',
+        prompt: 'Name for the forked chat',
         value: `${thread.title} (fork)`,
         ignoreFocusOut: true,
       });
@@ -1850,7 +1843,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         title.trim() === '' ? undefined : title.trim(),
       );
       if (forkedId === null) {
-        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Developer session not found.`);
+        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Chat not found.`);
         return;
       }
       await copyTypedMessages(context.workspaceState, thread.id, forkedId);

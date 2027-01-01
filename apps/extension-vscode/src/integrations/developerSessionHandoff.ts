@@ -194,7 +194,7 @@ const SOURCE_LABELS: Record<DeveloperSessionSource, MessageKey> = {
 const TRUST_LABELS: Record<DeveloperSessionTrustMode, string> = {
   local: 'Local',
   byok: 'Your key',
-  managed: 'Managed',
+  managed: 'AGI Cloud',
   unknown: 'Unknown',
 };
 
