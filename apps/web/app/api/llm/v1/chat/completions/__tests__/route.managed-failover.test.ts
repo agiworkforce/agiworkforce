@@ -834,8 +834,17 @@ describe.each([true, false])('a turn that replaces an earlier one (streaming: %s
     const response = await replacing();
 
     expect(response.status).toBe(503);
+    // The answer was already made, so what it cost is booked with the release.
     expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        absorbedProviderCostMicrousd: expect.any(Number),
+      }),
     );
+    const [[settled]] = managedUsageMocks.finalize.mock.calls as [
+      [{ absorbedProviderCostMicrousd: number }],
+    ];
+    expect(settled.absorbedProviderCostMicrousd).toBeGreaterThan(0);
   });
 });

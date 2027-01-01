@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: repo-operability-${{ github.workflow }}-${{ github.ref }}
@@ -15,6 +16,7 @@ permissions:
 
 jobs:
   llm-operability:
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
@@ -204,6 +206,7 @@ jobs:
   # the known-malicious fixture, then applies it to every skill package
   # actually vendored in this repo.
   skill-supply-chain:
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: *linux
     timeout-minutes: 20
     steps:

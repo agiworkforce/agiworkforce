@@ -624,6 +624,88 @@ describe('buildAdapterStreamResponse, what an answerless turn is charged', () =>
     );
   });
 
+  const freeTurn = () =>
+    ({
+      ...makeProcessed(),
+      estimatedPromptTokens: 700,
+      freeTrial: { kind: 'free_trial', userId: 'user-1', requestId: 'r', reservedMicrousd: 50_000 },
+    }) as unknown as ProcessedRequest;
+  /** The chunks arrive, and then the reader leaves while the provider works on. */
+  const leftAfter = async (chunks: StreamChunk[], processed: ProcessedRequest) => {
+    async function* working(): AsyncIterable<StreamChunk> {
+      yield* chunks;
+      await new Promise(() => undefined);
+    }
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as never,
+      working(),
+      processed,
+      'user-1',
+      Date.now(),
+      'legacy-web',
+    );
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.cancel().catch(() => undefined);
+  };
+
+  it('books an estimate when the reader leaves while the model only thought', async () => {
+    const thought: StreamChunk[] = [{ type: 'thinking-delta', delta: 'Let me see. '.repeat(40) }];
+    await leftAfter(thought, paid({ estimatedPromptTokens: 700 }));
+    expect(settled()).toMatchObject({
+      outcome: 'failed',
+      absorbedProviderCostMicrousd: 9_000,
+      absorbedReason: 'attempt_abandoned',
+    });
+    const counted = { promptTokens: 700, completionTokens: expect.any(Number) };
+    expect(LLMCostCalculator.calculateCostMicrousd).toHaveBeenLastCalledWith(
+      'anthropic',
+      'fixture-model',
+      expect.objectContaining(counted),
+      undefined,
+      expect.anything(),
+    );
+
+    await leftAfter(thought, freeTurn());
+    expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'cancelled',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 9_000 },
+        usage: expect.objectContaining(counted),
+      }),
+    );
+  });
+
+  it.each([
+    ['503', true],
+    ['400', false],
+  ])('says whether the provider alone failed the turn, for status %s', async (code, fault) => {
+    const broken: StreamChunk[] = [
+      { type: 'thinking-delta', delta: 'Let me see.' },
+      { type: 'error', message: 'the provider answered', code, retryable: false },
+      { type: 'stop', reason: 'error' },
+    ];
+    await run(broken, paid({ estimatedPromptTokens: 700 }));
+    expect(settled()).toMatchObject({ outcome: 'failed', absorbedProviderCostMicrousd: 9_000 });
+    expect((settled() as { neverCharged?: boolean }).neverCharged).toBe(fault ? true : undefined);
+
+    await run(broken, freeTurn());
+    const [free] = vi.mocked(settleFreeTrialRequest).mock.calls[0]!;
+    expect(free.neverCharged).toBe(fault ? true : undefined);
+  });
+
+  it('books nothing for a call the provider refused', async () => {
+    await run(
+      [
+        { type: 'error', message: 'the provider answered', code: '400', retryable: false },
+        { type: 'stop', reason: 'error' },
+      ],
+      paid({ estimatedPromptTokens: 700 }),
+    );
+    expect(settled()).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    expect(settled()).not.toHaveProperty('absorbedProviderCostMicrousd');
+  });
+
   it('charges a Free turn nothing, and books our cost', async () => {
     await run([COUNTS, { type: 'stop', reason: 'end_turn' }], {
       ...makeProcessed(),
@@ -660,14 +742,19 @@ describe('buildAdapterStreamResponse, what an answerless turn is charged', () =>
       {},
     ],
     [
-      'nothing, because the API caller allowed it no room',
+      'nothing for an API call that ran out of room',
       [COUNTS, { type: 'stop', reason: 'max_tokens' }],
-      { chatSurface: 'api', chatRequest: { ...makeProcessed().chatRequest, max_tokens: 1 } },
+      { chatSurface: 'api' },
     ],
     [
-      'nothing, because the API caller gave a stop sequence',
-      [COUNTS, { type: 'stop', reason: 'stop_sequence' }],
-      { chatSurface: 'api', chatRequest: { ...makeProcessed().chatRequest, stop: ['.'] } },
+      'nothing for an API call that ended',
+      [COUNTS, { type: 'stop', reason: 'end_turn' }],
+      { chatSurface: 'api' },
+    ],
+    [
+      'one space for an API call that ended',
+      [{ type: 'text-delta', delta: ' ' }, COUNTS, { type: 'stop', reason: 'end_turn' }],
+      { chatSurface: 'api' },
     ],
     [
       'the reasoning a developer API caller keeps',

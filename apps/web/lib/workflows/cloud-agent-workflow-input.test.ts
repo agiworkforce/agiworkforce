@@ -265,6 +265,7 @@ describe('cloud agent workflow input', () => {
         surface: 'mobile',
       } satisfies Required<UsageAttribution>,
       artifactSubjectKey: 'published:6f1c2a7e-0b1d-4c3e-9a8f-1234567890ab',
+      unchargedDayMicrousd: 1_000,
     };
     const { kind: _kind, ...reservation } = full;
     processed.managedUsage = { ...processed.managedUsage!, ...reservation };

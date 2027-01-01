@@ -573,7 +573,7 @@ async function settleBilling(
   outcome: WorkflowTerminalOutcome,
   usage: Awaited<ReturnType<typeof getCloudAgentExecutionUsage>>,
   errorClass: string | undefined,
-  uncharged: boolean,
+  { uncharged, neverCharged }: { uncharged: boolean; neverCharged: boolean },
 ): Promise<{ costCents: number | null; costMicrousd: number | null }> {
   const provider = serving.provider;
   const model = serving.chatRequest.model;
@@ -596,7 +596,7 @@ async function settleBilling(
       reason: `cloud_agent_workflow_${outcome}`,
       cancelled: outcome === 'cancelled' || outcome === 'failed',
       stopped: outcome === 'cancelled',
-      ...(uncharged ? { uncharged } : {}),
+      ...(uncharged ? { uncharged, neverCharged } : {}),
       attempt,
     });
     return {
@@ -612,6 +612,7 @@ async function settleBilling(
     // would leave free budget reserved against a turn that is no longer running.
     outcome: outcome === 'awaiting_input' || outcome === 'paused' ? 'completed' : outcome,
     attempt,
+    ...(neverCharged ? { neverCharged } : {}),
     provider,
     model,
     cost: (uncharged ? absorbedTurnCost : observedTurnCost)(usage, { provider, model }),
@@ -670,6 +671,8 @@ export interface WorkflowSafetyStop {
   readonly declinedSentenceShown?: boolean;
   /** The run ended on a safety stop, before or after some text: no ad facts. */
   readonly safetyStopped?: boolean;
+  /** The step that ended the run failed on the provider's side alone (`ToolLoopOptions.onProviderFault`). */
+  readonly providerFault?: boolean;
 }
 
 /** The class a provider block was always settled under (`classifyEmptyTurn`). */
@@ -706,7 +709,7 @@ export async function settleWorkflowInvocation(
     declined ? 'failed' : outcome,
     usage,
     declined ? SAFETY_DECLINED_ERROR_CLASS : errorClass,
-    uncharged,
+    { uncharged, neverCharged: uncharged && safetyStop.providerFault === true },
   );
 
   if (servingRequest.freeLane && usage.providerCalls > 0) {

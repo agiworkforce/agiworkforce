@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 
 import { allowOnlyTestDatabase } from '@/lib/services/__tests__/fixtures/local-only-network';
 
+type KeyValueModule = typeof import('@/lib/server/key-value');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type UrlFetchModule = typeof import('@/lib/url-fetch/url-fetch-tool');
 type AdapterProvidersModule =
@@ -70,6 +71,11 @@ const world = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/key-value', async (importOriginal) => {
+  const { createMemoryKeyValueStore } = await import('@agiworkforce/key-value');
+  const store = createMemoryKeyValueStore();
+  return { ...(await importOriginal<KeyValueModule>()), getKeyValueStore: () => store };
+});
 vi.mock('workflow', () => ({ sleep: async () => undefined }));
 vi.mock('workflow/api', () => ({
   start: async (_workflow: unknown, [input]: [unknown]) => {
@@ -327,6 +333,8 @@ export function useLiveCouncil(): void {
     for (const person of people) {
       await service.execute('delete from public.cloud_agent_runs where user_id = $1', [person]);
       await service.execute('delete from public.web_conversations where user_id = $1', [person]);
+      // The plan breaker sizes each plan's day by its subscribers, whoever made them.
+      await service.execute('delete from public.subscriptions where user_id = $1', [person]);
     }
     await service.dispose();
   });

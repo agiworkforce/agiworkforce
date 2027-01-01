@@ -575,11 +575,17 @@ export function absorbedTurnCost(
  * How a run without a reader settles once it failed. What its tools did is charged; a run that gave
  * nothing at all costs the account nothing, and what the provider billed is booked as absorbed.
  */
-export function failedRunSettlement(run: { spentMicrousd: number; delivered: boolean }): {
+export function failedRunSettlement(run: {
+  spentMicrousd: number;
+  delivered: boolean;
+  /** The provider failed by itself, so the account's day for uncharged turns never charges the run. */
+  neverCharged?: boolean;
+}): {
   outcome: 'completed' | 'failed';
   actualCostMicrousd: number;
   absorbedProviderCostMicrousd?: number;
   absorbedReason?: string;
+  neverCharged?: true;
 } {
   if (run.spentMicrousd <= 0) return { outcome: 'failed', actualCostMicrousd: 0 };
   if (run.delivered) return { outcome: 'completed', actualCostMicrousd: run.spentMicrousd };
@@ -588,6 +594,7 @@ export function failedRunSettlement(run: { spentMicrousd: number; delivered: boo
     actualCostMicrousd: 0,
     absorbedProviderCostMicrousd: run.spentMicrousd,
     absorbedReason: 'provider_failed_after_output',
+    ...(run.neverCharged ? { neverCharged: true as const } : {}),
   };
 }
 
@@ -612,8 +619,10 @@ export interface FinalizeObservedManagedUsageInput {
   cancelled?: boolean;
   /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
   stopped?: boolean;
-  /** The turn failed and is not charged: what it cost is booked as absorbed spend. */
+  /** The turn failed and is not charged while the account's day has room: what it cost is booked as absorbed spend. */
   uncharged?: boolean;
+  /** An uncharged turn the provider failed by itself: the day never charges it. */
+  neverCharged?: boolean;
   cpst?: CpstUsageFields;
   attempt?: GenerationAttempt | null;
 }
@@ -672,6 +681,7 @@ export function finalizeObservedManagedUsage(
       actualCostMicrousd: 0,
       absorbedProviderCostMicrousd: observedProviderCostMicrousd(input.usage, pricing),
       absorbedReason: 'provider_failed_after_output',
+      ...(input.neverCharged ? { neverCharged: true } : {}),
       usage: {
         accounting: 'released_failed_turn',
         reason: input.reason,

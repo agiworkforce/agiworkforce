@@ -444,9 +444,13 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
   });
 
   let safetyDeclined = false;
+  let providerFault = false;
   const generator = runToolLoop(processed, {
     onSafetyDeclined: () => {
       safetyDeclined = true;
+    },
+    onProviderFault: (fault) => {
+      providerFault = fault;
     },
     mcpTools: input.mcpTools,
     approvalMode: input.approvalMode,
@@ -653,6 +657,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
     runJournal: { db: input.db, userId: input.userId, runId: input.runId },
     persistsRunContinuation: Boolean(input.continuation),
     safetyDeclined: () => safetyDeclined,
+    providerFault: () => providerFault,
     onTerminal: async (outcome, details) => {
       // The durable transport resolves the predecessor lease inside
       // settleWorkflowInvocation. Inline owes the same write: without it the

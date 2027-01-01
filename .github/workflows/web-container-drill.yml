@@ -23,6 +23,7 @@ concurrency:
 jobs:
   boot-outside-the-platform:
     name: Boot the web image with no platform services
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 75
     services:

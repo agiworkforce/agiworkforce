@@ -36,7 +36,7 @@ describe('usage warning from a usage snapshot', () => {
 
   it('states a paid limit as a share of the plan, never in credits (owner decision 2026-12-02)', () => {
     const headline = usageWarningFromSnapshot(snapshot('premium'))?.headline ?? '';
-    expect(headline).toMatch(/limit reached$/);
+    expect(headline).toMatch(/^You've reached your limit/);
     expect(headline).not.toMatch(/credit/i);
   });
 });
@@ -78,7 +78,7 @@ describe('the usage notice line (mobile/VQ-2)', () => {
 
   it('keeps a paid headline as it is and drops the reset when none is known', () => {
     const warning = usageWarningFromSnapshot(snapshot('premium'));
-    expect(warning && usageLimitLine(warning)).toMatch(/limit reached$/);
+    expect(warning && usageLimitLine(warning)).toMatch(/^You've reached your limit/);
     const free = usageWarningFromSnapshot(snapshot('free'));
     expect(free && usageLimitLine(free)).toBe('Free limit reached');
   });
@@ -86,10 +86,12 @@ describe('the usage notice line (mobile/VQ-2)', () => {
   it('calls a window reached only at 100, not when 99.9 rounds to it', () => {
     const almost = { ...snapshot('premium'), sessionUsagePercentage: 99.9 };
     const warning = usageWarningFromSnapshot(almost);
-    expect(warning?.headline).not.toMatch(/limit reached/);
+    expect(warning?.headline).not.toMatch(/reached/);
     expect(warning?.headline).toMatch(/99%/);
     expect(warning?.percentRemaining).toBeGreaterThan(0);
 
-    expect(usageWarningFromSnapshot(snapshot('premium'))?.headline).toMatch(/limit reached$/);
+    expect(usageWarningFromSnapshot(snapshot('premium'))?.headline).toMatch(
+      /^You've reached your limit/,
+    );
   });
 });

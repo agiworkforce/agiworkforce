@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 What a credit is, what it buys, in which order allowances and credits are spent, and the rules for
 bought and granted credits. Prices, checkout and the subscription lifecycle are in
@@ -41,6 +41,9 @@ only adds what the server did not hear, never past what was held
 when its provider had started it and did not stop, its seconds still count toward the plan's monthly video limit
 (`VIDEO_USES_ITS_SECONDS` in `apps/web/lib/services/tier-unit-quota-service.ts`).
 
+A turn that gave the person nothing is not charged. An account has a daily allowance for such turns, a share of
+its plan's weekly one (`apps/web/lib/services/uncharged-day.ts`); past it they are charged what they cost.
+
 What a plan's allowance may cost us against its price is checked by
 `channelSellability` (`docs/architecture/billing-and-pricing.md`, section 3); the figures are in the
 private business archive.
@@ -72,8 +75,8 @@ for each plan, and are not copied here. The rules behind them:
 - Free's short window is 24 hours, not five. From 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`) Free is a
   fifth of Premium in every window (D-2026-12-24-06). Until then, while people are testing, it has a
   larger allowance, and a month that began before the date keeps it. The first month after such a month
-  counts its day and its week from its own start (`FREE_USAGE_SNAPSHOT_SQL` in
-  `apps/web/lib/services/free-trial-service.ts`).
+  counts its day and its week from its own start, and an account's months are counted in UTC
+  (`FREE_USAGE_SNAPSHOT_SQL` in `apps/web/lib/services/free-trial-service.ts`).
 - A limit of zero means no managed usage. A missing limit (`null`) means that window does not apply.
 
 On every paid plan, proprietary models (closed

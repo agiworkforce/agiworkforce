@@ -58,6 +58,7 @@ import {
   loadProjectMemoryScope,
   managedMemoryContextLoader,
 } from '@/lib/services/managed-memory-context-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import {
   createObservedProviderUsage,
   failedRunSettlement,
@@ -88,7 +89,9 @@ import {
   runScheduledToolLoop,
   unattendedKillSwitchSubject,
   unattendedToolLoopPricing,
+  unreportedCallMicrousd,
   withheldToolsDirective,
+  type RunProgress,
   type ScheduledCompletion,
   type ScheduledMessages,
   type ScheduledToolPlan,
@@ -680,7 +683,7 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     }
 
     const observedUsage = createObservedProviderUsage();
-    const progress = { delivered: false };
+    const progress: RunProgress = { delivered: false };
     let emptyAnswerMicrousd = 0;
     let providerCompleted = false;
     try {
@@ -731,7 +734,9 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
         : await runScheduledCompletion({ messages, route, signal: input.signal });
       const stopped = input.observer?.stopped() === true;
       if (!completion.approval && !completion.text && !stopped) {
-        emptyAnswerMicrousd = completion.costMicrousd;
+        emptyAnswerMicrousd =
+          completion.costMicrousd ||
+          (toolLoopRunnable ? 0 : unreportedCallMicrousd(route, estimatedPromptTokens));
         throw new Error('The model returned no text for this Slack message');
       }
       providerCompleted = true;
@@ -784,12 +789,22 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
         const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
           ? observedProviderUsageLedgerMicrousd(observedUsage, unattendedToolLoopPricing(route))
           : emptyAnswerMicrousd;
+        const unreportedMicrousd =
+          toolLoopRunnable || observedCostMicrousd > 0
+            ? 0
+            : unreportedCallMicrousd(route, estimatedPromptTokens, {
+                error,
+                signal: input.signal,
+              });
         try {
           await finalizeManagedUsageRequest({
             ...reservation,
             ...failedRunSettlement({
-              spentMicrousd: observedCostMicrousd,
-              delivered: progress.delivered || input.signal.aborted,
+              spentMicrousd: observedCostMicrousd || unreportedMicrousd,
+              delivered: progress.delivered || (input.signal.aborted && unreportedMicrousd === 0),
+              neverCharged: toolLoopRunnable
+                ? progress.providerFault === true
+                : !input.signal.aborted && errorIsProviderFailure(error),
             }),
             usage: {
               type: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder (finance), with the billing engineer
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 How the product records what it pays providers and vendors, how shared cost is spread, how revenue
 and margin are computed in the operator console, and how the numbers are checked against the
@@ -71,7 +71,9 @@ flowchart LR
 (`apps/web/lib/services/managed-usage-request-service.ts`), which writes the row through
 `recordSettledProviderCost` in `apps/web/lib/services/cogs-ledger-service.ts`. A finished video writes
 its own row, because it settles in its own database function. Free writes rows too, with a customer
-charge of zero. An answer that came from our cache writes a row with no cost and the cost that was
+charge of zero. A turn that gave the person nothing writes a row with no customer charge while the account's
+day for uncharged turns has room, and an ordinary charged row after that (`chat-turn-pipeline.md`, "Settlement
+and storage"). An answer that came from our cache writes a row with no cost and the cost that was
 avoided.
 
 The product improvement engine is on main and switched off. Its analyst's model calls write rows with no

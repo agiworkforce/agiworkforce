@@ -1,0 +1,46 @@
+{
+  "$comment": "What each workflow does once the repository is private (D-2027-01-01-02). scripts/lib/private-workflows.mjs holds every file in .github/workflows to one of these lists. How the checks run instead: docs/development/ci-and-deploys.md, \"Checks without GitHub\".",
+  "byHand": [
+    "actions-pinned-check.yml",
+    "bot-author-gate-check.yml",
+    "ci.yml",
+    "codeql-analysis.yml",
+    "codeql.yml",
+    "cross-version-compatibility.yml",
+    "db-restore-drill.yml",
+    "e2e-tests.yml",
+    "evals.yml",
+    "guardian.yml",
+    "repo-operability.yml",
+    "security-scanning.yml",
+    "test-l1.yml",
+    "web-container-drill.yml"
+  ],
+  "switchedOff": {
+    "clerk-bot-protection.yml": "reads the live sign-up every day; by hand: node scripts/check-clerk-bot-protection.mjs --target production",
+    "env-drift.yml": "needs a credential of an environment, which GitHub ignores in a private repository on the Free plan",
+    "model-probe.yml": "calls every model provider each week with keys stored on GitHub",
+    "rollback-drill.yml": "needs a credential of an environment, which GitHub ignores in a private repository on the Free plan"
+  },
+  "unchanged": {
+    "agiworkforce-bot.yml": "answers a comment of the owner; nothing runs for any other event",
+    "android-launch.yml": "called by the mobile release; its own pull request trigger covers only its own two files",
+    "build-windows-release.yml": "release",
+    "ci-failure-attribution.yml": "follows a failed CI run of main, of which there is none",
+    "cleanup-production-queue.yml": "follows a green CI run of main, of which there is none",
+    "deploy-production.yml": "deploy",
+    "deploy-signaling-server.yml": "deploy",
+    "deploy-staging.yml": "deploy",
+    "improvement-runner.yml": "its worker is part of the product and starts only when the owner turns it on; its tests do not run in a private repository",
+    "package-desktop-native.yml": "release, by hand",
+    "public-export.yml": "release",
+    "publish-downloads.yml": "release",
+    "release-chrome-extension.yml": "release",
+    "release-cli.yml": "release",
+    "release-desktop.yml": "release",
+    "release-mobile.yml": "release",
+    "release-vscode-extension.yml": "release",
+    "verify-desktop-candidate.yml": "release, by hand or from its own branches",
+    "web-public-matrix.yml": "by hand only"
+  }
+}

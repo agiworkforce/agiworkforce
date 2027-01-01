@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { PRODUCT_ANALYTICS_NOTICE_VERSION } from '@agiworkforce/types';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
+import { allowOnlyTestDatabase } from './fixtures/local-only-network';
+type FreeTrialReservation = import('@/lib/services/free-trial-service').FreeTrialReservation;
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
@@ -15,14 +17,7 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
  * needs separate connections), each case clears the rows of its own accounts,
  * and the run gives back the settings and totals it found.
  */
-const connectionString = process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error('The early-access fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = allowOnlyTestDatabase(process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL']);
 
 let serviceDb: DatabaseAdapter;
 
@@ -68,6 +63,7 @@ const {
   estimateFreeTurnHoldMicrousd,
   getFreeTrialPublicUsage,
 } = await import('@/lib/services/free-trial-service');
+const { unchargedDayMicrousd } = await import('@/lib/services/uncharged-day');
 const { reserveBackgroundUsage } = await import('@/lib/services/background-usage-lease');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
@@ -90,6 +86,26 @@ const { getModelMetadataById } = await import('@agiworkforce/types');
 const OLD_ACCOUNT = 'ea-existing-0001';
 const MODEL = FREE_TRIAL_MODEL;
 const PROVIDER = getModelMetadataById(MODEL)?.provider ?? 'openai';
+
+/** The shared Free day as migration 0462 seeds it: its ceiling, its floor and what one active account adds. */
+const SEEDED_STOP = { ceiling: 25_000_000, perAccount: 250_000, floor: 10_000_000 };
+
+/**
+ * What a new Free account may use at once under the allowance in force, and no
+ * more than a 25th of the seeded ceiling. A case about the shared stop is sized
+ * from it, so that the stop and never the account's own allowance decides,
+ * whatever the allowance becomes.
+ */
+const ACCOUNT_ROOM = Math.min(
+  FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourBudgetMicrousd,
+  FREE_TRIAL_INTERNAL_USAGE_POLICY.weeklyBudgetMicrousd,
+  FREE_TRIAL_INTERNAL_USAGE_POLICY.monthlyBudgetMicrousd,
+  SEEDED_STOP.ceiling / 25,
+);
+/** A `part` of that room in micro-USD, in whole steps of what a charge is rounded to. */
+function ofRoom(part: number): number {
+  return Math.floor((ACCOUNT_ROOM * part) / 1_000) * 1_000;
+}
 
 /** What the cost ledger records for provider usage: the usage and the sales tax AGI pays on it. */
 const ourCost = (microusd: number, provider = 'openai') =>
@@ -224,7 +240,6 @@ async function openFreePlan(): Promise<void> {
 const OWN_ACCOUNTS = 'ea-%';
 const OWN_ROWS = [
   'managed_usage_plan_breaker_holds',
-  'managed_usage_plan_daily_accounts',
   'subscriptions',
   'managed_usage_requests',
   'free_daily_usage_reservations',
@@ -245,6 +260,8 @@ const SHARED_SETTINGS = [
   'managed_usage_plan_breakers',
 ];
 const SHARED_TOTALS = [
+  // Every account that spent today widens its plan's day, also those of the suites that ran before.
+  'managed_usage_plan_daily_accounts',
   'managed_usage_plan_daily_spend',
   'managed_usage_plan_daily_spend_changes',
   'managed_usage_plan_breaker_alerts',
@@ -263,6 +280,14 @@ async function readShared(): Promise<typeof sharedBefore> {
     read.push({ table, rows: row!.rows });
   }
   return read;
+}
+
+/** Counters for the cases that need some; the next case starts without, as the service does then. */
+function withStore(): void {
+  keyValue.store = createMemoryKeyValueStore();
+  onTestFinished(() => {
+    keyValue.store = null;
+  });
 }
 
 async function clearOwnRows(): Promise<void> {
@@ -298,7 +323,7 @@ async function resetFixture(): Promise<void> {
   await serviceDb.execute(
     `update public.free_usage_controls
         set cohort_enabled = true, cohort_max_accounts = 20,
-            cohort_ends_at = '2027-01-01T00:00:00Z', member_term_days = 60,
+            cohort_ends_at = now() + interval '1 year', member_term_days = 60,
             existing_accounts_before = now() - interval '1 day',
             outside_cohort_mode = null, disabled_providers = '{}', disabled_features = '{}',
             provisional_five_hour_microusd = null, provisional_weekly_microusd = null,
@@ -631,9 +656,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
 
     /**
      * Runs the service with the statements' own `now()` and the app clock at `at`: a schema ahead
-     * of pg_catalog answers `now()`, so the snapshot SQL that ships is the one that runs.
+     * of pg_catalog answers `now()`, so the snapshot SQL that ships is the one that runs. The
+     * sessions keep `zone` as their time zone, not the one of the machine the database runs on.
      */
-    async function at<T>(moment: string, run: () => Promise<T>): Promise<T> {
+    async function at<T>(moment: string, run: () => Promise<T>, zone = 'UTC'): Promise<T> {
       await serviceDb.execute(`create schema if not exists ${CLOCK_SCHEMA}`);
       await serviceDb.execute(`grant usage on schema ${CLOCK_SCHEMA} to app_rls`);
       await serviceDb.execute(
@@ -641,7 +667,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
            language sql stable as $clock$ select '${moment}'::timestamptz $clock$`,
       );
       const url = new URL(connectionString!);
-      url.searchParams.set('options', `-c search_path=${CLOCK_SCHEMA},public,pg_catalog`);
+      url.searchParams.set(
+        'options',
+        `-c search_path=${CLOCK_SCHEMA},public,pg_catalog -c timezone=${zone}`,
+      );
       const real = serviceDb;
       const clocked = createDatabaseClient({
         provider: 'postgres',
@@ -682,19 +711,23 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     }
 
     /** What the meter shows and what admission answers a one-credit turn, at one moment. */
-    function seen(userId: string, moment: string) {
-      return at(moment, async () => {
-        const meter = await getFreeTrialPublicUsage(scoped(userId), userId);
-        const turn = await begin(userId, `turn-${moment}`, 5_000);
-        return {
-          open: meter.hasUsageRemaining,
-          day: meter.fiveHourUsedMicrousd / 5_000,
-          week: meter.weeklyUsedMicrousd / 5_000,
-          month: meter.monthlyUsedMicrousd / 5_000,
-          admitted: turn.ok,
-          resetAt: turn.ok ? null : turn.resetAt,
-        };
-      });
+    function seen(userId: string, moment: string, zone?: string) {
+      return at(
+        moment,
+        async () => {
+          const meter = await getFreeTrialPublicUsage(scoped(userId), userId);
+          const turn = await begin(userId, `turn-${moment}`, 5_000);
+          return {
+            open: meter.hasUsageRemaining,
+            day: meter.fiveHourUsedMicrousd / 5_000,
+            week: meter.weeklyUsedMicrousd / 5_000,
+            month: meter.monthlyUsedMicrousd / 5_000,
+            admitted: turn.ok,
+            resetAt: turn.ok ? null : turn.resetAt,
+          };
+        },
+        zone,
+      );
     }
 
     const OPEN = { open: true, day: 0, week: 0, month: 0, admitted: true, resetAt: null };
@@ -715,6 +748,19 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         expect(await seen(user, moment)).toEqual(OPEN);
       },
     );
+
+    it('counts months in UTC whatever the time zone of the database session', async () => {
+      const WEST = 'America/Los_Angeles';
+      const user = await accountFrom('ea-turn-zone', '2026-12-01T00:00:00Z');
+      await spent(user, '2026-12-31T20:00:00Z', 1_500);
+      expect(await seen(user, '2026-12-31T23:59:00Z', WEST)).toMatchObject({
+        open: false,
+        day: 1_500,
+        month: 1_500,
+        admitted: false,
+      });
+      expect(await seen(user, '2027-01-01T00:01:00Z', WEST)).toEqual(OPEN);
+    });
 
     it('still counts the whole of a month that spans the change', async () => {
       const user = await accountFrom('ea-turn-span', '2026-12-15T00:00:00Z');
@@ -1100,6 +1146,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
+    withStore();
     const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
     if (!turn.ok) throw new Error('turn refused');
     await settleFreeTrialRequest({
@@ -1126,6 +1173,58 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       absorbedProviderEstimatedCostMicrousd: ourCost(400, PROVIDER),
       billedCents: 0,
     });
+  });
+  it('leaves no more uncharged than the day allows a Free account when many turns end at once', async () => {
+    withStore();
+    const ALLOWANCE = unchargedDayMicrousd('free');
+    const COST = Math.ceil(ALLOWANCE / 3.5);
+    const HOLD = COST + 100;
+    const TURNS = 8;
+    const open: FreeTrialReservation[] = [];
+    for (let index = 0; index < TURNS; index += 1) {
+      const turn = await begin(OLD_ACCOUNT, `uncharged-${index}`, HOLD);
+      if (!turn.ok) throw new Error('turn refused');
+      open.push(turn.reservation);
+    }
+    const settle = (reservation: FreeTrialReservation, absorbedMicrousd = COST) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: 'empty_response' },
+        provider: PROVIDER,
+        model: MODEL,
+        usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd },
+      });
+    await Promise.all(open.map((reservation) => settle(reservation)));
+    await Promise.all(open.map((reservation) => settle(reservation)));
+
+    const read = async () => {
+      const rows = await serviceDb.query<{ actual: string; absorbed: string }>(
+        `select actual_cost_microusd::text as actual, absorbed_cost_microusd::text as absorbed
+           from public.free_daily_usage_reservations where user_id = $1`,
+        [OLD_ACCOUNT],
+      );
+      return rows.map((row) => [Number(row.actual), Number(row.absorbed)]);
+    };
+    const rows = await read();
+    const uncharged = rows.filter(([, absorbed]) => absorbed === COST).length;
+    expect(uncharged * COST).toBeGreaterThanOrEqual(ALLOWANCE);
+    expect(uncharged * COST).toBeLessThan(ALLOWANCE + COST);
+    expect(rows.filter(([actual, absorbed]) => actual === COST && absorbed === 0)).toHaveLength(
+      TURNS - uncharged,
+    );
+    // What was charged is in the account's own windows, and the shared day saw every turn once.
+    const usage = await getFreeTrialPublicUsage(scoped(OLD_ACCOUNT), OLD_ACCOUNT);
+    expect(usage.usagePercentage).toBeGreaterThan(0);
+    expect((await counters())['early_access_all_day']).toEqual({ held: 0, spent: TURNS * COST });
+
+    // A turn that cost more than its hold is charged the hold, and the rest stays ours.
+    const dear = await begin(OLD_ACCOUNT, 'uncharged-dear', HOLD);
+    if (!dear.ok) throw new Error('turn refused');
+    const held = dear.reservation.reservedMicrousd;
+    await settle(dear.reservation, held + 70);
+    expect(await read()).toContainEqual([held, 70]);
   });
   it('counts settled Free voice once against the budget, from a sweep with no claim', async () => {
     expect((await begin(OLD_ACCOUNT, 'voice-enrol-0001', 5_000)).ok).toBe(true);
@@ -1238,9 +1337,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   }
 
   it('scales the shared Free stop with active accounts, between its floor and its ceiling', async () => {
-    const SEEDED = { ceiling: 25_000_000, perAccount: 250_000, floor: 10_000_000 };
-    await openPublicFree(SEEDED);
-    expect(await publicStop()).toBe(SEEDED.floor);
+    await openPublicFree(SEEDED_STOP);
+    expect(await publicStop()).toBe(SEEDED_STOP.floor);
 
     const first = await makeAccounts('ea-public-a', 60, false);
     const opened = await Promise.all(
@@ -1249,17 +1347,17 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(opened.every((result) => result.ok)).toBe(true);
     // Each account counts once however many requests it made, also concurrently.
     expect(await activeAccounts()).toBe(60);
-    expect(await publicStop()).toBe(60 * SEEDED.perAccount);
+    expect(await publicStop()).toBe(60 * SEEDED_STOP.perAccount);
     // An account asking for the first time today brings its share with it.
     const [newcomer] = await makeAccounts('ea-public-new', 1, false);
-    expect(await publicStop(newcomer!)).toBe(61 * SEEDED.perAccount);
-    expect(await publicStop(first[0]!)).toBe(60 * SEEDED.perAccount);
+    expect(await publicStop(newcomer!)).toBe(61 * SEEDED_STOP.perAccount);
+    expect(await publicStop(first[0]!)).toBe(60 * SEEDED_STOP.perAccount);
 
     const more = await makeAccounts('ea-public-b', 50, false);
     const later = await Promise.all(more.map((userId) => begin(userId, `pb-${userId}`, 5_000)));
     expect(later.every((result) => result.ok)).toBe(true);
     expect(await activeAccounts()).toBe(110);
-    expect(await publicStop()).toBe(SEEDED.ceiling);
+    expect(await publicStop()).toBe(SEEDED_STOP.ceiling);
   });
 
   it('refuses a public Free stop above the owner ceiling, whatever an operator writes', async () => {
@@ -1283,8 +1381,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('trips at the scaled stop, admits a newcomer up to its share, and pages until delivered', async () => {
-    const SHARE = 1_000_000;
-    await openPublicFree({ ceiling: 25_000_000, perAccount: SHARE, floor: SHARE });
+    const SHARE = ofRoom(0.5);
+    await openPublicFree({ ceiling: 25 * SHARE, perAccount: SHARE, floor: SHARE });
     const [early, newcomer] = await makeAccounts('ea-public-trip', 2, false);
 
     expect((await spend(early!, 'trip-0001', SHARE)).ok).toBe(true);
@@ -1326,9 +1424,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('raises a trip nobody received for 30 days, hourly after the first (0516)', async () => {
-    await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
+    const STOP = ofRoom(0.5);
+    await openPublicFree({ ceiling: 25 * STOP, perAccount: STOP, floor: STOP });
     const [account] = await makeAccounts('ea-public-unseen', 1, false);
-    expect((await spend(account!, 'unseen-0001', 1_000_000)).ok).toBe(true);
+    expect((await spend(account!, 'unseen-0001', STOP)).ok).toBe(true);
     const crossedAgo = (age: string) =>
       serviceDb.execute(
         `update public.free_usage_budget_alerts
@@ -1359,12 +1458,13 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('pages a stop that refuses below 100%, when what is left is too little for a turn', async () => {
-    const STOP = 1_000_000;
-    await openPublicFree({ ceiling: 25_000_000, perAccount: STOP, floor: STOP });
+    const TURN = ofRoom(0.2);
+    const STOP = TURN * 2.5;
+    await openPublicFree({ ceiling: 25 * STOP, perAccount: STOP, floor: STOP });
     const [account] = await makeAccounts('ea-public-uneven', 1, false);
-    expect((await spend(account!, 'uneven-0001', 400_000)).ok).toBe(true);
-    expect((await spend(account!, 'uneven-0002', 400_000)).ok).toBe(true);
-    expect(await begin(account!, 'uneven-0003', 400_000)).toMatchObject({
+    expect((await spend(account!, 'uneven-0001', TURN)).ok).toBe(true);
+    expect((await spend(account!, 'uneven-0002', TURN)).ok).toBe(true);
+    expect(await begin(account!, 'uneven-0003', TURN)).toMatchObject({
       ok: false,
       reason: 'public_budget_exhausted',
     });
@@ -1373,7 +1473,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
          from public.free_usage_budget_alerts
         where line_id = 'public_free_all_day' and threshold_pct = 100`,
     );
-    expect(trip).toEqual({ committed: '800000', stop: String(STOP) });
+    expect(trip).toEqual({ committed: String(2 * TURN), stop: String(STOP) });
 
     notifyIncident.mockReset();
     notifyIncident.mockResolvedValue(DELIVERED);
@@ -1383,9 +1483,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('holds an alert claimed by a sweep away from an overlapping one', async () => {
-    await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
+    const STOP = ofRoom(0.5);
+    await openPublicFree({ ceiling: 25 * STOP, perAccount: STOP, floor: STOP });
     const [account] = await makeAccounts('ea-public-claim', 1, false);
-    expect((await spend(account!, 'claim-0001', 1_000_000)).ok).toBe(true);
+    expect((await spend(account!, 'claim-0001', STOP)).ok).toBe(true);
 
     const taken = await serviceDb.query(`select * from public.free_usage_take_alerts(50)`);
     expect(taken.length).toBe(3);
@@ -1440,7 +1541,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('pages a scaled stop once below its ceiling and once at it, never twice for one state', async () => {
-    const SHARE = 1_000_000;
+    const SHARE = ofRoom(0.5);
     await openPublicFree({ ceiling: 2 * SHARE, perAccount: SHARE, floor: SHARE });
     const [first, second, third] = await makeAccounts('ea-public-levels', 3, false);
 
@@ -1557,7 +1658,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
 
   it('grows the cap with the line as accounts become active, counting the account asking', async () => {
     // Between floor and ceiling the line is per-account times active accounts.
-    const PER_ACCOUNT = 1_000_000;
+    const PER_ACCOUNT = ofRoom(1);
+    const LITTLE = PER_ACCOUNT / 25;
     await openPublicFree({
       ceiling: 10 * PER_ACCOUNT,
       perAccount: PER_ACCOUNT,
@@ -1570,7 +1672,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         userId,
         requestId,
         estimatedMicrousd: 5 * PER_ACCOUNT,
-        minimumMicrousd: 10_000,
+        minimumMicrousd: LITTLE,
         leaseSeconds: 900,
         provider: PROVIDER,
         model: MODEL,
@@ -1582,8 +1684,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       ok: true,
       reservation: { reservedMicrousd: PER_ACCOUNT / 10, heldAtCap: true },
     });
-    expect((await begin(second!, 'scale-0002', 10_000)).ok).toBe(true);
-    expect((await begin(third!, 'scale-0003', 10_000)).ok).toBe(true);
+    expect((await begin(second!, 'scale-0002', LITTLE)).ok).toBe(true);
+    expect((await begin(third!, 'scale-0003', LITTLE)).ok).toBe(true);
     // Three active and the fourth asking: four accounts' amount.
     expect(await ask(fourth!, 'scale-0004')).toMatchObject({
       ok: true,
@@ -1597,9 +1699,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   describe('the part of the stop kept for accounts below their share (0515)', () => {
-    const SHARE = 250_000;
-    const STOP = 10_000_000;
-    const chat = (userId: string, requestId: string, estimate = 1_000_000, least = 100_000) =>
+    const SHARE = SEEDED_STOP.perAccount;
+    const STOP = SEEDED_STOP.floor;
+    const chat = (userId: string, requestId: string, estimate = STOP / 10, least = STOP / 100) =>
       beginFreeTrialRequest({
         userId,
         requestId,
@@ -1614,7 +1716,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     async function spendAllItCan(userId: string, turns = 20) {
       let last: Awaited<ReturnType<typeof chat>> | undefined;
       for (let turn = 0; turn < turns; turn += 1) {
-        last = await chat(userId, `heavy-${userId}-${turn}`);
+        last = await chat(userId, `heavy-${userId}-${turn}`, small.stop / 10, small.stop / 100);
         if (!last.ok) return last;
         await settleFreeTrialRequest({
           reservation: last.reservation,
@@ -1632,15 +1734,24 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       return row?.n;
     };
 
-    beforeEach(() =>
+    /**
+     * The seeded day in small: 40 shares at its floor and 100 at its ceiling,
+     * with shares one account may use at least 25 of, so that one account can
+     * spend the open half, as every account with the allowance of 2026 can.
+     */
+    const small = { share: ofRoom(1 / 25), stop: 40 * ofRoom(1 / 25) };
+    const openSmallDay = () =>
       openPublicFree({
-        ceiling: 25_000_000,
-        perAccount: SHARE,
-        floor: STOP,
+        ceiling: 100 * small.share,
+        perAccount: small.share,
+        floor: small.stop,
         maxHoldPct: 10,
         reservePct: 50,
-      }),
-    );
+      });
+    const smallChat = (userId: string, requestId: string) =>
+      chat(userId, requestId, small.stop / 10, small.stop / 100);
+
+    beforeEach(() => openPublicFree({ ...SEEDED_STOP, maxHoldPct: 10, reservePct: 50 }));
 
     it('is what migration 0515 sets on the public Free day', async () => {
       const sql = readFileSync(
@@ -1651,6 +1762,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
 
     it('leaves Free open to everyone else after a few accounts spend all they can', async () => {
+      await openSmallDay();
       const heavies = await makeAccounts('ea-reserve-heavy', 4, false);
       for (const heavy of heavies) {
         expect(await spendAllItCan(heavy)).toMatchObject({
@@ -1662,14 +1774,15 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       }
       const committed = (await counters())['public_free_all_day']!;
       // Half the day, plus at most the share each later account still had.
-      expect(committed.spent).toBeLessThanOrEqual(STOP / 2 + heavies.length * SHARE);
+      expect(committed.spent).toBeLessThanOrEqual(small.stop / 2 + heavies.length * small.share);
+      expect(committed.spent).toBeGreaterThanOrEqual(small.stop / 2);
       // Refused at their own share: the stop itself has not tripped.
       expect(await trips()).toBe(0);
 
       const [newcomer] = await makeAccounts('ea-reserve-new', 1, false);
-      expect(await chat(newcomer!, 'reserve-new-1')).toMatchObject({
+      expect(await smallChat(newcomer!, 'reserve-new-1')).toMatchObject({
         ok: true,
-        reservation: { reservedMicrousd: SHARE },
+        reservation: { reservedMicrousd: small.share },
       });
       // What the client shows agrees with what the turn is told.
       const preview = (userId: string) =>
@@ -1680,30 +1793,35 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
 
     it('counts what AGI paid for failed turns and voice toward an account’s share', async () => {
+      await openSmallDay();
       const [failing, talker, filler] = await makeAccounts('ea-reserve-own', 3, false);
-      const lost = await chat(failing!, 'reserve-lost');
+      const lost = await smallChat(failing!, 'reserve-lost');
       expect(lost.ok).toBe(true);
       if (!lost.ok) return;
       await settleFreeTrialRequest({
         reservation: lost.reservation,
         outcome: 'failed',
-        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: SHARE },
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: small.share },
       });
       await recordFreeVoiceSpend({
         userId: talker!,
         provider: 'openai',
-        providerCostMicrousd: SHARE,
+        providerCostMicrousd: small.share,
         sourceRef: 'reserve-voice',
       });
       await spendAllItCan(filler!);
-      expect(await chat(failing!, 'reserve-lost-2')).toMatchObject({ ok: false });
-      expect(await chat(talker!, 'reserve-voice-2')).toMatchObject({ ok: false });
+      const AT_ITS_SHARE = { ok: false, reason: 'public_budget_exhausted' };
+      expect(await smallChat(failing!, 'reserve-lost-2')).toMatchObject(AT_ITS_SHARE);
+      expect(await smallChat(talker!, 'reserve-voice-2')).toMatchObject(AT_ITS_SHARE);
       expect(await trips()).toBe(0);
     });
 
     it('never holds past the stop when everyone asks at once', async () => {
+      await openSmallDay();
       const crowd = await makeAccounts('ea-reserve-crowd', 90, false);
-      const results = await Promise.all(crowd.map((userId) => chat(userId, `crowd-${userId}`)));
+      const results = await Promise.all(
+        crowd.map((userId) => smallChat(userId, `crowd-${userId}`)),
+      );
       const held = results.reduce(
         (sum, result) => sum + (result.ok ? result.reservation.reservedMicrousd : 0),
         0,
@@ -1712,7 +1830,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       expect(held).toBeLessThanOrEqual(stop);
       expect((await counters())['public_free_all_day']).toEqual({ held, spent: 0 });
       // The stop grows with the accounts it admits, so a crowd of new ones fills it to the brim.
-      expect(held).toBeGreaterThan(stop - SHARE);
+      expect(held).toBeGreaterThan(stop - small.share);
       expect(results.filter((result) => result.ok).length).toBeGreaterThan(20);
     });
 
@@ -1762,18 +1880,19 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
 
     it('records no trip when an account with a sliver of its share left is refused', async () => {
+      await openSmallDay();
       const [filler, nearly] = await makeAccounts('ea-reserve-sliver', 2, false);
-      const SLIVER = 20_000;
-      expect((await spend(nearly!, 'sliver-own', SHARE - SLIVER)).ok).toBe(true);
+      const SLIVER = small.share / 10;
+      expect((await spend(nearly!, 'sliver-own', small.share - SLIVER)).ok).toBe(true);
       await spendAllItCan(filler!);
 
-      expect(await chat(nearly!, 'sliver-refused', 100_000, 50_000)).toMatchObject({
+      expect(await chat(nearly!, 'sliver-refused', 4 * SLIVER, 2 * SLIVER)).toMatchObject({
         ok: false,
         reason: 'public_budget_exhausted',
         resetAt: expect.any(String),
       });
       expect(await trips()).toBe(0);
-      expect(await chat(nearly!, 'sliver-fits', 100_000, 10_000)).toMatchObject({
+      expect(await chat(nearly!, 'sliver-fits', 4 * SLIVER, SLIVER / 2)).toMatchObject({
         ok: true,
         reservation: { reservedMicrousd: SLIVER },
       });
@@ -1997,26 +2116,27 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
 
     it('answers a refused request while another turn holds the shared counters', async () => {
+      await openSmallDay();
       const [heavy, waiting] = await makeAccounts('ea-reserve-lock', 2, false);
       await spendAllItCan(heavy!);
       await serviceDb.transaction(async (tx) => {
         await tx.query(`select public.free_usage_lock_counters('public_free', now())`);
         const answer = await Promise.race([
-          chat(heavy!, 'reserve-locked'),
+          smallChat(heavy!, 'reserve-locked'),
           new Promise((resolve) => setTimeout(() => resolve('waited'), 2_000)),
         ]);
         expect(answer).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
       });
-      expect(await chat(waiting!, 'reserve-after')).toMatchObject({ ok: true });
+      expect(await smallChat(waiting!, 'reserve-after')).toMatchObject({ ok: true });
     });
   });
 
   it('names an account over its share of the stop, in the outlier log and in the trip alert', async () => {
-    const STOP = 1_000_000;
+    const STOP = ofRoom(1);
     await openPublicFree({ ceiling: STOP, perAccount: 1, floor: STOP });
     const [heavy, light, late] = await makeAccounts('ea-public-share', 3, false);
-    expect((await begin(heavy!, 'share-0001', 150_000)).ok).toBe(true);
-    const settledTurn = await begin(heavy!, 'share-0002', 200_000);
+    expect((await begin(heavy!, 'share-0001', STOP * 0.15)).ok).toBe(true);
+    const settledTurn = await begin(heavy!, 'share-0002', STOP * 0.2);
     if (!settledTurn.ok) throw new Error('turn refused');
     await settleFreeTrialRequest({
       reservation: settledTurn.reservation,
@@ -2024,9 +2144,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       provider: PROVIDER,
       model: MODEL,
       usage: { promptTokens: 1_000, completionTokens: 1_000, totalTokens: 2_000 },
-      cost: { tokenMicrousd: 120_000, toolMicrousd: 0 },
+      cost: { tokenMicrousd: STOP * 0.12, toolMicrousd: 0 },
     });
-    expect((await begin(light!, 'share-0003', 200_000)).ok).toBe(true);
+    expect((await begin(light!, 'share-0003', STOP * 0.2)).ok).toBe(true);
 
     const named = await readFreeAccountShares(serviceDb, { lineId: null, periodDay: null, top: 0 });
     expect(named.map((account) => account.userId)).toEqual([heavy]);
@@ -2037,7 +2157,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       overShare: true,
     });
     expect(named[0]!.committedMicrousd).toBeGreaterThan(STOP / 4);
-    expect(named[0]!.committedMicrousd).toBeLessThan(350_000);
+    expect(named[0]!.committedMicrousd).toBeLessThan(STOP * 0.35);
     expect(await flagFreeUsageCostOutliers(serviceDb)).toBeGreaterThanOrEqual(1);
 
     const top = await readFreeAccountShares(serviceDb, {

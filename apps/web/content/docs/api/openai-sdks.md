@@ -1,7 +1,7 @@
 ---
 title: Use the OpenAI SDKs
 description: Call the gateway with OpenAI's official Python and TypeScript libraries, choose Auto or a model, stream replies and track what each request cost.
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 The {{NAME.company}} gateway speaks the OpenAI chat completions format. There is no separate SDK: OpenAI's official libraries are the client. Point them at the gateway, use an {{NAME.company}} API key, and every model your plan includes is one request away.
@@ -72,7 +72,7 @@ There is no Responses, Assistants, Batch, Files, Images or fine-tuning endpoint.
 
 Send an `Idempotency-Key` header with each request. The key lets you look up what the model's work cost afterwards. Web searches and sandbox time are charged apart from it, and that figure leaves them out. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
 
-After a 429 or a 5xx, send the same key and the same body again. The retry runs as a new attempt, and the model's work on a request that failed is not charged, so you pay for one answer. Web searches and sandbox time that ran before the failure are charged, and the retry can run them again. If the first attempt did finish and only its response was lost, the retry answers 409 `idempotency_replay`: you are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
+After a 429 or a 5xx, send the same key and the same body again. The retry runs as a new attempt, and the model's work on a request that failed is not charged, so you pay for one answer. Each account has a daily allowance for failed work. Past it, a request that failed because it ran too long is charged for what it used, and its key answers 409 `idempotency_replay`; a failure of the provider itself never is. Web searches and sandbox time that ran before the failure are charged, and the retry can run them again. If the first attempt did finish and only its response was lost, the retry answers 409 `idempotency_replay`: you are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
 
 ```bash sample=http/Settled cost
 

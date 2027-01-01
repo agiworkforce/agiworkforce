@@ -35,7 +35,10 @@ import {
   NoTrainingRouteError,
   UnattendedPolicyUnreadableError,
   selectUnattendedRoute,
+  unreportedCallMicrousd,
 } from '@/lib/services/scheduled-agent-executor';
+import { failedRunSettlement } from '@/lib/services/managed-usage-accounting-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import { publicOrigin } from '@/lib/server/public-origin';
 
 const TITLE_MAX_CHARS = 60;
@@ -214,10 +217,12 @@ export async function answerMobileIntentAsk(input: {
     })),
     { role: 'user' as const, content: providerPrompt },
   ];
+  const estimatedPromptTokens =
+    estimateTokens(messages.map(({ content }) => content).join('\n'), route.modelKey) + 32;
   const estimatedCostMicrousd = LLMCostCalculator.estimateCostMicrousd(
     route.provider,
     route.modelKey,
-    estimateTokens(messages.map(({ content }) => content).join('\n'), route.modelKey) + 32,
+    estimatedPromptTokens,
     MAX_OUTPUT_TOKENS,
   );
   const requestId = randomBytes(16).toString('hex');
@@ -243,10 +248,15 @@ export async function answerMobileIntentAsk(input: {
   });
 
   let completed = false;
+  let emptyAnswerMicrousd = 0;
   try {
     await markManagedUsageProviderStarted(reservation);
     const completion = await runScheduledCompletion({ messages, route, signal });
-    if (!completion.text) throw new Error('The model returned no answer');
+    if (!completion.text) {
+      emptyAnswerMicrousd =
+        completion.costMicrousd || unreportedCallMicrousd(route, estimatedPromptTokens);
+      throw new Error('The model returned no answer');
+    }
     completed = true;
     await finalizeManagedUsageRequest({
       ...reservation,
@@ -271,8 +281,13 @@ export async function answerMobileIntentAsk(input: {
     if (!completed) {
       await finalizeManagedUsageRequest({
         ...reservation,
-        outcome: 'failed',
-        actualCostMicrousd: 0,
+        ...failedRunSettlement({
+          spentMicrousd:
+            emptyAnswerMicrousd ||
+            unreportedCallMicrousd(route, estimatedPromptTokens, { error, signal }),
+          delivered: false,
+          neverCharged: !signal.aborted && errorIsProviderFailure(error),
+        }),
         usage: {
           type: 'mobile_intent_ask',
           reason: error instanceof Error ? error.message : String(error),
