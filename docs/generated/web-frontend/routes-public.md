@@ -257,7 +257,7 @@ A person with a suspended account asks for a review.
 - **Title:** "Appeal a suspension"
 - **Layouts:** `app/layout.tsx` > `app/appeal/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AuthLongDetail`](../../../apps/web/features/auth/AuthLongDetail.tsx), [`AuthLegalFooter`](../../../apps/web/features/auth/AuthLegalFooter.tsx), [`SuspensionAppeal`](../../../apps/web/features/auth/SuspensionAppeal.tsx)
+- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AuthLegalFooter`](../../../apps/web/features/auth/AuthLegalFooter.tsx), [`SuspensionAppeal`](../../../apps/web/features/auth/SuspensionAppeal.tsx)
 - **Rendered:** On the server; `dynamic` is `force-dynamic`
 - **Tests:** in a browser, signed out, by CI `public-account-pages.spec.ts`
 - **Page file:** [`apps/web/app/appeal/page.tsx`](../../../apps/web/app/appeal/page.tsx)
@@ -1817,7 +1817,7 @@ A person who cannot sign in asks a human to restore the account.
 - **Title:** "Recover your account"
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AuthLongDetail`](../../../apps/web/features/auth/AuthLongDetail.tsx), [`AuthLegalFooter`](../../../apps/web/features/auth/AuthLegalFooter.tsx), [`AccountRecoveryForm`](../../../apps/web/features/auth/AccountRecoveryForm.tsx)
+- **Built from:** [`AuthLayout`](../../../apps/web/features/auth/AuthLayout.tsx), [`AuthStepFrame`](../../../apps/web/features/auth/AuthStepFrame.tsx), [`AuthLegalFooter`](../../../apps/web/features/auth/AuthLegalFooter.tsx), [`AccountRecoveryForm`](../../../apps/web/features/auth/AccountRecoveryForm.tsx)
 - **Rendered:** On the server; `dynamic` is `force-dynamic`
 - **Tests:** in a browser, signed out, by CI `public-account-pages.spec.ts`
 - **Page file:** [`apps/web/app/recover/page.tsx`](../../../apps/web/app/recover/page.tsx)
