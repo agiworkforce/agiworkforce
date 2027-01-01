@@ -70,8 +70,8 @@ export function EntryPage({
           style={[
             styles.header,
             {
-              paddingStart: PAGE_GUTTER + windowControls.leading,
-              paddingEnd: PAGE_GUTTER + windowControls.trailing,
+              paddingStart: Math.max(PAGE_GUTTER, windowControls.leading),
+              paddingEnd: Math.max(PAGE_GUTTER, windowControls.trailing),
             },
           ]}
         >
