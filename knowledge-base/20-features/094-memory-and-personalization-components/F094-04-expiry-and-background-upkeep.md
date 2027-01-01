@@ -93,7 +93,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Cron GET /api/cron/expire-memories at '5 3 * * *' (vercel.json:106-107), maxDuration 300 s, protected by verifyCronRequest (401 otherwise) (apps/web/app/api/cron/expire-memories/route.ts:11-21).
+- Cron GET /api/cron/expire-memories at '3 3 * * *' (vercel.json:106-107), maxDuration 300 s, protected by verifyCronRequest (401 otherwise) (apps/web/app/api/cron/expire-memories/route.ts:11-21).
 - Sweep: batches of 500, up to 200 batches, 240 s budget; sets the tombstone assignments on rows with expires_at <= now (apps/web/lib/services/managed-memory-context-service.ts:884-917).
 - If the sweep ends with rows remaining, it logs a warning, skips consolidation and returns consolidation null (apps/web/app/api/cron/expire-memories/route.ts:28-31).
 - Consolidation: duplicates first (batch 500, up to 50 batches, 40 s) then stale conflicts; a duplicate keeper takes the stronger rank and the longer expiry (or none) (apps/web/lib/services/managed-memory-context-service.ts:931-1082).
@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | endpoint | GET /api/cron/expire-memories | `apps/web/app/api/cron/expire-memories/route.ts` | Runs sweep then consolidation |
-| job | cron schedule | `vercel.json` | Schedule '5 3 * * *' at line 106-107 |
+| job | cron schedule | `vercel.json` | Schedule '3 3 * * *' at line 106-107 |
 | service | sweepExpiredMemories | `apps/web/lib/services/managed-memory-context-service.ts` | Batched soft delete of expired rows |
 | service | consolidateMemories | `apps/web/lib/services/managed-memory-context-service.ts` | mergeDuplicateMemoryBatch and supersedeStaleMemoryBatch |
 | service | parseMemoryExpiry | `apps/web/lib/services/managed-memory-context-service.ts` | Validates expiresAt, 3,650 days max |

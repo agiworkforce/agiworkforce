@@ -202,7 +202,7 @@ From reading the code. Not a test result.
 | Permissions | audit.read (audit/route.ts:55); export policy toggle (audit/export/route.ts:73); destination writes admin only (destination route test:306). |
 | Subscription | Console needs plan:team, plan:team_premium or plan:enterprise; no audit-specific plan check confirmed. |
 | Limits and metering | Page size 50 default, 200 max; export batch 500; streaming batch 100 and failure ceiling 20; cron cap 25 destinations per run. Rate limit 'settings-org'. |
-| Feature flags | Redis marker for active destinations; a flag check that falls through to the database (drain-audit-streams/route.test.ts:161). |
+| Feature flags | Redis marker for active destinations: in database low-power mode it decides whether the run at half past the hour happens (drain-audit-streams/route.ts). |
 | Model compatibility | none found in the code |
 | Provider restrictions | none found in the code |
 | Local mode | Audit covers server-side events only; Local chats on a device create no workspace audit rows (inferred from server-written events). |

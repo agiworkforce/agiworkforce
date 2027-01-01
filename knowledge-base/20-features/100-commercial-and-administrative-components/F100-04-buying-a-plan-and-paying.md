@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 - Subscription created, updated and invoice events update plan and status; an older event cannot overwrite a newer one, and a canceled subscription is not resurrected (handlers.ts:135-165; db.ts:1086-1111).
 - Async-payment checkouts grant the plan only on async_payment_succeeded (handlers.ts:89-113).
 - Cancellation sets the plan to free and ends enterprise contracts (handlers.ts:176-221).
-- Daily job at 01:11 compares billed plans against Stripe, logs, emails a report, and re-queues review if the email cannot be sent; it repairs nothing (vercel.json:174-175; cron/reconcile-billed-plans/route.ts:71-160).
+- Daily job at 01:04 compares billed plans against Stripe, logs, emails a report, and re-queues review if the email cannot be sent; it repairs nothing (vercel.json:174-175; cron/reconcile-billed-plans/route.ts:71-160).
 - Top-ups use the same tax parameters (apps/web/app/api/billing/top-up/route.ts:250).
 
 **Incomplete**

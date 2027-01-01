@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Durable transport is off when AGI_DURABLE_INITIAL_TURNS is 0/false/off (durable-initial-turns.ts:6-14).
-- When AGI_DB_LOW_POWER is 1, the reaper cron is skipped after minute 15 of each hour (apps/web/lib/server/cron-low-power.ts:3-17).
+- When AGI_DB_LOW_POWER is 1, the reaper cron is skipped from minute 5 of each hour (apps/web/lib/server/cron-low-power.ts:3-17).
 
 **Not available**
 

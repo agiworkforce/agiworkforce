@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 4. Friend signs up; on /api/me or /api/terms/accept the cookie is read and the friend is attached to the code, then the cookie is cleared (apps/web/lib/services/referral-attribution.ts:13-50; apps/web/app/api/me/route.ts:142; apps/web/app/api/terms/accept/route.ts:185).
 5. Friend starts the Pro plan; checkout offers the 7-day trial (apps/web/app/api/checkout/route.ts:431-440).
 6. Friend's first paid invoice arrives through the Stripe webhook: the friend gets bonus credits and the referral turns to 'converted' with a 14-day hold (apps/web/app/api/stripe-webhook/lib/referral-events.ts:114-195).
-7. A daily job at 01:10 settles due referrals and credits the referrer (apps/web/app/api/cron/grant-referral-rewards/route.ts; vercel.json cron entry grant-referral-rewards).
+7. A daily job at 01:02 settles due referrals and credits the referrer (apps/web/app/api/cron/grant-referral-rewards/route.ts; vercel.json cron entry grant-referral-rewards).
 8. Referrer sees a notification 'You earned ...' (apps/web/lib/services/referral-service.ts:420-437).
 
 **What the person sees and gets**
@@ -105,7 +105,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Program terms are constants in REFERRAL_PROGRAM: friend trial days, reward credits, hold days, attribution days, network match days, new-account window hours, monthly and yearly caps, bonus expiry (apps/web/lib/services/referral-program.ts:8-18).
 - Feature flag for usage promotions: USAGE_PROMOTIONS_FLAG_KEY (apps/web/lib/feature-flags/usage-promotions-gate.ts:7).
-- Cron schedule for reward settlement and bonus-credit expiry (vercel.json: grant-referral-rewards daily 01:10, expire-bonus-credits daily 00:12).
+- Cron schedule for reward settlement and bonus-credit expiry (vercel.json: grant-referral-rewards daily 01:02, expire-bonus-credits daily 00:03).
 
 ## 3. Current implementation
 

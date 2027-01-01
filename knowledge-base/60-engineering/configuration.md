@@ -77,7 +77,7 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | AGI_DATABASE_WS_PROXY | Local loopback proxy target used with scripts/dev-db-ws-proxy.mjs [code] (apps/web/.env.example:75-76) |
 | AGI_ALLOW_REMOTE_DATABASE | Escape for the development isolation refusal; value is the exact sentence the refusal prints [code] (apps/web/.env.example:78-83; packages/platform/data-layer/src/environment-isolation.ts) |
 | AGI_DEPLOY_ENV, VERCEL_ENV, NODE_ENV | Environment resolution order for isolation and production-only rules [code] (apps/web/.env.example:80-82; apps/web/lib/config/runtime-environment.ts) |
-| AGI_DB_LOW_POWER | 1 runs frequent crons only in the first quarter of each hour so a Neon Free compute can suspend [code] (apps/web/.env.example:29-31) |
+| AGI_DB_LOW_POWER | 1 runs frequent crons only in the first five minutes of each hour so a Neon Free compute can suspend [code] (apps/web/.env.example:29-31) |
 | UPSTASH_REDIS_REST_URL/TOKEN (alias KV_REST_API_URL/TOKEN) | Shared rate-limit and session state; required in production [code] (apps/web/.env.example:199-203; scripts/env-doctor.mjs requiredGroups) |
 | AGI_KV_PROVIDER, AGI_KV_REDIS_URL, AGI_KV_BREAKER_FAILURE_THRESHOLD, AGI_KV_BREAKER_COOLDOWN_MS | Pick upstash, redis, memory or none; circuit breaker tuning [code] (apps/web/.env.example:205-215; packages/platform/key-value/src/factory.ts:19) |
 | AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY | `fail-open` is forbidden in production [code] (scripts/env-doctor.mjs productionForbiddenValues; apps/web/lib/validate-env.ts:370-378) |

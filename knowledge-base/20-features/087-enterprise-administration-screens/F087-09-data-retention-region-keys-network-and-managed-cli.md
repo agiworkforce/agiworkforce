@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Retention: nightly cron 04:05 sweeps organizations with a window and enforcement on, 50 per run, sequentially; batches of 500 up to 10 batches; skips rows under legal holds in the same statement; aborts when holds cannot be read; writes organization_retention_sweeps; audit row retention_sweep_completed; dryRun=1 mode (vercel.json:138; enforce-workspace-retention/route.ts:20,45; retention-service.ts:71,82,182,204).
+- Retention: nightly cron 04:01 sweeps organizations with a window and enforcement on, 50 per run, sequentially; batches of 500 up to 10 batches; skips rows under legal holds in the same statement; aborts when holds cannot be read; writes organization_retention_sweeps; audit row retention_sweep_completed; dryRun=1 mode (vercel.json:138; enforce-workspace-retention/route.ts:20,45; retention-service.ts:71,82,182,204).
 - Region: move recorded as a request, never applied in place; requires Enterprise, refused 409-style when target not provisioned; platform admin completes the cutover; audited (data-region.ts:112-142,221; data-region/route.ts:83-136; admin/data-region/route.ts:38).
 - Region is read for search: retrieval refuses when the stored region is unknown or unprovisioned (retrieval-search-service.ts:130).
 - Key: provision, rotate, replace, revoke, validate first, rewrap and retire old versions, EU-pinned workspace refuses a non-matching KMS region (organization-encryption-keys.ts:446-640,753,862; keys/route.ts:138-305).

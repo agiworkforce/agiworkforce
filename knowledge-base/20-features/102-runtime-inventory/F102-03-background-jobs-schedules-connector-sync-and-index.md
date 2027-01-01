@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- AGI_DB_LOW_POWER skips these crons after minute 15 each hour (cron-low-power.ts:3-17).
+- AGI_DB_LOW_POWER skips these crons from minute 5 of each hour (cron-low-power.ts); the job drain still runs when a queued job is due (lib/jobs/due-marks.ts).
 - CRON_SECRET (name only) authenticates cron calls, minimum length 32 (apps/web/lib/server/cron-auth.ts:19).
 - Missed-run policy per schedule: run_once or skip (schedule-service.ts:2102 area).
 
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Crons skip when AGI_DB_LOW_POWER=1 and the minute is 15 or more (cron-low-power.ts).
+- Crons skip when AGI_DB_LOW_POWER=1 and the minute is 5 or more, except the job drain when a queued job is due (cron-low-power.ts).
 
 **Not available**
 
