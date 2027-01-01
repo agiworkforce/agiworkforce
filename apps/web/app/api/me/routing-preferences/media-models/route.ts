@@ -11,6 +11,7 @@ import { resolveImageModelChoice } from '@/app/api/media/image/lib/image-model-c
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
+import { chosenMediaModel } from '@/lib/server/platform-services';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import type { ProfileRow } from '@/lib/server/neon-types';
 import { mediaModelOptionsForAccount } from '../media-model-options';
@@ -28,9 +29,10 @@ function staleNotice(
 
 function automaticVideo(
   options: readonly ImageModelPreferenceOption[],
+  chosenModelId: string | null,
 ): { model_id: string; name: string } | null {
-  const slotModelId = findRoutingSlotModel('video_generation');
-  const model = slotModelId ? getModelMetadataById(slotModelId) : null;
+  const modelId = chosenModelId ?? findRoutingSlotModel('video_generation');
+  const model = modelId ? getModelMetadataById(modelId) : null;
   if (!model || !options.some((option) => option.model_id === model.id && option.runnable)) {
     return null;
   }
@@ -47,16 +49,22 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) return rateLimitResponse;
 
   const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
-  const [[row], options] = await Promise.all([
+  const [[row], options, chosenImage, chosenVideo] = await Promise.all([
     db.query<ProfileRow>('select routing_preferences from profiles where id = $1 limit 1', [
       userId,
     ]),
     mediaModelOptionsForAccount(db, userId),
+    chosenMediaModel('image'),
+    chosenMediaModel('video'),
   ]);
   const stored = MeRoutingPreferencesSchema.safeParse(row?.routing_preferences ?? {});
   const savedImage = stored.success ? (stored.data.image_model?.trim() ?? '') : '';
   const savedVideo = stored.success ? (stored.data.video_model?.trim() ?? '') : '';
-  const automaticImage = resolveImageModelChoice({ savedModelId: null, needsEdit: false });
+  const automaticImage = resolveImageModelChoice({
+    savedModelId: null,
+    needsEdit: false,
+    chosenModelId: chosenImage,
+  });
   const imageNotice = staleNotice(savedImage, options.image, 'image');
   const videoNotice = staleNotice(savedVideo, options.video, 'video');
 
@@ -69,7 +77,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       ...(imageNotice ? { notice: imageNotice } : {}),
     },
     video: {
-      automatic: automaticVideo(options.video),
+      automatic: automaticVideo(options.video, chosenVideo),
       options: options.video,
       ...(videoNotice ? { notice: videoNotice } : {}),
     },

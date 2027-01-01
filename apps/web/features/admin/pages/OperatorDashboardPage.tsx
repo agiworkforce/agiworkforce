@@ -44,7 +44,7 @@ import KillSwitchesPanel from '../components/KillSwitchesPanel';
 import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
 import OperationsControlsPanel from '../components/OperationsControlsPanel';
 import PlatformLeversPanel from '../components/PlatformLeversPanel';
-import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
+import SettingsRegistryPanel, { ServicesPanel } from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
@@ -508,6 +508,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'accounts' ? <AccountLookupPanel /> : null}
 
+      {tab === 'models' ? <ServicesPanel /> : null}
       {tab === 'models' ? <KillSwitchesPanel /> : null}
       {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
       {tab === 'models' ? <RoutingHealthPanel /> : null}

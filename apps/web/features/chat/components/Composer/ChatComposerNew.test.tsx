@@ -93,6 +93,7 @@ const chatComposerMocks = vi.hoisted(() => ({
   mediaAvailability: {
     status: 'ready' as 'loading' | 'ready' | 'error',
     error: null as string | null,
+    admissions: [] as Array<{ model_id: string; kind: string; state: string }>,
     admissionFor: vi.fn(),
     retry: vi.fn(),
   },
@@ -3419,6 +3420,33 @@ describe('ChatComposerNew', () => {
         });
       });
       expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('starts with the video model the server names first, until the person picks another', async () => {
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
+      const leading = VIDEO_MODELS.at(-1)!;
+      const other = VIDEO_MODELS[0]!;
+      expect(leading.id).not.toBe(other.id);
+      chatComposerMocks.mediaAvailability.admissions = [leading, other].map((model) => ({
+        model_id: model.id,
+        kind: 'video',
+        state: 'enabled',
+      }));
+      try {
+        render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+        expandPlusMenuMore();
+        fireEvent.click(screen.getByText('Create video'));
+
+        const picker = screen.getByRole('button', { name: 'Select video model' });
+        await waitFor(() => expect(picker).toHaveTextContent(leading.label));
+
+        fireEvent.click(picker);
+        fireEvent.click(screen.getByRole('button', { name: other.label }));
+        await waitFor(() => expect(picker).toHaveTextContent(other.label));
+      } finally {
+        chatComposerMocks.mediaAvailability.admissions = [];
+      }
     });
 
     it('explains that the deployment is not ready when video storage is not configured', () => {

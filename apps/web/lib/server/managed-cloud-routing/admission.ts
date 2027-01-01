@@ -355,12 +355,13 @@ export async function managedCloudRoutingRequest(
     ? managedRouteIdForHop({ modelKey: selection, provider: need.provider })
     : undefined;
   if (requiredRouteId === null) return refused(call, 'no_route', 'explicit_route_ineligible');
-  const [read, killSwitches, besideModel] = await Promise.all([
+  const [read, killSwitches, besideModel, chosenSlots] = await Promise.all([
     need.turnPolicy ?? (account ? readPolicy(account, source) : OPEN_POLICY),
     source.killSwitches(account),
     call.kind === 'utility'
       ? (call.need?.besideModel ?? source.conversationModel(call.account))
       : null,
+    call.kind === 'utility' ? undefined : source.chosenSlotsForAuto(selection, need.taskType, tier),
   ]);
   if (!read || killSwitches.status === 'unverifiable') return refused(call, 'policy_unreadable');
   const policy: ManagedCloudPolicySnapshot = {
@@ -401,7 +402,9 @@ export async function managedCloudRoutingRequest(
         ? { preferSlots: need.preferSlots }
         : call.kind === 'utility'
           ? { preferSlots: utilitySlotsBeside(besideModel) }
-          : {}),
+          : chosenSlots
+            ? { preferSlots: chosenSlots }
+            : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }

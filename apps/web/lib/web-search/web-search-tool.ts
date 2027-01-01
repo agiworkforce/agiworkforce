@@ -22,6 +22,7 @@ import {
   type WebSearchProviderRequest,
 } from '@/lib/web-search/search-provider';
 import { classifySearchRefusal } from '@/lib/web-search/search-budget';
+import { DEFAULT_WEB_SEARCH_MODE, type WebSearchMode } from '@/lib/web-search/web-search-modes';
 import { sourceDeliveryLabel, type SearchSource } from '@agiworkforce/types';
 import { webHostnameOf } from '@agiworkforce/cloud-contracts';
 import { resolveSearchLanguage, urlDeclaredLanguage } from '@agiworkforce/search';
@@ -150,6 +151,8 @@ export type WebSearchOutcome =
 export interface WebSearchSpend {
   billableCalls: number;
   answered: boolean;
+  /** How the calls were bought, so the cost recorded is the rate that was asked for. */
+  mode: WebSearchMode;
 }
 
 export interface WebSearchOverrides {
@@ -166,6 +169,8 @@ export interface WebSearchOverrides {
    * written in, or one it names for the sources, whatever the call passed.
    */
   userMessage?: string;
+  /** How to buy this search; the declared default when absent. */
+  mode?: WebSearchMode;
 }
 
 const PROVIDER_DOMAIN_FILTER_LIMIT = 20;
@@ -331,6 +336,7 @@ async function perplexitySearch(
           body: JSON.stringify({
             query: request.query,
             max_results: request.maxResults,
+            ...(request.searchType ? { search_type: request.searchType } : {}),
             ...(request.domainFilter?.length ? { search_domain_filter: request.domainFilter } : {}),
             ...(request.language ? { search_language_filter: [request.language] } : {}),
           }),
@@ -452,6 +458,7 @@ export async function executeWebSearch(
     overrides.apiKey !== undefined ? { apiKey: overrides.apiKey } : {},
   );
   if (providers.length === 0) return err('not_configured', notConfiguredMessage());
+  const mode = overrides.mode ?? DEFAULT_WEB_SEARCH_MODE;
 
   const resultCeiling = Math.min(
     overrides.maxResults ?? WEB_SEARCH_MAX_RESULTS,
@@ -482,6 +489,7 @@ export async function executeWebSearch(
       maxResults,
       ...(domainFilter ? { domainFilter } : {}),
       ...(language ? { language } : {}),
+      ...(provider.id === mode.providerId ? { searchType: mode.searchType } : {}),
       ...(overrides.apiKey !== undefined ? { apiKey: overrides.apiKey } : {}),
       ...(overrides.fetchImpl ? { fetchImpl: overrides.fetchImpl } : {}),
       ...(overrides.timeoutMs !== undefined ? { timeoutMs: overrides.timeoutMs } : {}),

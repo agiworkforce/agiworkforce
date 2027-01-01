@@ -81,6 +81,7 @@ export {
   observedRoutePenalty,
   previewAutoRoute,
   resolveAutoRoute,
+  routesAsFreePlan,
   routeCostsAboveCreditPrice,
   routePriceExceedsCreditPrice,
   resolveTierMaximumProfile,
@@ -370,6 +371,8 @@ export type {
 } from './profiles';
 export { speedFirstSlots } from './speed-first-slots';
 export { isPickOnlySlot } from './pick-only-slots';
+export { automaticModelChoices, preferredSlotsForFamily } from './automatic-model-choices';
+export type { AutomaticModelChoice } from './automatic-model-choices';
 export { detectWorkTask } from './work-task';
 export type { WorkTaskReason } from './work-task';
 export type {

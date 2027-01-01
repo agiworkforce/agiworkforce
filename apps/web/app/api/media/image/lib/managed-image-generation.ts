@@ -46,6 +46,7 @@ import {
   modelKeepsInputsOutOfTraining,
 } from '@/lib/server/provider-training-opt-out';
 import type { UserScopedDb } from '@/lib/server/rls-db';
+import { chosenMediaModel } from '@/lib/server/platform-services';
 import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import {
@@ -445,6 +446,7 @@ export async function generateManagedImage(
         savedModelId,
         needsEdit: operation !== 'generate',
         trainingOptOut: savedModelId ? await sideCallTrainingOptOut(preferenceDb, userId) : false,
+        chosenModelId: await consoleImageModel(input),
       });
       if (!choice.ok) throw new Error('No image generation provider is configured');
       provider = choice.provider;
@@ -1155,4 +1157,15 @@ export async function generateManagedImage(
       },
     },
   );
+}
+
+/** The console's picture model when the workspace allows it; the key is checked where it is chosen. */
+async function consoleImageModel(
+  input: Pick<ManagedImageGenerationInput, 'modelPolicyRefusal'>,
+): Promise<string | null> {
+  const modelId = await chosenMediaModel('image');
+  const provider = modelId ? resolveImageProviderFromCatalogModel(modelId) : null;
+  if (!modelId || !provider) return null;
+  const refusal = await input.modelPolicyRefusal({ provider: String(provider), modelId });
+  return refusal ? null : modelId;
 }

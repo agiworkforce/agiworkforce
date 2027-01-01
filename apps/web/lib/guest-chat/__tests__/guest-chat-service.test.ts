@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ stream: vi.fn() }));
+const mocks = vi.hoisted(() => ({ stream: vi.fn(), recordCost: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   ...(await importOriginal()),
   buildServerProviderAdapter: () => ({ stream: mocks.stream }),
 }));
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  recordSettledProviderCost: mocks.recordCost,
+}));
 
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
 import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
+
+import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 
 import {
   CHAT_SYSTEM_PROMPT_ID,
@@ -431,5 +437,68 @@ describe('guest spend caps', () => {
     });
     expect(settled).toBe(0);
     expect([...store.values.values()]).toEqual([0, 0, 0]);
+  });
+
+  async function settledTurn(usage: Parameters<typeof settleGuestSpend>[0]['usage']) {
+    const store = memoryStore();
+    const model = guestChatModel();
+    const admission = await reserve(store, 900);
+    if (!admission.ok) throw new Error('expected a hold');
+    const settled = await settleGuestSpend({
+      store: store as never,
+      hold: admission.hold,
+      model,
+      usage,
+      now: NOW,
+    });
+    return { model, settled };
+  }
+
+  it('records what an answered turn cost, as our own cost and with no trace of the visitor', async () => {
+    mocks.recordCost.mockReset().mockResolvedValue(undefined);
+
+    const { model, settled } = await settledTurn({
+      inputTokens: 40_000,
+      outputTokens: 2_000,
+      cacheReadTokens: 10_000,
+    });
+    await settledTurn({ inputTokens: 40_000, outputTokens: 2_000 });
+
+    expect(mocks.recordCost).toHaveBeenCalledTimes(2);
+    const [first, second] = mocks.recordCost.mock.calls.map(
+      ([row]) => row as Record<string, unknown>,
+    );
+    expect(first).toMatchObject({
+      userId: 'anonymous',
+      organizationId: null,
+      provider: model.provider,
+      model: model.modelKey,
+      routeId: model.routeId,
+      providerEstimatedCostMicrousd: settled,
+      actualCostCents: ledgerCentsFromMicrousd(settled),
+      billedCents: 0,
+      customerCanonicalMicrousd: 0,
+      usage: { promptTokens: 40_000, completionTokens: 2_000, cacheReadInputTokens: 10_000 },
+    });
+    expect(first!['sourceRef']).not.toBe(second!['sourceRef']);
+    const written = JSON.stringify(mocks.recordCost.mock.calls);
+    expect(written).not.toContain('visitor-1');
+    expect(written).not.toContain('203.0.113.9');
+  });
+
+  it('keeps the spend settled when its cost row cannot be written', async () => {
+    mocks.recordCost.mockReset().mockRejectedValue(new Error('database away'));
+
+    await expect(settledTurn({ inputTokens: 100, outputTokens: 10 })).resolves.toMatchObject({
+      settled: expect.any(Number),
+    });
+  });
+
+  it('writes no cost row for a turn whose usage never came', async () => {
+    mocks.recordCost.mockReset().mockResolvedValue(undefined);
+
+    await settledTurn(null);
+
+    expect(mocks.recordCost).not.toHaveBeenCalled();
   });
 });

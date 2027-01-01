@@ -55,9 +55,9 @@ describe('translateAnthropicStream terminal discipline', () => {
       ),
     );
 
-    expect(out.map((c) => c.type)).toEqual(['text-delta', 'usage', 'stop']);
-    expect(out[1]).toMatchObject({ inputTokens: 12, outputTokens: 3 });
-    expect(out[2]).toEqual({ type: 'stop', reason: 'end_turn' });
+    expect(out.map((c) => c.type)).toEqual(['response-meta', 'text-delta', 'usage', 'stop']);
+    expect(out[2]).toMatchObject({ inputTokens: 12, outputTokens: 3 });
+    expect(out[3]).toEqual({ type: 'stop', reason: 'end_turn' });
   });
 
   it('emits one stop when the upstream repeats its message delta', async () => {

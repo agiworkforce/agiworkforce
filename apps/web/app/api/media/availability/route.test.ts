@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { ManagedMediaModelAvailabilityResponseSchema } from '@agiworkforce/cloud-contracts';
+import { findRoutingSlotModel } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   authUser: vi.fn(),
   rateLimit: vi.fn(),
   resolveAvailability: vi.fn(),
+  chosen: vi.fn(),
+  saved: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -14,6 +17,10 @@ vi.mock('@/lib/api-auth', () => ({ getClerkAuthUser: mocks.authUser }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.rateLimit }));
 vi.mock('@/lib/services/media-model-availability-service', () => ({
   resolveMediaModelAvailability: mocks.resolveAvailability,
+}));
+vi.mock('@/lib/server/platform-services', () => ({ chosenMediaModel: mocks.chosen }));
+vi.mock('@/lib/services/user-routing-preferences', () => ({
+  resolveUserMediaModelPreferences: mocks.saved,
 }));
 vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -59,10 +66,33 @@ describe('GET /api/media/availability', () => {
     mocks.authUser.mockResolvedValue({ userId: 'user-fixture' });
     mocks.rateLimit.mockResolvedValue(null);
     mocks.resolveAvailability.mockReturnValue(validAvailability);
+    mocks.chosen.mockResolvedValue(null);
+    mocks.saved.mockResolvedValue({ imageModel: null, videoModel: null });
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('leads with the person’s saved model, then with the one of the founder’s console', async () => {
+    mocks.chosen.mockImplementation(async (kind: string) => `console-${kind}`);
+    mocks.saved.mockResolvedValue({ imageModel: 'saved-image', videoModel: null });
+
+    await GET(request());
+
+    expect(mocks.resolveAvailability).toHaveBeenCalledWith(
+      {},
+      {
+        image: ['saved-image', 'console-image', findRoutingSlotModel('image_generation')],
+        video: [null, 'console-video', findRoutingSlotModel('video_generation')],
+      },
+    );
+  });
+
+  it('still answers when the saved models cannot be read', async () => {
+    mocks.saved.mockRejectedValue(new Error('unreadable'));
+
+    expect((await GET(request())).status).toBe(200);
   });
 
   it('returns an authenticated response that satisfies the shared contract and is never cached', async () => {

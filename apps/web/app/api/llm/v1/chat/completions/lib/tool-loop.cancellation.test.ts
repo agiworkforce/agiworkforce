@@ -184,6 +184,39 @@ describe('runToolLoop, cancellation reaches connector tools', () => {
     expect(JSON.stringify(receipt)).not.toContain('diff context');
   });
 
+  it('estimates a stopped step from the counts the provider opened with and from its thinking', async () => {
+    const TEXT = 'Partial answer with enough text to account for the response. ';
+    const OPENING = {
+      inputTokens: 12,
+      cacheReadTokens: 40_000,
+      cacheWriteTokens: 9_000,
+      cacheWrite1hTokens: 5_000,
+    };
+    const stopAfter = async (sent: Record<string, unknown>) => {
+      const controller = new AbortController();
+      const usage = createObservedProviderUsage();
+      mockBuildToolLoopStream.mockImplementationOnce(async (...args: unknown[]) => {
+        Object.assign(args[4] as object, sent);
+        controller.abort();
+        throw controller.signal.reason;
+      });
+      await drain(runToolLoop(makeProcessed(), { signal: controller.signal, usage }));
+      return usage;
+    };
+
+    const textOnly = await stopAfter({ text: TEXT });
+    const whole = await stopAfter({ text: TEXT, thinkingText: TEXT, openingUsage: OPENING });
+    const thoughtOnly = await stopAfter({ text: '', thinkingText: TEXT, openingUsage: OPENING });
+
+    expect(whole).toMatchObject({ providerCalls: 1, ...OPENING });
+    expect(whole.providerCallObservations).toEqual([
+      expect.objectContaining({ tokenSource: 'estimated' }),
+    ]);
+    expect(whole.outputTokens).toBeGreaterThanOrEqual(2 * textOnly.outputTokens - 1);
+    // A stop before any answer is still not charged.
+    expect(thoughtOnly.providerCalls).toBe(0);
+  });
+
   it('keeps provider-reported failed usage without adding a text estimate', async () => {
     const controller = new AbortController();
     const usage = createObservedProviderUsage();

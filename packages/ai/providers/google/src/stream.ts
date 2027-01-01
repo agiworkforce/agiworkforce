@@ -407,10 +407,16 @@ export async function* translateGeminiStream(
             cachedTokens: lastUsage.cachedContentTokenCount,
             now: Date.now(),
           });
+    // Google bills what its tools add to the prompt as input, such as a page it
+    // read or the result of code it ran, except what Google Search retrieved
+    // (https://aistudio.google.com/docs/pricing, read 2026-12-31). It reports one
+    // count for all tools, so a turn that searched leaves that count out.
+    const searched = groundingQueries.size > 0 || groundedResults.length > 0;
+    const billedToolTokens = searched ? 0 : (lastUsage.toolUsePromptTokenCount ?? 0);
     const usageChunk: StreamChunk = {
       type: 'usage',
       ...(lastUsage.promptTokenCount !== undefined
-        ? { inputTokens: lastUsage.promptTokenCount }
+        ? { inputTokens: lastUsage.promptTokenCount + billedToolTokens }
         : {}),
       ...(lastUsage.candidatesTokenCount !== undefined
         ? { outputTokens: lastUsage.candidatesTokenCount }

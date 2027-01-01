@@ -357,6 +357,8 @@ import {
   perplexitySearchMicrousdPerCall,
   settlePerplexitySearchCall,
 } from '@/lib/web-search/perplexity-search-cost';
+import { DEFAULT_WEB_SEARCH_MODE } from '@/lib/web-search/web-search-modes';
+import { webSearchModeFor } from '@/lib/server/platform-services';
 import {
   createToolTurnGovernor,
   emptyToolCapabilityEvidence,
@@ -3968,7 +3970,9 @@ async function runMcpTool(
         unavailable: true,
       };
     }
+    const searchMode = await webSearchModeFor('chat');
     const outcome = await executeWebSearch(toolCall.args, {
+      mode: searchMode,
       maxResults: executionContext?.webSearchMaxResults,
       ...(executionContext?.webSearchDefaultResults !== undefined
         ? { defaultResults: executionContext.webSearchDefaultResults }
@@ -3982,6 +3986,7 @@ async function runMcpTool(
     executionContext?.onWebSearchSpend?.({
       billableCalls: outcome.billableCalls,
       answered: outcome.ok,
+      mode: searchMode,
     });
     // Ranked before anything is numbered, because the number a source gets is
     // the order the reader sees: the primary, dated account has to be [1], not
@@ -6020,24 +6025,28 @@ export async function* runToolLoop(
         // Grounding is priced against Google's free pool by recordGroundingSpend.
         searchSettledApartFor: GOOGLE_GROUNDING_PROVIDER,
       };
+      // What a step cut before its usage came is known to have used: the prompt counts the
+      // provider opened with, or else our own estimate, and everything it wrote, thinking included.
+      const unreportedUsage = () => ({
+        ...(stepSink.openingUsage ?? {
+          inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+            (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+            0,
+          ),
+        }),
+        outputTokens: Math.min(
+          estimateTokens((stepSink.thinkingText ?? '') + stepSink.text, attemptRequest.model),
+          attemptRequest.max_tokens ?? Number.POSITIVE_INFINITY,
+        ),
+        tokenSource: 'estimated' as const,
+      });
       const estimateUnreportedUsage = (): void => {
         if (stepUsage.providerCalls > 0 || !stepSink.text.trim()) return;
-        accumulateObservedProviderUsage(
-          stepUsage,
-          {
-            inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-              (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-              0,
-            ),
-            outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
-            tokenSource: 'estimated',
-          },
-          {
-            provider: attemptProcessed.provider,
-            model: attemptRequest.model,
-            routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-          },
-        );
+        accumulateObservedProviderUsage(stepUsage, unreportedUsage(), {
+          provider: attemptProcessed.provider,
+          model: attemptRequest.model,
+          routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+        });
       };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
@@ -6138,10 +6147,7 @@ export async function* runToolLoop(
             await recordAbandonedProviderAttempt({
               reservation: processed.managedUsage,
               attemptRef: providerAttemptOperationKey(step, attempt),
-              promptTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-                (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-                0,
-              ),
+              usage: unreportedUsage(),
               pricing: {
                 provider: attemptProcessed.provider,
                 model: attemptRequest.model,
@@ -7259,6 +7265,7 @@ export async function* runToolLoop(
       userId,
       organizationId: processed.organizationId ?? null,
       admission,
+      mode: spend.mode,
       billableCalls: spend.billableCalls,
       answered: spend.answered,
       turnRef: turnId,
@@ -8218,7 +8225,11 @@ export async function* runToolLoop(
           }
           searchAdmission = admission.admission;
         }
-        let searchSpend: WebSearchSpend = { billableCalls: 0, answered: false };
+        let searchSpend: WebSearchSpend = {
+          billableCalls: 0,
+          answered: false,
+          mode: DEFAULT_WEB_SEARCH_MODE,
+        };
         const settleSearch = async () => {
           const admitted = searchAdmission;
           if (!admitted) return;

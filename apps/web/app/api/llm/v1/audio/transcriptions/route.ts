@@ -31,10 +31,8 @@ import {
   resolveAuthenticatedSurface,
 } from '../../chat/completions/lib/request-surface';
 import {
-  getModelMetadataById,
   getRoutingSlotModel,
   getVoiceLiveBackendModel,
-  isModelLive,
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
   type ModelMetadata,
@@ -86,6 +84,8 @@ import {
   evaluateManagedComputeSubscriptionAccess,
 } from '@/lib/services/managed-compute-access';
 import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
+import { chosenMediaModel } from '@/lib/server/platform-services';
+import { servedTranscriptionModel } from '@/lib/voice/transcription-models';
 import { REGION_UNAVAILABLE_BODY, decideRegionAccess } from '@/lib/region-access';
 
 function audioTypeFromHead(head: Uint8Array): string | null {
@@ -676,14 +676,11 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     );
   }
 
-  const defaultModelId = getRoutingSlotModel('voice_transcription');
-  const defaultModel = getModelMetadataById(defaultModelId);
-  if (
-    !defaultModel ||
-    defaultModel.provider !== 'openai' ||
-    defaultModel.modelType !== 'stt' ||
-    !isModelLive(defaultModel)
-  ) {
+  const slotModelId = getRoutingSlotModel('voice_transcription');
+  const defaultModel =
+    servedTranscriptionModel(await chosenMediaModel('transcription')) ??
+    servedTranscriptionModel(slotModelId);
+  if (!defaultModel) {
     throw new Error('The canonical voice_transcription slot is not a live OpenAI STT model');
   }
   if (!(await sideCallProviderAllowed(null, userId, defaultModel.provider))) {
@@ -701,14 +698,12 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
   }
 
   const modelValue = formData.get('model');
-  const requestedModel = typeof modelValue === 'string' ? getModelMetadataById(modelValue) : null;
+  // The apps have no speech model menu and send the slot's own id, so from them it names nothing.
+  const namesNothing = surface !== 'api' && modelValue === slotModelId;
   const selectedModel =
-    requestedModel?.provider === 'openai' &&
-    requestedModel.modelType === 'stt' &&
-    requestedModel.status !== 'deprecated' &&
-    isModelLive(requestedModel)
-      ? requestedModel
-      : defaultModel;
+    (typeof modelValue === 'string' && !namesNothing
+      ? servedTranscriptionModel(modelValue)
+      : null) ?? defaultModel;
   const model = selectedModel.apiModelId ?? selectedModel.id;
 
   // Checked on the RESOLVED catalog model, not on `model` above, which is the

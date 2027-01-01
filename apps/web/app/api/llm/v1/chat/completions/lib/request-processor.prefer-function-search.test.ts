@@ -21,6 +21,19 @@ describe('preferFunctionWebSearch', () => {
     ).toBe(false);
   });
 
+  it('uses the function search for research when the founder’s console says so', () => {
+    const research = { researchMode: true, stream: true, backendConfigured: true };
+    expect(preferFunctionWebSearch({ ...research, researchUsesFunction: true })).toBe(true);
+    expect(preferFunctionWebSearch({ ...research, researchUsesFunction: false })).toBe(false);
+    expect(
+      preferFunctionWebSearch({
+        ...research,
+        researchUsesFunction: true,
+        backendConfigured: false,
+      }),
+    ).toBe(false);
+  });
+
   it('keeps hosted search without a backend or a stream', () => {
     expect(
       preferFunctionWebSearch({ researchMode: false, stream: true, backendConfigured: false }),

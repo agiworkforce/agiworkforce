@@ -936,7 +936,11 @@ describe('list price billing, registry-sourced', () => {
     const usage = { promptTokens: 1_000_000, completionTokens: 1_000_000, totalTokens: 2_000_000 };
     const list = LLMCostCalculator.listPriceRoute(discounted.modelKey);
     if (!list) throw new Error('A canonical model must resolve a list price route');
-    const listCents = LLMCostCalculator.calculateListCost(discounted.modelKey, usage);
+    const listCents = LLMCostCalculator.calculateListCost(
+      discounted.provider,
+      discounted.modelKey,
+      usage,
+    );
     const routeCents = LLMCostCalculator.calculateCost(
       discounted.provider,
       discounted.modelKey,
@@ -959,7 +963,7 @@ describe('list price billing, registry-sourced', () => {
   it('has no list price for a model the registry does not know', () => {
     expect(LLMCostCalculator.listPriceRoute('not-a-real-catalog-model')).toBeNull();
     expect(
-      LLMCostCalculator.calculateListCost('not-a-real-catalog-model', {
+      LLMCostCalculator.calculateListCost('openai', 'not-a-real-catalog-model', {
         promptTokens: 10,
         completionTokens: 5,
         totalTokens: 15,
@@ -982,19 +986,28 @@ describe('fast tier billing', () => {
 
   it('bills every token of a fast call at the tier multiple of the list price', () => {
     if (!fastModel?.fastTier) throw new Error('The catalogue declares no fast tier to exercise');
-    const standard = LLMCostCalculator.calculateListCost(fastModel.id, usage);
-    const fast = LLMCostCalculator.calculateListCost(fastModel.id, { ...usage, speed: 'fast' });
+    const standard = LLMCostCalculator.calculateListCost(fastModel.provider, fastModel.id, usage);
+    const fast = LLMCostCalculator.calculateListCost(fastModel.provider, fastModel.id, {
+      ...usage,
+      speed: 'fast',
+    });
     expect(standard).toBeGreaterThan(0);
     expect(fast).toBeCloseTo(standard! * fastModel.fastTier.priceMultiplier, 10);
-    expect(LLMCostCalculator.calculateListCost(fastModel.id, { ...usage, speed: 'standard' })).toBe(
-      standard,
-    );
+    expect(
+      LLMCostCalculator.calculateListCost(fastModel.provider, fastModel.id, {
+        ...usage,
+        speed: 'standard',
+      }),
+    ).toBe(standard);
   });
 
   it('refuses to price a fast call on a model with no fast tier', () => {
     if (!standardModel) throw new Error('The catalogue declares no standard Anthropic model');
     expect(() =>
-      LLMCostCalculator.calculateListCost(standardModel.id, { ...usage, speed: 'fast' }),
+      LLMCostCalculator.calculateListCost(standardModel.provider, standardModel.id, {
+        ...usage,
+        speed: 'fast',
+      }),
     ).toThrow(UnpricedModelError);
   });
 });

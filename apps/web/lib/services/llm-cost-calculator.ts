@@ -205,6 +205,34 @@ function resolveUnpricedFallback(provider: string, model: string): ModelPricing 
 }
 const DEFAULT_ESTIMATED_COMPLETION_TOKENS = 1000;
 
+/**
+ * Usage counted the way `servedBy` reports it, restated the way `pricedAs`
+ * reports it. Cached tokens sit inside one provider's prompt count and beside
+ * another's, and reasoning inside or beside the output, so counts priced under
+ * the wrong provider's rule bill those tokens twice or not at all.
+ */
+function restateUsage(usage: TokenUsage, servedBy: string, pricedAs: string): TokenUsage {
+  if (!usage) return usage;
+  const from = normalizeProviderId(servedBy);
+  const to = normalizeProviderId(pricedAs);
+  const restated = { ...usage };
+  const cacheBeside = isCacheTokensDisjointFromInput(to);
+  if (isCacheTokensDisjointFromInput(from) !== cacheBeside) {
+    const cached =
+      Math.max(0, usage.cacheReadInputTokens ?? 0) +
+      Math.max(0, usage.cacheCreationInputTokens ?? 0);
+    restated.promptTokens = Math.max(0, usage.promptTokens + (cacheBeside ? -cached : cached));
+  }
+  const reasoningBeside = isReasoningTokensDisjointFromOutput(to);
+  if (isReasoningTokensDisjointFromOutput(from) !== reasoningBeside) {
+    const reported = Math.max(0, usage.reasoningTokens ?? 0);
+    const reasoning = reasoningBeside ? Math.min(reported, usage.completionTokens) : reported;
+    restated.reasoningTokens = reasoning;
+    restated.completionTokens = usage.completionTokens + (reasoningBeside ? -reasoning : reasoning);
+  }
+  return restated;
+}
+
 export const PROVIDER_ALIASES: Readonly<Record<string, string>> = {
   grok: 'xai',
   x_ai: 'xai',
@@ -295,15 +323,29 @@ export class LLMCostCalculator {
     return { provider: metadata.provider, routeId: `${metadata.provider}/${canonicalModelId}` };
   }
 
+  /**
+   * What the list route charges for usage `servedBy` counted. `servedBy` is the
+   * provider whose adapter reported the counts, which is not the maker the list
+   * price belongs to when a gateway or another host answered.
+   */
+  private static listPriced(
+    servedBy: string,
+    model: string,
+    usage: TokenUsage,
+  ): { provider: string; routeId: string; usage: TokenUsage } | null {
+    const list = this.listPriceRoute(model);
+    return list && { ...list, usage: restateUsage(usage, servedBy, list.provider) };
+  }
+
   /** Whole cents with the floor of `calculateCost`; the ledger bills `calculateListCostMicrousd`. */
   static calculateListCost(
+    servedBy: string,
     model: string,
     usage: TokenUsage,
     now: Date = new Date(),
   ): number | null {
-    const list = this.listPriceRoute(model);
-    if (!list) return null;
-    return this.calculateCost(list.provider, model, usage, now, list.routeId);
+    const list = this.listPriced(servedBy, model, usage);
+    return list && this.calculateCost(list.provider, model, list.usage, now, list.routeId);
   }
 
   /**
@@ -312,13 +354,23 @@ export class LLMCostCalculator {
    * splitting work cannot make it free and cannot make it cost more.
    */
   static calculateListCostMicrousd(
+    servedBy: string,
     model: string,
     usage: TokenUsage,
     now: Date = new Date(),
   ): number | null {
-    const list = this.listPriceRoute(model);
-    if (!list) return null;
-    return this.calculateCostMicrousd(list.provider, model, usage, now, list.routeId);
+    const list = this.listPriced(servedBy, model, usage);
+    return list && this.calculateCostMicrousd(list.provider, model, list.usage, now, list.routeId);
+  }
+
+  static calculateListCostDollars(
+    servedBy: string,
+    model: string,
+    usage: TokenUsage,
+    now: Date = new Date(),
+  ): number | null {
+    const list = this.listPriced(servedBy, model, usage);
+    return list && this.calculateCostDollars(list.provider, model, list.usage, now, list.routeId);
   }
 
   static estimateListCostMicrousd(

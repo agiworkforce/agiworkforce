@@ -76,7 +76,9 @@ describe('settlement prices a long prompt at its input-length tier on the served
           routeId,
         ),
       ).toBe(expected);
-      expect(LLMCostCalculator.calculateListCostMicrousd(route.modelKey, usage)).toBe(expected);
+      expect(
+        LLMCostCalculator.calculateListCostMicrousd(route.provider, route.modelKey, usage),
+      ).toBe(expected);
       expect(
         LLMCostCalculator.estimateListCostMicrousd(
           route.modelKey,

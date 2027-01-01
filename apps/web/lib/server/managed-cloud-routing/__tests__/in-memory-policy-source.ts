@@ -16,6 +16,8 @@ export interface InMemoryPolicy {
   availableProviderIds: ReadonlySet<string>;
   unfundedProviderIds?: ReadonlySet<string>;
   zeroDataRetentionProviders?: ReadonlySet<string>;
+  /** What the founder's console puts first for Auto. */
+  chosenSlots?: readonly string[];
 }
 
 function answer<T>(value: T | Error): Promise<T> {
@@ -55,5 +57,6 @@ export function inMemoryPolicySource(policy: InMemoryPolicy): ManagedCloudPolicy
         new Set(providerIds.filter((id) => policy.unfundedProviderIds?.has(id) === true)),
       ),
     zeroDataRetentionProviders: () => policy.zeroDataRetentionProviders ?? new Set(),
+    chosenSlotsForAuto: async () => policy.chosenSlots,
   };
 }

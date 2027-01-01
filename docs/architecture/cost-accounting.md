@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder (finance), with the billing engineer
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 How the product records what it pays providers and vendors, how shared cost is spread, how revenue
 and margin are computed in the operator console, and how the numbers are checked against the
@@ -168,7 +168,8 @@ Three calculations exist and answer different questions. Do not compare one with
 | Gross margin in product metrics (`gross_margin`) | (derived revenue − cost) ÷ derived revenue, with no payment fees                                                                                                   | Product metrics                       |
 
 The second one starts from `billed_cents`, which is our own cost for paid use. It shows leakage in the
-usage ledger. It is not the business's margin. This is one reason Today and Money can disagree
+usage ledger. It is not the business's margin. Its cost is exact, but `billed_cents` is still rounded for each row, so many
+small paid calls make it too low (BILLING-LEDGER-MARGIN-BILLED-CENTS-01). This is one reason Today and Money can disagree
 (STAFF-CONSOLE-MONEY-MISMATCH-01 in `audit/registers/known-flaws.md`).
 
 Unit figures:
@@ -177,14 +178,16 @@ Unit figures:
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Cost per active account                      | cost of rows with an account ÷ accounts with at least one row                                                                                           | `summarizeCogsAccountAttribution`                     |
 | Cost per finished task                       | cost of the first delivered row of each task ÷ delivered tasks. Later rows of the same task are shown as repeat cost                                    | `summarizeTaskEconomics`                              |
-| Cost nobody received                         | cost of `undelivered` rows                                                                                                                              | `absorbed_provider_cost_cents` in `cogs_summary`      |
+| Cost nobody received                         | cost of `undelivered` rows                                                                                                                              | `summarizeCogs`                                       |
 | Use we could not charge                      | sum of `uncollectedMicrousd`                                                                                                                            | `uncollected_cents` in `cogs_summary`                 |
 | Cost by who funds it                         | cost grouped by funding class                                                                                                                           | `summarizeCogsByFundingClass`                         |
 | Revenue per active account (`arpu_microusd`) | derived revenue of the period ÷ accounts active in the 30 days before the period ends, Free included. How to read it: `docs/product/success-metrics.md` | `apps/web/features/admin/services/product-metrics.ts` |
 | Yearly run rate (`arr_microusd`)             | catalog price × paid subscribers × 12. An estimate from list prices                                                                                     | the same file                                         |
 
-The first three figures add `provider_cost_cents`, which holds whole cents for each row. A call under half a cent counts as
-zero there, so they are too low for Free and for small calls. Use contribution, or sum `provider_estimated_cost_microusd`.
+The first three figures, the provider cost of `summarizeCogs` and a workspace's cost add microUSD and round the total once
+(`costMicrousdSql` in `apps/web/lib/services/provider-purchase-costs.ts`). Never sum `provider_cost_cents`: it is rounded for
+each row, so a call under half a cent counts as zero there. The SQL functions `cogs_summary`, `task_economics` and
+`organization_spend_overview` still do; read them through `cogs-ledger-service.ts`, which corrects their costs.
 They are in the costs panel, which only the platform admin sees; Finance and Analyst have no page with it (`ROLE_PANELS` in
 `apps/web/features/admin/lib/staff-role-panels.ts`).
 
@@ -238,11 +241,18 @@ first ten days of the month.
 | 6. Compute the month's revenue from Stripe's and the stores' reports, never from the console's estimate, and set cost against it                                                                                                                                                  | The outputs above                              | The month's figures, in the private business archive   |
 | 7. Compare what payments really cost with `PAYMENT_COST_POLICY`. A gap that stays for months changes the policy's version                                                                                                                                                         | Step 4                                         | A decision, and a code change without the figures      |
 
-The query for step 3:
+The query for step 3. A provider's own figure never holds the fee and the tax we assume, so they are
+added to it here; the estimate already holds them, and an invoice shows them:
 
 ```sql
 select provider,
-       sum(coalesce(provider_reported_cost_microusd, provider_estimated_cost_microusd)) as microusd
+       sum(coalesce(
+         provider_reported_cost_microusd
+           + coalesce((metadata->>'purchaseFeeMicrousd')::bigint, 0)
+           + coalesce((metadata->>'purchaseTaxMicrousd')::bigint, 0),
+         provider_estimated_cost_microusd,
+         provider_cost_cents::bigint * 10000
+       )) as microusd
   from provider_cost_events
  where occurred_at >= '<first day of the month>' and occurred_at < '<first day of the next month>'
    and unit_basis <> 'active_user_month'
@@ -263,7 +273,8 @@ Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. The
   per row.
 - A cost row that could not be written (`cogs_provider_cost_event_lost`) leaves only a log line, and logs last one day. For
   Free use, video and search it cannot be found afterwards.
-- Three unit figures round each call to whole cents ("Unit figures").
+- The ledger's gross margin takes `billed_cents`, which is rounded for each row: BILLING-LEDGER-MARGIN-BILLED-CENTS-01.
+- A guest's turn that ends before the provider counts it writes no cost row: WEB-GUEST-UNCOUNTED-TURN-COST-01.
 - What the improvement engine's runner spends on models is kept in `improvement_tasks` and writes no cost
   row. If its key belongs to our provider account, step 3 of the routine shows it as a gap.
 - Granted credits write no adjustment. Their cost shows when they are used, without the reason.

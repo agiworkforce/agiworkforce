@@ -5,6 +5,7 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn() }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getOrganizationMonthToDateSpendCents } from '../cogs-ledger-service';
+import { usageCostMicrousdSql } from '../provider-purchase-costs';
 
 const ORGANIZATION_A = '11111111-1111-4111-8111-111111111111';
 const ORGANIZATION_B = '22222222-2222-4222-8222-222222222222';
@@ -65,9 +66,9 @@ describe('getOrganizationMonthToDateSpendCents', () => {
     await getOrganizationMonthToDateSpendCents(ORGANIZATION_A, h.db, PERIOD);
 
     const [sql] = h.query.mock.calls[0]!;
-    expect(String(sql).replace(/\s+/gu, ' ')).toContain(
-      "sum((event.provider_cost_cents - coalesce((event.metadata->>'purchaseAddedCents')::integer, 0)))",
-    );
+    expect(String(sql)).toContain(`sum(${usageCostMicrousdSql('event')})`);
+    expect(usageCostMicrousdSql('event')).toContain("event.metadata->>'purchaseFeeMicrousd'");
+    expect(usageCostMicrousdSql('event')).toContain("event.metadata->>'purchaseTaxMicrousd'");
   });
 
   it('defaults to the current UTC calendar month when no period is supplied', async () => {

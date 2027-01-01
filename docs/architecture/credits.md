@@ -96,7 +96,8 @@ on the three models Free offers:
 | Worst case: Free's full 32,000 tokens and three calls a message   | 39 to 59   |
 
 Web search counts against the allowance (`settleFreeTrialRequest` charges the turn's tool cost with
-its tokens): 1 credit for a search through the search service and 2.8 through Google grounding. A
+its tokens): 1 credit for a search through the search service, whichever way we buy it
+(D-2026-12-31-02), and 2.8 through Google grounding. A
 first hour of normal chat with a file fits; an hour in which every message also searches through
 Google grounding does not. When little is left, a turn reserves what remains with a shorter answer cap instead of being
 refused.

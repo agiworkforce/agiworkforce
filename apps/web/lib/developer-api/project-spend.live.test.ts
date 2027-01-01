@@ -59,6 +59,7 @@ const { listDeveloperRequestLogs } = await import('@/lib/services/developer-requ
 const { readManagedUsageTurnCost } = await import('@/lib/services/account-usage-history-service');
 const { reserveSearchCharge } = await import('@/lib/web-search/search-budget');
 const { settlePerplexitySearchCall } = await import('@/lib/web-search/perplexity-search-cost');
+const { webSearchMode } = await import('@/lib/web-search/web-search-modes');
 const { reserveSandboxComputeInterval } = await import('@/lib/e2b/compute-metering');
 const usage = await import('@/lib/services/managed-usage-request-service');
 
@@ -438,6 +439,7 @@ describe.skipIf(!live)('an Idempotency-Key sent again', () => {
     await settlePerplexitySearchCall({
       userId: account.userId,
       admission: search.admission,
+      mode: webSearchMode('perplexity-standard'),
       billableCalls: 1,
       answered: true,
       turnRef: key,

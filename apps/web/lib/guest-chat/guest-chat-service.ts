@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
+
 import type { KeyValueStore } from '@agiworkforce/key-value';
 import {
   OpenAIWireAssembler,
@@ -30,7 +32,13 @@ import {
 import { logger } from '@/lib/logger';
 import type { ResolvePromptOptions } from '@/lib/prompts/prompt-registry';
 import { openRouterFailoverSlugFor, openRouterSlugFor } from '@/lib/services/aggregator-routing';
-import { LLMCostCalculator, normalizeProviderId } from '@/lib/services/llm-cost-calculator';
+import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
+import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import {
+  LLMCostCalculator,
+  normalizeProviderId,
+  type TokenUsage,
+} from '@/lib/services/llm-cost-calculator';
 import {
   buildServerProviderAdapter,
   resolveProviderFromModel,
@@ -45,6 +53,9 @@ const OPENROUTER_PROVIDERS: ReadonlySet<string> = new Set(['openrouter', 'open_r
 const SPEND_KEY_PREFIX = 'guest-chat:spend:';
 const SPEND_KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 const GLOBAL_SPEND_SCOPE = 'global';
+/** The owner other platform-paid calls settle under: a cost row must not say which visitor it was. */
+const PLATFORM_COST_OWNER = 'anonymous';
+const COST_OPERATION = 'guest_chat';
 const UPSTREAM_FAILURE_MESSAGE = "Couldn't answer just now. Try again, or sign in for more models.";
 const TIMEOUT_FAILURE_MESSAGE =
   'This model took too long to answer. Try again, or sign in for more models.';
@@ -60,6 +71,11 @@ export interface GuestChatModel {
 export interface GuestChatUsage {
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  cacheWrite1hTokens?: number;
+  cacheWrite12hTokens?: number;
+  reasoningTokens?: number;
 }
 
 function registeredRoute(provider: string, modelKey: string) {
@@ -129,7 +145,14 @@ export function buildGuestChatRequest(
 
 function withUsage(current: GuestChatUsage | null, chunk: StreamChunk): GuestChatUsage | null {
   if (chunk.type !== 'usage') return current;
+  const { cacheReadTokens, cacheWriteTokens, cacheWrite1hTokens, cacheWrite12hTokens } = chunk;
   return {
+    ...current,
+    ...(cacheReadTokens === undefined ? {} : { cacheReadTokens }),
+    ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
+    ...(cacheWrite1hTokens === undefined ? {} : { cacheWrite1hTokens }),
+    ...(cacheWrite12hTokens === undefined ? {} : { cacheWrite12hTokens }),
+    ...(chunk.reasoningTokens === undefined ? {} : { reasoningTokens: chunk.reasoningTokens }),
     inputTokens: chunk.inputTokens ?? current?.inputTokens ?? 0,
     outputTokens: chunk.outputTokens ?? current?.outputTokens ?? 0,
   };
@@ -235,18 +258,60 @@ export interface GuestSpendHold {
 export type GuestSpendAdmission =
   { ok: true; hold: GuestSpendHold } | { ok: false; limit: GuestSpendLimit };
 
+function guestTokenUsage(usage: GuestChatUsage): TokenUsage {
+  return {
+    promptTokens: usage.inputTokens,
+    completionTokens: usage.outputTokens,
+    totalTokens: usage.inputTokens + usage.outputTokens,
+    reasoningTokens: usage.reasoningTokens ?? 0,
+    cacheReadInputTokens: usage.cacheReadTokens ?? 0,
+    cacheCreationInputTokens: usage.cacheWriteTokens ?? 0,
+    cacheCreation1hInputTokens: usage.cacheWrite1hTokens ?? 0,
+    cacheCreation12hInputTokens: usage.cacheWrite12hTokens ?? 0,
+  };
+}
+
 function guestTurnCostMicrousd(model: GuestChatModel, usage: GuestChatUsage, now: Date): number {
   return LLMCostCalculator.calculateCostMicrousd(
     model.provider,
     model.modelKey,
-    {
-      promptTokens: usage.inputTokens,
-      completionTokens: usage.outputTokens,
-      totalTokens: usage.inputTokens + usage.outputTokens,
-    },
+    guestTokenUsage(usage),
     now,
     model.routeId,
   );
+}
+
+/** Writes what a guest's turn cost AGI. The spend caps stand whether or not the row is written. */
+async function recordGuestTurnCost(
+  model: GuestChatModel,
+  usage: GuestChatUsage,
+  costMicrousd: number,
+): Promise<void> {
+  const tokens = guestTokenUsage(usage);
+  if (tokens.totalTokens === 0) return;
+  try {
+    await recordSettledProviderCost({
+      userId: PLATFORM_COST_OWNER,
+      organizationId: null,
+      provider: model.provider,
+      model: model.modelKey,
+      routeId: model.routeId,
+      actualCostCents: ledgerCentsFromMicrousd(costMicrousd),
+      providerEstimatedCostMicrousd: costMicrousd,
+      sourceRef: `guest-chat:${randomUUID()}`,
+      taskOutcome: usage.outputTokens > 0 ? 'delivered' : 'undelivered',
+      surface: 'web',
+      workload: 'chat',
+      billedCents: 0,
+      customerCanonicalMicrousd: 0,
+      usage: { ...tokens, operation: COST_OPERATION, funding: 'agi_absorbed' },
+    });
+  } catch (error) {
+    logger.error(
+      { error, provider: model.provider, model: model.modelKey },
+      '[guest-chat] the turn’s cost row could not be written',
+    );
+  }
 }
 
 /**
@@ -355,7 +420,8 @@ async function releaseGuestSpend(
 /**
  * Replaces the held estimate with what the turn cost. A turn whose usage never
  * arrived, or whose cost cannot be computed, keeps its whole hold: the
- * provider may have billed it.
+ * provider may have billed it. What a counted turn cost also becomes a cost
+ * row, which names no visitor.
  */
 export async function settleGuestSpend(input: {
   store: KeyValueStore;
@@ -379,5 +445,6 @@ export async function settleGuestSpend(input: {
   if (delta !== 0) {
     for (const key of input.hold.keys) await input.store.increment(key, delta);
   }
+  await recordGuestTurnCost(input.model, input.usage, cost);
   return input.hold.reservedMicrousd + delta;
 }

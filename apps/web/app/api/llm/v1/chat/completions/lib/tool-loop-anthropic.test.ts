@@ -115,6 +115,8 @@ function makeProcessed(): ProcessedRequest {
   };
 }
 
+type AnthropicProviderModule = typeof import('@agiworkforce/providers-anthropic');
+
 async function drain(gen: AsyncGenerator<Uint8Array>): Promise<string> {
   const decoder = new TextDecoder();
   let out = '';
@@ -150,6 +152,46 @@ describe('provider stream shape', () => {
     });
     expect(JSON.stringify(sink.usage)).not.toContain('private reasoning');
     expect(JSON.stringify(sink.usage)).not.toContain('partial answer');
+  });
+
+  it('keeps the opening prompt counts and the thinking of a stream that was cut, as no usage', async () => {
+    const sink: ToolLoopStepSink = {
+      thinkingBlocks: [],
+      text: '',
+      usage: createObservedProviderUsage(),
+    };
+    const { translateAnthropicStream } = await vi.importActual<AnthropicProviderModule>(
+      '@agiworkforce/providers-anthropic',
+    );
+    const events = (async function* () {
+      yield {
+        type: 'message_start',
+        message: { usage: { input_tokens: 12, cache_read_input_tokens: 40_000 } },
+      };
+      yield { type: 'content_block_start', index: 0, content_block: { type: 'thinking' } };
+      yield {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'thinking_delta', thinking: 'Let me see.' },
+      };
+      yield {
+        type: 'content_block_delta',
+        index: 1,
+        delta: { type: 'text_delta', text: 'Half an ans' },
+      };
+      throw new Error('Request was aborted.');
+    })() as unknown as Parameters<typeof translateAnthropicStream>[0];
+
+    await expect(
+      new Response(
+        chunksToOpenAiSse(translateAnthropicStream(events), ANTHROPIC_MODEL, 'legacy-web', sink),
+      ).text(),
+    ).rejects.toThrow('aborted');
+
+    expect(sink.openingUsage).toEqual({ inputTokens: 12, cacheReadTokens: 40_000 });
+    expect(sink.thinkingText).toBe('Let me see.');
+    expect(sink.text).toBe('Half an ans');
+    expect(sink.usage?.providerCalls).toBe(0);
   });
 
   it('records metadata and counts without retaining response content', async () => {

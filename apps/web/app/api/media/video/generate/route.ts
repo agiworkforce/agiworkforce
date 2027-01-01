@@ -76,6 +76,7 @@ import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { isVideoStorageConfigured } from '@/lib/server/media-storage';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { isVideoProviderReleaseEnabled } from '@/lib/server/video-provider-release-policy';
+import { chosenMediaModel } from '@/lib/server/platform-services';
 import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
 import {
   CLASSIFIER_MAX_IMAGE_BYTES,
@@ -450,6 +451,20 @@ function savedVideoModel(
   }
   const name = model?.name ?? 'Your saved video model';
   return { choice: null, notice: `${name} isn't available for this video, so Automatic was used.` };
+}
+
+/** The console's video model when it can run here and the workspace allows it, else null. */
+async function consoleVideoModel(
+  request: NextRequest,
+  userId: string,
+): Promise<{ provider: VideoProvider; model: ModelMetadata } | null> {
+  const { choice } = savedVideoModel(await chosenMediaModel('video'), false);
+  if (!choice) return null;
+  const refusal = await buildManagedRouteGateResponse(userId, request, {
+    provider: String(choice.provider),
+    modelId: choice.model.id,
+  });
+  return refusal ? null : choice;
 }
 
 function noTrainingVideoModel(): { provider: VideoProvider; model: ModelMetadata } | null {
@@ -1202,7 +1217,8 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     );
   }
 
-  // Explicit pick, then the account's saved video model, then Automatic (the slot).
+  // Explicit pick, then the account's saved video model, then Automatic: the model of the
+  // founder's console, else the slot.
   let modelNotice: string | undefined;
   let saved: { provider: VideoProvider; model: ModelMetadata } | null = null;
   if (!requestedModelId && !requestedProvider) {
@@ -1211,7 +1227,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       savedModelId,
       savedModelId ? await sideCallTrainingOptOut(scopedDb, userId) : false,
     );
-    saved = resolved.choice;
+    saved = resolved.choice ?? (await consoleVideoModel(request, userId));
     modelNotice = resolved.notice;
   }
   let { provider, model } = saved ?? resolveVideoModel(requestedProvider, requestedModelId);

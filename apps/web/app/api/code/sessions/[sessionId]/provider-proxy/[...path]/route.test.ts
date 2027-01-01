@@ -649,6 +649,7 @@ describe('provider-proxy route', () => {
       expect(finalized.providerCostMicrousd).toBe(120_000);
       expect(finalized.leaseToken).toBe(RESERVATION.leaseToken);
       expect(mockCalculateListCostMicrousd).toHaveBeenCalledWith(
+        'anthropic',
         MODEL,
         expect.objectContaining({ promptTokens: 100, completionTokens: 40 }),
       );
@@ -1348,6 +1349,7 @@ describe('provider proxy settlement of a served call', () => {
       usage: { inputTokens: 900, outputTokens: 4_000, usageSource: 'provider_reported' },
     });
     expect(mockCalculateListCostMicrousd).toHaveBeenCalledWith(
+      'anthropic',
       MODEL,
       expect.objectContaining({ promptTokens: 900, completionTokens: 4_000 }),
     );
