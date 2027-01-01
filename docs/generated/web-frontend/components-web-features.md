@@ -3156,7 +3156,7 @@ Used in: `features/code/CloudCodePage.tsx`.
 
 Shown on: `/code`, `/code/[sessionId]`.
 
-Built from: `UsageWarningBanner`; the hooks `useGuardedRouter`, `useManagedUsageSummary`, `useSession`, `useUsageWarningDismissals`.
+Built from: `UsageWarningBanner`; the hooks `useGuardedRouter`, `useManagedUsageSummary`, `useSession`, `useUsageWarning`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -3934,6 +3934,7 @@ Shown on: 117 pages (75 account, 29 chat, 13 public).
 
 | Prop | Type | Default |
 | --- | --- | --- |
+| `connectorId` | `string` | required |
 | `className` | `string` |  |
 
 ### ConnectorHealthDashboard
