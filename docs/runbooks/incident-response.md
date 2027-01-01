@@ -37,25 +37,25 @@ depend on that is down, or an account there that is empty, has its own page:
 
 ## What detects an outage
 
-| Detector                              | Where                                                          | Cadence                                             | Reaches a human?                                                                                                                                                       |
-| ------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 and :10 in low-power mode     | yes, through the dispatcher below                                                                                                                                      |
-| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                      | yes, when an error budget burns, a cost or latency anomaly appears, or a service level cannot be read                                                                  |
-| `/api/cron/drain-background-jobs`     | `apps/web/lib/jobs/job-drain.ts`                               | every 5 minutes; :00, :05, :10 in low-power mode    | yes, when a queue is not draining (`apps/web/lib/server/slo/job-health.ts`)                                                                                            |
-| `/api/cron/evaluate-model-rollout`    | `apps/web/app/api/cron/evaluate-model-rollout/route.ts`        | :05 every hour                                      | yes, by email and pager, when a model on trial does worse than the one it would replace                                                                                |
-| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                    | yes, through the dispatcher, on a triggered security alert; one that reached nobody answers 500 and is tried again on the next run                                     |
-| `/api/cron/reconcile-billed-plans`    | `apps/web/app/api/cron/reconcile-billed-plans/route.ts`        | daily, 01:11 UTC                                    | yes, by email only, when too many subscriptions are charged at another price than ours                                                                                 |
-| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                    | yes: by email only, on abandoned credit settlements or when too many stored subscriptions differ from Stripe; through the dispatcher, on paid plans it could not apply |
-| `/api/cron/replay-stripe-events`      | `apps/web/app/api/cron/replay-stripe-events/route.ts`          | daily, 23:05 UTC                                    | yes, through the dispatcher, when a payment event stays unapplied or the list from Stripe cannot be read                                                               |
-| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:08 UTC                                  | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                                                                            |
-| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                              | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers                                                         |
-| Provider account faults               | `apps/web/lib/server/incident/provider-account.ts`             | when a call is refused                              | yes, through the dispatcher, once a day while a model provider has no credit left or refuses our key                                                                   |
-| Billing faults                        | `apps/web/lib/services/billing-fault-alert.ts`                 | when a Stripe event or a customer's check meets one | yes, by email only, once for each fault, such as a paid plan that could not be applied for a customer who asked                                                        |
-| `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                          | only if something polls it                                                                                                                                             |
-| External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                      | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)                                                                     |
-| External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                                   | yes, from outside the deployment, once the founder creates it (see External monitoring)                                                                                |
-| Sentry error tracking                 | `apps/web/instrumentation.ts`, `apps/web/lib/sentry-shared.ts` | on each error                                       | yes, by Sentry's own email, once `NEXT_PUBLIC_SENTRY_DSN` is set and an alert rule exists                                                                              |
-| `/status` page                        | `apps/web/app/status/page.tsx`                                 | on request                                          | only if a human opens it                                                                                                                                               |
+| Detector                              | Where                                                          | Cadence                                                       | Reaches a human?                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 in low-power mode, and :10 after a miss | yes, through the dispatcher below                                                                                                                                      |
+| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :03 every hour                                                | yes, when an error budget burns, a cost or latency anomaly appears, or a service level cannot be read                                                                  |
+| `/api/cron/drain-background-jobs`     | `apps/web/lib/jobs/job-drain.ts`                               | every 5 minutes; in low-power mode :00 and when a job is due  | yes, when a queue is not draining (`apps/web/lib/server/slo/job-health.ts`)                                                                                            |
+| `/api/cron/evaluate-model-rollout`    | `apps/web/app/api/cron/evaluate-model-rollout/route.ts`        | :01 every hour                                                | yes, by email and pager, when a model on trial does worse than the one it would replace                                                                                |
+| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                              | yes, through the dispatcher, on a triggered security alert; one that reached nobody answers 500 and is tried again on the next run                                     |
+| `/api/cron/reconcile-billed-plans`    | `apps/web/app/api/cron/reconcile-billed-plans/route.ts`        | daily, 01:04 UTC                                              | yes, by email only, when too many subscriptions are charged at another price than ours                                                                                 |
+| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 01:02 UTC                                              | yes: by email only, on abandoned credit settlements or when too many stored subscriptions differ from Stripe; through the dispatcher, on paid plans it could not apply |
+| `/api/cron/replay-stripe-events`      | `apps/web/app/api/cron/replay-stripe-events/route.ts`          | daily, 23:03 UTC                                              | yes, through the dispatcher, when a payment event stays unapplied or the list from Stripe cannot be read                                                               |
+| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:01 UTC                                            | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                                                                            |
+| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                                        | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers                                                         |
+| Provider account faults               | `apps/web/lib/server/incident/provider-account.ts`             | when a call is refused                                        | yes, through the dispatcher, once a day while a model provider has no credit left or refuses our key                                                                   |
+| Billing faults                        | `apps/web/lib/services/billing-fault-alert.ts`                 | when a Stripe event or a customer's check meets one           | yes, by email only, once for each fault, such as a paid plan that could not be applied for a customer who asked                                                        |
+| `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                                    | only if something polls it                                                                                                                                             |
+| External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                                | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)                                                                     |
+| External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                                             | yes, from outside the deployment, once the founder creates it (see External monitoring)                                                                                |
+| Sentry error tracking                 | `apps/web/instrumentation.ts`, `apps/web/lib/sentry-shared.ts` | on each error                                                 | yes, by Sentry's own email, once `NEXT_PUBLIC_SENTRY_DSN` is set and an alert rule exists                                                                              |
+| `/status` page                        | `apps/web/app/status/page.tsx`                                 | on request                                                    | only if a human opens it                                                                                                                                               |
 
 The probe runs the same `runHealthChecks()` the public endpoint and the status
 page run. It calls it directly rather than fetching `/api/health` over HTTP:
@@ -65,12 +65,11 @@ and a self-HTTP hop reports the platform unhealthy for reasons of its own.
 **Detection latency is up to 20 minutes for an outage**: the probe runs every
 ten minutes and holds the page until a second consecutive run misses, so a
 single blip does not wake anyone. With `AGI_DB_LOW_POWER=1` the probe runs only
-at :00 and :10, and the failure streak expires after 1,800 seconds
-(`FAILURE_STREAK_TTL_SECONDS` in `apps/web/app/api/cron/health-probe/route.ts`),
-so the :10 miss of an outage that starts just after :00 expires before the next
-run; the page then comes at the next hour's :10 run, up to about 70 minutes
+at :00, and at :10 when the run at :00 missed (`firstMissAwaitsConfirmation` in
+`apps/web/app/api/cron/health-probe/route.ts`), so the page for an outage that starts
+just after :00 comes at the next hour's :10 run, up to about 70 minutes
 after the outage began (`docs/runbooks/capacity-and-load-testing.md`, low-power
-mode). Error budget burn is evaluated once an hour, at :05 (`vercel.json`),
+mode). Error budget burn is evaluated once an hour, at :03 (`vercel.json`),
 against the objectives
 in `apps/web/lib/server/slo/catalogue.ts`; a fast burn over the last hour pages,
 a slow burn over the last six hours warns. Both windows and the sample floor are in
@@ -164,7 +163,7 @@ probe's 30-second limit first; a warning waits for the email, because its
 delivery decides the signal. Three runs send nothing: one skipped for low
 power, one refused for a bad cron secret, and a first miss the probe is still
 holding. The held miss stays silent on purpose; with low-power mode the
-failure streak expires between :10 and the next :00, so reporting it alive
+failure streak expires before the next :00, so reporting it alive
 would resolve an open incident every hour of a sustained outage. The
 heartbeat never changes the probe's own answer or status code, and its URL is
 never logged, because whoever holds it can silence the monitor.
@@ -211,7 +210,7 @@ Accounts are created with the company login, never a personal one.
 2. **Better Stack heartbeat.** In Better Stack Uptime, create a heartbeat
    named `health-probe` with a grace period of **15 minutes**. The period depends on
    how often the probe runs: **1 hour** today if `AGI_DB_LOW_POWER=1` is set, because
-   it then runs only at :00 and :10 of each hour; **10 minutes** if it is not set, and
+   it then runs at :00 of each hour, and at :10 only after a miss; **10 minutes** if it is not set, and
    after the move. (A held first miss sends nothing, so two runs can pass without a
    ping.) Today, copy the heartbeat URL into Vercel as `AGI_UPTIME_HEARTBEAT_URL` and
    mark it sensitive. After the move, give it to
@@ -269,7 +268,7 @@ it touches production data.
    `curl -fsS "<heartbeat URL>"`. That a success ping resolves the incident is
    how the code expects the vendor to behave, not something seen yet; if it
    stays open, record that here, because the probe relies on it.
-2. **Probe to heartbeat.** Wait for the next scheduled probe run (:00 or :10
+2. **Probe to heartbeat.** Wait for the next scheduled probe run (:00
    with low-power mode; every ten minutes without it). The heartbeat's page in Better Stack shows the ping
    arriving. No ping within the period means the probe is not running or
    `AGI_UPTIME_HEARTBEAT_URL` did not reach the deployment.

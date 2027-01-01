@@ -102,7 +102,7 @@ From reading the code. Not a test result.
 
 - vercel.json schedules drain-background-jobs every 5 minutes (vercel.json:149-152).
 - The drain verifies cron authentication, honors low-power mode, runs project-knowledge cleanup, then drains with a 250-second budget and at most 12 jobs in flight (drain-background-jobs/route.ts:17-50).
-- Low power (AGI_DB_LOW_POWER=1) skips only after minute 15 of each hour, so the first 15 minutes still run (cron-low-power.ts:5-20).
+- Low power (AGI_DB_LOW_POWER=1) skips only from minute 5 of each hour, so the first 5 minutes still run (cron-low-power.ts:5-20).
 - Nine queue policies set concurrency, attempts, backoff, lease and retention, e.g. email 8 attempts, data-deletion 12 (job-queues.ts:19-100).
 - Backoff is exponential with jitter, capped per queue (job-queues.ts:135-152).
 - A PermanentJobError dead-letters at once; exhausted attempts also dead-letter; expired leases are reaped (job-service.ts:116-121,454-540).

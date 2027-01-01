@@ -6,6 +6,7 @@ import { brotliCompress, brotliDecompress, constants as zlibConstants } from 'no
 import { logger } from '@/lib/logger';
 import { NeonMcpResponseCacheStore } from '@/lib/connectors/mcp-runtime-cache';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
+import { changePublishedList, PUBLISHED_LISTS } from '@/lib/server/published-list';
 
 const SNAPSHOT_METHOD = 'connectors.directory.snapshot';
 const LEGACY_SNAPSHOT_PARAMS = 'v1';
@@ -158,6 +159,10 @@ export async function readSnapshotRecordsForIngest(): Promise<readonly Directory
 }
 
 export async function writeSnapshotRecords(records: readonly DirectoryRecord[]): Promise<number> {
+  return changePublishedList(PUBLISHED_LISTS.connectorDirectory, () => storeSnapshot(records));
+}
+
+async function storeSnapshot(records: readonly DirectoryRecord[]): Promise<number> {
   const expiresAt = Date.now() + SNAPSHOT_TTL_MS;
   await cacheStore.set(iconIndexKey(), {
     value: await encodeStoredJson(iconIndexFor(records)),
@@ -219,11 +224,13 @@ export async function readSyncState(): Promise<DirectorySyncState> {
 }
 
 export async function writeSyncState(state: DirectorySyncState): Promise<void> {
-  await cacheStore.set(syncStateKey(), {
-    value: JSON.stringify(state),
-    expiresAt: Date.now() + SYNC_STATE_TTL_MS,
-    scope: 'public',
-  });
+  await changePublishedList(PUBLISHED_LISTS.connectorDirectory, () =>
+    cacheStore.set(syncStateKey(), {
+      value: JSON.stringify(state),
+      expiresAt: Date.now() + SYNC_STATE_TTL_MS,
+      scope: 'public',
+    }),
+  );
 }
 
 export interface DirectoryIngestLease {

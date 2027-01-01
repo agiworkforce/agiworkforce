@@ -16,7 +16,7 @@ vi.mock('react', async (importOriginal) => ({
 }));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
-  getSnapshotView: getSnapshotViewMock,
+  getPublicSnapshotView: getSnapshotViewMock,
 }));
 vi.mock('../directory-public', async (importOriginal) => ({
   ...(await importOriginal<DirectoryPublicModule>()),

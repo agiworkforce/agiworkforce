@@ -6,6 +6,7 @@ vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
   getCachedHealthChecks: vi.fn(),
+  askedForNotices: vi.fn(),
   resolveRedisOutagePolicy: vi.fn(),
   getKeyValueStore: vi.fn(),
 }));
@@ -15,6 +16,10 @@ vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   DEPENDENCY_LIVE_CHECKS: {},
   NOT_CONFIGURED: 'not configured',
   getCachedHealthChecks: mocks.getCachedHealthChecks,
+  getCachedNoticeHealthChecks: () => {
+    mocks.askedForNotices();
+    return mocks.getCachedHealthChecks();
+  },
   runHealthChecks: vi.fn(),
 }));
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
@@ -60,11 +65,13 @@ function health({
   failing = [],
   unreadyDependencies = [],
   timestamp = '2026-10-02T06:00:00.000Z',
+  databaseSeenAt,
   billingBlocked = true,
 }: {
   failing?: readonly CheckName[];
   unreadyDependencies?: readonly UnreadyDependency[];
   timestamp?: string;
+  databaseSeenAt?: string;
   billingBlocked?: boolean;
 } = {}): HealthCheckResult {
   const check = (name: CheckName) =>
@@ -77,6 +84,7 @@ function health({
   return {
     status: coreDown ? 'unhealthy' : failing.length > 0 ? 'degraded' : 'healthy',
     timestamp,
+    ...(databaseSeenAt ? { databaseSeenAt } : {}),
     dependencies: [billingDependency(failing, unreadyDependencies)],
     checks: {
       database: check('database'),
@@ -334,6 +342,7 @@ describe('maintenance schedule', () => {
 describe('incident recovery', () => {
   const failingAt = new Date('2026-10-02T06:00:00.000Z');
   const laterAt = new Date('2026-10-02T06:10:00.000Z');
+  const recovered = () => health({ timestamp: laterAt.toISOString() });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -345,7 +354,7 @@ describe('incident recovery', () => {
     const memory = memoryStore();
     mocks.getKeyValueStore.mockReturnValue(memory.store);
     mocks.getCachedHealthChecks.mockResolvedValueOnce(health({ failing: ['database'] }));
-    mocks.getCachedHealthChecks.mockResolvedValueOnce(health());
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(recovered());
 
     const during = await readServiceNotices(failingAt);
     const after = await readServiceNotices(laterAt);
@@ -375,7 +384,7 @@ describe('incident recovery', () => {
     expect(key).toBe('agi-service-notice:last-failing:billing');
     expect(memory.entries.get(key!)?.ttlSeconds).toBe(3_600);
 
-    mocks.getCachedHealthChecks.mockResolvedValue(health());
+    mocks.getCachedHealthChecks.mockResolvedValue(recovered());
     expect(scopes(await readServiceNotices(laterAt))).toEqual([
       { kind: 'incident', scope: 'billing', tone: 'warning' },
     ]);
@@ -397,6 +406,37 @@ describe('incident recovery', () => {
     expect(memory.entries.get('agi-service-notice:last-failing:product')?.value).toEqual({
       atMs: laterAt.getTime(),
     });
+  });
+
+  it('does not let an older good result speak over a later failure', async () => {
+    const memory = memoryStore();
+    mocks.getKeyValueStore.mockReturnValue(memory.store);
+    // The status page sees the outage at 06:10; the notices still hold their check of 06:00.
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(
+      health({ failing: ['database'], timestamp: laterAt.toISOString() }),
+    );
+    await readIncidentRecoveries(laterAt);
+    mocks.getCachedHealthChecks.mockResolvedValue(health({ timestamp: failingAt.toISOString() }));
+
+    expect(await readServiceNotices(laterAt)).toEqual([]);
+  });
+
+  it('calls the database recovered only when it was looked at after the failure', async () => {
+    const memory = memoryStore();
+    mocks.getKeyValueStore.mockReturnValue(memory.store);
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(health({ failing: ['database'] }));
+    await readServiceNotices(failingAt);
+
+    const before = new Date(failingAt.getTime() - 60_000).toISOString();
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(
+      health({ timestamp: laterAt.toISOString(), databaseSeenAt: before }),
+    );
+    expect(await readServiceNotices(laterAt)).toEqual([]);
+
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(
+      health({ timestamp: laterAt.toISOString(), databaseSeenAt: laterAt.toISOString() }),
+    );
+    expect((await readServiceNotices(laterAt)).map(({ id }) => id)).toEqual(['restored:product']);
   });
 
   it('claims no recovery when the health read does not answer', async () => {
@@ -426,11 +466,19 @@ describe('incident recovery', () => {
     expect((await readServiceNotices(failingAt)).map(({ id }) => id)).toEqual(['incident:product']);
   });
 
+  it('reads the checks that let the database sleep, which the status page does not', async () => {
+    mocks.getCachedHealthChecks.mockResolvedValue(health({}));
+    await readServiceNotices();
+    expect(mocks.askedForNotices).toHaveBeenCalledOnce();
+    await readIncidentRecoveries();
+    expect(mocks.askedForNotices).toHaveBeenCalledOnce();
+  });
+
   it('gives the status page the scope and the last time it was seen failing', async () => {
     const memory = memoryStore();
     mocks.getKeyValueStore.mockReturnValue(memory.store);
     mocks.getCachedHealthChecks.mockResolvedValueOnce(health({ failing: ['identity'] }));
-    mocks.getCachedHealthChecks.mockResolvedValueOnce(health());
+    mocks.getCachedHealthChecks.mockResolvedValueOnce(recovered());
 
     await readIncidentRecoveries(failingAt);
 

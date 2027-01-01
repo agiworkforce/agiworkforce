@@ -20,9 +20,8 @@ const SIGN_IN_LABEL_BY_RELEASE_STATE = {
   coming_soon: 'Sign in to see connectors',
 } as const satisfies Record<ConnectorReleaseState, string>;
 
-const { getSnapshotRecords, getSnapshotView, notFound, visitorSignedIn } = vi.hoisted(() => ({
+const { getSnapshotView, notFound, visitorSignedIn } = vi.hoisted(() => ({
   visitorSignedIn: vi.fn(async () => false),
-  getSnapshotRecords: vi.fn(),
   getSnapshotView: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('not found');
@@ -39,8 +38,7 @@ vi.mock('react', async (importOriginal) => ({
 }));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
-  getSnapshotRecords,
-  getSnapshotView,
+  getPublicSnapshotView: getSnapshotView,
 }));
 vi.mock('next/navigation', () => ({ notFound }));
 vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: visitorSignedIn }));
@@ -71,7 +69,6 @@ function record(overrides: Partial<DirectoryRecord> = {}) {
 }
 
 function snapshot(records: DirectoryRecord[]) {
-  getSnapshotRecords.mockResolvedValue(records);
   getSnapshotView.mockResolvedValue({
     records,
     counts: computeDirectoryCounts(records),

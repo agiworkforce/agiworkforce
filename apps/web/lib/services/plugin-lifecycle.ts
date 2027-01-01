@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { logger } from '@/lib/logger';
 import type { PluginVersionsResponse } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
 import {
@@ -139,6 +140,43 @@ export async function listPluginVersions(
   return rows.map(mapVersion);
 }
 
+const PUBLIC_HISTORY_LIMIT = 1_000;
+
+export interface PluginReleaseHistories {
+  releases: PluginVersionRecord[];
+  /** Plugins with a release row that cannot be read. */
+  unreadablePluginIds: string[];
+}
+
+/** The release history of several plugins at once, newest first within each. */
+export async function listVersionsOfPlugins(
+  db: DatabaseAdapter,
+  pluginIds: readonly string[],
+): Promise<PluginReleaseHistories> {
+  if (pluginIds.length === 0) return { releases: [], unreadablePluginIds: [] };
+  const rows = await db.query<PluginVersionRow>(
+    `select ${VERSION_COLUMNS} from public.plugin_registry_versions
+      where plugin_id = any($1::text[])
+      order by coalesce(published_at, created_at) desc, version desc
+      limit $2`,
+    [pluginIds, PUBLIC_HISTORY_LIMIT],
+  );
+  const releases: PluginVersionRecord[] = [];
+  const unreadable = new Set<string>();
+  for (const row of rows) {
+    try {
+      releases.push(mapVersion(row));
+    } catch (error) {
+      unreadable.add(row.plugin_id);
+      logger.error(
+        { pluginId: row.plugin_id, version: row.version, error },
+        '[plugins] release row unreadable; its plugin is withheld from the public pages',
+      );
+    }
+  }
+  return { releases, unreadablePluginIds: [...unreadable] };
+}
+
 export async function listPublishedPluginVersions(
   db: DatabaseAdapter,
   userId: string,
@@ -274,7 +312,9 @@ function assertTransition(from: PluginVersionStatus, to: PluginVersionStatus): v
  * single thing every existing reader consults, so publishing and rollback are
  * the same write with a different target. The digest and the signature move
  * together: a new digest under the previous version's signature is an entry
- * claiming an artifact nobody signed.
+ * claiming an artifact nobody signed. A pack embedded for the web is installable
+ * there only while it is published (0109), so stopping it ends that too, and
+ * publishing one that has no artifact address of its own brings it back.
  */
 async function pointEntryAtVersion(
   db: DatabaseAdapter,
@@ -291,6 +331,12 @@ async function pointEntryAtVersion(
             signature_algorithm = $7,
             declared_skills = $8::jsonb,
             permissions = $9::jsonb,
+            web_installable = case
+              when $3 <> 'published' then false
+              else web_installable
+                or ($4::text is null and source = 'builtin'
+                    and publisher_kind = 'first-party' and manifest is not null)
+            end,
             updated_at = now()
       where id = $1`,
     [
@@ -412,38 +458,40 @@ export async function deprecatePluginVersion(
   db: DatabaseAdapter,
   input: { pluginId: string; version: string; reason: string; actorUserId: string },
 ): Promise<PluginVersionRecord> {
-  return moveVersion(db, {
-    ...input,
-    action: 'deprecate',
-    toStatus: 'deprecated',
-    reason: ReasonSchema.parse(input.reason),
-  });
+  const reason = ReasonSchema.parse(input.reason);
+  return db.transaction((tx) =>
+    moveVersion(tx, { ...input, action: 'deprecate', toStatus: 'deprecated', reason }),
+  );
 }
 
 /**
- * Stop one version fleet-wide. Installations pinned to it are disabled and told
- * why; they are not deleted, so an admin who suspends by mistake can restore
- * the version and the install comes back with its settings intact.
+ * Stop one version fleet-wide, in one step: either the release, its entry and
+ * the installations are all stopped, or the operator gets the error. Installations
+ * pinned to it are disabled and told why; they are not deleted, so an admin who
+ * suspends by mistake can restore the version and the install comes back with its
+ * settings intact.
  */
 export async function suspendPluginVersion(
   db: DatabaseAdapter,
   input: { pluginId: string; version: string; reason: string; actorUserId: string },
 ): Promise<{ version: PluginVersionRecord; installationsStopped: number }> {
   const reason = ReasonSchema.parse(input.reason);
-  const version = await moveVersion(db, {
-    ...input,
-    action: 'suspend',
-    toStatus: 'suspended',
-    reason,
+  return db.transaction(async (tx) => {
+    const version = await moveVersion(tx, {
+      ...input,
+      action: 'suspend',
+      toStatus: 'suspended',
+      reason,
+    });
+    const stopped = await tx.query<{ id: string }>(
+      `update public.plugin_installations
+          set enabled = false, updated_at = now()
+        where plugin_id = $1 and installed_version = $2 and enabled = true
+        returning id`,
+      [version.pluginId, version.version],
+    );
+    return { version, installationsStopped: stopped.length };
   });
-  const stopped = await db.query<{ id: string }>(
-    `update public.plugin_installations
-        set enabled = false, updated_at = now()
-      where plugin_id = $1 and installed_version = $2 and enabled = true
-      returning id`,
-    [version.pluginId, version.version],
-  );
-  return { version, installationsStopped: stopped.length };
 }
 
 async function moveVersion(

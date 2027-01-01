@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 4. 4. The nightly job purge-deleted-accounts picks due accounts and runs the erasure (cron route; schedule '7 4 * * *' in vercel.json).
 5. 5. Erasure checks legal holds, media jobs, deletes files and rows, anonymises financial records, records a tombstone and a report.
 6. 6. A failed store leaves the profile for the next run; a success removes the profile.
-7. 7. Workspace: DELETE schedules 14 days ahead; cancel at /api/settings/organization/deletion/cancel; job purge-deleted-organizations erases it ('12 4 * * *').
+7. 7. Workspace: DELETE schedules 14 days ahead; cancel at /api/settings/organization/deletion/cancel; job purge-deleted-organizations erases it ('4 4 * * *').
 
 **What the person sees and gets**
 
@@ -182,7 +182,7 @@ From reading the code. Not a test result.
 | table | legal_holds and legal_hold_custodians | `apps/web/lib/server/account-erasure.ts` | Hold lookup (lines 893-933) |
 | screen | AccountSection | `apps/web/features/settings/sections/AccountSection.tsx` | Delete account controls |
 | screen | CloudAccountControls | `apps/desktop/src/features/settings/tabs/Account/CloudAccountControls.tsx` | Tauri desktop account controls |
-| config | cron schedule | `vercel.json` | purge-deleted-accounts 7 4 * * *, purge-deleted-organizations 12 4 * * * |
+| config | cron schedule | `vercel.json` | purge-deleted-accounts 7 4 * * *, purge-deleted-organizations 4 4 * * * |
 | test | account-erasure.test.ts | `apps/web/lib/server/account-erasure.test.ts` | Erasure behaviour |
 
 ## 6. Execution and data flow

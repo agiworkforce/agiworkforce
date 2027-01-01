@@ -38,15 +38,34 @@ async function markAuditStreamInactive(organizationId: string): Promise<void> {
   }
 }
 
+/** Whether a workspace streams its audit events. Null when the marker cannot answer. */
 export async function hasActiveAuditStreamDestinations(): Promise<boolean | null> {
   try {
     const store = getKeyValueStore();
     if (!store) return null;
-    const count = await store.setSize(AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY);
-    return count > NO_ACTIVE_DESTINATIONS ? true : null;
+    return (await store.setSize(AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY)) > NO_ACTIVE_DESTINATIONS;
   } catch (error) {
     logger.error({ error }, 'Audit stream active-org membership check failed');
     return null;
+  }
+}
+
+/** Repairs the marker from what the database just listed: a write that failed, or a gone workspace. */
+export async function rememberActiveAuditStreams(
+  organizationIds: readonly string[],
+): Promise<void> {
+  try {
+    const store = getKeyValueStore();
+    if (!store) return;
+    if (organizationIds.length === 0) {
+      await store.delete(AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY);
+      return;
+    }
+    for (const organizationId of organizationIds) {
+      await store.setAdd(AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY, organizationId);
+    }
+  } catch (error) {
+    logger.error({ error }, 'Audit stream active-org marker repair failed');
   }
 }
 

@@ -200,10 +200,15 @@ function rowToManifest(row: PluginRegistryRow): PluginManifest | null {
   return isPluginManifest(manifest) ? manifest : null;
 }
 
-export async function listPluginRegistryEntries(
+interface RegistryPage extends ListPluginRegistryEntriesResult {
+  manifestPublishedIds: string[];
+  withheldIds: string[];
+}
+
+async function readRegistryPage(
   db: DatabaseAdapter,
-  options: ListPluginRegistryEntriesOptions = {},
-): Promise<ListPluginRegistryEntriesResult> {
+  options: ListPluginRegistryEntriesOptions,
+): Promise<RegistryPage> {
   const limit = Math.min(
     PLUGIN_REGISTRY_MAX_LIMIT,
     Math.max(1, Math.floor(options.limit ?? PLUGIN_REGISTRY_DEFAULT_LIMIT)),
@@ -226,18 +231,59 @@ export async function listPluginRegistryEntries(
   );
 
   const entries: PluginRegistryEntry[] = [];
+  const manifestPublishedIds: string[] = [];
+  const withheldIds: string[] = [];
   for (const row of rows) {
     try {
       entries.push(rowToEntry(row));
+      if (rowToManifest(row) !== null) manifestPublishedIds.push(row.id);
     } catch (error) {
       if (!(error instanceof PluginRegistryDataError)) throw error;
+      withheldIds.push(row.id);
       logger.warn({ pluginId: row.id, error: error.message }, '[plugins] registry row withheld');
     }
   }
 
   const first = rows[0];
   const total = first ? Number(first.total_count) : 0;
-  return { entries, total: Number.isFinite(total) ? total : entries.length };
+  return {
+    entries,
+    total: Number.isFinite(total) ? total : entries.length,
+    manifestPublishedIds,
+    withheldIds,
+  };
+}
+
+export async function listPluginRegistryEntries(
+  db: DatabaseAdapter,
+  options: ListPluginRegistryEntriesOptions = {},
+): Promise<ListPluginRegistryEntriesResult> {
+  const { entries, total } = await readRegistryPage(db, options);
+  return { entries, total };
+}
+
+export interface PublishedPluginRegistry {
+  entries: PluginRegistryEntry[];
+  manifestPublishedIds: string[];
+  /** Rows that exist and cannot be shown, which is not the same as no such plugin. */
+  withheldIds: string[];
+  /** False when the registry holds more than one page, so an id not listed may still exist. */
+  complete: boolean;
+}
+
+/** The whole registry as its public pages show it, in one read. */
+export async function readPublishedPluginRegistry(
+  db: DatabaseAdapter,
+): Promise<PublishedPluginRegistry> {
+  const { entries, total, manifestPublishedIds, withheldIds } = await readRegistryPage(db, {
+    limit: PLUGIN_REGISTRY_MAX_LIMIT,
+  });
+  return {
+    entries,
+    manifestPublishedIds,
+    withheldIds,
+    complete: total <= entries.length + withheldIds.length,
+  };
 }
 
 export async function getPluginRegistryEntry(

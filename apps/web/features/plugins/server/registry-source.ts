@@ -1,20 +1,17 @@
 import 'server-only';
 
 import { cache } from 'react';
-import type { PluginManifest, PluginRegistryEntry } from '@agiworkforce/types';
+import type { PluginRegistryEntry } from '@agiworkforce/types';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   getPluginRegistryEntry,
-  listPluginRegistryEntries,
+  readPublishedPluginRegistry,
+  type PublishedPluginRegistry,
 } from '@/lib/services/plugin-registry-service';
-import { listPluginVersions, type PluginVersionRecord } from '@/lib/services/plugin-lifecycle';
-import { findDirectoryEntry } from './directory/catalog';
+import { listVersionsOfPlugins, type PluginVersionRecord } from '@/lib/services/plugin-lifecycle';
+import { findPublicDirectoryEntry } from './directory/catalog';
 import type { PluginDirectoryEntry } from './directory/types';
-import {
-  cachedRenderInput,
-  RENDER_CACHE_SECONDS,
-  RENDER_CACHE_TAGS,
-} from '@/lib/server/render-cache';
+import { publishedReading, PUBLISHED_LISTS } from '@/lib/server/published-list';
 
 export type PluginCatalogResult =
   { status: 'ok'; entries: PluginRegistryEntry[] } | { status: 'unavailable' };
@@ -22,7 +19,7 @@ export type PluginCatalogResult =
 export type PluginDetailEntry = PluginRegistryEntry | PluginDirectoryEntry;
 
 export type PluginEntryResult =
-  | { status: 'ok'; entry: PluginDetailEntry; manifest: PluginManifest | null }
+  | { status: 'ok'; entry: PluginDetailEntry; manifestPublished: boolean }
   | { status: 'missing' }
   | { status: 'unavailable' };
 
@@ -30,93 +27,88 @@ export function detailInstallCommand(entry: PluginDetailEntry): string | null {
   return 'installCommand' in entry ? entry.installCommand : null;
 }
 
-async function readPluginCatalog(): Promise<PluginCatalogResult> {
-  try {
-    const { entries } = await listPluginRegistryEntries(getNeonDb(), { limit: 100 });
-    return { status: 'ok', entries };
-  } catch {
-    return { status: 'unavailable' };
-  }
+interface PublicRegistry extends PublishedPluginRegistry {
+  releases: PluginVersionRecord[];
 }
 
-async function readPluginEntry(id: string): Promise<PluginEntryResult> {
+/**
+ * The whole registry is read once and every page answers from it, a page for a
+ * name nobody published included: one read per plugin would let a crawler wake
+ * the database again with each name it tries.
+ */
+const readPublicRegistry = publishedReading(
+  PUBLISHED_LISTS.pluginRegistry,
+  'registry',
+  async (): Promise<PublicRegistry> => {
+    const db = getNeonDb();
+    const registry = await readPublishedPluginRegistry(db);
+    const { releases, unreadablePluginIds } = await listVersionsOfPlugins(
+      db,
+      registry.entries.map((entry) => entry.id),
+    );
+    // Without its release history a pack cannot be called safe to install.
+    const unreadable = new Set(unreadablePluginIds);
+    return {
+      ...registry,
+      entries: registry.entries.filter((entry) => !unreadable.has(entry.id)),
+      withheldIds: [...registry.withheldIds, ...unreadablePluginIds],
+      releases: releases.filter((release) => !unreadable.has(release.pluginId)),
+    };
+  },
+);
+
+/** A failed read is answered here and never kept, so the next visit asks again. */
+const loadPublicRegistry = cache(async (): Promise<PublicRegistry | null> => {
   try {
-    const found = await getPluginRegistryEntry(getNeonDb(), id);
-    if (found) return { status: 'ok', entry: found.entry, manifest: found.manifest };
+    return await readPublicRegistry();
   } catch {
-    return { status: 'unavailable' };
+    return null;
+  }
+});
+
+export const loadPluginCatalog = cache(async (): Promise<PluginCatalogResult> => {
+  const registry = await loadPublicRegistry();
+  return registry ? { status: 'ok', entries: registry.entries } : { status: 'unavailable' };
+});
+
+async function readPluginEntry(id: string): Promise<PluginEntryResult> {
+  const registry = await loadPublicRegistry();
+  if (!registry || registry.withheldIds.includes(id)) return { status: 'unavailable' };
+  const entry = registry.entries.find((candidate) => candidate.id === id);
+  if (entry) {
+    return {
+      status: 'ok',
+      entry,
+      manifestPublished: registry.manifestPublishedIds.includes(id),
+    };
   }
   try {
-    const directoryEntry = await findDirectoryEntry(id);
+    if (!registry.complete) {
+      const found = await getPluginRegistryEntry(getNeonDb(), id);
+      if (found) {
+        return { status: 'ok', entry: found.entry, manifestPublished: found.manifest !== null };
+      }
+    }
+    const directoryEntry = await findPublicDirectoryEntry(id);
     return directoryEntry
-      ? { status: 'ok', entry: directoryEntry, manifest: null }
+      ? { status: 'ok', entry: directoryEntry, manifestPublished: false }
       : { status: 'missing' };
   } catch {
     return { status: 'unavailable' };
   }
 }
 
-// The published registry is the same for every visitor and only moves when
-// someone publishes, so it is read once per window rather than once per page
-// view. `revalidateTag(RENDER_CACHE_TAGS.pluginCatalog)` drops it immediately
-// when a publish path lands.
-const cachedPluginCatalog = cachedRenderInput(readPluginCatalog, {
-  keyParts: ['plugins', 'catalog'],
-  tags: [RENDER_CACHE_TAGS.pluginCatalog],
-  revalidate: RENDER_CACHE_SECONDS.catalog,
-});
-
-// A wrapper per id, because `unstable_cache` fixes its tag list at wrap time
-// and a single plugin has to be invalidatable without dropping the catalogue.
-// The id comes straight off the URL, so the map is capped: without a bound,
-// requests for ids that do not exist would grow it without limit.
-const MAX_ENTRY_READERS = 256;
-const entryReaders = new Map<string, () => Promise<PluginEntryResult>>();
-
-function cachedPluginEntry(id: string): Promise<PluginEntryResult> {
-  const existing = entryReaders.get(id);
-  if (existing) return existing();
-
-  const read = cachedRenderInput(() => readPluginEntry(id), {
-    keyParts: ['plugins', 'entry', id],
-    tags: [RENDER_CACHE_TAGS.pluginCatalog, RENDER_CACHE_TAGS.pluginEntry(id)],
-    revalidate: RENDER_CACHE_SECONDS.catalog,
-  });
-  if (entryReaders.size >= MAX_ENTRY_READERS) {
-    const oldest = entryReaders.keys().next();
-    if (!oldest.done) entryReaders.delete(oldest.value);
-  }
-  entryReaders.set(id, read);
-  return read();
-}
-
-export function entryReaderCountForTests(): number {
-  return entryReaders.size;
-}
-
-export const loadPluginCatalog = cache(async (): Promise<PluginCatalogResult> =>
-  cachedPluginCatalog(),
-);
-
-// `cache` on top of the cross-request cache as well: the detail route resolves
-// the same entry in `generateMetadata` and again in the page body, and only the
-// per-request memo collapses that into one lookup on a cold cache.
-export const loadPluginEntry = cache(async (id: string): Promise<PluginEntryResult> =>
-  cachedPluginEntry(id),
-);
+// The detail route resolves the same entry in `generateMetadata` and again in
+// the page body, and the per-request memo collapses that into one lookup.
+export const loadPluginEntry = cache(readPluginEntry);
 
 /**
- * The pack's release history. Read per request rather than cached with the
- * entry: a suspension has to reach the page that tells people not to install,
- * and an empty list is the honest answer for a directory pack that is not in
- * the hosted registry at all.
+ * The pack's release history. An empty list is the honest answer for a directory
+ * pack that is not in the hosted registry at all.
  */
 export const loadPluginReleaseHistory = cache(
   async (id: string): Promise<PluginVersionRecord[]> => {
-    try {
-      return await listPluginVersions(getNeonDb(), id);
-    } catch {
-      return [];
-    }
+    const registry = await loadPublicRegistry();
+    return registry?.releases.filter((release) => release.pluginId === id) ?? [];
   },
 );

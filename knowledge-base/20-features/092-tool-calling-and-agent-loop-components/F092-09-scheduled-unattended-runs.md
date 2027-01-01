@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Settings, Capabilities, Tool approvals (named in the withheld-tool note) (scheduled-agent-executor.ts:424).
-- AGI_DB_LOW_POWER (sweep paused outside minutes 0 to 14 of each hour) (apps/web/lib/server/cron-low-power.ts).
+- AGI_DB_LOW_POWER (sweep paused outside minutes 0 to 4 of each hour) (apps/web/lib/server/cron-low-power.ts).
 - Per-task: recurrence, retry settings, missed-run policy run_once or skip (schedule-service.ts:102, 2076).
 
 ## 3. Current implementation
@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Low-power skip: when AGI_DB_LOW_POWER is 1 the sweep returns skipped db_low_power outside the first 15 minutes of each hour (apps/web/lib/server/cron-low-power.ts:15-18).
+- Low-power skip: when AGI_DB_LOW_POWER is 1 the sweep returns skipped db_low_power outside the first 5 minutes of each hour (apps/web/lib/server/cron-low-power.ts:15-18).
 
 **Not available**
 

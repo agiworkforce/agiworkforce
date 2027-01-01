@@ -3,7 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import type { LocalizedPricingCatalog as LocalizedPricingCatalogBody } from '@agiworkforce/cloud-contracts';
 import { withTimeout } from '@agiworkforce/utils';
-import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
+import { checkoutShownOpen } from '@/lib/billing/checkout-shown';
 import { getLocalizedPricingCatalog } from '@/lib/server/localized-pricing-service';
 
 export const runtime = 'nodejs';
@@ -13,7 +13,7 @@ const CHECKOUT_READ_TIMEOUT_MS = 1_500;
 /** The prices never wait for a database that hangs, and checkout needs that database anyway. */
 async function readCheckoutOpen(): Promise<boolean> {
   try {
-    return await withTimeout(checkoutChargesEnabled, CHECKOUT_READ_TIMEOUT_MS);
+    return await withTimeout(checkoutShownOpen, CHECKOUT_READ_TIMEOUT_MS);
   } catch {
     return false;
   }

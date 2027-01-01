@@ -11148,7 +11148,7 @@
    "type": "feature",
    "title": "Audit trail and exports",
    "path": "20-features/087-enterprise-administration-screens/F087-10-audit-trail-and-exports.md",
-   "words": 2421,
+   "words": 2427,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12688,7 +12688,7 @@
    "type": "feature",
    "title": "Background jobs, schedules, connector sync and indexing",
    "path": "20-features/102-runtime-inventory/F102-03-background-jobs-schedules-connector-sync-and-index.md",
-   "words": 2829,
+   "words": 2852,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14028,7 +14028,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 6062,
+   "words": 6099,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14518,7 +14518,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5489,
+   "words": 5490,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14558,7 +14558,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3708,
+   "words": 3726,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 5220,
+   "words": 5225,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

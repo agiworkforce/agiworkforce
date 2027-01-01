@@ -28,6 +28,13 @@ export const maxDuration = 60;
 const ALERT_DEDUP_PREFIX = 'agi-rollout:alerted';
 const ALERT_DEDUP_TTL_SECONDS = 6 * 60 * 60;
 const ALERT_SEVERITY = 'warning';
+/**
+ * A turn belongs to the window it began in and counts once it has ended. So each
+ * window closes this long before the clock does, and a turn that began in its last
+ * seconds has at least this long to end before the run that counts it, whatever
+ * minute of the hour that run has.
+ */
+const SETTLE_MS = 5 * 60 * 1000;
 
 function describeAlert(alert: RolloutAlert): string {
   const measure =
@@ -84,7 +91,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const config = resolveRolloutEvaluationConfig();
   const nowMs = Date.now();
-  const windowEnd = new Date(Math.floor(nowMs / config.windowMs) * config.windowMs);
+  const windowEnd = new Date(Math.floor(nowMs / config.windowMs) * config.windowMs - SETTLE_MS);
   const windowStart = new Date(windowEnd.getTime() - config.windowMs);
 
   let alerts: RolloutAlert[];

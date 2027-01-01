@@ -27,7 +27,6 @@ vi.mock('server-only', () => ({}));
 
 const {
   RENDER_CACHE_SECONDS,
-  RENDER_CACHE_TAGS,
   SERVER_RENDER_LOCALE,
   boundedRenderInput,
   cachedRenderInput,
@@ -161,11 +160,6 @@ describe('render cache keys', () => {
     );
 
     await expect(read()).rejects.toThrow('shared state timed out');
-  });
-
-  it('names a tag per plugin so one entry can be dropped without the catalogue', () => {
-    expect(RENDER_CACHE_TAGS.pluginEntry('acme')).toBe('plugin-entry:acme');
-    expect(RENDER_CACHE_TAGS.pluginEntry('acme')).not.toBe(RENDER_CACHE_TAGS.pluginCatalog);
   });
 
   it('keeps the live-signal window shorter than the catalogue window', () => {

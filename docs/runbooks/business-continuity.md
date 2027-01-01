@@ -45,7 +45,7 @@ copy to the minute. The machine is one, in one place, so the copy in Cloudflare 
 survives its loss. Files in R2 are not in that copy.
 
 For object storage there is no recovery point until the backup bucket is
-provisioned. The route runs daily at 07:10 UTC (`vercel.json`; hourly after launch), but
+provisioned. The route runs daily at 07:01 UTC (`vercel.json`; hourly after launch), but
 `isObjectBackupConfigured` requires four `AGI_STORAGE_BACKUP_*` variables
 (`ENDPOINT`, `BUCKET`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`), and with any of them
 unset the run copies nothing, answers HTTP 503 with the missing names and

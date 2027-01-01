@@ -56,7 +56,7 @@ const BASE_ENTRY: PluginRegistryEntry = {
 describe('PluginDetailPage', () => {
   it('routes a Web-installable pack to the real Plugins settings entry point', async () => {
     const entry = BASE_ENTRY;
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry, manifestPublished: false });
 
     render(
       await PluginDetailPage({
@@ -73,7 +73,7 @@ describe('PluginDetailPage', () => {
 
   it('shows the release history and says which version was stopped and why', async () => {
     const entry = BASE_ENTRY;
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry, manifestPublished: false });
     const history: PluginVersionRecord[] = [
       {
         pluginId: entry.id,
@@ -126,7 +126,11 @@ describe('PluginDetailPage', () => {
         sha256: 'a'.repeat(64),
       },
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: published, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: published,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: published.id }) }));
 
@@ -144,7 +148,11 @@ describe('PluginDetailPage', () => {
         sha256: 'a'.repeat(64),
       },
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: published, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: published,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: published.id }) }));
 
@@ -160,7 +168,11 @@ describe('PluginDetailPage', () => {
   });
 
   it('heads the required connectors with the wording the connector release state allows', async () => {
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: BASE_ENTRY, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: BASE_ENTRY,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: BASE_ENTRY.id }) }));
 
@@ -174,7 +186,11 @@ describe('PluginDetailPage', () => {
       webInstallable: false,
       distribution: null,
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: declared, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: declared,
+      manifestPublished: false,
+    });
     loadPluginCatalogMock.mockResolvedValue({ status: 'ok', entries: [declared] });
 
     const detail = render(await PluginDetailPage({ params: Promise.resolve({ id: declared.id }) }));
@@ -231,7 +247,11 @@ describe('PluginDetailPage for ids that only the directory serves', () => {
       webInstallable: true,
       installCommand: 'claude plugin install frontend-design@claude-plugins-official',
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: marketplace, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: marketplace,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: 'frontend-design' }) }));
 
@@ -253,7 +273,11 @@ describe('PluginDetailPage for ids that only the directory serves', () => {
       installCommand: null,
       runtime: { ...DIRECTORY_BASE.runtime, webInstallable: false, note: 'Cowork only.' },
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: partner, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: partner,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: 'superpowers' }) }));
 
@@ -280,7 +304,11 @@ describe('a marketplace pack the web app cannot run', () => {
       installCommand: 'claude plugin install superpowers@claude-plugins-official',
       runtime: { ...DIRECTORY_BASE.runtime, webInstallable: false, note: 'Runs CLI hooks.' },
     };
-    loadPluginEntryMock.mockResolvedValue({ status: 'ok', entry: cliOnly, manifest: null });
+    loadPluginEntryMock.mockResolvedValue({
+      status: 'ok',
+      entry: cliOnly,
+      manifestPublished: false,
+    });
 
     render(await PluginDetailPage({ params: Promise.resolve({ id: 'superpowers' }) }));
 

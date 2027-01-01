@@ -2,7 +2,11 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 
-export const LOW_POWER_CRON_WINDOW_MINUTES = 15;
+/**
+ * The minutes at the top of each hour in which gated crons do their work. The
+ * database then sleeps about five minutes after the last of them.
+ */
+export const LOW_POWER_CRON_WINDOW_MINUTES = 5;
 
 type EnvSource = Record<string, string | undefined>;
 

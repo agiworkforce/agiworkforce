@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F094-04 Expiry and background upkeep
 
-A memory can have an end date. Expired memories stop appearing in replies at once. A daily job at 03:05 UTC marks expired memories deleted, then merges duplicates and replaces stale conflicting ones, in bounded batches. It needs no person to run it, and a run that cannot finish continues the next day.
+A memory can have an end date. Expired memories stop appearing in replies at once. A daily job at 03:03 UTC marks expired memories deleted, then merges duplicates and replaces stale conflicting ones, in bounded batches. It needs no person to run it, and a run that cannot finish continues the next day.
 
 Area: [94. Memory and personalization components](README.md). Requirement items: [S94.10](../../10-requirements/capabilities/094-memory-and-personalization-components.md#s9410), [S94.15](../../10-requirements/capabilities/094-memory-and-personalization-components.md#s9415).
 
@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. A memory is saved with an expiry (API) or retention is enforced.
 2. At the expiry time every read path stops returning it.
-3. At 03:05 UTC the job blanks it (soft delete) in batches.
+3. At 03:03 UTC the job blanks it (soft delete) in batches.
 4. Then it merges duplicates and supersedes stale same-topic rows.
 5. Other devices see the deletion at next sync.
 
@@ -93,7 +93,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Cron GET /api/cron/expire-memories at '5 3 * * *' (vercel.json:106-107), maxDuration 300 s, protected by verifyCronRequest (401 otherwise) (apps/web/app/api/cron/expire-memories/route.ts:11-21).
+- Cron GET /api/cron/expire-memories at '3 3 * * *' (vercel.json:106-107), maxDuration 300 s, protected by verifyCronRequest (401 otherwise) (apps/web/app/api/cron/expire-memories/route.ts:11-21).
 - Sweep: batches of 500, up to 200 batches, 240 s budget; sets the tombstone assignments on rows with expires_at <= now (apps/web/lib/services/managed-memory-context-service.ts:884-917).
 - If the sweep ends with rows remaining, it logs a warning, skips consolidation and returns consolidation null (apps/web/app/api/cron/expire-memories/route.ts:28-31).
 - Consolidation: duplicates first (batch 500, up to 50 batches, 40 s) then stale conflicts; a duplicate keeper takes the stronger rank and the longer expiry (or none) (apps/web/lib/services/managed-memory-context-service.ts:931-1082).
@@ -124,7 +124,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. A memory whose expires_at has passed is not returned by chat, list, export, import preview or sync as active, even before the cron runs.
-2. After the 03:05 UTC run, expired rows have empty text and is_deleted true.
+2. After the 03:03 UTC run, expired rows have empty text and is_deleted true.
 3. With more than 500 expired rows the sweep continues in batches until a short batch or its ceiling.
 4. If the sweep hits its ceiling, consolidation is skipped for that run.
 5. A request without the cron secret gets 401 and nothing changes.
@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | endpoint | GET /api/cron/expire-memories | `apps/web/app/api/cron/expire-memories/route.ts` | Runs sweep then consolidation |
-| job | cron schedule | `vercel.json` | Schedule '5 3 * * *' at line 106-107 |
+| job | cron schedule | `vercel.json` | Schedule '3 3 * * *' at line 106-107 |
 | service | sweepExpiredMemories | `apps/web/lib/services/managed-memory-context-service.ts` | Batched soft delete of expired rows |
 | service | consolidateMemories | `apps/web/lib/services/managed-memory-context-service.ts` | mergeDuplicateMemoryBatch and supersedeStaleMemoryBatch |
 | service | parseMemoryExpiry | `apps/web/lib/services/managed-memory-context-service.ts` | Validates expiresAt, 3,650 days max |
@@ -246,7 +246,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No UI to set an expiry; remember command cannot set one.** Affects: All apps.. Evidence: apps/web/lib/services/memory-commands.ts:122-141. Work needed: Add UI and command phrasing.
 - **Expired rows stay as tombstones forever.** Affects: Storage size.. Evidence: apps/web/lib/services/managed-memory-context-service.ts:391-392. Work needed: Decide a purge age after sync clients have seen the tombstone.
 - **Local stores (Mobile Local, CLI files) have no expiry.** Affects: Mobile Local, CLI.. Evidence: apps/mobile/storage/memory.ts:1-60 has no expiry column. Work needed: Decide whether Local memory should expire.
-- **Cron schedule time 03:05 UTC is not documented against production enablement.** Affects: Operations.. Evidence: vercel.json:106-107. Work needed: Confirm in the deployment.
+- **Cron schedule time 03:03 UTC is not documented against production enablement.** Affects: Operations.. Evidence: vercel.json:106-107. Work needed: Confirm in the deployment.
 
 **Depends on**
 

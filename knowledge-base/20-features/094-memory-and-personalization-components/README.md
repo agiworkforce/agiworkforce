@@ -86,7 +86,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Temporary chat**: Blocks learning and recall for that chat; forget is still allowed. (apps/web/app/api/memory/commands/route.ts:44-50; apps/web/lib/server/persist-free-offering-user.ts:24-34; apps/web/lib/services/past-chat-context-service.ts:256, 345, 523)
 - **Suppressed sources and never-remember terms (settings.memory)**: Suppressed sources are not read; listed terms are refused on write. (apps/web/lib/services/managed-memory-context-service.ts:283-315, 317-351; apps/web/lib/services/memory-write-service.ts:34-50)
 - **Project uses global memory**: When off, a project reads only its own memories. (apps/web/lib/services/managed-memory-context-service.ts:1264-1279, 366-388)
-- **Daily expiry and consolidation job**: Runs at 03:05 UTC each day; if it is not configured or the secret is wrong it does not run (401). (vercel.json:106; apps/web/app/api/cron/expire-memories/route.ts:5, 12-41)
+- **Daily expiry and consolidation job**: Runs at 03:03 UTC each day; if it is not configured or the secret is wrong it does not run (401). (vercel.json:106; apps/web/app/api/cron/expire-memories/route.ts:5, 12-41)
 - **Memory sweep limits**: Batch size 500, at most 200 batches, 240 second budget per run. (apps/web/lib/services/managed-memory-context-service.ts:884-890)
 - **Injection and candidate limits**: 500 candidates read, 30 injected, 1,000 characters each, 8,000 total, 5 new candidates per turn, 3,650 days max expiry. (apps/web/lib/services/managed-memory-context-service.ts:67-72, 409)
 

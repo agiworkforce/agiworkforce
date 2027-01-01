@@ -111,6 +111,22 @@ describe('model rollout cron', () => {
     expect(mocks.readCohortMetrics).not.toHaveBeenCalled();
   });
 
+  it.each(['10:00:20', '10:03:00', '10:59:00'])(
+    'counts a whole hour that closed five minutes before the clock did, run at %s',
+    async (clock) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date(`2027-01-01T${clock}.000Z`));
+        await GET(request());
+      } finally {
+        vi.useRealTimers();
+      }
+      const [start, end] = mocks.readCohortMetrics.mock.calls.at(-1)!;
+      expect(start.toISOString()).toBe('2027-01-01T08:55:00.000Z');
+      expect(end.toISOString()).toBe('2027-01-01T09:55:00.000Z');
+    },
+  );
+
   it('records benchmarks and purges expired traces without paging when cohorts agree', async () => {
     mocks.readCohortMetrics.mockResolvedValue([
       cohort({}),

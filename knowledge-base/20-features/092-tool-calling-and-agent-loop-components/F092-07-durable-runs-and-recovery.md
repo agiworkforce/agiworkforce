@@ -98,7 +98,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - AGI_DURABLE_INITIAL_TURNS (kill switch; durable on unless set off) (apps/web/lib/workflows/durable-initial-turns.ts:5)
-- AGI_DB_LOW_POWER (sweep skipped outside the first 15 minutes of each hour) (apps/web/lib/server/cron-low-power.ts:5-18)
+- AGI_DB_LOW_POWER (sweep skipped outside the first 5 minutes of each hour) (apps/web/lib/server/cron-low-power.ts:5-18)
 - No user-facing setting found.
 
 ## 3. Current implementation
@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 - Versioned approval checkpoints holding request, messages and 1 to 32 pending calls, claimed once under a lease; 24 hour expiry constant (apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql:19-34; apps/web/lib/services/cloud-agent-run-service.ts:457).
 - Durable workflow loop that continues in new invocations until the turn settles (apps/web/lib/workflows/cloud-agent-workflow.ts:77-91).
 - Reaper: runs in states queued, planning, running, resuming idle for 1100 seconds (800 s invocation limit + 300 s lease) go to failed, or cancelled if a stop was requested; also cancels the workflow run; batches of 200, up to 25 batches, 240 s budget (apps/web/lib/services/cloud-agent-run-reaper.ts:13-18, 28, 110-125; apps/web/lib/deadline-policy.ts:16; apps/web/lib/services/cloud-agent-execution-service.ts:23).
-- Cron route with secret check, scheduled at minute 10 of each hour until launch day (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).
+- Cron route with secret check, scheduled at minute 3 of each hour until launch day (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).
 - Work plan row opened for multi-step task runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65).
 
 **Incomplete**
@@ -240,7 +240,7 @@ From reading the code. Not a test result.
 | Waiting for a person | awaiting_input, awaiting_approval and paused runs are not reaped | apps/web/lib/services/cloud-agent-run-service.ts:77-81; cloud-agent-run-reaper.ts:28 |
 | Device asleep | Workflow waits up to 60 minutes for a device, then withdraws device tools and continues | apps/web/lib/workflows/cloud-agent-workflow.ts:15-65 |
 | Sweep too large | Sweep stops at 240 s and reports remaining true | apps/web/lib/services/cloud-agent-run-reaper.ts:105-108 |
-| Low-power database | Sweep skipped after minute 15 of the hour | apps/web/lib/server/cron-low-power.ts:15-18 |
+| Low-power database | Sweep skipped from minute 5 of the hour | apps/web/lib/server/cron-low-power.ts:15-18 |
 | Offline, per-app reconnect and accessibility | Client reconnect behaviour per app beyond the existence of followRun: not verified; accessibility of reconnect state: not handled in the code read | unknown |
 
 ## 9. Verification

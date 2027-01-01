@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   catalogStripePrice,
   clearStripeCatalogPrices,
@@ -58,7 +58,9 @@ vi.mock('@/lib/server/identity', () => ({
 
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 
-import { NOT_CONFIGURED, runHealthChecks } from '../health-check';
+import { noteDatabaseFailure } from '@/lib/server/db-connection-error';
+
+import { NOT_CONFIGURED, getCachedNoticeHealthChecks, runHealthChecks } from '../health-check';
 
 const ROUTED_PROVIDER = 'provider-under-test';
 const OTHER_PROVIDER = 'second-provider';
@@ -451,5 +453,62 @@ describe('billing health', () => {
       message: 'unavailable',
       blocksBilling: true,
     });
+  });
+});
+
+describe('the checks behind the notices on every open page', () => {
+  beforeEach(() => vi.stubEnv('AGI_DB_LOW_POWER', '1'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('leave the database asleep in low power once the probe has found it healthy', async () => {
+    await runHealthChecks();
+    mocks.neonQuery.mockClear();
+    mocks.readJobQueueStats.mockClear();
+    mocks.checkIdentityReachable.mockClear();
+
+    const result = await getCachedNoticeHealthChecks();
+
+    expect(result.checks.database.status).toBe('healthy');
+    expect(mocks.neonQuery).not.toHaveBeenCalled();
+    expect(mocks.readJobQueueStats).not.toHaveBeenCalled();
+    expect(mocks.checkIdentityReachable).toHaveBeenCalled();
+  });
+
+  it('look at the database themselves while it was last seen failing, so a recovery shows', async () => {
+    mocks.neonQuery.mockRejectedValue(new Error('database down'));
+    await runHealthChecks();
+    mocks.neonQuery.mockImplementation(async (sql: string) =>
+      sql.includes('missing_relations') ? [RETRIEVAL_READY] : [{ '?column?': 1 }],
+    );
+
+    expect((await getCachedNoticeHealthChecks()).checks.database.status).toBe('healthy');
+  });
+
+  it('say when the database was looked at, which was before the rest', async () => {
+    await runHealthChecks();
+    const result = await getCachedNoticeHealthChecks();
+    expect(Date.parse(result.databaseSeenAt!)).toBeLessThanOrEqual(Date.parse(result.timestamp));
+  });
+
+  it('look at the database themselves once a request could not reach it', async () => {
+    await runHealthChecks();
+    noteDatabaseFailure(new Error('canceling statement due to statement timeout'));
+    mocks.neonQuery.mockClear();
+    await getCachedNoticeHealthChecks();
+    expect(mocks.neonQuery).not.toHaveBeenCalled();
+
+    noteDatabaseFailure(Object.assign(new Error('connect failed'), { code: 'ECONNREFUSED' }));
+    await getCachedNoticeHealthChecks();
+    expect(mocks.neonQuery).toHaveBeenCalled();
+  });
+
+  it('always look at the database outside low power', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '0');
+    await runHealthChecks();
+    mocks.neonQuery.mockClear();
+
+    await getCachedNoticeHealthChecks();
+
+    expect(mocks.neonQuery).toHaveBeenCalled();
   });
 });

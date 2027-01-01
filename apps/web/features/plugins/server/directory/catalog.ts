@@ -5,7 +5,11 @@ import { countPluginInstallations } from '@/lib/services/plugin-installation-ser
 import { listPluginRegistryEntries } from '@/lib/services/plugin-registry-service';
 import { getManagedSkillPluginOwners } from '@/lib/services/skill-catalog-service';
 import { PLUGIN_DIRECTORY_BUILTIN_READ_LIMIT, SOURCE_FACET_BUILTIN } from './constants';
-import { findPluginDirectoryRecord, getPluginDirectoryRecords } from './memory-cache';
+import {
+  findPluginDirectoryRecord,
+  findPublicPluginDirectoryRecord,
+  getPluginDirectoryRecords,
+} from './memory-cache';
 import { builtInDirectoryEntry, mergeDirectoryEntries } from './merge';
 import type { PluginDirectoryEntry } from './types';
 
@@ -37,5 +41,13 @@ export async function loadPluginDirectory(): Promise<PluginDirectoryEntry[]> {
 
 export async function findDirectoryEntry(idOrSlug: string): Promise<PluginDirectoryEntry | null> {
   const record = await findPluginDirectoryRecord(idOrSlug);
+  return record ? withSkillClaim(record) : null;
+}
+
+/** The same entry for a page anyone can open, which must not wake the database. */
+export async function findPublicDirectoryEntry(
+  idOrSlug: string,
+): Promise<PluginDirectoryEntry | null> {
+  const record = await findPublicPluginDirectoryRecord(idOrSlug);
   return record ? withSkillClaim(record) : null;
 }

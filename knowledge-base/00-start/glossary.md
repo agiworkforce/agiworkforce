@@ -429,7 +429,7 @@ The words of the runbooks. The owner explains each one in full.
 | Drill | A practice run of a recovery step, with its result written down | `docs/runbooks/business-continuity.md` |
 | Error budget | How much failure a service target allows in a period. Using it up too fast raises an alert | `docs/product/non-functional-requirements.md` |
 | Heartbeat | A signal the product sends to an outside service. The service raises an alarm when it stops | `docs/runbooks/incident-response.md` |
-| Low-power mode | `AGI_DB_LOW_POWER=1`: frequent jobs skip the database after the first 15 minutes of each hour | `docs/architecture/background-work-and-events.md` |
+| Low-power mode | `AGI_DB_LOW_POWER=1`: frequent jobs skip the database after the first 5 minutes of each hour | `docs/architecture/background-work-and-events.md` |
 | Merge queue | Where a finished pull request is checked together with the ones before it, and then merged | `docs/development/ci-and-deploys.md` |
 | Promote | Let production serve the candidate. For a model: make it the one its family uses | `docs/architecture/release-architecture.md`; `docs/runbooks/model-lifecycle.md` |
 | Recovery point (RPO) | How much data can be lost | `docs/runbooks/business-continuity.md` |

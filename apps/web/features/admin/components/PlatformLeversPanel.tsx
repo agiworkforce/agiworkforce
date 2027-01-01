@@ -177,7 +177,7 @@ export default function PlatformLeversPanel() {
                   setting: target,
                   ...(phrase ? { confirm: typed.trim() } : {}),
                 };
-            await sendWithStepUp<{ lever: PlatformLeverView }>(
+            const { lever: changed } = await sendWithStepUp<{ lever: PlatformLeverView }>(
               withStepUp,
               LEVERS_ENDPOINT,
               'POST',
@@ -187,6 +187,7 @@ export default function PlatformLeversPanel() {
             );
             setNotice(`${lever.label} is now ${target}.`);
             await load();
+            if (changed.warning) setError(changed.warning);
           } catch (e) {
             if (!isStepUpCancelled(e)) setError(toUserMessage(e, 'The lever did not change.'));
           } finally {

@@ -10,7 +10,10 @@ import { createDatabaseClient } from '@agiworkforce/data-layer';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { traceDatabaseAdapter } from '@/lib/observability/database-span';
 import { SERVICE_POOL_TUNING, WEBHOOK_POOL_TUNING } from '@/lib/server/db-pool-tuning';
-import { reportDatabaseConnectionError } from '@/lib/server/db-connection-error';
+import {
+  noteDatabaseFailure,
+  reportDatabaseConnectionError,
+} from '@/lib/server/db-connection-error';
 
 let db: DatabaseAdapter | null = null;
 let webhookDb: DatabaseAdapter | null = null;
@@ -23,6 +26,7 @@ export function getNeonDb(): DatabaseAdapter {
         onConnectionError: reportDatabaseConnectionError,
         ...SERVICE_POOL_TUNING,
       }),
+      noteDatabaseFailure,
     );
   }
   return db;

@@ -96,6 +96,12 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   getNeonDb: () => ({}),
 }));
 
+const keyValue = vi.hoisted(() => ({ getKeyValueStore: vi.fn() }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: keyValue.getKeyValueStore,
+}));
+
 vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
   ...(await importOriginal<FlagStoreModule>()),
   getFlagDefinition: vi.fn(async (key: string) => state.definitions.get(key) ?? null),
@@ -121,10 +127,16 @@ vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
   }),
 }));
 
+import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
+import { getFlagDefinition } from '@/lib/feature-flags/flag-store';
 import {
+  CHECKOUT_LEVER,
   PRODUCT_IMPROVEMENT_LEVER,
   SOFT_DELETED_PURGE_LEVER,
   SOFT_DELETED_PURGE_PHRASE,
+  SUPPORT_AGENT_LEVER,
+  platformLeverOn,
+  platformLeverShownOn,
 } from '@/lib/feature-flags/platform-levers';
 import {
   actAs,
@@ -141,6 +153,7 @@ type CsrfModule = typeof import('@/lib/csrf');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type AuditLastChangeModule = typeof import('@/lib/server/audit-last-change');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
+type KeyValueModule = typeof import('@/lib/server/key-value');
 type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 
 function post(body: unknown, options: { actor?: ActorName; proof?: boolean } = {}): NextRequest {
@@ -162,6 +175,7 @@ beforeEach(() => {
   state.security.length = 0;
   actAs('ceo');
   vi.unstubAllEnvs();
+  keyValue.getKeyValueStore.mockReturnValue(createMemoryKeyValueStore());
 });
 
 describe('platform levers route', () => {
@@ -235,6 +249,62 @@ describe('platform levers route', () => {
       changesBefore: ['on'],
       changesAfter: ['off'],
     });
+  });
+
+  it('shows a change at once on a page that answers without the database in low power', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+    vi.mocked(getFlagDefinition).mockClear();
+    expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+    expect(getFlagDefinition).not.toHaveBeenCalled();
+
+    const res = await POST(post({ action: 'set', key: CHECKOUT_LEVER, setting: 'on' }));
+    expect(res.status).toBe(200);
+    expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(true);
+
+    vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'false');
+    expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+  });
+});
+
+describe('a change the public pages could not be told', () => {
+  const close = async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    const store = createMemoryKeyValueStore();
+    keyValue.getKeyValueStore.mockReturnValue(store);
+    await POST(post({ action: 'set', key: CHECKOUT_LEVER, setting: 'on' }));
+    vi.spyOn(store, 'set').mockRejectedValue(new Error('store down'));
+    return POST(post({ action: 'set', key: CHECKOUT_LEVER, setting: 'off' }));
+  };
+
+  it('is made, and its answer warns the operator', async () => {
+    const res = await close();
+    expect(res.status).toBe(200);
+    const { lever } = (await res.json()) as { lever: { effective: string; warning?: string } };
+    expect(lever.effective).toBe('off');
+    expect(lever.warning).toContain('up to 15 minutes');
+    expect(await platformLeverOn(CHECKOUT_LEVER)).toBe(false);
+  });
+
+  it('is on the pages fifteen minutes later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await close();
+      expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(true);
+      vi.setSystemTime(Date.now() + 15 * 60_000);
+      expect(await platformLeverShownOn(CHECKOUT_LEVER)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is not claimed for a lever no public page speaks of', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    keyValue.getKeyValueStore.mockImplementation(() => {
+      throw new Error('store down');
+    });
+    const res = await POST(post({ action: 'set', key: SUPPORT_AGENT_LEVER, setting: 'off' }));
+    expect(((await res.json()) as { lever: { warning?: string } }).lever.warning).toBeUndefined();
   });
 });
 

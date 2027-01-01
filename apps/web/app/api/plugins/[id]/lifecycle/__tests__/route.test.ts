@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type KeyValueModule = typeof import('@/lib/server/key-value');
+
 const {
   requirePlatformAdminMock,
   csrfMock,
@@ -13,6 +15,7 @@ const {
   suspendPluginVersionMock,
   rollbackPluginMock,
   recordAuditEventMock,
+  storeSetMock,
 } = vi.hoisted(() => ({
   requirePlatformAdminMock: vi.fn(),
   csrfMock: vi.fn(),
@@ -26,9 +29,14 @@ const {
   suspendPluginVersionMock: vi.fn(),
   rollbackPluginMock: vi.fn(),
   recordAuditEventMock: vi.fn(),
+  storeSetMock: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => ({ set: storeSetMock }),
+}));
 vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: requirePlatformAdminMock }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: csrfMock }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: rateLimitMock }));
@@ -76,6 +84,7 @@ beforeEach(() => {
   rateLimitMock.mockResolvedValue(null);
   getNeonDbMock.mockReturnValue({ query: vi.fn() });
   recordAuditEventMock.mockResolvedValue(undefined);
+  storeSetMock.mockResolvedValue(true);
 });
 
 describe('GET /api/plugins/[id]/lifecycle', () => {
@@ -105,6 +114,37 @@ describe('GET /api/plugins/[id]/lifecycle', () => {
 });
 
 describe('POST /api/plugins/[id]/lifecycle', () => {
+  const suspend = () =>
+    POST(
+      post(PLUGIN_ID, { action: 'suspend', version: '1.1.0', reason: 'Leaks its token.' }),
+      params(PLUGIN_ID),
+    );
+
+  it.each([
+    ['done', () => suspendPluginVersionMock.mockResolvedValue({ version: { version: '1.1.0' } })],
+    [
+      'half done',
+      () => suspendPluginVersionMock.mockRejectedValue(new Error('second write failed')),
+    ],
+  ])('gives the public registry a new edition when a suspension is %s', async (_state, arrange) => {
+    arrange();
+    await suspend();
+    expect(storeSetMock.mock.calls.map(([key, edition]) => [key, edition])).toEqual([
+      ['agi-published-list:plugin-registry', 'changing'],
+      ['agi-published-list:plugin-registry', expect.stringMatching(/^edition-/)],
+    ]);
+  });
+
+  it('suspends all the same and tells the operator when the public pages could not be told', async () => {
+    suspendPluginVersionMock.mockResolvedValue({ version: { version: '1.1.0' } });
+    storeSetMock.mockRejectedValue(new Error('store down'));
+    const response = await suspend();
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).toContain('The change was made, but');
+    expect(suspendPluginVersionMock).toHaveBeenCalledOnce();
+    expect(recordAuditEventMock).toHaveBeenCalledOnce();
+  });
+
   it('submits a version for review', async () => {
     submitPluginVersionForReviewMock.mockResolvedValue({ version: '1.1.0', status: 'in_review' });
     const response = await POST(

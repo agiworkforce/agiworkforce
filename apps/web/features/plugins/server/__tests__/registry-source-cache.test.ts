@@ -1,107 +1,181 @@
 /**
- * @file The plugin registry is read on public pages that are identical for
- * every visitor. These tests pin that the reads collapse onto a shared cache,
- * that one plugin's cached answer can never be served for another, and that a
- * URL-supplied id cannot grow server memory without bound.
+ * @file The plugin pages are the same for every visitor, and a crawler asks for
+ * names nobody published. Each answer comes from one cached read, until a write
+ * drops it: no visit after the first may wake the database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StaleWhileRevalidateCache } from '@/test/next-cache-stale-while-revalidate';
 
-interface CacheCall {
-  keyParts: string[];
-  tags: string[];
-  revalidate: number;
-}
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
-const cacheCalls = vi.hoisted(() => [] as CacheCall[]);
+const held = vi.hoisted(() => ({
+  nextCache: null as StaleWhileRevalidateCache | null,
+  query: vi.fn(),
+  store: null as KeyValueStore | null,
+}));
 
 vi.mock('server-only', () => ({}));
-
-vi.mock('next/cache', () => ({
-  unstable_cache: (
-    cb: (...args: unknown[]) => Promise<unknown>,
-    keyParts: string[],
-    options: { tags: string[]; revalidate: number },
-  ) => {
-    cacheCalls.push({ keyParts, tags: options.tags, revalidate: options.revalidate });
-    return (...args: unknown[]) => cb(...args);
-  },
+vi.mock('next/cache', async () => {
+  const { createStaleWhileRevalidateCache } =
+    await import('@/test/next-cache-stale-while-revalidate');
+  held.nextCache = createStaleWhileRevalidateCache();
+  return held.nextCache;
+});
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => held.store,
+}));
+vi.mock('@/lib/server/neon-db', () => ({
+  getNeonDb: () => ({ query: held.query, execute: held.query }),
+  getStripeWebhookDb: vi.fn(),
 }));
 
-const registryReads = vi.hoisted(() => ({ list: 0, get: 0 }));
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
+import { changePublishedList, PUBLISHED_LISTS } from '@/lib/server/published-list';
+import { writePluginSnapshotRecords } from '../directory/snapshot-cache';
+import { loadPluginCatalog, loadPluginEntry, loadPluginReleaseHistory } from '../registry-source';
 
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
+const row = {
+  id: 'writing-pack',
+  name: 'Writing pack',
+  version: '1.0.0',
+  description: 'Drafts.',
+  category: 'Writing',
+  publisher_id: 'agi',
+  publisher_name: 'AGI',
+  publisher_kind: 'first-party',
+  publisher_url: null,
+  source: 'builtin',
+  status: 'preview',
+  web_installable: false,
+  manifest: null,
+  manifest_url: null,
+  sha256: null,
+  total_count: 1,
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+};
+const version = {
+  plugin_id: 'writing-pack',
+  version: '1.0.0',
+  status: 'published',
+  manifest_url: null,
+  sha256: null,
+  declared_skills: [],
+  permissions: [],
+  changelog: '',
+  lifecycle_reason: null,
+  published_at: '2026-01-01T00:00:00.000Z',
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+const directoryPack = {
+  id: 'superpowers',
+  slug: 'superpowers',
+  name: 'Superpowers',
+  declaredSkills: [],
+};
 
-vi.mock('@/lib/services/plugin-registry-service', () => ({
-  listPluginRegistryEntries: async () => {
-    registryReads.list += 1;
-    return { entries: [{ id: 'alpha' }] };
-  },
-  getPluginRegistryEntry: async (_db: unknown, id: string) => {
-    registryReads.get += 1;
-    return { entry: { id, name: `plugin ${id}` }, manifest: null };
-  },
-}));
+let registryRows: unknown[];
+let versionStatus: string;
+let brokenRelease: boolean;
+let snapshot: { value: string; stamp: number };
 
-const { loadPluginCatalog, loadPluginEntry } = await import('../registry-source');
+beforeEach(() => {
+  held.nextCache?.clear();
+  held.store = createMemoryKeyValueStore();
+  registryRows = [row];
+  versionStatus = 'published';
+  brokenRelease = false;
+  snapshot = { value: JSON.stringify([directoryPack]), stamp: 1 };
+  held.query.mockReset();
+  held.query.mockImplementation(async (sql: string, params: unknown[]) => {
+    if (sql.includes('insert into public.mcp_response_cache')) {
+      snapshot = { value: String(params[3]), stamp: snapshot.stamp + 1 };
+      return [{ stamp: snapshot.stamp }];
+    }
+    if (sql.includes('mcp_response_cache')) {
+      return [{ ...snapshot, expires_at_ms: null, scope: 'public' }];
+    }
+    if (sql.includes('plugin_registry_versions')) {
+      return [
+        { ...version, status: versionStatus },
+        ...(brokenRelease
+          ? [{ ...version, plugin_id: 'broken-pack', status: 'no-such-status' }]
+          : []),
+      ];
+    }
+    return registryRows;
+  });
+});
 
-function keysFor(prefix: string): CacheCall[] {
-  return cacheCalls.filter((call) => call.keyParts[1] === prefix);
+async function visit(id: string): Promise<string> {
+  await loadPluginCatalog();
+  await loadPluginReleaseHistory(id);
+  return (await loadPluginEntry(id)).status;
 }
 
-describe('plugin registry render cache', () => {
-  beforeEach(() => {
-    registryReads.list = 0;
-    registryReads.get = 0;
+describe('a visit to a plugin page', () => {
+  it.each([
+    ['a published pack', 'writing-pack', 'ok'],
+    ['a pack of the public directory', 'superpowers', 'ok'],
+    ['a name nobody published', 'no-such-pack', 'missing'],
+  ])('asks the database nothing the second time for %s', async (_what, id, status) => {
+    expect(await visit(id)).toBe(status);
+    held.query.mockClear();
+
+    expect(await visit(id)).toBe(status);
+    expect(held.query).not.toHaveBeenCalled();
   });
 
-  it('reads the catalogue through a tagged, time-bounded cache', async () => {
-    await loadPluginCatalog();
-
-    const [call] = keysFor('catalog');
-    expect(call).toBeDefined();
-    expect(call?.keyParts).toEqual(['plugins', 'catalog', 'locale=en']);
-    expect(call?.tags).toContain('plugin-catalog');
-    expect(call?.revalidate).toBeGreaterThan(0);
-  });
-
-  it('gives each plugin its own cache key and its own invalidation tag', async () => {
-    await loadPluginEntry('alpha');
-    await loadPluginEntry('beta');
-
-    const alpha = keysFor('entry').find((call) => call.keyParts.includes('alpha'));
-    const beta = keysFor('entry').find((call) => call.keyParts.includes('beta'));
-
-    expect(alpha?.keyParts).not.toEqual(beta?.keyParts);
-    expect(alpha?.tags).toContain('plugin-entry:alpha');
-    expect(beta?.tags).toContain('plugin-entry:beta');
-    expect(alpha?.tags).not.toContain('plugin-entry:beta');
-  });
-
-  it('routes repeat lookups of one id through a single cache wrapper', async () => {
-    const id = `dedupe-${cacheCalls.length}`;
-    const before = keysFor('entry').length;
-
-    const [first, second] = await Promise.all([loadPluginEntry(id), loadPluginEntry(id)]);
-
-    expect(first).toEqual(second);
-    // One wrapper for the id, so the detail route's `generateMetadata` and body
-    // lookups share a cache entry instead of each opening their own. React's
-    // `cache` collapses them further inside a real request; this environment has
-    // no request scope, so only the shared wrapper is observable here.
-    expect(keysFor('entry').length - before).toBe(1);
-  });
-
-  it('does not build an unbounded reader per URL-supplied id', async () => {
-    const before = keysFor('entry').length;
-    for (let i = 0; i < 400; i++) {
-      await loadPluginEntry(`probe-${i}`);
+  it('asks the database nothing for one unknown name after another', async () => {
+    await visit('probe-0');
+    held.query.mockClear();
+    for (let index = 1; index < 50; index += 1) {
+      expect(await visit(`probe-${index}`)).toBe('missing');
     }
-    const created = keysFor('entry').length - before;
+    expect(held.query).not.toHaveBeenCalled();
+  });
 
-    // Every id still resolves, but the retained wrapper set is capped, so the
-    // wrappers get rebuilt rather than accumulating one per id forever.
-    expect(created).toBe(400);
-    const { entryReaderCountForTests } = await import('../registry-source');
-    expect(entryReaderCountForTests()).toBeLessThanOrEqual(256);
+  it('shows a stopped release at once, and then sleeps again', async () => {
+    await visit('writing-pack');
+    await changePublishedList(PUBLISHED_LISTS.pluginRegistry, async () => {
+      versionStatus = 'suspended';
+    });
+
+    expect(await loadPluginReleaseHistory('writing-pack')).toMatchObject([{ status: 'suspended' }]);
+    held.query.mockClear();
+    await visit('writing-pack');
+    expect(held.query).not.toHaveBeenCalled();
+  });
+
+  it('loses a pack the refresh removed at once, and then sleeps again', async () => {
+    expect(await visit('superpowers')).toBe('ok');
+    await writePluginSnapshotRecords([]);
+
+    expect(await visit('superpowers')).toBe('missing');
+    held.query.mockClear();
+    expect(await visit('superpowers')).toBe('missing');
+    expect(held.query).not.toHaveBeenCalled();
+  });
+
+  it('withholds only the pack whose release row cannot be read', async () => {
+    registryRows = [row, { ...row, id: 'broken-pack', total_count: 2 }];
+    brokenRelease = true;
+
+    expect((await loadPluginEntry('broken-pack')).status).toBe('unavailable');
+    expect(await loadPluginCatalog()).toMatchObject({
+      status: 'ok',
+      entries: [{ id: 'writing-pack' }],
+    });
+    expect(await loadPluginReleaseHistory('broken-pack')).toEqual([]);
+    expect((await loadPluginEntry('writing-pack')).status).toBe('ok');
+  });
+
+  it('never keeps an outage', async () => {
+    const answer = held.query.getMockImplementation()!;
+    held.query.mockRejectedValue(new Error('database asleep'));
+    expect(await visit('writing-pack')).toBe('unavailable');
+    held.query.mockImplementation(answer);
+    expect(await visit('writing-pack')).toBe('ok');
   });
 });

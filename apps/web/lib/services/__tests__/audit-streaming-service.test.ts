@@ -70,6 +70,7 @@ import {
   generateSigningSecret,
   hashSecret,
   hasActiveAuditStreamDestinations,
+  rememberActiveAuditStreams,
   upsertAuditDestination,
 } from '../audit-streaming-service';
 import {
@@ -391,15 +392,15 @@ describe('audit stream active-org redis marker', () => {
     await expect(hasActiveAuditStreamDestinations()).resolves.toBe(true);
   });
 
-  it('reports unknown when the active set is empty or missing', async () => {
+  it('reports none when the active set is empty or missing', async () => {
     const redis = redisMock();
     redis.scard.mockResolvedValue(0);
     mockGetKeyValueStore.mockReturnValue(asKeyValueStore(redis));
 
-    await expect(hasActiveAuditStreamDestinations()).resolves.toBeNull();
+    await expect(hasActiveAuditStreamDestinations()).resolves.toBe(false);
   });
 
-  it('keeps an enabled destination discoverable after the redis marker write fails', async () => {
+  it('saves an enabled destination whose redis marker write fails, and the next listing repairs it', async () => {
     const redis = redisMock();
     redis.sadd.mockRejectedValue(new Error('marker unavailable'));
     redis.scard.mockResolvedValue(0);
@@ -415,7 +416,10 @@ describe('audit stream active-org redis marker', () => {
     expect(saved.destination.enabled).toBe(true);
     expect(h.query).toHaveBeenCalledTimes(1);
     expect(redis.sadd).toHaveBeenCalledWith(AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY, ORG);
-    await expect(hasActiveAuditStreamDestinations()).resolves.toBeNull();
+
+    redis.sadd.mockResolvedValue(1);
+    await rememberActiveAuditStreams([ORG]);
+    expect(redis.sadd).toHaveBeenCalledTimes(2);
   });
 
   it('reports null when redis is unavailable, so the caller falls through to Postgres', async () => {

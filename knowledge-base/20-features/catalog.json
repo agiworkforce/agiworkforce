@@ -67761,7 +67761,7 @@
     "memory consolidation sweep",
     "expires_at"
    ],
-   "description": "A memory can have an end date. Expired memories stop appearing in replies at once. A daily job at 03:05 UTC marks expired memories deleted, then merges duplicates and replaces stale conflicting ones, in bounded batches. It needs no person to run it, and a run that cannot finish continues the next day.",
+   "description": "A memory can have an end date. Expired memories stop appearing in replies at once. A daily job at 03:03 UTC marks expired memories deleted, then merges duplicates and replaces stale conflicting ones, in bounded batches. It needs no person to run it, and a run that cannot finish continues the next day.",
    "area": "94",
    "area_title": "Memory and personalization components",
    "implementation": {

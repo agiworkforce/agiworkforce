@@ -455,6 +455,7 @@ jobs:
           db/neon/saved-keys-pass-their-checks-migration.live.test.ts
           lib/services/__tests__/workspace-deletion-notice-service.live.test.ts
           lib/services/__tests__/sub-cent-costs.live.test.ts
+          lib/services/__tests__/plugin-stop.live.test.ts
           lib/services/__tests__/uncharged-day.live.test.ts
 
       - name: Verify bought credits, their purchase limits and what a run holds (0488)

@@ -12,6 +12,7 @@ vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   DEPENDENCY_LIVE_CHECKS: {},
   NOT_CONFIGURED: 'not configured',
   getCachedHealthChecks: mocks.getCachedHealthChecks,
+  getCachedNoticeHealthChecks: mocks.getCachedHealthChecks,
   runHealthChecks: vi.fn(),
 }));
 

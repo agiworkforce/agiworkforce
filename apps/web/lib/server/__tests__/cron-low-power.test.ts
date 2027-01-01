@@ -48,9 +48,10 @@ describe('how far apart a gated cron really runs', () => {
   });
 
   it('is the widest gap between the runs the window lets through', () => {
-    expect(LOW_POWER_CRON_WINDOW_MINUTES).toBe(15);
+    expect(LOW_POWER_CRON_WINDOW_MINUTES).toBe(5);
     expect(lowPowerCronIntervalMs(15 * MINUTE, on)).toBe(60 * MINUTE);
-    expect(lowPowerCronIntervalMs(5 * MINUTE, on)).toBe(50 * MINUTE);
+    expect(lowPowerCronIntervalMs(2 * MINUTE, on)).toBe(56 * MINUTE);
+    expect(lowPowerCronIntervalMs(5 * MINUTE, on)).toBe(60 * MINUTE);
   });
 
   it('leaves an hourly or slower cron alone', () => {

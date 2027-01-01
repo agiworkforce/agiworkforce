@@ -119,7 +119,7 @@ From reading the code. Not a test result.
 - Update offers and apply, including repairing an installation pinned to a suspended or deprecated version (plugin-lifecycle.ts:592-745).
 - Remove: delete the row, with a dependents check (plugin-installation-service.ts:434; installations/[id]/route.ts:104-135).
 - Marketplace source register, refresh (user-triggered, keeps last-known-good entries on failure), list and delete (plugin-marketplace-service.ts:839-1022).
-- Daily refresh of the public directory snapshot by cron at 06:08 UTC (vercel.json:157-160; apps/web/app/api/cron/refresh-plugin-directory/route.ts:17-40).
+- Daily refresh of the public directory snapshot by cron at 06:01 UTC (vercel.json:157-160; apps/web/app/api/cron/refresh-plugin-directory/route.ts:17-40).
 - CLI browse, show, get and search of account marketplaces (apps/cli/src/lib.rs:2340-2372; apps/cli/src/cloud/marketplaces.rs:5,81-82).
 
 **Incomplete**

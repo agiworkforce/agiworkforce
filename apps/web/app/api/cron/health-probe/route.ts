@@ -13,6 +13,7 @@ import {
 } from '@/lib/server/health-check';
 import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
 import type { AlertSeverity, PageOutcome } from '@/lib/server/incident/pager';
+import { renewPublicReadings } from '@/lib/server/published-readings';
 import { reportMissingMigrations } from '@/lib/server/schema-version';
 import {
   heartbeatSignalBeforeAlert,
@@ -45,6 +46,17 @@ async function recordFailureStreak(healthy: boolean): Promise<number | null> {
   } catch (error) {
     logger.error({ error }, 'Health probe failure-streak tracking failed');
     return null;
+  }
+}
+
+/** A first miss waits for a second look, which low power must not put off to the next hour. */
+async function firstMissAwaitsConfirmation(): Promise<boolean> {
+  try {
+    const streak = await getKeyValueStore()?.get<number>(FAILURE_STREAK_REDIS_KEY);
+    return Number(streak ?? HEALTHY_FAILURE_STREAK) === CONSECUTIVE_FAILURES_BEFORE_PAGE - 1;
+  } catch (error) {
+    logger.error({ error }, 'Health probe failure streak could not be read');
+    return false;
   }
 }
 
@@ -233,11 +245,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const lowPower = lowPowerCronSkip();
-  if (lowPower) return lowPower;
+  if (lowPower && !(await firstMissAwaitsConfirmation())) return lowPower;
 
-  // A server start leaves this out in low power, and this run wakes the database anyway.
-  if (dbLowPowerEnabled()) void reportMissingMigrations();
+  // This run wakes the database anyway: a server start leaves the first out in low power, and
+  // the second saves the visits of the next hour from waking it.
+  if (!dbLowPowerEnabled()) return probe();
+  void reportMissingMigrations();
+  const response = await probe();
+  // After the checks: some of them wait a second or two, and reading the lists could use that up.
+  await renewPublicReadings();
+  return response;
+}
 
+async function probe(): Promise<NextResponse> {
   let result: HealthCheckResult;
   try {
     const raced = await runHealthChecksWithTimeout();

@@ -14,19 +14,30 @@ function cronEntries(path: string): Array<{ path: string; schedule: string }> {
 }
 
 describe('credit settlement recovery schedule', () => {
-  it('root vercel.json schedules credit reconciliation', () => {
-    const entry = cronEntries('../../vercel.json').find(
-      (cron) => cron.path === '/api/cron/reconcile-credits',
-    );
-    expect(entry).toBeDefined();
-    const daily = /^(\d+) 0 \* \* \*$/u.exec(entry!.schedule);
-    expect(
-      daily,
-      'credit reconciliation must run every day after the midnight reset',
-    ).not.toBeNull();
-    expect(Number(daily![1])).toBeGreaterThan(0);
-    expect(Number(daily![1])).toBeLessThan(LOW_POWER_CRON_WINDOW_MINUTES);
-  });
+  it.each(['reconcile-credits', 'expire-bonus-credits'])(
+    'runs %s every day once the midnight reset can no longer be running',
+    (name) => {
+      const startsAt = (job: string): number => {
+        const entry = cronEntries('../../vercel.json').find(
+          (cron) => cron.path === `/api/cron/${job}`,
+        );
+        const daily = /^(\d+) (\d+) \* \* \*$/u.exec(entry?.schedule ?? '');
+        expect(daily, `${job} must run once a day`).not.toBeNull();
+        return Number(daily![2]) * 60 + Number(daily![1]);
+      };
+      const reset = readFileSync(
+        resolve(process.cwd(), 'app', 'api', 'cron', 'reset-credits', 'route.ts'),
+        'utf8',
+      );
+      const longestReset = Number(/maxDuration = (\d+)/u.exec(reset)?.[1]) / 60;
+
+      expect(startsAt('reset-credits')).toBe(0);
+      expect(longestReset).toBeGreaterThan(0);
+      // The reset itself can be called a minute late.
+      expect(startsAt(name)).toBeGreaterThan(longestReset + 1);
+      expect(startsAt(name) % 60).toBeLessThan(LOW_POWER_CRON_WINDOW_MINUTES);
+    },
+  );
 
   it('root vercel.json schedules the user-schedules runner at the offered cadence', () => {
     const entry = cronEntries('../../vercel.json').find(

@@ -11,9 +11,12 @@ export interface DatabaseSpanOptions {
   readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
+type FailureListener = (error: unknown) => void;
+
 export async function withDatabaseSpan<R>(
   options: DatabaseSpanOptions,
   fn: () => Promise<R> | R,
+  onFailure?: FailureListener,
 ): Promise<R> {
   const startedAt = Date.now();
   try {
@@ -44,6 +47,7 @@ export async function withDatabaseSpan<R>(
       durationMs: Date.now() - startedAt,
       errorType: error instanceof Error ? error.name : typeof error,
     });
+    onFailure?.(error);
     throw error;
   }
 }
@@ -83,24 +87,37 @@ function describeStatement(sql: string): DatabaseSpanOptions {
   return table ? { operation, table } : { operation };
 }
 
-export function traceDatabaseAdapter(adapter: DatabaseAdapter): DatabaseAdapter {
+export function traceDatabaseAdapter(
+  adapter: DatabaseAdapter,
+  onFailure?: FailureListener,
+): DatabaseAdapter {
   return {
     query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]> {
-      return withDatabaseSpan(describeStatement(sql), () => adapter.query<T>(sql, params));
+      return withDatabaseSpan(
+        describeStatement(sql),
+        () => adapter.query<T>(sql, params),
+        onFailure,
+      );
     },
     execute(sql: string, params?: unknown[]): Promise<number> {
-      return withDatabaseSpan(describeStatement(sql), () => adapter.execute(sql, params));
+      return withDatabaseSpan(
+        describeStatement(sql),
+        () => adapter.execute(sql, params),
+        onFailure,
+      );
     },
     transaction<T>(fn: (tx: DatabaseAdapter) => Promise<T>): Promise<T> {
-      return withDatabaseSpan({ operation: 'transaction' }, () =>
-        adapter.transaction((tx) => fn(traceDatabaseAdapter(tx))),
+      return withDatabaseSpan(
+        { operation: 'transaction' },
+        () => adapter.transaction((tx) => fn(traceDatabaseAdapter(tx))),
+        onFailure,
       );
     },
     withUser(jwt: string): DatabaseAdapter {
-      return traceDatabaseAdapter(adapter.withUser(jwt));
+      return traceDatabaseAdapter(adapter.withUser(jwt), onFailure);
     },
     withOrg(organizationId: string | null): DatabaseAdapter {
-      return traceDatabaseAdapter(adapter.withOrg(organizationId));
+      return traceDatabaseAdapter(adapter.withOrg(organizationId), onFailure);
     },
     dispose(): Promise<void> {
       return adapter.dispose();

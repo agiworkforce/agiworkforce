@@ -197,7 +197,7 @@ From reading the code. Not a test result.
 | Email delivery runs at an outside mail service. | outside service | apps/web/app/api/privacy/requests/route.ts:58 (sendSupportEmail) |
 | Consent decision inserts a new row with notice version and surface. | our servers | apps/web/lib/server/consent-records.ts:83-110 |
 | Admin places a hold; sweeps render the hold exclusion inside their delete statements. | our servers | apps/web/lib/services/retention-service.ts:90-140; docs/compliance/legal-hold-and-ediscovery.md |
-| Nightly crons run sweeps and log each outcome. | our servers | apps/web/app/api/cron/enforce-workspace-retention/route.ts; vercel.json 5 4 * * * |
+| Nightly crons run sweeps and log each outcome. | our servers | apps/web/app/api/cron/enforce-workspace-retention/route.ts; vercel.json 1 4 * * * |
 
 **Data**
 

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   drain: vi.fn(),
   lowPower: vi.fn(),
+  takeDueJobMarks: vi.fn(),
+  markJobDue: vi.fn(),
   deadlines: vi.fn(),
   alerts: vi.fn(),
 }));
@@ -38,7 +40,15 @@ vi.mock('@/lib/support/notifications/dispatch', async (importOriginal) => ({
 }));
 vi.mock('@/lib/improvement/intake', () => ({ sweepUnanalysedReports: vi.fn() }));
 vi.mock('@/lib/jobs/job-handlers', () => ({ BACKGROUND_JOB_HANDLERS: {} }));
-vi.mock('@/lib/server/cron-low-power', () => ({ lowPowerCronSkip: mocks.lowPower }));
+vi.mock('@/lib/server/cron-low-power', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  lowPowerCronSkip: mocks.lowPower,
+}));
+vi.mock('@/lib/jobs/due-marks', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  markJobDue: mocks.markJobDue,
+  takeDueJobMarks: mocks.takeDueJobMarks,
+}));
 
 import { resetCronAuthThrottleForTests } from '@/lib/server/cron-auth';
 import { GET } from './route';
@@ -59,6 +69,8 @@ beforeEach(() => {
   mocks.drain.mockResolvedValue({ drained: true });
   mocks.advance.mockResolvedValue({ enabled: false, failed: [] });
   mocks.lowPower.mockReturnValue(null);
+  mocks.takeDueJobMarks.mockResolvedValue(false);
+  mocks.markJobDue.mockReset();
   mocks.deadlines.mockResolvedValue({ breached: 0 });
   mocks.alerts.mockResolvedValue({});
 });
@@ -81,6 +93,13 @@ describe('background cleanup cron admission', () => {
     expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
     expect(mocks.db).not.toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('drains outside the low-power window when a queued job is due, so nobody waits for the hour', async () => {
+    mocks.lowPower.mockReturnValue(NextResponse.json({ skipped: true }));
+    mocks.takeDueJobMarks.mockResolvedValue(true);
+    expect(await (await GET(request(`Bearer ${secret}`))).json()).toEqual({ drained: true });
+    expect(mocks.drain).toHaveBeenCalledOnce();
   });
 
   it('sends support alerts after it recorded what is overdue, and drains when that fails', async () => {
@@ -143,11 +162,30 @@ describe('background cleanup cron admission', () => {
     );
   });
 
-  it('reports a dispatch failure without claiming jobs or exposing internal details', async () => {
+  it('drains all the same when the cleanup cannot be queued', async () => {
     mocks.dispatch.mockRejectedValue(new Error('fixture-private-storage-detail'));
+    const response = await GET(request(`Bearer ${secret}`));
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(await response.json())).not.toContain('fixture-private-storage-detail');
+    expect(mocks.drain).toHaveBeenCalled();
+  });
+
+  it('marks the work again when a drain that had due jobs fails, without exposing why', async () => {
+    mocks.takeDueJobMarks.mockResolvedValue(true);
+    mocks.drain.mockRejectedValue(new Error('fixture-private-storage-detail'));
+    const before = Date.now();
     const response = await GET(request(`Bearer ${secret}`));
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain('fixture-private-storage-detail');
-    expect(mocks.drain).not.toHaveBeenCalled();
+    expect(mocks.markJobDue).toHaveBeenCalledOnce();
+    const [, dueAt] = mocks.markJobDue.mock.calls[0]!;
+    expect(dueAt - before).toBeGreaterThanOrEqual(10 * 60_000);
+    expect(dueAt - before).toBeLessThan(11 * 60_000);
+  });
+
+  it('marks nothing when a drain fails that had no due job', async () => {
+    mocks.drain.mockRejectedValue(new Error('down'));
+    expect((await GET(request(`Bearer ${secret}`))).status).toBe(500);
+    expect(mocks.markJobDue).not.toHaveBeenCalled();
   });
 });

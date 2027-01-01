@@ -34,7 +34,7 @@ vi.mock('react', async (importOriginal) => ({
 }));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
-  getSnapshotView: getSnapshotViewMock,
+  getPublicSnapshotView: getSnapshotViewMock,
 }));
 vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: signedInMock }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));

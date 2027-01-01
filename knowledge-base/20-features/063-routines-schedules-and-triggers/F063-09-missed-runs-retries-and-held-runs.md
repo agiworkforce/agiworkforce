@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- In low-power mode the cron route returns early after the first 15 minutes of each hour (apps/web/app/api/cron/run-schedules/route.ts:28; cron-low-power.ts:17-19).
+- In low-power mode the cron route returns early after the first 5 minutes of each hour (apps/web/app/api/cron/run-schedules/route.ts:28; cron-low-power.ts:17-19).
 
 **Not available**
 
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Vercel cron calls /api/cron/run-schedules every 15 minutes; in low-power mode it returns early after minute 15 of the hour. | our servers | vercel.json:50-51; apps/web/app/api/cron/run-schedules/route.ts:28; apps/web/lib/server/cron-low-power.ts:17-19 |
+| Vercel cron calls /api/cron/run-schedules every 15 minutes; in low-power mode it returns early from minute 5 of the hour. | our servers | vercel.json:50-51; apps/web/app/api/cron/run-schedules/route.ts:28; apps/web/lib/server/cron-low-power.ts:17-19 |
 | The sweep cancels expired approvals, recovers expired leases, then claims due routines (enabled, active, next run due, not past expiry, under run limit unless retrying, owner allowed to run unattended and active in the workspace). The claim inserts a run row with an idempotency key built from the due time and retry number. | our servers | schedule-service.ts:1341-1410, :2477-2492 |
 | For each claim, the cap check runs; then missed detection compares now with the due time; skip policy finalizes the run as cancelled, run_once continues. A run resumed after approval skips missed detection and the condition check. | our servers | schedule-service.ts:2238-2268 |
 | The executor runs the routine (model call to the provider); on error the status becomes failed, on timeout timeout, on outside cancel cancelled. | outside service | schedule-service.ts:2309-2335; apps/web/lib/services/scheduled-agent-executor.ts:866-1187 |

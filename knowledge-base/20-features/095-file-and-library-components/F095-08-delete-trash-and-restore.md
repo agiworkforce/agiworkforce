@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | service | softDeleteMediaAsset, restoreMediaAsset, permanentlyDeleteMediaAsset | `apps/web/lib/server/media-assets.ts` | The three file lifecycle writes. |
 | endpoint | api:GET /api/cron/purge-deleted-media | `apps/web/app/api/cron/purge-deleted-media/route.ts` | Daily purge of expired media, orphan uploads, relay segments, feedback screenshots and deleted project files. |
 | job | purge-deleted-media schedule 0 4 * * * | `vercel.json` | Triggers the cron daily. |
-| job | purge-soft-deleted-resources schedule 10 4 * * * | `vercel.json` | Triggers policy-driven purge of other tables. |
+| job | purge-soft-deleted-resources schedule 3 4 * * * | `vercel.json` | Triggers policy-driven purge of other tables. |
 | service | deletion-policies | `apps/web/lib/resources/deletion-policies.ts` | Single table of windows, children, derived indexes, derived records and external objects. |
 | service | purge-soft-deleted | `apps/web/lib/resources/purge-soft-deleted.ts` | Policy-driven purge and purgeDerivedRecords. |
 | service | deleted-project-files retention | `apps/web/lib/server/retention/deleted-project-files.ts` | Purges deleted project knowledge files and their objects, keeping shared or held objects. |

@@ -8,8 +8,14 @@ import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
+import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import {
+  changePublishedList,
+  PublishedListNotUpdatedError,
+  PUBLISHED_LISTS,
+} from '@/lib/server/published-list';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   deprecatePluginVersion,
@@ -140,15 +146,34 @@ async function handlePost(
     return badRequest('Choose publish, submit, deprecate, suspend or rollback.');
   }
 
-  const db = getNeonDb();
-  const pluginId = parsedId.data;
-  const actorUserId = auth.userId;
+  try {
+    return await changePublishedList(PUBLISHED_LISTS.pluginRegistry, () =>
+      applyLifecycleAction(request, parsed.data, parsedId.data, auth.userId),
+    );
+  } catch (error) {
+    if (!(error instanceof PublishedListNotUpdatedError)) throw error;
+    const minutes = Math.round(error.staleForSeconds / 60);
+    throw createError
+      .serviceUnavailable(
+        `The change was made, but the public plugin pages could not be told and may show the earlier state for up to ${minutes} minutes. Make a change to this plugin again to tell them.`,
+      )
+      .asUserSafe();
+  }
+}
 
-  switch (parsed.data.action) {
+async function applyLifecycleAction(
+  request: NextRequest,
+  input: z.infer<typeof ActionSchema>,
+  pluginId: string,
+  actorUserId: string,
+): Promise<NextResponse> {
+  const db = getNeonDb();
+
+  switch (input.action) {
     case 'submit': {
       const version = await submitPluginVersionForReview(db, {
         pluginId,
-        version: parsed.data.version,
+        version: input.version,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -162,15 +187,13 @@ async function handlePost(
     case 'publish': {
       const version = await publishPluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
+        version: input.version,
         actorUserId,
-        ...(parsed.data.manifestUrl !== undefined ? { manifestUrl: parsed.data.manifestUrl } : {}),
-        ...(parsed.data.sha256 !== undefined ? { sha256: parsed.data.sha256 } : {}),
-        ...(parsed.data.declaredSkills !== undefined
-          ? { declaredSkills: parsed.data.declaredSkills }
-          : {}),
-        ...(parsed.data.permissions !== undefined ? { permissions: parsed.data.permissions } : {}),
-        ...(parsed.data.changelog !== undefined ? { changelog: parsed.data.changelog } : {}),
+        ...(input.manifestUrl !== undefined ? { manifestUrl: input.manifestUrl } : {}),
+        ...(input.sha256 !== undefined ? { sha256: input.sha256 } : {}),
+        ...(input.declaredSkills !== undefined ? { declaredSkills: input.declaredSkills } : {}),
+        ...(input.permissions !== undefined ? { permissions: input.permissions } : {}),
+        ...(input.changelog !== undefined ? { changelog: input.changelog } : {}),
       });
       await auditLifecycleAction(request, {
         userId: actorUserId,
@@ -183,8 +206,8 @@ async function handlePost(
     case 'deprecate': {
       const version = await deprecatePluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
-        reason: parsed.data.reason,
+        version: input.version,
+        reason: input.reason,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -192,15 +215,15 @@ async function handlePost(
         pluginId,
         action: 'deprecate',
         version: version.version,
-        reason: parsed.data.reason,
+        reason: input.reason,
       });
       return NextResponse.json({ version });
     }
     case 'suspend': {
       const result = await suspendPluginVersion(db, {
         pluginId,
-        version: parsed.data.version,
-        reason: parsed.data.reason,
+        version: input.version,
+        reason: input.reason,
         actorUserId,
       });
       await auditLifecycleAction(request, {
@@ -208,7 +231,7 @@ async function handlePost(
         pluginId,
         action: 'suspend',
         version: result.version.version,
-        reason: parsed.data.reason,
+        reason: input.reason,
         count: result.installationsStopped,
       });
       return NextResponse.json(result);
@@ -217,8 +240,8 @@ async function handlePost(
       const result = await rollbackPlugin(db, {
         pluginId,
         actorUserId,
-        from: parsed.data.from,
-        to: parsed.data.to,
+        from: input.from,
+        to: input.to,
       });
       await auditLifecycleAction(request, {
         userId: actorUserId,

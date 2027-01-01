@@ -1251,7 +1251,7 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: [],
     validate: oneOf('0', '1'),
     description:
-      'database low-power switch: 1 runs the frequent crons only in the first quarter of each hour so a Free-plan Neon compute can suspend',
+      'database low-power switch: 1 runs the frequent crons only in the first five minutes of each hour so a Free-plan Neon compute can suspend',
   }),
   published('AGI_MINIMUM_CLIENT_VERSIONS', {
     type: 'string',
