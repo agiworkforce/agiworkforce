@@ -26,7 +26,7 @@ schedule it has now, and the schedule to restore on launch day. `vercel.json` is
 | Job                                   | Now            | Launch day                 | Why                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/cron/live-artifacts-refresh`    | `0 7 * * *`    | `*/15 * * * *`             | Re-checks live artifacts; a failed check retries after 15 minutes. The view has a manual refresh.                                                                                                                                                                    |
-| `/api/cron/notify-upgrade-waitlist`   | `2 7 * * *`    | `4,19,34,49 * * * *`       | Tells waitlisted accounts when paid upgrades open; no one can pay yet. Email retries back off 15 minutes.                                                                                                                                                            |
+| `/api/cron/notify-upgrade-waitlist`   | `2 7 * * *`    | `2,17,32,47 * * * *`       | Tells waitlisted accounts when paid upgrades open; no one can pay yet. Email retries back off 15 minutes.                                                                                                                                                            |
 | `/api/cron/remind-trials`             | `3 7 * * *`    | `3 * * * *`                | Reminds a trial at least two days before it converts; the daily run looks three days ahead.                                                                                                                                                                          |
 | `/api/cron/run-schedules`             | `*/15 * * * *` | `*/15 * * * *`             | Kept: two tests pin it to `SWEEP_INTERVAL_MS`. The Schedules screen and schedule tool offer the effective sweep, `scheduleSweepIntervalMs()`: hourly while `AGI_DB_LOW_POWER` is on.                                                                                 |
 | `/api/cron/reclaim-sandboxes`         | `11 * * * *`   | `11 * * * *`               | Kept: the security page publishes the minute and the privacy page that it runs every hour; it also stops E2B spend. It asks the database nothing while no sandbox has expired and no agent waits for a person (`route.test.ts` beside it).                           |
@@ -35,7 +35,7 @@ schedule it has now, and the schedule to restore on launch day. `vercel.json` is
 | `/api/cron/sweep-chat-file-intakes`   | `2 * * * *`    | `*/5 * * * *`              | Recovery path only: re-dispatches a check whose run died and frees abandoned uploads. A normal upload does not wait on it. Hourly is the floor.                                                                                                                      |
 | `/api/cron/reap-agent-runs`           | `3 * * * *`    | `3,18,33,48 * * * *`       | Ends a cloud agent run whose invocation died, shrinks the event log of runs finished three days ago, and deletes old runs that belong to no saved chat.                                                                                                              |
 | `/api/cron/recover-reservations`      | `0 * * * *`    | `0,15,30,45 * * * *`       | Returns quota a dead turn still holds. Until launch no one is told they hit a limit.                                                                                                                                                                                 |
-| `/api/cron/run-auto-reloads`          | `4 7 * * *`    | `4,14,24,34,44,54 * * * *` | Charges auto-reload top-ups; checkout is off, so there is nothing to charge.                                                                                                                                                                                         |
+| `/api/cron/run-auto-reloads`          | `3 7 * * *`    | `3,13,23,33,43,53 * * * *` | Charges auto-reload top-ups; checkout is off, so there is nothing to charge.                                                                                                                                                                                         |
 | `/api/cron/health-probe`              | `*/10 * * * *` | `*/10 * * * *`             | Kept: a test pins it. In low power it runs at :00, and again at :10 only to confirm a first miss.                                                                                                                                                                    |
 | `/api/cron/evaluate-slo-burn`         | `3 * * * *`    | `3,33 * * * *`             | The fast burn window is one hour, so hourly still sees every hour; a daily run would see one hour in 24.                                                                                                                                                             |
 | `/api/cron/replicate-object-backups`  | `1 7 * * *`    | `1 * * * *`                | Copies from a queue for 200 seconds a run, so daily is enough only while uploads are few. Neither /trust, /sla nor the privacy page publishes a backup interval; no recovery point is promised.                                                                      |
@@ -82,24 +82,50 @@ What may still wake it outside the window, each for about five minutes:
 On 2027-01-01 three starts out of three between the jobs came from a crawler on a page for one
 connector or one plugin, two of them for a name that does not exist.
 
-| Public address                                                                                                                   | Reads Postgres                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/connectors/mcp-directory` and every page under it, a name that does not exist included                                         | Once after a deployment, after the daily refresh, and at most once a day otherwise. The refresh drops the cached list as it writes                                  |
-| `/plugins`, `/plugins/<name>`, `/apps`                                                                                           | The same. Publishing, stopping or rolling back a release drops the list as well                                                                                     |
-| `/pricing`                                                                                                                       | The checkout switch at most every six hours (a change in the founder console replaces it at once); the notices only while the last probe found the database failing |
-| `/api/connectors/directory/icon`                                                                                                 | Once for each new picture, then the CDN keeps it for 30 days                                                                                                        |
-| `/status`, `/api/health`                                                                                                         | On each look, cached for 60 seconds, because they report what is true now. Never point a monitor at them                                                            |
-| `/api/version`                                                                                                                   | At most once a minute on each server. Deploy checks use it; do not poll it                                                                                          |
-| `/share/<token>`, `/shared-artifact/<token>`, `/share/schedules/<token>`                                                         | On each visit with a well-formed token, and not cached: a link someone revoked must stop at once                                                                    |
-| `/trial/cancel`, `/github/connect`                                                                                               | Only with the token from our own mail or from GitHub                                                                                                                |
-| `/api/plugins`, `/api/plugins/<name>`, `/api/connectors/directory`                                                               | When the CDN copy is older than its minute or hour. `robots.txt` closes `/api` to crawlers                                                                          |
-| The sitemap, `robots.txt`, feeds, `llms.txt`, share images, `/skills`, `/gallery`, `/connectors`, `/login`, `/` and the articles | Never                                                                                                                                                               |
+| Public address                                                                                                                   | Reads Postgres                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/connectors/mcp-directory` and every page under it, a name that does not exist included                                         | At the top of each hour, by the health probe, while the jobs have the database up. A visit reads it only after a deployment or a change                                                                              |
+| `/plugins`, `/plugins/<name>`, `/apps`                                                                                           | The same                                                                                                                                                                                                             |
+| `/pricing`                                                                                                                       | The checkout switch: by the health probe each hour while checkout is closed, and every 15 minutes with visitors once it is open. The notices: only while the last probe, or a request since, found the database down |
+| `/api/connectors/directory/icon`                                                                                                 | Once for each new picture, then the CDN keeps it for 30 days                                                                                                                                                         |
+| `/status`, `/api/health`                                                                                                         | On each look, cached for 60 seconds, because they report what is true now. Never point a monitor at them                                                                                                             |
+| `/api/version`                                                                                                                   | At most once a minute on each server. Deploy checks use it; do not poll it                                                                                                                                           |
+| `/share/<token>`, `/shared-artifact/<token>`, `/share/schedules/<token>`                                                         | On each visit with a well-formed token, and not cached: a link someone revoked must stop at once                                                                                                                     |
+| `/trial/cancel`, `/github/connect`                                                                                               | Only with the token from our own mail or from GitHub                                                                                                                                                                 |
+| `/api/plugins`, `/api/plugins/<name>`, `/api/connectors/directory`                                                               | When the CDN copy is older than its minute or hour. `robots.txt` closes `/api` to crawlers                                                                                                                           |
+| The sitemap, `robots.txt`, feeds, `llms.txt`, share images, `/skills`, `/gallery`, `/connectors`, `/login`, `/` and the articles | Never                                                                                                                                                                                                                |
 
 A charge still reads the checkout switch itself, and whatever installs a plugin or connects a
-connector still reads the directory itself (`lib/connectors/directory/memory-cache.ts`,
-`features/plugins/server/directory/memory-cache.ts` and `lib/server/database-sighting.ts` in
-`apps/web`). A change made to those tables by hand shows on the public pages after the next
-deployment or within a day.
+connector still reads the directory itself (`lib/server/published-list.ts`,
+`lib/server/published-readings.ts` and `lib/server/database-sighting.ts` in `apps/web`).
+
+## When a public page shows a change
+
+Each list has an edition, a mark in the key-value store that is part of the cache key. The refresh
+jobs and every action on a plugin release announce the change, make it, and write a new edition, so
+the next visit reads the list again.
+
+| What happened                                                              | A page shows the change                                                                                  |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| The change went through                                                    | on the next visit                                                                                        |
+| The new edition could not be written                                       | within 5 minutes. The operator's answer, or the refresh job, fails and says so; the change itself stands |
+| Nothing at all could be written to the key-value store                     | within the hour, and the operator's answer says so. Any further change to that plugin tells the pages    |
+| The key-value store cannot be read                                         | within 5 minutes, and visits wake the database that often until it answers                               |
+| Somebody changed the tables by hand                                        | at the next full hour                                                                                    |
+| Checkout was closed in the founder console and the pages could not be told | within 15 minutes. The console shows a warning, and nothing can be charged from the moment it was closed |
+
+A plugin with a release row that cannot be read is left off the lists, its own page says it cannot
+be shown, and the log names the row.
+
+## What people notice in low-power mode
+
+- The notice on our own pages that something is wrong can come up to an hour late when only the
+  database failed and no request met it. A request that cannot reach the database clears the last
+  good result, and the next page then looks for itself.
+- "Working again" is said only by a check made after the last failure was seen. When chat or sign-in
+  failed and the database did not, that can wait for the next hourly probe.
+- Everything else is in `docs/runbooks/capacity-and-load-testing.md`, "What users notice in low-power
+  mode".
 
 ## Is the month on pace
 

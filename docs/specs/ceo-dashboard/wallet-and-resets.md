@@ -122,7 +122,7 @@ already uses; this file adds no new names. A request draws only on lots that cov
 
 ### 2.5 Reconciliation
 
-The existing `reconcile-credits` cron (daily 00:02 UTC) is extended to assert, per account:
+The existing `reconcile-credits` cron (daily 01:02 UTC) is extended to assert, per account:
 
 1. each lot's cached remaining equals amount plus its entries;
 2. the pooled `token_credits` figures equal the sum of lots and allowance consumption;

@@ -415,7 +415,7 @@ until the record is gone:
 ## Reminders
 
 `apps/web/app/api/cron/remind-free-quota-renewal/route.ts` runs once a day at
-07:08 UTC until launch and hourly at :05 from launch day
+07:01 UTC until launch and hourly at :01 from launch day
 (`docs/runbooks/pre-launch-cost-posture.md`; the schedule in force is in
 `vercel.json`). Its logic is in `apps/web/lib/server/free-quota-renewal.ts`. It
 does not look at the provider hold, so it can remind an admin of a gate that

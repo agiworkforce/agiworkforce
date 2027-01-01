@@ -91,7 +91,7 @@ confirm a first miss. `docs/runbooks/pre-launch-cost-posture.md` says how long t
    it refuses. Declare `runtime` and `maxDuration`, limit every loop with a named constant the code reads, and
    write one log line for each run.
 2. Make it safe to run twice and to stop halfway: take rows that are due, in batches, and commit each batch.
-3. Add it to `crons` in `vercel.json` with five fields. Give it a minute from 0 to 3, so low-power mode never
+3. Add it to `crons` in `vercel.json` with five fields. Give it a minute from 0 to 3, so that a late call is still inside the window and low-power mode never
    starves it, and a time no other long job uses. If it runs more than once an hour, call
    `lowPowerCronSkip()`. Housekeeping runs once a day or less. A job that runs more often than once a day must also be
    added to `PRODUCT_CADENCE_CRONS` (a promise to customers) or `MONITORING_CRONS` (never more often than the interval

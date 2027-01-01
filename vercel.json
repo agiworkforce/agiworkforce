@@ -32,11 +32,11 @@
     },
     {
       "path": "/api/cron/reconcile-credits",
-      "schedule": "2 0 * * *"
+      "schedule": "2 1 * * *"
     },
     {
       "path": "/api/cron/expire-bonus-credits",
-      "schedule": "3 0 * * *"
+      "schedule": "1 2 * * *"
     },
     {
       "path": "/api/cron/grant-referral-rewards",
@@ -80,7 +80,7 @@
     },
     {
       "path": "/api/cron/run-auto-reloads",
-      "schedule": "4 7 * * *"
+      "schedule": "3 7 * * *"
     },
     {
       "path": "/api/cron/purge-deleted-media",
