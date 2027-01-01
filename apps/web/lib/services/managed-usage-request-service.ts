@@ -64,6 +64,7 @@ import {
   type PlanLimitAlternativeKind,
 } from '@/lib/server/plan-limit-alternative';
 import { currentScheduleRun } from '@/lib/schedules/schedule-run-scope';
+import { staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 import { attemptErrorClass, type GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   resolvePromotionalCaps,
@@ -493,6 +494,8 @@ export interface ManagedUsageRequestReservation {
   fundedByUsageCredits?: boolean;
   /** The app whose page made this call, as recorded on the row; every provider step rechecks its cap. */
   artifactSubjectKey?: string;
+  /** The account's daily allowance for uncharged turns, from the plan it was reserved on. */
+  unchargedDayMicrousd?: number;
 }
 
 /**
@@ -503,6 +506,13 @@ export interface ManagedUsageRequestReservation {
 export type ManagedUsageAmount =
   | { estimatedCostMicrousd: number; estimatedCostCents?: number }
   | { estimatedCostCents: number; estimatedCostMicrousd?: number };
+
+/** Names a hold and no other: a key that is sent again after a release starts a hold of its own. */
+export function managedTurnId(
+  reservation: Pick<ManagedUsageRequestReservation, 'idempotencyKey' | 'leaseToken'>,
+): string {
+  return `${reservation.idempotencyKey}:${reservation.leaseToken}`;
+}
 
 /** The reserved amount in the ledger's unit, from whichever field carries it. */
 export function estimateMicrousdOf(source: {
@@ -1572,6 +1582,7 @@ export async function reserveManagedUsageRequest(
     ...(input.quotaFeature ? { quotaFeature: input.quotaFeature } : {}),
     ...(input.attribution ? { attribution: input.attribution } : {}),
     ...(artifactSubjectKey ? { artifactSubjectKey } : {}),
+    unchargedDayMicrousd: unchargedDayMicrousd(allowance),
   };
 }
 
@@ -2129,33 +2140,83 @@ async function readSettlementShortfall(
   return ledgerAmount(row?.uncollected) ?? 0;
 }
 
+export interface ManagedUsageSettlement extends ManagedUsageRequestReservation {
+  outcome: 'completed' | 'failed';
+  /**
+   * What the user is billed: the model's official price for the usage.
+   * `*Cents` is the deprecated alias, scaled by 10,000.
+   */
+  actualCostMicrousd?: number;
+  actualCostCents?: number;
+  /** What the served route cost the company; defaults to the billed amount. */
+  providerCostMicrousd?: number;
+  providerCostCents?: number;
+  /** The cost the provider itself reported for this call, when its response carried one. */
+  providerReportedCostMicrousd?: number;
+  usage?: Record<string, unknown>;
+  attempt?: GenerationAttempt | null;
+  /**
+   * What a failed turn still cost the company: the provider billed tokens it
+   * produced before failing. The user is charged nothing for it while the
+   * account's day has room (`uncharged-day.ts`); it is then recorded as
+   * absorbed cost of goods under `absorbedReason`.
+   */
+  absorbedProviderCostMicrousd?: number;
+  absorbedReason?: string;
+  /** The provider or the platform failed by itself, so the day's allowance never charges the turn. */
+  neverCharged?: boolean;
+  /** The user stopped the turn: what it consumed is charged, and its cost row says stopped, not delivered. */
+  stopped?: boolean;
+}
+
+/** What earlier attempts of a turn were booked as absorbed for (0444). Unread, the turn counts alone. */
+async function readAbsorbedSoFar(input: ManagedUsageRequestReservation): Promise<number> {
+  try {
+    const [row] = await input.db.query<{ absorbed_cost_microusd: string | number | null }>(
+      `select absorbed_cost_microusd from public.managed_usage_requests
+        where user_id = $1 and idempotency_key = $2`,
+      [input.userId, input.idempotencyKey],
+    );
+    return ledgerAmount(row?.absorbed_cost_microusd) ?? 0;
+  } catch (error) {
+    logger.warn({ error }, '[managed-usage] the absorbed attempts of a turn could not be read');
+    return 0;
+  }
+}
+
+/**
+ * The charge of a turn that would go uncharged and finds the account's day
+ * spent: what it really cost, and never more than its hold.
+ */
+async function chargeOverUnchargedDay(input: ManagedUsageSettlement): Promise<number | null> {
+  const costMicrousd = Math.round(input.absorbedProviderCostMicrousd ?? 0);
+  if (input.outcome !== 'failed' || !(costMicrousd > 0)) return null;
+  const uncharged = await staysUncharged({
+    userId: input.userId,
+    turnId: managedTurnId(input),
+    costMicrousd: costMicrousd + (await readAbsorbedSoFar(input)),
+    allowanceMicrousd: input.unchargedDayMicrousd ?? unchargedDayMicrousd('free'),
+    neverCharged: input.neverCharged,
+  });
+  return uncharged ? null : Math.min(costMicrousd, estimateMicrousdOf(input));
+}
+
 export async function finalizeManagedUsageRequest(
-  input: ManagedUsageRequestReservation & {
-    outcome: 'completed' | 'failed';
-    /**
-     * What the user is billed: the model's official price for the usage.
-     * `*Cents` is the deprecated alias, scaled by 10,000.
-     */
-    actualCostMicrousd?: number;
-    actualCostCents?: number;
-    /** What the served route cost the company; defaults to the billed amount. */
-    providerCostMicrousd?: number;
-    providerCostCents?: number;
-    /** The cost the provider itself reported for this call, when its response carried one. */
-    providerReportedCostMicrousd?: number;
-    usage?: Record<string, unknown>;
-    attempt?: GenerationAttempt | null;
-    /**
-     * What a failed turn still cost the company: the provider billed tokens it
-     * produced before failing. The user is charged nothing for it; it is
-     * recorded as absorbed cost of goods under `absorbedReason`.
-     */
-    absorbedProviderCostMicrousd?: number;
-    absorbedReason?: string;
-    /** The user stopped the turn: what it consumed is charged, and its cost row says stopped, not delivered. */
-    stopped?: boolean;
-  },
+  asked: ManagedUsageSettlement,
 ): Promise<ManagedUsageFinalization> {
+  const overDayMicrousd = await chargeOverUnchargedDay(asked);
+  const input: ManagedUsageSettlement =
+    overDayMicrousd === null
+      ? asked
+      : {
+          ...asked,
+          outcome: 'completed',
+          actualCostMicrousd: overDayMicrousd,
+          providerCostMicrousd: asked.absorbedProviderCostMicrousd,
+          absorbedProviderCostMicrousd: 0,
+          attempt: asked.attempt === undefined ? { outcome: asked.outcome } : asked.attempt,
+          usage: { ...asked.usage, accounting: 'charged_over_uncharged_day' },
+        };
   endCreditCall(input);
   const billedMicrousd =
     input.actualCostMicrousd !== undefined

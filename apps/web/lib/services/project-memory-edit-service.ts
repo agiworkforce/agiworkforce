@@ -159,6 +159,7 @@ export async function runProjectMemoryEdit(
     maxOutputTokens: MAX_OUTPUT_TOKENS * MAX_MODEL_ROUNDS,
     leaseSeconds: LEASE_SECONDS,
     quotaFeature: PROJECT_MEMORY_EDIT_QUOTA_FEATURE,
+    askedFor: true,
   });
 
   const changed: ProjectMemoryChange[] = [];

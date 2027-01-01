@@ -253,6 +253,7 @@ const ManagedBillingSchema = z
       .string()
       .regex(/^(published|owned):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
       .optional(),
+    unchargedDayMicrousd: z.number().finite().nonnegative().optional(),
   })
   .strict();
 

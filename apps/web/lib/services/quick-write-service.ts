@@ -264,6 +264,7 @@ export async function runQuickWrite(input: {
     maxOutputTokens: maxOutputTokens * MAX_ATTEMPTS,
     leaseSeconds: LEASE_SECONDS,
     quotaFeature: QUICK_WRITE_QUOTA_FEATURE,
+    askedFor: true,
     ...(input.networkId ? { networkId: input.networkId } : {}),
   });
 

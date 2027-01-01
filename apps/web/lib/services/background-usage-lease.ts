@@ -88,6 +88,11 @@ export async function reserveBackgroundUsage(input: {
   attribution?: UsageAttribution;
   /** The request's network (`clientNetworkIdentifier`), for the Free per-network cap. */
   networkId?: string | null;
+  /**
+   * The person asked for this call themselves. One that gave them nothing and whose use was counted
+   * then falls under the account's day for uncharged turns, as a chat turn does.
+   */
+  askedFor?: boolean;
 }): Promise<BackgroundUsageLease> {
   // The owner's rule (BILLING-BACKGROUND-FAILURE-COST-ROW-01): a call that
   // fails after the provider started is never charged, and its provider cost is
@@ -105,6 +110,8 @@ export async function reserveBackgroundUsage(input: {
     input.routeId,
   );
   let providerStarted = false;
+  const isNeverCharged = (cost: FailureCost): boolean =>
+    input.askedFor !== true || cost.reason === BACKGROUND_FAILURE_USAGE_UNKNOWN;
   // What a failed call books as absorbed cost: the measured spend when usage
   // came back, else the admission estimate once the provider was reached. An
   // absorbed answer means the provider returned, so it counts as started even
@@ -206,6 +213,7 @@ export async function reserveBackgroundUsage(input: {
         await settleFreeTrialRequest({
           reservation,
           outcome: 'failed',
+          neverCharged: isNeverCharged(cost),
           provider: cost.provider,
           model: cost.model,
           usage: cost.usage,
@@ -264,7 +272,11 @@ export async function reserveBackgroundUsage(input: {
         actualCostCents: 0,
         usage: record,
         ...(cost
-          ? { absorbedProviderCostMicrousd: cost.microusd, absorbedReason: cost.reason }
+          ? {
+              absorbedProviderCostMicrousd: cost.microusd,
+              absorbedReason: cost.reason,
+              neverCharged: isNeverCharged(cost),
+            }
           : {}),
       });
     },

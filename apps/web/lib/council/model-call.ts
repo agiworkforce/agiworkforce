@@ -41,6 +41,7 @@ import {
   createObservedProviderUsage,
   finalizeObservedManagedUsage,
   observedManagedUsageChargeMicrousd,
+  observedProviderCostMicrousd,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
@@ -619,24 +620,46 @@ async function completeWithTools(
   };
 }
 
-/** Ends a hold whose call gave nothing usable. The person pays nothing; what it cost is recorded. */
+/**
+ * Ends a hold whose call gave nothing usable. What it cost is recorded, and the person pays nothing
+ * while the day's allowance for uncharged calls has room. A call whose cost nobody counted is
+ * recorded at its hold and never charged, because that is more than it can have cost.
+ */
 export async function releaseCouncilHold(input: {
   db: DatabaseAdapter;
   userId: string;
   hold: CouncilHold;
   started: boolean;
   reason: string;
+  usage?: ObservedProviderUsage | undefined;
+  unchargedDayMicrousd?: number | undefined;
 }): Promise<void> {
+  const countedMicrousd = input.usage
+    ? observedProviderCostMicrousd(input.usage, {
+        provider: input.hold.provider,
+        model: input.hold.model,
+        routeId: input.hold.routeId,
+      })
+    : 0;
   await finalizeManagedUsageRequest({
     ...reservationOf(input.db, input.userId, input.hold),
+    ...(input.unchargedDayMicrousd === undefined
+      ? {}
+      : { unchargedDayMicrousd: input.unchargedDayMicrousd }),
     outcome: 'failed',
     actualCostMicrousd: 0,
     usage: { type: COUNCIL_QUOTA_FEATURE, reason: input.reason },
     ...(input.started
-      ? {
-          absorbedProviderCostMicrousd: input.hold.estimatedCostMicrousd,
-          absorbedReason: 'provider_failed_usage_unknown',
-        }
+      ? countedMicrousd > 0
+        ? {
+            absorbedProviderCostMicrousd: countedMicrousd,
+            absorbedReason: 'provider_failed_after_output',
+          }
+        : {
+            absorbedProviderCostMicrousd: input.hold.estimatedCostMicrousd,
+            absorbedReason: 'provider_failed_usage_unknown',
+            neverCharged: true,
+          }
       : {}),
   });
 }
@@ -664,11 +687,14 @@ export async function settleCouncilReceipt(input: {
 
 export async function callCouncilModel(call: CouncilCall): Promise<CouncilCallOutcome> {
   const end = await makeCall(call);
-  if (end.kind === 'answered' || !call.shape.tools) return { ...end, tools: NO_TOOL_CHARGE };
-  // What its tools did is charged although the call gave nothing, so the council counts it.
+  if (end.kind === 'answered') return { ...end, tools: NO_TOOL_CHARGE };
+  // What its tools did is charged although the call gave nothing, and so is the call itself once the
+  // day's allowance for uncharged ones is spent, so the council counts both.
   return {
     ...end,
-    tools: await readCouncilToolCharge(call.db, call.userId, councilUsageKey(call)),
+    tools: await readCouncilToolCharge(call.db, call.userId, councilUsageKey(call), {
+      andCall: true,
+    }),
   };
 }
 
@@ -782,15 +808,21 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     routeId: route.routeId ?? null,
   };
   let started = false;
+  let drained: Drained | undefined;
   const release = (reason: string) =>
-    releaseCouncilHold({ db: call.db, userId: call.userId, hold, started, reason }).catch(
-      (error: unknown) => {
-        // The lease ends the hold on its own when this cannot.
-        logger.error({ error, runId: call.runId }, '[council] a hold could not be released');
-      },
-    );
+    releaseCouncilHold({
+      db: call.db,
+      userId: call.userId,
+      hold,
+      started,
+      reason,
+      usage: drained?.usage,
+      unchargedDayMicrousd: reservation.unchargedDayMicrousd,
+    }).catch((error: unknown) => {
+      // The lease ends the hold on its own when this cannot.
+      logger.error({ error, runId: call.runId }, '[council] a hold could not be released');
+    });
 
-  let drained: Drained;
   try {
     signal.throwIfAborted();
     await markManagedUsageProviderStarted(reservation);
