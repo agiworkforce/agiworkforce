@@ -4,7 +4,7 @@ Status: Current
 Owner: Documentation manager (repository maintainers)
 Last updated: 2026-12-27
 
-The root documentation index. `AGENTS.md` §11 maps every kind of knowledge to exactly one home;
+The root documentation index. `standards/documentation.md` maps every kind of knowledge to one home;
 this file lists the tiers under `docs/` and says where to start. It indexes owners; it never
 restates them.
 
@@ -66,7 +66,7 @@ document does not fit a tier, settle ownership before writing it.
   open `knowledge-base/30-surfaces/web.md` for what it does and `architecture/web-frontend/README.md` for
   how its screens look and are built.
 - `apps/web/content/`: the published help articles and developer documentation.
-- `.claude/agents/`: one file per specialist role.
+- `.claude/agents/`: the coding agents; `company/roles/README.md` says which one does the work of each role.
 - `CHANGELOG.md`: what changed for users.
 
 The rules of the look are in `standards/public-site-design.md`, `standards/ui-colour-and-interaction.md`,

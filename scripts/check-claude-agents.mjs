@@ -65,13 +65,13 @@ export const BUILT_IN_NAMES = new Set([
 ]);
 // A project agent with a built-in name replaces the built-in on purpose; anything else is a clash.
 export const INTENTIONAL_OVERRIDES = new Map([
-  ['Explore', 'replaces the built-in search agent with a Haiku profile (CLAUDE.md, Delegation)'],
+  ['Explore', 'replaces the built-in search agent with a Haiku profile'],
 ]);
 export const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export const COORDINATION_TOOLS = ['Agent', 'Workflow'];
-export const MAX_DESCRIPTION = 400;
+export const MAX_DESCRIPTION = 200;
 // Every description is loaded into every session, so the roster's routing text has a budget.
-export const MAX_TOTAL_DESCRIPTION = 12000;
+export const MAX_TOTAL_DESCRIPTION = 3000;
 
 function unquote(value) {
   const trimmed = value.trim();

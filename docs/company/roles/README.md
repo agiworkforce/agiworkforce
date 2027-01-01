@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 How to read a role in this company, what a complete role description contains, and where each part
 of it is written. Read this before you open a department page, take over a role, or define a new one.
@@ -15,67 +15,80 @@ specialist works from (its file in `.claude/agents/`).
 The "AI employees" in the product improvement console are not these roles. They are part of the product,
 the founder sets them there, and `docs/specs/product-improvement-engine/README.md` describes them.
 
-## Two files describe one role
+## A role is not an agent
 
-| File                                                    | Read by                                | Holds                                                                                                            |
-| ------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| The agent file, `.claude/agents/<department>/<role>.md` | The AI specialist, each time it starts | What this one role does, which files it writes, how it works, how it proves the result                           |
-| The department page in this folder                      | People, and the main session           | What is the same for every role in the department: inputs, decision rights, dependencies, completion, escalation |
+A role is a responsibility that somebody answers for. An agent is a worker with instructions. Until
+2026-12-31 each of the 90 roles had an agent file of its own, and every session loaded all of them.
+Now 16 agents do the same work, and the roles, their decision rights and their approvals are
+unchanged.
 
-The split avoids copying. A department page never repeats the responsibilities of an agent file. It
-links to it. When a role differs from its department, the agent file says so and wins for that role.
+| File                                        | Read by                        | Holds                                                                                     |
+| ------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| The agent file, `.claude/agents/<agent>.md` | The agent, each time it starts | The code it writes, the traps and the checks                                              |
+| The department page in this folder          | People, and the main session   | What each role answers for: inputs, decision rights, dependencies, completion, escalation |
 
-The agent files give the specialist's instructions, so a change to one changes how the agent behaves.
-The product improvement runner also hands the matching agent files to its own model as text
-(`repositoryRules` in `tools/improvement-runner/src/rules.ts`).
-devops-engineer owns those files. Do not edit one to improve its wording for people.
+| Agent                                                                                     | Roles whose work it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [web-frontend-engineer](../../../.claude/agents/web-frontend-engineer.md)                 | web-frontend-engineer, cross-platform-integration-engineer, product-design-engineer, design-system-engineer, accessibility-specialist, localization-specialist, ux-researcher, user-onboarding-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [backend-engineer](../../../.claude/agents/backend-engineer.md)                           | backend-engineer, api-integration-engineer, data-engineer, identity-access-security-engineer, privacy-engineer, trust-safety-specialist                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [billing-subscription-engineer](../../../.claude/agents/billing-subscription-engineer.md) | billing-subscription-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [database-engineer](../../../.claude/agents/database-engineer.md)                         | database-engineer, database-administrator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [ai-platform-engineer](../../../.claude/agents/ai-platform-engineer.md)                   | ai-platform-engineer, ai-evaluation-engineer, llm-engineer, agent-systems-engineer, memory-rag-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [mobile-engineer](../../../.claude/agents/mobile-engineer.md)                             | mobile-engineer, ios-engineer, android-engineer, app-store-release-specialist                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [native-engineer](../../../.claude/agents/native-engineer.md)                             | desktop-engineer, cli-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [extension-engineer](../../../.claude/agents/extension-engineer.md)                       | chrome-extension-engineer, vscode-extension-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [devops-engineer](../../../.claude/agents/devops-engineer.md)                             | devops-engineer, infrastructure-engineer, site-reliability-engineer, backup-disaster-recovery-engineer, cloud-security-engineer, release-manager, engineering-process-manager, developer-experience-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| [qa-engineer](../../../.claude/agents/qa-engineer.md)                                     | qa-lead, test-evidence-analyst, frontend-test-engineer, api-test-engineer, integration-test-engineer, cross-platform-e2e-engineer, desktop-test-engineer, mobile-test-engineer, performance-test-engineer, regression-test-engineer, reliability-test-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [security-auditor](../../../.claude/agents/security-auditor.md)                           | security-auditor, application-security-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| [content-and-policy-writer](../../../.claude/agents/content-and-policy-writer.md)         | legal-compliance-reviewer, product-manager, product-strategist, product-analyst, product-prioritization-specialist, market-competitor-researcher, customer-feedback-analyst, brand-strategist, content-creator, demo-video-producer, developer-advocate, growth-experiment-specialist, product-hunt-launch-specialist, product-marketing-strategist, reddit-community-manager, seo-aeo-geo-specialist, social-media-manager, app-store-optimization-specialist, customer-support-specialist, documentation-specialist, support-analytics-reporter, business-operations-analyst, experiment-tracker, finance-cost-analyst, product-analytics-reporter, beta-testing-coordinator, launch-operations-manager |
+| [orch-principal](../../../.claude/agents/orch-principal.md)                               | founder-chief-of-staff, principal-software-architect, principal-software-engineer, technical-program-manager, sprint-planner, project-knowledge-manager, technical-decision-recorder, technical-documentation-engineer, performance-optimization-engineer                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [orch-assessor](../../../.claude/agents/orch-assessor.md)                                 | independent-quality-auditor, engineering-standards-auditor, release-readiness-auditor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+[Explore](../../../.claude/agents/Explore.md) (read-only search) and
+[orch-builder](../../../.claude/agents/orch-builder.md) (a scoped task no specialist covers) hold no role.
+
+A change to an agent file changes how the agent behaves. The product improvement runner also hands the
+matching agent file to its own model as text (`repositoryRules` in
+`tools/improvement-runner/src/rules.ts`). devops-engineer owns those files.
 
 ## The department pages
 
-| Page                                                     | Roles | Agent files                               |
-| -------------------------------------------------------- | ----- | ----------------------------------------- |
-| [leadership.md](leadership.md)                           | 5     | `.claude/agents/leadership/`              |
-| [product.md](product.md)                                 | 6     | `.claude/agents/product/`                 |
-| [design.md](design.md)                                   | 5     | `.claude/agents/design/`                  |
-| [knowledge.md](knowledge.md)                             | 5     | `.claude/agents/knowledge/`               |
-| [platform.md](platform.md)                               | 11    | `.claude/agents/platform/`                |
-| [apps.md](apps.md)                                       | 9     | `.claude/agents/apps/`                    |
-| [quality.md](quality.md)                                 | 12    | `.claude/agents/quality/`                 |
-| [security-infrastructure.md](security-infrastructure.md) | 11    | `.claude/agents/security-infrastructure/` |
-| [release.md](release.md)                                 | 6     | `.claude/agents/release/`                 |
-| [support.md](support.md)                                 | 3     | `.claude/agents/support/`                 |
-| [marketing.md](marketing.md)                             | 11    | `.claude/agents/marketing/`               |
-| [business.md](business.md)                               | 6     | `.claude/agents/business/`                |
-
-The five profiles directly in `.claude/agents/` (`Explore` and four `orch-` files) are general
-workers, not roles. They have no page.
+| Page                                                     | Roles |
+| -------------------------------------------------------- | ----- |
+| [leadership.md](leadership.md)                           | 5     |
+| [product.md](product.md)                                 | 6     |
+| [design.md](design.md)                                   | 5     |
+| [knowledge.md](knowledge.md)                             | 5     |
+| [platform.md](platform.md)                               | 11    |
+| [apps.md](apps.md)                                       | 9     |
+| [quality.md](quality.md)                                 | 12    |
+| [security-infrastructure.md](security-infrastructure.md) | 11    |
+| [release.md](release.md)                                 | 6     |
+| [support.md](support.md)                                 | 3     |
+| [marketing.md](marketing.md)                             | 11    |
+| [business.md](business.md)                               | 6     |
 
 ## The fourteen fields
 
 A role is fully described when these fourteen questions have an answer. The last column says where.
-"Agent file" names the section to open.
+"Roster" is `.agents/skills/agent-workforce/references/roster.md`.
 
-| #   | Field            | The question it answers                                             | Where it is written                                                                             |
-| --- | ---------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1   | Purpose          | Why does this role exist?                                           | Agent file: the line above "Responsibilities"                                                   |
-| 2   | Responsibilities | What does it do, again and again?                                   | Agent file: "Responsibilities", "Use when", "Do not use when"                                   |
-| 3   | Ownership        | Which files may it change, and which subject is it accountable for? | Agent file: "Boundaries and handoffs"; overlaps in the roster; subjects in the ownership matrix |
-| 4   | Inputs           | What does it need from others before it can start?                  | Department page                                                                                 |
-| 5   | Deliverables     | What does it hand over when it finishes?                            | Agent file: "Deliverables"                                                                      |
-| 6   | Reads            | Which documents must it know first?                                 | Agent file: "Read first", "What you must know"                                                  |
-| 7   | Maintains        | Which documents must it keep true?                                  | Department page, from the write scope of each role                                              |
-| 8   | Tools            | What can it use, and what is it denied?                             | Agent file: the block at the top; for a person, the access listed on the role page              |
-| 9   | Decides alone    | What may it settle without asking?                                  | Department page                                                                                 |
-| 10  | Needs approval   | What must somebody else approve, and who?                           | Department page, pointing at the approval matrix                                                |
-| 11  | Depends on       | Which roles must finish something first?                            | Department page                                                                                 |
-| 12  | Done when        | How do we know the work is complete?                                | Agent file: "Verification"; the shared levels in `AGENTS.md` section 13; the department page    |
-| 13  | Escalates to     | Whom does it tell when it is blocked or finds something serious?    | Department page, pointing at the escalation table                                               |
-| 14  | Hands over       | To whom does the work go next, and in what form?                    | Agent file: "Boundaries and handoffs"; the handoff contract                                     |
-
-So eight fields start in the agent file, and five (4, 7, 9, 11 and 13) exist only on the department
-page. Field 10 is on the department page too, although many agent files repeat the approvals that
-matter to them. The agent files also have two sections that
-are only for the specialist: "How to work" and "Reporting".
+| #   | Field            | The question it answers                                             | Where it is written                                                                    |
+| --- | ---------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1   | Purpose          | Why does this role exist?                                           | Department page: "Accountable for"                                                     |
+| 2   | Responsibilities | What does it do, again and again?                                   | Department page: "Accountable for"                                                     |
+| 3   | Ownership        | Which files may it change, and which subject is it accountable for? | Roster for files; subjects in the ownership matrix                                     |
+| 4   | Inputs           | What does it need from others before it can start?                  | Department page                                                                        |
+| 5   | Deliverables     | What does it hand over when it finishes?                            | Department page: "Done when" and "Hands over to"                                       |
+| 6   | Reads            | Which documents must it know first?                                 | Agent file: "Read first", "What you must know"; for a person, "If a person takes over" |
+| 7   | Maintains        | Which documents must it keep true?                                  | Department page, from the write scope of each role                                     |
+| 8   | Tools            | What can it use, and what is it denied?                             | Agent file: the block at the top; for a person, the access listed on the role page     |
+| 9   | Decides alone    | What may it settle without asking?                                  | Department page                                                                        |
+| 10  | Needs approval   | What must somebody else approve, and who?                           | Department page, pointing at the approval matrix                                       |
+| 11  | Depends on       | Which roles must finish something first?                            | Department page                                                                        |
+| 12  | Done when        | How do we know the work is complete?                                | Department page; the shared levels in `AGENTS.md` section 13                           |
+| 13  | Escalates to     | Whom does it tell when it is blocked or finds something serious?    | Department page, pointing at the escalation table                                      |
+| 14  | Hands over       | To whom does the work go next, and in what form?                    | Department page; the handoff contract                                                  |
 
 ### Four rules that hold for every role
 
@@ -90,16 +103,15 @@ The pages do not repeat these:
 ## How to use a page
 
 1. Start from the task. The Handoffs table in
-   `.agents/skills/agent-workforce/references/roster.md` says which role takes which situation.
+   `.agents/skills/agent-workforce/references/roster.md` says which agent takes which situation.
 2. Read the department page: what the department needs, may decide and must ask.
-3. Read the agent file of the one role you need.
+3. Open the agent that does the work of the role.
 4. To have an AI specialist do the work, ask the main session for the outcome and name the role if you
    know it. The main session writes the brief: `.agents/skills/agent-workforce/SKILL.md`, section 3.
 
 ## A filled example: release-manager
 
-This is what the fourteen answers look like for one role. The agent file
-(`.claude/agents/release/release-manager.md`) stays the owner of the instructions.
+This is what the fourteen answers look like for one role.
 
 | Field            | release-manager                                                                                                                                                                                                          |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -166,11 +178,9 @@ Then finish the job in the same change:
 
 ## Keeping the pages true
 
-- A new, renamed or removed agent file changes the department page, the count above, and the roster in
-  the same commit.
-- A department page is wrong if it contradicts the agent file or the roster. Correct the page, unless
-  the agent file is the one that is out of date.
-- No check compares these pages with the agent files today.
+- A new, renamed or removed agent file changes the table above and the roster in the same commit;
+  `pnpm check:doc-registry` fails when this page does not list an agent.
+- A new or removed role changes its department page, the counts here and [titles.md](titles.md).
 
 ## Related documents
 

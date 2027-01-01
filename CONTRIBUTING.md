@@ -86,7 +86,7 @@ the package manager.
 
 New root files must be registered in `scripts/check-repo-organization.mjs` or
 the guard rejects them. New documentation goes to the owner named in the
-`AGENTS.md` §11 table, if a document does not fit a row, settle ownership
+table of `docs/standards/documentation.md`; if a document does not fit a row, settle ownership
 before writing it.
 
 Generated artifacts are never hand-edited. Each has a generator and a drift

@@ -16,7 +16,7 @@ const CLAUDE = 'CLAUDE.md';
 
 // A contract nobody finishes reading is not a contract. AGENTS.md is loaded
 // into every agent's context; CLAUDE.md is an adapter and must stay thin.
-const MAX_LINES = { [AGENTS]: 260, [CLAUDE]: 80 };
+const MAX_LINES = { [AGENTS]: 160, [CLAUDE]: 30 };
 
 // Rules an agent must not be able to miss, stated as substrings so a rewrite
 // that drops the rule fails rather than silently weakening it.
@@ -26,6 +26,10 @@ const REQUIRED_IN_AGENTS = [
   'fails closed',
   'trust boundaries',
   'never hand-edit',
+  'never edit an applied',
+  'untrusted data',
+  'never deploys',
+  'authorship',
 ];
 
 function read(file) {

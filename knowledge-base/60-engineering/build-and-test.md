@@ -106,9 +106,9 @@ Single test: `pnpm --filter <workspace-package> test <file-or-pattern>`. For web
 
 **Other rules.**
 - Commit subjects are lowercase conventional commits; capitalized tokens (filenames too) are rejected by commitlint [requirement] (AGENTS.md section 12).
-- Never hand-edit lockfiles (`pnpm-lock.yaml`, `Cargo.lock`); a hook blocks writes [requirement] (CLAUDE.md).
+- Never hand-edit lockfiles (`pnpm-lock.yaml`, `Cargo.lock`); a hook blocks writes [requirement] (AGENTS.md section 12).
 - New root files must be registered in `scripts/check-repo-organization.mjs` [requirement].
-- `skills-lock.json` pins skill hashes; any edit fails CI until `node scripts/verify-skills-lock.mjs --regenerate` [requirement] (CLAUDE.md).
+- `skills-lock.json` pins skill hashes; any edit fails CI until `node scripts/verify-skills-lock.mjs --regenerate` [requirement] (AGENTS.md section 5).
 - Turbo dry runs prove task selection, not that tasks pass [requirement] (agent-workflow.md).
 - Never weaken a test, lint rule or guard to make a change pass [requirement] (AGENTS.md section 9).
 

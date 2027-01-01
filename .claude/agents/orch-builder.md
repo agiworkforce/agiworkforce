@@ -1,6 +1,6 @@
 ---
 name: orch-builder
-description: Independent coding and execution worker. Use for a feature, a localised bug, tests, a refactor, a script, or a piece of research or analysis with a clear goal and a way to check the result. It plans its own approach, does the work, and verifies it. Prefer it when the task is well scoped and can be confirmed by running something.
+description: Scoped coding or execution with a clear goal and a way to check the result, where no specialist fits.
 disallowedTools: Agent, Workflow
 model: sonnet
 effort: medium

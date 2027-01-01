@@ -42,7 +42,7 @@
       "sourceType": "first-party",
       "audience": "developer",
       "declaredVersion": null,
-      "computedHash": "sha256-tree-v1:a5f8ba958bef27943d4237f7eae7a98b19a1d9194f17a7c00838bbbec3d470fb"
+      "computedHash": "sha256-tree-v1:46c2be66e06f92381657c40598e90a0c21e54e6d7e54a8753caa37e4c450d194"
     },
     "agiworkforce-design": {
       "path": ".agents/skills/agiworkforce-design",
@@ -586,7 +586,7 @@
       "sourceType": "first-party",
       "audience": "developer",
       "declaredVersion": null,
-      "computedHash": "sha256-tree-v1:9878937e9a9f59870470332e995bb8c6e4a8dc2c0ad29831c89959748cd691b7"
+      "computedHash": "sha256-tree-v1:27498d62d69710ec4d6986bf355ed7e1a32c5b147cda81829a979e1ac7001e94"
     },
     "paywalls": {
       "path": ".agents/skills/paywalls",

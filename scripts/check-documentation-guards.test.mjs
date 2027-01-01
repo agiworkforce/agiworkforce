@@ -38,12 +38,32 @@ function agentFixture(t) {
   const f = fixture(t);
   f.write(
     'AGENTS.md',
-    'canonical owner\nworking tree\nfails closed\ntrust boundaries\nnever hand-edit\n',
+    [
+      'canonical owner',
+      'working tree',
+      'fails closed',
+      'trust boundaries',
+      'never hand-edit',
+      'never edit an applied migration',
+      'untrusted data',
+      'never deploys',
+      "only the owner's authorship",
+      '',
+    ].join('\n'),
   );
   f.write('CLAUDE.md', 'Read AGENTS.md.\n');
   f.stage('AGENTS.md', 'CLAUDE.md');
   return f;
 }
+
+test('agent guard refuses a contract that lost a protected rule or outgrew its budget', (t) => {
+  const f = agentFixture(t);
+  const contract = fs.readFileSync(path.join(f.root, 'AGENTS.md'), 'utf8');
+  f.write('AGENTS.md', contract.replace('never deploys', 'may deploy'));
+  assert.match(f.run('check-agent-docs.mjs').stderr, /never deploys/);
+  f.write('AGENTS.md', `${contract}${'\n'.repeat(160)}`);
+  assert.match(f.run('check-agent-docs.mjs').stderr, /160-line budget/);
+});
 
 for (const staged of [false, true]) {
   test(`agent guard rejects an unexpected ${staged ? 'staged' : 'untracked'} scoped contract`, (t) => {
@@ -205,22 +225,21 @@ test('registry refuses other documents outside a documentation tier', (t) => {
   assert.match(result.stderr, /docs\/launch\/unowned\.md.*not a documentation tier/);
 });
 
-test('registry refuses a decision record or a specialist role its index does not list', (t) => {
+test('registry refuses a decision record or an agent its index does not list', (t) => {
   const f = fixture(t);
   f.write('docs/decisions/README.md', '# Decisions\n\n- `2026-01-01-kept.md`\n');
   f.write('docs/decisions/2026-01-01-kept.md', '# Kept\n');
-  f.write('docs/company/roles/quality.md', '# Quality\n\n[qa-lead](qa-lead.md)\n');
-  f.write('.claude/agents/quality/qa-lead.md', '# QA lead\n');
+  f.write('docs/company/roles/README.md', '# Roles\n\n[qa-engineer](qa-engineer.md)\n');
+  f.write('.claude/agents/qa-engineer.md', '# QA engineer\n');
   assert.equal(f.run('check-doc-registry.mjs').status, 0);
 
   f.write('docs/decisions/2026-01-02-forgotten.md', '# Forgotten\n');
-  f.write('.claude/agents/support/new-role.md', '# New role\n');
+  f.write('.claude/agents/new-agent.md', '# New agent\n');
+  f.write('.claude/agents/support/nested-agent.md', '# Nested agent\n');
   const result = f.run('check-doc-registry.mjs');
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /2026-01-02-forgotten\.md is a decision record/);
-  assert.match(
-    result.stderr,
-    /new-role\.md is a specialist role that docs\/company\/roles\/support/,
-  );
-  assert.doesNotMatch(result.stderr, /kept\.md|qa-lead/);
+  assert.match(result.stderr, /new-agent\.md is a coding agent that docs\/company\/roles\/README/);
+  assert.match(result.stderr, /nested-agent\.md is a coding agent/);
+  assert.doesNotMatch(result.stderr, /kept\.md|qa-engineer/);
 });

@@ -99,7 +99,7 @@ domain. `pnpm check:domain-ownership` fails on a table nobody claims, a table tw
 claimed name no migration creates, so a new table is added to the register in the same change.
 
 Read it in both directions. To find the code that owns a table, search the register for its name and open
-the `owner` path. The role that decides is the one whose write scope covers that path
+the `owner` path. The agent that decides is the one whose write scope covers that path
 (`.agents/skills/agent-workforce/references/roster.md`); database-engineer owns the form of the table. For two shared
 tables the register names the domain and not the code that runs them: `background_jobs` belongs to
 `apps/web/lib/jobs`, and `slack_assistant_runs` to the Slack receiver
