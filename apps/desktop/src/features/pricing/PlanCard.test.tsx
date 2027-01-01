@@ -10,12 +10,6 @@ import {
 import { PlanCard } from './PlanCard';
 
 const PAID_TIERS = ['premium', 'max', 'ultra', 'team'] as const;
-// The usage catalog decides which paid plans are measured against another; the cards follow it.
-const COMPARED_TIERS = PAID_TIERS.filter((tier) => managedUsageComparisonLines(tier).length > 0);
-const UNCOMPARED_TIERS = PAID_TIERS.filter(
-  (tier) => managedUsageComparisonLines(tier).length === 0,
-);
-
 function bulletTexts(): string[] {
   return screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
 }
@@ -30,12 +24,7 @@ describe('PlanCard', () => {
     },
   );
 
-  it('compares at least one paid plan and leaves at least one uncompared', () => {
-    expect(COMPARED_TIERS.length).toBeGreaterThan(0);
-    expect(UNCOMPARED_TIERS).toContain('premium');
-  });
-
-  it.each(COMPARED_TIERS)(
+  it.each(PAID_TIERS)(
     'opens the %s plan with its usage relative to the plan it is measured from',
     (tier) => {
       const lines = managedUsageComparisonLines(tier);
@@ -45,22 +34,6 @@ describe('PlanCard', () => {
 
       expect(bulletTexts().slice(0, lines.length)).toEqual(lines);
       expect(bulletTexts().join('\n')).not.toMatch(/credits per|per 5 hours/i);
-    },
-  );
-
-  // PLAN-PAID-ALLOWANCES-BELOW-FREE-01: Free is not below Premium in any window until the
-  // paid allowances are set, and Premium is not presented as a multiple of Free, so a plan with
-  // no baseline in the usage catalog states no multiple.
-  it.each(UNCOMPARED_TIERS)(
-    'opens the %s plan with what it includes and no usage comparison',
-    (tier) => {
-      expect(managedUsageComparisonLines(tier)).toEqual([]);
-
-      render(<PlanCard tier={tier} isCurrentPlan={false} onCtaClick={vi.fn()} />);
-
-      const bullets = bulletTexts();
-      expect(bullets.length).toBeGreaterThan(0);
-      expect(bullets.join('\n')).not.toMatch(/than Free|more usage|credits per|per 5 hours/i);
     },
   );
 

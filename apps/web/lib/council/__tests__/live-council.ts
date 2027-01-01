@@ -327,6 +327,8 @@ export function useLiveCouncil(): void {
     for (const person of people) {
       await service.execute('delete from public.cloud_agent_runs where user_id = $1', [person]);
       await service.execute('delete from public.web_conversations where user_id = $1', [person]);
+      // The plan breaker sizes each plan's day by its subscribers, whoever made them.
+      await service.execute('delete from public.subscriptions where user_id = $1', [person]);
     }
     await service.dispose();
   });

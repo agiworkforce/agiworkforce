@@ -2,17 +2,16 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-24
+Last updated: 2027-01-01
 
 `pnpm remote:verify` runs this repository's Linux CI lanes for one commit in
 parallel E2B sandboxes, before you push. `scripts/dev/remote-job.sh` runs one
 heavy command of your own there instead ([One command in a sandbox](#one-command-in-a-sandbox)). GitHub passes on its first run, and the
-laptop stays free. GitHub Actions stays the record. This is a mirror run before
-the push and replaces no required check.
+laptop stays free. This is a mirror run before the push and replaces no check.
 
-This is separate from the checks on our own Mac. Those are GitHub Actions runs on another machine, cost
-nothing, and count as the record (`docs/runbooks/private-repository.md`). E2B bills by the second, so
-this stays an optional extra before a push. The template clones the repository without a sign-in, so
+The same lanes run on your own machine, without E2B, a key or a bill, with `pnpm checks`
+([`ci-and-deploys.md`](./ci-and-deploys.md#checks-without-github)). That is the command whose result counts once the
+repository is private (D-2027-01-01-02). E2B bills by the second, so this stays an optional extra. The template clones the repository without a sign-in, so
 once the repository is private neither command can fetch it until the runner is given a read-only
 credential.
 

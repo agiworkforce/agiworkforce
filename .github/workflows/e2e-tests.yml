@@ -37,7 +37,7 @@ jobs:
   e2e-tests:
     name: E2E Tests
     # A private repository runs this on main and weekly; ci.yml keeps a Desktop E2E lane on pull requests.
-    if: github.event_name != 'pull_request' || github.event.repository.private != true
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     # M22: No continue-on-error here, E2E failures intentionally block the pipeline on main/develop.

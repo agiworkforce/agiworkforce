@@ -33,7 +33,7 @@ permissions:
 jobs:
   verify:
     name: Improvement runner tests
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: (github.event_name == 'pull_request' || github.event_name == 'push') && github.event.repository.private != true
     # Runs the pull request's own code, with sudo, so never on a machine that is used again.
     runs-on: ubuntu-24.04
     timeout-minutes: 20

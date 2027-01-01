@@ -263,6 +263,13 @@ jobs:
     assert.equal(verdict('ci/redis').supported, false);
   });
 
+  it('does not take a file named *-secrets.test.mjs for a secret', () => {
+    const [lane] = lanesOf(
+      'jobs: { a: { runs-on: ubuntu-24.04, steps: [{ run: node --test scripts/require-ci-secrets.test.mjs }] } }',
+    );
+    assert.deepEqual(lane.reasons, []);
+  });
+
   it('runs a lane whose secrets are env only, with the value empty, and refuses one whose command reads a secret', () => {
     assert.equal(verdict('ci/secret-env').supported, true);
     assert.equal(verdict('ci/secret-env').jobEnv.DATABASE_URL, '');
