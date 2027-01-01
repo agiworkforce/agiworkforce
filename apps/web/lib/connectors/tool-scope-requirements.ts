@@ -1,9 +1,7 @@
 import {
   canonicalConnectorScope,
   connectorToolsWithScopeRequirements,
-  getConnectorScopeCeiling,
   getConnectorToolScopeRequirement,
-  SCOPE_REVIEW_PENDING,
   type ConnectorToolAvailability,
 } from '@agiworkforce/cloud-contracts';
 
@@ -31,25 +29,25 @@ export function grantCoversConnectorTool(
 }
 
 /**
- * The scopes, as the ceiling spells them, that reconnecting would add to let the tool run, or
- * null when a scope it needs is one this deployment never requests.
+ * The scopes that reconnecting would add to let the tool run, or null when it needs one this
+ * deployment does not request. Read from the request itself: what the app may ask for at most
+ * can hold more, and a reconnect offered for that would come back without it every time.
  */
 export function scopesToRequestForConnectorTool(
   connectorId: string,
   toolName: string,
   grantedScopes: readonly string[],
+  requestedScopes: readonly string[],
 ): string[] | null {
   const requirement = requirementFor(connectorId, toolName);
   if (!requirement) return [];
-  const ceiling = getConnectorScopeCeiling(connectorId);
-  if (ceiling === null || ceiling === SCOPE_REVIEW_PENDING) return null;
   const granted = canonicalSet(grantedScopes);
   const toRequest: string[] = [];
   for (const group of requirement) {
     if (group.some((scope) => granted.has(scope))) continue;
-    const admitted = ceiling.find((scope) => group.includes(canonicalConnectorScope(scope)));
-    if (!admitted) return null;
-    toRequest.push(admitted);
+    const asked = requestedScopes.find((scope) => group.includes(canonicalConnectorScope(scope)));
+    if (!asked) return null;
+    toRequest.push(asked);
   }
   return toRequest;
 }
@@ -58,14 +56,18 @@ export function scopesToRequestForConnectorTool(
 export function reconnectableScopesForGrant(
   connectorId: string,
   grantedScopes: readonly string[],
+  requestedScopes: readonly string[],
 ): string[] {
   const scopes = new Set<string>();
   for (const toolName of connectorToolsWithScopeRequirements(connectorId)) {
     if (grantCoversConnectorTool(connectorId, toolName, grantedScopes)) continue;
-    for (const scope of scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes) ??
-      []) {
-      scopes.add(scope);
-    }
+    const added = scopesToRequestForConnectorTool(
+      connectorId,
+      toolName,
+      grantedScopes,
+      requestedScopes,
+    );
+    for (const scope of added ?? []) scopes.add(scope);
   }
   return [...scopes];
 }
@@ -80,6 +82,7 @@ export function partitionToolsByGrantedScopes<T extends { toolName: string }>(
   connectorId: string,
   tools: readonly T[],
   grantedScopes: readonly string[],
+  requestedScopes: readonly string[],
 ): { offered: T[]; withheld: WithheldConnectorTool[] } {
   const offered: T[] = [];
   const withheld: WithheldConnectorTool[] = [];
@@ -89,7 +92,12 @@ export function partitionToolsByGrantedScopes<T extends { toolName: string }>(
     } else {
       withheld.push({
         toolName: tool.toolName,
-        scopesToRequest: scopesToRequestForConnectorTool(connectorId, tool.toolName, grantedScopes),
+        scopesToRequest: scopesToRequestForConnectorTool(
+          connectorId,
+          tool.toolName,
+          grantedScopes,
+          requestedScopes,
+        ),
       });
     }
   }
@@ -104,8 +112,14 @@ export function withheldToolAvailability(
   connectorId: string,
   tools: readonly { toolName: string }[],
   grantedScopes: readonly string[],
+  requestedScopes: readonly string[],
 ): Map<string, Exclude<ConnectorToolAvailability, 'available'>> {
-  const { withheld } = partitionToolsByGrantedScopes(connectorId, tools, grantedScopes);
+  const { withheld } = partitionToolsByGrantedScopes(
+    connectorId,
+    tools,
+    grantedScopes,
+    requestedScopes,
+  );
   return new Map(
     withheld.map((tool) => [
       tool.toolName,

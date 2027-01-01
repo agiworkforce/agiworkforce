@@ -264,6 +264,10 @@ for the compliance file's other "before submission" items.
    | Google Contacts | `contacts.readonly`, `userinfo.profile` (own profile tool)                         |
    | BigQuery        | not submitted (step 5)                                                             |
 
+   Change the descriptor before or together with the deploy that changes the ceiling. What the
+   ceiling no longer admits is dropped, and what the descriptor does not list is not asked for: the
+   app then says that it does not ask for that permission.
+
    The broker adds `openid` and `userinfo.email` to every Google authorization so each
    grant can name its account, and nothing reads the name or picture, so no ceiling but
    Contacts admits `profile` or `userinfo.profile`: a descriptor that lists them for

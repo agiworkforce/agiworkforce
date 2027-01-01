@@ -80,7 +80,9 @@ the gate itself by `apps/web/lib/connectors/google-account-gate.ts`, not by this
   - **Why.** Google's reply of 2026-12-23 wants the least permission for each feature and every one of
     them shown in use. `calendar.events` already reads events, so only the list of calendars was
     missing. The company directory exists only for Google Workspace accounts and was never shown.
-  - **What people lose.** Searching for a colleague in the company directory. Everything else stays.
+  - **What people lose.** Searching for a colleague in the company directory. And a person who refuses
+    "edit events" on Google's page can no longer let the assistant read the calendar: reading now comes
+    with the same permission as changing. Changes still ask first. Everything else stays.
   - **When it changes.** `directory.readonly` comes back with its own request once a Google Workspace
     account can show it. Nobody had connected on the live site when this was decided, because the key
     that protects connector tokens was not set there, so no saved connection loses anything.

@@ -911,6 +911,10 @@ function catalogToConnectorToolDefs(
     }));
 }
 
+/** What a reconnect would ask the provider for. */
+const requestedScopes = (connectorId: string): readonly string[] =>
+  getConnectorOAuthProvider(connectorId)?.scopes ?? [];
+
 /**
  * Keeps out of a turn the tools the connection's granted scopes cannot run, and in their place
  * offers the reconnect tool, described so the model can tell the user why they are missing.
@@ -922,7 +926,12 @@ function offeredWithinGrantedScopes(
   defs: WebMcpToolDef[],
   grantedScopes: readonly string[],
 ): WebMcpToolDef[] {
-  const { offered, withheld } = partitionToolsByGrantedScopes(connectorId, defs, grantedScopes);
+  const { offered, withheld } = partitionToolsByGrantedScopes(
+    connectorId,
+    defs,
+    grantedScopes,
+    requestedScopes(connectorId),
+  );
   if (withheld.length === 0) return offered;
   return [
     ...offered,
@@ -1712,11 +1721,20 @@ function toolOutsideGrantedScopes(
   const label = target.displayName ?? connectorId;
   let scopesToRequest: string[] | null;
   if (toolName === CONNECTOR_RECONNECT_TOOL_NAME) {
-    scopesToRequest = reconnectableScopesForGrant(connectorId, grantedScopes);
+    scopesToRequest = reconnectableScopesForGrant(
+      connectorId,
+      grantedScopes,
+      requestedScopes(connectorId),
+    );
   } else if (grantCoversConnectorTool(connectorId, toolName, grantedScopes)) {
     return null;
   } else {
-    scopesToRequest = scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes);
+    scopesToRequest = scopesToRequestForConnectorTool(
+      connectorId,
+      toolName,
+      grantedScopes,
+      requestedScopes(connectorId),
+    );
   }
   if (scopesToRequest && scopesToRequest.length > 0) {
     return { kind: 'authorization', reason: 'insufficient_scope' };

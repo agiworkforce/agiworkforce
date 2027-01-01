@@ -11,6 +11,7 @@ import {
 
 const G = (name: string) => `https://www.googleapis.com/auth/${name}`;
 const GMAIL_GRANT = [G('gmail.readonly'), G('gmail.compose')];
+const CALENDAR_REQUEST = [G('calendar.calendarlist.readonly'), G('calendar.events')];
 
 /** The 30 tools Google's Gmail MCP server listed without a token on 2026-12-19. */
 const GMAIL_SERVER_TOOLS = [
@@ -53,6 +54,7 @@ describe('connector tools a grant can run', () => {
       'gmail',
       GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName })),
       GMAIL_GRANT,
+      GMAIL_GRANT,
     );
 
     expect(offered.map((tool) => tool.toolName).sort()).toEqual(
@@ -77,11 +79,13 @@ describe('connector tools a grant can run', () => {
   it('offers a reconnect for a scope the ceiling admits but an older grant lacks', () => {
     const readOnly = [G('gmail.readonly')];
     expect(grantCoversConnectorTool('gmail', 'create_draft', readOnly)).toBe(false);
-    expect(scopesToRequestForConnectorTool('gmail', 'create_draft', readOnly)).toEqual([
+    expect(scopesToRequestForConnectorTool('gmail', 'create_draft', readOnly, GMAIL_GRANT)).toEqual(
+      [G('gmail.compose')],
+    );
+    expect(reconnectableScopesForGrant('gmail', readOnly, GMAIL_GRANT)).toEqual([
       G('gmail.compose'),
     ]);
-    expect(reconnectableScopesForGrant('gmail', readOnly)).toEqual([G('gmail.compose')]);
-    expect(reconnectableScopesForGrant('gmail', GMAIL_GRANT)).toEqual([]);
+    expect(reconnectableScopesForGrant('gmail', GMAIL_GRANT, GMAIL_GRANT)).toEqual([]);
   });
 
   it('applies the same rule to Calendar, Drive and Contacts', () => {
@@ -89,7 +93,12 @@ describe('connector tools a grant can run', () => {
     expect(grantCoversConnectorTool('google-calendar', 'list_events', calendarRead)).toBe(true);
     expect(grantCoversConnectorTool('google-calendar', 'create_event', calendarRead)).toBe(false);
     expect(
-      scopesToRequestForConnectorTool('google-calendar', 'create_event', calendarRead),
+      scopesToRequestForConnectorTool(
+        'google-calendar',
+        'create_event',
+        calendarRead,
+        CALENDAR_REQUEST,
+      ),
     ).toEqual([G('calendar.events')]);
 
     const driveMetadataOnly = [G('drive.metadata.readonly')];
@@ -103,6 +112,22 @@ describe('connector tools a grant can run', () => {
         G('contacts.readonly'),
       ]),
     ).toBe(false);
+  });
+
+  it('offers no reconnect for a permission the request leaves out, which would never end', () => {
+    const eventsOnly = [G('calendar.events')];
+    const listing = [{ toolName: 'list_calendars' }];
+    expect(
+      withheldToolAvailability('google-calendar', listing, eventsOnly, eventsOnly).get(
+        'list_calendars',
+      ),
+    ).toBe('not-requested');
+    expect(reconnectableScopesForGrant('google-calendar', eventsOnly, eventsOnly)).toEqual([]);
+    expect(
+      withheldToolAvailability('google-calendar', listing, eventsOnly, CALENDAR_REQUEST).get(
+        'list_calendars',
+      ),
+    ).toBe('needs-reconnect');
   });
 
   it('judges nothing it has no requirement for, nor a grant that reports no scopes', () => {
@@ -132,6 +157,7 @@ describe('withheld tool availability for the settings page', () => {
       'gmail',
       GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName })),
       GMAIL_GRANT,
+      GMAIL_GRANT,
     );
     expect(availability.size).toBe(19);
     expect(availability.get('forward')).toBeDefined();
@@ -145,6 +171,7 @@ describe('withheld tool availability for the settings page', () => {
       'gmail',
       [{ toolName: 'create_draft' }, { toolName: 'get_message' }, { toolName: 'trash_message' }],
       [G('gmail.readonly')],
+      GMAIL_GRANT,
     );
     expect(Object.fromEntries(availability)).toEqual({
       create_draft: 'needs-reconnect',
@@ -154,7 +181,7 @@ describe('withheld tool availability for the settings page', () => {
 
   it('judges nothing for a grant that reports no scopes or a connector with no requirements', () => {
     const tools = GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName }));
-    expect(withheldToolAvailability('gmail', tools, []).size).toBe(0);
-    expect(withheldToolAvailability('custom-abc', tools, GMAIL_GRANT).size).toBe(0);
+    expect(withheldToolAvailability('gmail', tools, [], GMAIL_GRANT).size).toBe(0);
+    expect(withheldToolAvailability('custom-abc', tools, GMAIL_GRANT, []).size).toBe(0);
   });
 });
