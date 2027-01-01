@@ -10,6 +10,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import {
   hasActiveAuditStreamDestinations,
   listStreamingOrganizations,
+  rememberActiveAuditStreams,
 } from '@/lib/services/audit-streaming-service';
 
 export const runtime = 'nodejs';
@@ -37,20 +38,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // The half-hourly delivery is published, so a workspace that streams keeps it in low power too.
   const lowPower = lowPowerCronSkip();
-  if (lowPower) return lowPower;
-
-  const hasActiveDestinations = await hasActiveAuditStreamDestinations();
-  if (hasActiveDestinations === false) {
-    return NextResponse.json({
-      destinationsConsidered: 0,
-      destinationsQueued: 0,
-      destinationsAlreadyQueued: 0,
-      destinationsDeferred: 0,
-      failed: 0,
-      skippedDatabase: true,
-    });
-  }
+  if (lowPower && (await hasActiveAuditStreamDestinations()) !== true) return lowPower;
 
   const db = getNeonDb();
 
@@ -63,6 +53,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const scheduled = organizationIds.slice(0, MAX_DESTINATIONS_PER_RUN);
+  await rememberActiveAuditStreams(scheduled);
+
   const bucket = Math.floor(Date.now() / SWEEP_BUCKET_MS);
   let queued = 0;
   let alreadyQueued = 0;

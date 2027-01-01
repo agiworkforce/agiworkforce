@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 
 vi.mock('server-only', () => ({}));
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   listStreamingOrganizations: vi.fn(),
   drainAuditDestination: vi.fn(),
   hasActiveAuditStreamDestinations: vi.fn(),
+  rememberActiveAuditStreams: vi.fn(),
   enqueueJob: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock('@/lib/services/audit-streaming-service', () => ({
   listStreamingOrganizations: mocks.listStreamingOrganizations,
   drainAuditDestination: mocks.drainAuditDestination,
   hasActiveAuditStreamDestinations: mocks.hasActiveAuditStreamDestinations,
+  rememberActiveAuditStreams: mocks.rememberActiveAuditStreams,
 }));
 vi.mock('@/lib/jobs/job-service', () => ({ enqueueJob: mocks.enqueueJob }));
 vi.mock('@/lib/logger', () => ({
@@ -53,23 +55,20 @@ describe('GET /api/cron/drain-audit-streams', () => {
     expect(mocks.hasActiveAuditStreamDestinations).not.toHaveBeenCalled();
   });
 
-  it('queues an enabled destination after the real redis membership read returns empty', async () => {
+  it('queues an enabled destination the redis marker never heard of, and repairs the marker', async () => {
     const service = await vi.importActual<AuditStreamingService>(
       '@/lib/services/audit-streaming-service',
     );
     const store = createMemoryKeyValueStore();
-    const markerRead = vi.spyOn(store, 'setSize');
     const query = vi.fn(async () => [{ organization_id: 'org-1' }]);
     mocks.getKeyValueStore.mockReturnValue(store);
-    mocks.hasActiveAuditStreamDestinations.mockImplementation(
-      service.hasActiveAuditStreamDestinations,
-    );
+    mocks.rememberActiveAuditStreams.mockImplementation(service.rememberActiveAuditStreams);
     mocks.getNeonDb.mockReturnValue({ query });
     mocks.listStreamingOrganizations.mockImplementation(service.listStreamingOrganizations);
 
     const response = await GET(req());
 
-    expect(markerRead).toHaveBeenCalledWith(service.AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY);
+    expect(await store.setSize(service.AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY)).toBe(1);
     expect(response.status).toBe(200);
     expect(mocks.enqueueJob).toHaveBeenCalledTimes(1);
     await expect(response.json()).resolves.toMatchObject({
@@ -85,25 +84,22 @@ describe('GET /api/cron/drain-audit-streams', () => {
     );
   });
 
-  it('reports a database failure after the real redis membership read returns empty', async () => {
+  it('reports a database failure and leaves the marker alone', async () => {
     const service = await vi.importActual<AuditStreamingService>(
       '@/lib/services/audit-streaming-service',
     );
     const store = createMemoryKeyValueStore();
-    const markerRead = vi.spyOn(store, 'setSize');
     const query = vi.fn(async () => {
       throw new Error('database unavailable');
     });
     mocks.getKeyValueStore.mockReturnValue(store);
-    mocks.hasActiveAuditStreamDestinations.mockImplementation(
-      service.hasActiveAuditStreamDestinations,
-    );
+    mocks.rememberActiveAuditStreams.mockImplementation(service.rememberActiveAuditStreams);
     mocks.getNeonDb.mockReturnValue({ query });
     mocks.listStreamingOrganizations.mockImplementation(service.listStreamingOrganizations);
 
     const response = await GET(req());
 
-    expect(markerRead).toHaveBeenCalledWith(service.AUDIT_STREAM_ACTIVE_ORGS_REDIS_KEY);
+    expect(mocks.rememberActiveAuditStreams).not.toHaveBeenCalled();
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ error: 'Audit streaming unavailable' });
     expect(mocks.enqueueJob).not.toHaveBeenCalled();
@@ -158,14 +154,29 @@ describe('GET /api/cron/drain-audit-streams', () => {
     await expect(response.json()).resolves.toMatchObject({ failed: 1, destinationsQueued: 1 });
   });
 
-  it('falls through to Postgres when the flag check cannot answer', async () => {
-    mocks.hasActiveAuditStreamDestinations.mockResolvedValue(null);
-    mocks.listStreamingOrganizations.mockResolvedValue([]);
+  describe('at half past the hour in database low power', () => {
+    beforeEach(() => {
+      vi.stubEnv('AGI_DB_LOW_POWER', '1');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2027-01-01T10:30:00.000Z'));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
 
-    const response = await GET(req());
+    it('still delivers for a workspace that streams', async () => {
+      mocks.hasActiveAuditStreamDestinations.mockResolvedValue(true);
+      mocks.listStreamingOrganizations.mockResolvedValue(['org-1']);
 
-    expect(response.status).toBe(200);
-    expect(mocks.getNeonDb).toHaveBeenCalled();
-    expect(mocks.listStreamingOrganizations).toHaveBeenCalled();
+      await expect((await GET(req())).json()).resolves.toMatchObject({ destinationsQueued: 1 });
+    });
+
+    it.each([false, null])('leaves the database asleep when the marker says %s', async (marker) => {
+      mocks.hasActiveAuditStreamDestinations.mockResolvedValue(marker);
+
+      await expect((await GET(req())).json()).resolves.toEqual({ skipped: 'db_low_power' });
+      expect(mocks.getNeonDb).not.toHaveBeenCalled();
+    });
   });
 });
