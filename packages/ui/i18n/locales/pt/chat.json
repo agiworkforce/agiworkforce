@@ -1562,6 +1562,8 @@
   },
   "usageWarning": {
     "extraUsage": "Agora usando o uso extra, restam {{credits}} créditos",
+    "freeLimitReached": "Limite do Free atingido.",
+    "limitReached": "Limite atingido.",
     "nearFree": "Você está perto do limite do Free por enquanto",
     "reachedFree": "Você atingiu o limite do Free por enquanto",
     "reachedPeriod": "Limite do período de cobrança atingido",

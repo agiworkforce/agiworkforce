@@ -417,23 +417,16 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       expect(text).not.toMatch(/\d+\s*%|credits?/i);
     });
 
-    it('names the reset time in one unbroken piece, reads the lead aloud where it is not shown, and keeps Upgrade in view', () => {
-      const resetAt = new Date(2026, 11, 7, 9, 45);
-      renderFreeLimit(resetAt);
+    it('says what was reached and names the reset in one unbroken piece, at every width', () => {
+      renderFreeLimit(new Date(2026, 11, 7, 9, 45));
 
-      const notice = screen.getByRole('alert');
-      expect(notice.closest('[data-notice-card]')).toHaveClass('@container');
-      const lead = screen.getByText('Limit reached.', { exact: false, selector: 'span.sr-only' });
-      expect(lead.className).toContain('sr-only');
-      expect(lead.className).toContain('@[22rem]:not-sr-only');
-      expect(lead.textContent).toBe('Limit reached. ');
-      const message = lead.parentElement as HTMLElement;
+      const message = screen.getByText(/^Limit reached\. Resets /);
+      expect(message.closest('.sr-only')).toBeNull();
       expect(message.className).not.toContain('truncate');
       const moment = (message.textContent ?? '').replace('Limit reached. Resets ', '');
       expect(moment).not.toMatch(/ /);
       expect(moment).toMatch(/\u00a0/);
-      const upgrade = screen.getByRole('button', { name: 'Upgrade' });
-      expect(upgrade.className).toContain('shrink-0');
+      expect(screen.getByRole('button', { name: 'Upgrade' }).className).toContain('shrink-0');
     });
 
     it('shows no meter, percentage or credit count with the notice', () => {

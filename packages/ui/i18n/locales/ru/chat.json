@@ -1732,6 +1732,8 @@
   },
   "usageWarning": {
     "extraUsage": "Расходуется дополнительный лимит, осталось кредитов: {{credits}}",
+    "freeLimitReached": "Лимит Free достигнут.",
+    "limitReached": "Лимит достигнут.",
     "nearFree": "Вы близки к текущему лимиту Free",
     "reachedFree": "Вы достигли текущего лимита Free",
     "reachedPeriod": "Достигнут лимит расчётного периода",

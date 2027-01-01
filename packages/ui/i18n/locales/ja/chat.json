@@ -1559,6 +1559,8 @@
   },
   "usageWarning": {
     "extraUsage": "追加使用量を利用中、残り{{credits}}クレジット",
+    "freeLimitReached": "Freeの上限に達しました。",
+    "limitReached": "上限に達しました。",
     "nearFree": "Freeの上限に近づいています",
     "reachedFree": "Freeの上限に達しました",
     "reachedPeriod": "請求期間の上限に達しました",

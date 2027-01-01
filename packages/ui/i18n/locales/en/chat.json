@@ -1562,6 +1562,8 @@
   },
   "usageWarning": {
     "extraUsage": "Now using extra usage, {{credits}} credits left",
+    "freeLimitReached": "Free limit reached.",
+    "limitReached": "Limit reached.",
     "nearFree": "You're close to the Free limit for now",
     "reachedFree": "You've reached the Free limit for now",
     "reachedPeriod": "Billing period limit reached",

@@ -1559,6 +1559,8 @@
   },
   "usageWarning": {
     "extraUsage": "추가 사용량 사용 중, {{credits}} 크레딧 남음",
+    "freeLimitReached": "Free 한도에 도달했습니다.",
+    "limitReached": "한도에 도달했습니다.",
     "nearFree": "현재 Free 한도에 가까워졌습니다",
     "reachedFree": "현재 Free 한도에 도달했습니다",
     "reachedPeriod": "결제 기간 한도에 도달했습니다",

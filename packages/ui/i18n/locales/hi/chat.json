@@ -1562,6 +1562,8 @@
   },
   "usageWarning": {
     "extraUsage": "अब अतिरिक्त उपयोग चल रहा है, {{credits}} क्रेडिट बचे हैं",
+    "freeLimitReached": "Free की सीमा पूरी हो गई।",
+    "limitReached": "सीमा पूरी हो गई।",
     "nearFree": "आप फ़िलहाल Free की सीमा के करीब हैं",
     "reachedFree": "आप फ़िलहाल Free की सीमा तक पहुँच गए हैं",
     "reachedPeriod": "बिलिंग अवधि की सीमा पूरी हो गई",

@@ -1902,6 +1902,8 @@
   },
   "usageWarning": {
     "extraUsage": "يتم الآن استخدام الاستخدام الإضافي، المتبقي {{credits}} من الأرصدة",
+    "freeLimitReached": "تم بلوغ حد Free.",
+    "limitReached": "تم بلوغ الحد.",
     "nearFree": "اقتربت من حد Free حاليًا",
     "reachedFree": "بلغت حد Free حاليًا",
     "reachedPeriod": "تم بلوغ حد فترة الفوترة",

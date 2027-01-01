@@ -47,11 +47,12 @@ describe('formatUsageResetMoment', () => {
     );
   });
 
-  it('writes the moment in the language of the words around it', () => {
-    const reset = at(2026, 11, 8, 9, 0);
-    expect(formatUsageResetMoment(reset, NOW, { language: 'ja' })).toBe(
-      reset.toLocaleString('ja', { weekday: 'short', ...TIME }),
-    );
+  it('names the day in the language of the words around it, on the clock the reader uses', () => {
+    const reset = at(2026, 11, 8, 15, 0);
+    const spanish = formatUsageResetMoment(reset, NOW, { language: 'es' });
+    expect(spanish).toMatch(/^mar/);
+    expect(spanish).toMatch(/3:00/);
+    expect(spanish).not.toMatch(/15/);
     expect(formatUsageResetMoment(reset, NOW, { language: 'en' })).toBe(
       formatUsageResetMoment(reset, NOW),
     );

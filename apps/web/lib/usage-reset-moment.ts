@@ -11,10 +11,16 @@ const DATE_TIME: Intl.DateTimeFormatOptions = {
 };
 const DATE: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', ...TIME };
 
-function localeFor(language: string | undefined): string | undefined {
-  if (!language) return undefined;
-  const regional = new Intl.DateTimeFormat().resolvedOptions().locale;
-  return regional.split('-')[0] === language.split('-')[0] ? undefined : language;
+/** Words in `language`, and the 12 or 24 hour clock this browser is set to. */
+function formFor(language: string | undefined): {
+  locale: string | undefined;
+  clock: Intl.DateTimeFormatOptions;
+} {
+  const own = new Intl.DateTimeFormat(undefined, TIME).resolvedOptions();
+  if (!language || own.locale.split('-')[0] === language.split('-')[0]) {
+    return { locale: undefined, clock: {} };
+  }
+  return { locale: language, clock: own.hourCycle ? { hourCycle: own.hourCycle } : {} };
 }
 
 /**
@@ -24,8 +30,8 @@ function localeFor(language: string | undefined): string | undefined {
  * as the next such weekday. Null once the time has passed or when it is not a
  * time, so no caller states a moment it cannot stand behind. `brief` is for a
  * line with no room to spare: beyond the coming week it leaves the weekday out.
- * `language` is the one the words around the moment are in; the browser's own
- * regional form is kept when it is the same language.
+ * `language` is the one the words around the moment are in: day and month are
+ * named in it, while the clock stays the reader's own, 12 or 24 hours.
  *
  * The one formatter for a reset written as a moment (the limit notices, the
  * warning before a limit, Settings > Usage). `formatUsageResetIn` in
@@ -41,8 +47,9 @@ export function formatUsageResetMoment(
   const resetMs = reset.getTime();
   if (!Number.isFinite(resetMs) || resetMs <= nowMs) return null;
   const untilMs = resetMs - nowMs;
-  const locale = localeFor(language);
-  const format = (options: Intl.DateTimeFormatOptions) => reset.toLocaleString(locale, options);
+  const { locale, clock } = formFor(language);
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    reset.toLocaleString(locale, { ...options, ...clock });
   if (reset.toDateString() === new Date(nowMs).toDateString() || untilMs < HALF_DAY_MS) {
     return format(TIME);
   }
