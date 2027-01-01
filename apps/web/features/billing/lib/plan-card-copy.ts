@@ -54,8 +54,8 @@ type PlanCopyDetail = 'detailed' | 'summary';
 
 const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   free: ['cardFreeChat', 'cardFreeUploads', 'cardFreeProjects'],
-  // No usage claim: Free is more generous than Premium in its shorter windows
-  // until the plan numbers are revised (D-2026-12-02-05).
+  // The short cards describe a plan in words (D-2026-12-03-01). How much more usage than Free it
+  // gives is said by `usageComparisonCopy` in the comparison table.
   premium: [
     'premiumFeature3',
     'premiumFeature5',

@@ -192,6 +192,20 @@ export function planCodeFeatureLabel(plan: BillingPlanTier): string | null {
   return planIncludesAgiCode(plan) ? PRODUCT_NAMES.code : null;
 }
 
+/** What a plan gives only to people who write code, so a list can name it apart. */
+export function planProgrammerFeatures(
+  plan: BillingPlanTier,
+  release: ProductReleaseState = CURRENT_RELEASE_STATE,
+): string[] {
+  const code = planCodeFeatureLabel(plan);
+  const developerSurfaces =
+    planCapabilityReleased('developer_surfaces', release) &&
+    canUseBillingPlanCapability(plan, 'developer_surfaces')
+      ? planFeatureLabel('developer_surfaces', release)
+      : null;
+  return [code, developerSurfaces].filter((feature): feature is string => feature !== null);
+}
+
 export interface BillingPlanDisplay {
   pricing: BillingPlanPricing;
   monthlyPriceUsd: number | null;
