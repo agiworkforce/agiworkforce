@@ -19,7 +19,7 @@ export interface UsageWarningBannerProps {
 export function UsageWarningBanner({
   warning,
   onUpgrade,
-  upgradeLabel = 'Get more usage',
+  upgradeLabel = 'See plans',
   onDismiss,
   attached = false,
   className,

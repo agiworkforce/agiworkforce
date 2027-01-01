@@ -54,7 +54,7 @@ First run: to confirm
 | 2 | Tap the x ("Dismiss usage warning") | The bar is gone | 3 s |
 | 3 | Tap the menu button | The side menu opens | 3 s |
 | 4 | Tap "New chat" | An empty chat with no bar: the dismissal is remembered | 5 s |
-| 5 | Set up PHONE-SEND `QA long` until a reply is refused, at most five times | A refusal: a bar "Session limit reached. Resets in" and a time, and the reply does not start. BLOCKED if five long replies all go through | 300 s |
+| 5 | Set up PHONE-SEND `QA long` until a reply is refused, at most five times | A refusal: a bar "You've reached your limit for now. Resets in" and a time, and the reply does not start. BLOCKED if five long replies all go through | 300 s |
 | 6 | Look at what opened over the chat | A sheet "Not included in your plan" with "You’ve used what your plan includes for now.", an x ("Dismiss") and "Close"; there is no price and no purchase button. If no sheet opens, write what shows instead | 10 s |
 | 7 | Tap "Close" | The sheet closes and your message is still in the chat | 3 s |
 | 8 | Tap "Notify me" on the bar ("Notify me when it resets") | "We’ll notify you" in place of the button. If the phone first asks about notifications, allow them | 10 s |

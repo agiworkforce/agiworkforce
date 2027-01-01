@@ -86,7 +86,7 @@ describe('selectUsageWarning', () => {
     const almost = selectUsageWarning([{ bucket: 'session', percentRemaining: 0.1 }]);
     expect(almost?.headline).toBe('99% used this session');
     const spent = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
-    expect(spent?.headline).toBe('Session limit reached');
+    expect(spent?.headline).toBe("You've reached your limit for now");
   });
 
   it('says a used-up window now draws on extra usage when extra usage is on', () => {
@@ -96,7 +96,7 @@ describe('selectUsageWarning', () => {
     });
     expect(warning).toMatchObject({
       severity: 'warning',
-      headline: 'Session limit reached',
+      headline: "You've reached your limit for now",
       note: 'Now using extra usage, 999.8 credits left',
     });
   });
@@ -108,7 +108,7 @@ describe('selectUsageWarning', () => {
     });
     expect(warning).toMatchObject({
       severity: 'critical',
-      headline: 'Session limit reached',
+      headline: "You've reached your limit for now",
     });
     expect(warning?.note).toBeUndefined();
   });
@@ -212,7 +212,7 @@ describe('usage copy for a plan (owner decision 2026-12-02)', () => {
 
   it('says the window is used up without an amount', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
-    expect(warning?.headline).toBe('Session limit reached');
+    expect(warning?.headline).toBe("You've reached your limit for now");
   });
 });
 
@@ -251,7 +251,7 @@ describe('usage warnings on the Free plan', () => {
       planTier: 'premium',
     });
 
-    expect(warning?.headline).toBe('Session limit reached');
+    expect(warning?.headline).toBe("You've reached your limit for now");
   });
 });
 

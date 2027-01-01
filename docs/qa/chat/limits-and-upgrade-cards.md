@@ -35,13 +35,13 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look above the message box | A card "95% used this session", under it when it resets, "Not now" at its left and "Get more usage" at its right. A card with nothing to choose has an x instead ("Dismiss usage warning", for other cards "Close this notice") | 10 s |
-| 2 | Click "Get more usage" | A dialog "Upgrade your plan" with the cards "Max" ("Recommended") and "Ultra", and "See all plans" | 10 s |
+| 1 | Look above the message box | A card "95% used this session", under it when it resets, "Not now" at its left and "See plans" at its right. A card with nothing to choose has an x instead ("Dismiss usage warning", for other cards "Close this notice") | 10 s |
+| 2 | Click "See plans" | A dialog "Upgrade your plan" with the cards "Max" ("Recommended") and "Ultra", and "See all plans" | 10 s |
 | 3 | Press Escape | The chat again | 3 s |
 | 4 | Click "Not now" | The line is gone | 3 s |
 | 5 | Reload | The line stays gone | 15 s |
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
-| 7 | Look above the message box | "Session limit reached", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
+| 7 | Look above the message box | "You've reached your limit for now", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
 | 8 | Type `QA short` | The words are in the box | 2 s |
 | 9 | Press Return | The answer, and once a toast "Now using your credits." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |
