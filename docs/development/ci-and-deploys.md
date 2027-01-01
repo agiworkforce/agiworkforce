@@ -4,10 +4,6 @@ Status: Current
 Owner: Platform/release
 Last updated: 2027-01-01
 
-"Checks without GitHub" is the rule once the repository is private (D-2027-01-01-02 in
-`docs/decisions/2027-01-01-vercel-first-private-repository.md`). While it is public, GitHub's `CI complete`
-stays the record and `pnpm checks` gives the same answer earlier.
-
 "Current state" and "Schema prerequisites" were read on 2026-12-26; the rest was last read on 2026-12-24.
 
 ## Current state
@@ -38,6 +34,10 @@ The Remote Control relay on Fly is not deployed, scaled or reconfigured until th
 and a web deploy does not include it (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01 and R-02).
 
 ## Checks without GitHub
+
+This is the rule once the repository is private (D-2027-01-01-02 in
+`docs/decisions/2027-01-01-vercel-first-private-repository.md`). While it is public, GitHub's `CI complete`
+stays the record and `pnpm checks` gives the same answer earlier.
 
 `pnpm checks` runs the jobs of `ci.yml`, `test-l1.yml` and `repo-operability.yml` for one commit on the
 machine it is started on, a Mac or a Linux cloud session, without GitHub, E2B or any key.
