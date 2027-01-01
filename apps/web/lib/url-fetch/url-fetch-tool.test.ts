@@ -21,6 +21,7 @@ import {
   isUrlFetchTool,
   URL_FETCH_TOOL,
   URL_FETCH_MAX_EXTRACT_CHARS,
+  withGatedPageFetch,
 } from './url-fetch-tool';
 
 function resolvePublic() {
@@ -667,5 +668,26 @@ describe('caller content-type restrictions', () => {
     );
     expect(result).toMatchObject({ ok: false, errorCode: 'unsupported_content_type' });
     expect(response.bodyUsed).toBe(true);
+  });
+});
+
+describe('the gated fetch in a tool list', () => {
+  const before = { type: 'function', function: { name: 'get_weather' } };
+  const after = { type: 'function', function: { name: 'skill' } };
+  const hosted = { type: 'web_fetch_20260318', name: 'web_fetch' };
+
+  it('takes the place of the one the provider runs, so the order stays the same', () => {
+    expect(withGatedPageFetch<unknown>([before, hosted, after])).toEqual([
+      before,
+      urlFetchToolDef(),
+      after,
+    ]);
+  });
+
+  it('is not offered twice', () => {
+    expect(withGatedPageFetch<unknown>([urlFetchToolDef(), hosted, after])).toEqual([
+      urlFetchToolDef(),
+      after,
+    ]);
   });
 });
