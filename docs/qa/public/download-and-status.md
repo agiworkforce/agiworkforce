@@ -47,7 +47,7 @@ First run: to confirm
 | 13 | Open `http://localhost:3000/supported-countries` | "Supported countries and regions.", "Where it is offered.", "Where it is not offered." with a table | 15 s |
 | 14 | Look | Links "terms", "EU representative page", "/privacy/india", "data processing addendum" and the address "contact@agiworkforce.com" | 5 s |
 | 15 | Open `http://localhost:3000/compare/chatgpt` | A side by side comparison with "Try it free", "See plans", questions and the link "LLM API cost calculator" | 15 s |
-| 16 | Open `http://localhost:3000/compare/claude` | The same kind of page about Claude | 15 s |
+| 16 | Open `http://localhost:3000/compare/claude`, then `/compare/gemini` at the same address | The same kind of page about Claude, and one about Gemini | 15 s |
 | 17 | Open `http://localhost:3000/docs/byok-env` | "Provider-key configuration", a table of "Provider" and "Environment variable", and "See which apps take your own key" | 15 s |
 | 18 | Open `http://localhost:3000/docs` | The documentation home | 15 s |
 | 19 | Click the first guide in its list | A guide page with its own heading | 10 s |

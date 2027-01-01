@@ -463,7 +463,7 @@ Five AI apps side by side on six questions, with the date the facts were read.
 - **Needs:** The reviewed facts in lib/comparisons/comparisons.ts.
 - **On a narrow window:** Below 900 px the table becomes one block for each question.
 - **Sign-in:** No.
-- **Title:** ``Compare AI apps in ${COMPARISONS_YEAR}: models, prices and keys``
+- **Title:** ``Best AI apps compared in ${COMPARISONS_YEAR}: models and prices``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`CompanyMark`](../../../apps/web/features/site/components/CompanyMark.tsx), [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`CompareMatrix`](../../../apps/web/features/site/models/CompareMatrix.tsx), [`Box`](../../../apps/web/features/site/components/Box.tsx)

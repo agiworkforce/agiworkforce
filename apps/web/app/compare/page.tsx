@@ -19,9 +19,17 @@ import {
 import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
 import { buildMetadata } from '@/lib/seo/metadata';
 
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const APP_COUNT = COMPARISONS.length + 1;
+const COUNT_WORD = COUNT_WORDS[APP_COUNT] ?? String(APP_COUNT);
+const APP_NAMES = new Intl.ListFormat('en', { type: 'conjunction' }).format([
+  COMPANY_SITE_NAME,
+  ...COMPARISONS.map((comparison) => comparison.product.name),
+]);
+
 export const metadata = buildMetadata({
-  title: `Compare AI apps in ${COMPARISONS_YEAR}: models, prices and keys`,
-  description: `${COMPANY_SITE_NAME}, ChatGPT, Claude, TypingMind and Open WebUI side by side: whose models, monthly price, own API keys, local models and platforms, with sources.`,
+  title: `Best AI apps compared in ${COMPARISONS_YEAR}: models and prices`,
+  description: `${APP_NAMES} side by side: whose models, monthly price, own API keys and platforms, with sources.`,
   path: '/compare',
 });
 
@@ -69,8 +77,8 @@ export default function ComparePage() {
         <div>
           <p className="s-lead">
             Some AI apps run one company&rsquo;s models. Some run models from several, on a plan or
-            on your own API keys. This page puts five of them side by side, with facts read on each
-            product&rsquo;s own pages on {reviewedLabel(COMPARISONS_REVIEWED)}.
+            on your own API keys. This page puts {COUNT_WORD} of them side by side, with facts read
+            on each product&rsquo;s own pages on {reviewedLabel(COMPARISONS_REVIEWED)}.
           </p>
           <div className="s-actions">
             <Action href="/pricing">See our plans</Action>
@@ -83,7 +91,7 @@ export default function ComparePage() {
 
       <section className="s-wrap" id="side-by-side" aria-labelledby="compare-table-title">
         <h2 className="sr-only" id="compare-table-title">
-          Five AI apps side by side
+          {`${COUNT_WORD.charAt(0).toUpperCase()}${COUNT_WORD.slice(1)} AI apps side by side`}
         </h2>
         <CompareMatrix
           labelledBy="compare-table-title"
@@ -102,7 +110,7 @@ export default function ComparePage() {
       <section className="s-mist" id="which" aria-labelledby="compare-which-title">
         <div className="s-wrap s-chapter">
           <h2 className={`s-h1 ${styles['sectionHead']}`} id="compare-which-title">
-            Which kind of app fits
+            Which AI app is best for you?
           </h2>
           <div className={`s-boxes ${styles['kinds']}`}>
             {COMPARISONS.map((comparison) => (
