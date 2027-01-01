@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { logger } from '@/lib/logger';
 import { advanceDidWork, advanceImprovement } from '@/lib/improvement/advance';
+import { takeDueJobMarks } from '@/lib/jobs/due-marks';
 import { drainBackgroundJobs } from '@/lib/jobs/job-drain';
 import { recoverMcpBackgroundTasks } from '@/lib/connectors/mcp-background-task-recovery';
 import { BACKGROUND_JOB_HANDLERS } from '@/lib/jobs/job-handlers';
@@ -34,8 +35,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const jobDue = await takeDueJobMarks();
   const lowPower = lowPowerCronSkip();
-  if (lowPower) return lowPower;
+  if (lowPower && !jobDue) return lowPower;
 
   try {
     const db = getNeonDb();

@@ -12,6 +12,7 @@ import { classifyRetryError, type RetryDisposition } from '@agiworkforce/utils/r
 
 import { withTraceCarrier } from '@/lib/observability/trace-propagation';
 
+import { markJobDue } from './due-marks';
 import {
   JOB_QUEUE_NAMES,
   JOB_QUEUE_POLICIES,
@@ -270,7 +271,10 @@ export async function enqueueJob(
       DEFAULT_DATA_REGION,
     ],
   );
-  if (inserted) return { id: inserted.id, status: inserted.status, created: true };
+  if (inserted) {
+    await markJobDue(inserted.id, runAfter?.getTime() ?? Date.now());
+    return { id: inserted.id, status: inserted.status, created: true };
+  }
 
   const [existing] = await db.query<{ id: string; status: BackgroundJobStatus }>(
     `select id, status from public.background_jobs
@@ -493,7 +497,9 @@ export async function failJob(
         and ($6::text is null or worker_id is not distinct from $6::text)`,
     [job.id, message, delaySeconds, job.attempts, retryReason, fence],
   );
-  return affected === 1 ? 'retry' : 'stale';
+  if (affected !== 1) return 'stale';
+  await markJobDue(job.id, Date.now() + delaySeconds * 1_000);
+  return 'retry';
 }
 
 export interface ReapSummary {
@@ -679,5 +685,7 @@ export async function retryDeadJob(db: DatabaseAdapter, jobId: string): Promise<
       where id = $1 and status = 'dead'`,
     [jobId],
   );
-  return affected === 1;
+  if (affected !== 1) return false;
+  await markJobDue(jobId, Date.now());
+  return true;
 }

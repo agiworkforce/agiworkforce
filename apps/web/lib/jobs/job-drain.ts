@@ -17,6 +17,7 @@ import {
   type JobHealthAlert,
 } from '@/lib/server/slo/job-health';
 
+import { markJobDue } from './due-marks';
 import {
   JOB_QUEUE_NAMES,
   JOB_QUEUE_POLICIES,
@@ -300,6 +301,10 @@ export async function drainBackgroundJobs(
       });
     inFlight.add(tracked);
   }
+
+  // What is left, or taken back from a worker that died, goes on at the next run
+  // in database low power too, and not at the next hour.
+  if (!summary.drained || summary.reaped.requeued > 0) await markJobDue('unfinished-drain', now());
 
   summary.pruned = await pruneFinishedJobs(options.db);
   const stats = await recordQueueBacklog(options.db);

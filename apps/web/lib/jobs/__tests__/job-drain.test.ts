@@ -3,6 +3,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { DEFAULT_DATA_REGION, DATA_REGION_IDS } from '@agiworkforce/compliance';
 type ScanModule0 = typeof import('../job-service');
 type ScanModule1 = typeof import('../cancellation');
+type DueMarksModule = typeof import('../due-marks');
 
 const mocks = vi.hoisted(() => ({
   claimJobs: vi.fn(),
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   recordQueueAge: vi.fn(),
   notifyIncident: vi.fn(),
   clearIncident: vi.fn(),
+  markJobDue: vi.fn(),
   spanOptions: [] as unknown[],
 }));
 
@@ -40,6 +42,10 @@ vi.mock('@/lib/observability/metrics', () => ({
 vi.mock('@/lib/server/incident/dispatch', () => ({
   notifyIncident: mocks.notifyIncident,
   clearIncident: mocks.clearIncident,
+}));
+vi.mock('../due-marks', async (importOriginal) => ({
+  ...(await importOriginal<DueMarksModule>()),
+  markJobDue: mocks.markJobDue,
 }));
 vi.mock('../job-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -469,5 +475,34 @@ describe('background queue health', () => {
     expect(mocks.notifyIncident).not.toHaveBeenCalled();
     expect(mocks.clearIncident).toHaveBeenCalledWith('job-health:notifications');
     expect(summary.unhealthyQueues).toEqual([]);
+  });
+});
+
+describe('work a drain leaves behind', () => {
+  const drain = (budgetMs = 250_000) =>
+    drainBackgroundJobs({ db, handlers: {}, budgetMs, maxInFlight: 4 });
+
+  beforeEach(() => {
+    mocks.markJobDue.mockReset();
+    mocks.claimJobs.mockResolvedValue([]);
+    mocks.reapExpiredJobLeases.mockResolvedValue({ requeued: 0, deadLettered: 0 });
+    mocks.pruneFinishedJobs.mockResolvedValue(0);
+    mocks.readJobQueueStats.mockResolvedValue([]);
+  });
+
+  it('is marked for the next run when a dead worker gave a job back', async () => {
+    mocks.reapExpiredJobLeases.mockResolvedValue({ requeued: 1, deadLettered: 0 });
+    await drain();
+    expect(mocks.markJobDue).toHaveBeenCalledOnce();
+  });
+
+  it('is marked for the next run when the time ran out', async () => {
+    await drain(1);
+    expect(mocks.markJobDue).toHaveBeenCalledOnce();
+  });
+
+  it('is nothing when the queue is empty, so the database sleeps', async () => {
+    await drain();
+    expect(mocks.markJobDue).not.toHaveBeenCalled();
   });
 });

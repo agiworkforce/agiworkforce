@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   drain: vi.fn(),
   lowPower: vi.fn(),
+  takeDueJobMarks: vi.fn(),
   deadlines: vi.fn(),
   alerts: vi.fn(),
 }));
@@ -38,7 +39,14 @@ vi.mock('@/lib/support/notifications/dispatch', async (importOriginal) => ({
 }));
 vi.mock('@/lib/improvement/intake', () => ({ sweepUnanalysedReports: vi.fn() }));
 vi.mock('@/lib/jobs/job-handlers', () => ({ BACKGROUND_JOB_HANDLERS: {} }));
-vi.mock('@/lib/server/cron-low-power', () => ({ lowPowerCronSkip: mocks.lowPower }));
+vi.mock('@/lib/server/cron-low-power', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  lowPowerCronSkip: mocks.lowPower,
+}));
+vi.mock('@/lib/jobs/due-marks', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  takeDueJobMarks: mocks.takeDueJobMarks,
+}));
 
 import { resetCronAuthThrottleForTests } from '@/lib/server/cron-auth';
 import { GET } from './route';
@@ -59,6 +67,7 @@ beforeEach(() => {
   mocks.drain.mockResolvedValue({ drained: true });
   mocks.advance.mockResolvedValue({ enabled: false, failed: [] });
   mocks.lowPower.mockReturnValue(null);
+  mocks.takeDueJobMarks.mockResolvedValue(false);
   mocks.deadlines.mockResolvedValue({ breached: 0 });
   mocks.alerts.mockResolvedValue({});
 });
@@ -81,6 +90,13 @@ describe('background cleanup cron admission', () => {
     expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
     expect(mocks.db).not.toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('drains outside the low-power window when a queued job is due, so nobody waits for the hour', async () => {
+    mocks.lowPower.mockReturnValue(NextResponse.json({ skipped: true }));
+    mocks.takeDueJobMarks.mockResolvedValue(true);
+    expect(await (await GET(request(`Bearer ${secret}`))).json()).toEqual({ drained: true });
+    expect(mocks.drain).toHaveBeenCalledOnce();
   });
 
   it('sends support alerts after it recorded what is overdue, and drains when that fails', async () => {
