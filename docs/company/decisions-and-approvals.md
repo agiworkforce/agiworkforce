@@ -83,7 +83,8 @@ a reviewer. It does not mean that a second look is unwelcome.
 | Release: Chrome and VS Code | release-manager with app-store-release-specialist              | The extension's engineer; release-readiness-auditor                                          | Founder                         | `docs/runbooks/chrome-web-store-publish.md`, `docs/runbooks/vscode-marketplace-publish.md`                 | The store listing; `CHANGELOG.md`                                                                              |
 | Rollback                    | site-reliability-engineer or backup-disaster-recovery-engineer | None set. Speed matters more                                                                 | Founder                         | What is wrong and which version was good. A rollback never undoes a migration                              | `release_events`, only when the rollback script has the database address (`docs/runbooks/release-rollback.md`) |
 
-Which specialist reviews a high-risk change:
+Which role reviews a high-risk change. Among the agents, security-auditor does these reviews, because
+the agent that wrote a change never reviews it:
 
 | The change touches                                                                                 | Reviewer                                                               |
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -214,7 +215,7 @@ missing, ask for it. Do not guess.
 
 Forms that already follow this contract: the task templates in `docs/development/agent-workflow.md`,
 the report format in `.agents/skills/agent-workforce/SKILL.md` (section 12), and the Handoffs table in
-the roster, which says which role takes over in each situation. State that must survive a break goes
+the roster, which says which agent takes over in each situation. State that must survive a break goes
 to `docs/work/`, not into a chat.
 
 ## Where decisions are recorded

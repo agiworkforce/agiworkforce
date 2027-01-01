@@ -82,7 +82,8 @@ The founder asked why the work was slow. Measured causes, largest first:
 - 2026-12-04 roster: the founder sent three role lists (product and company roles, an 8-group
   engineering organization, and an 81-title job list). They are being merged into one roster of
   distinct agents in `.claude/agents/` (branch `chore/agent-roster`), with every requested title
-  mapped to the agent that holds it in `.agents/skills/agent-workforce/references/roster.md`.
+  mapped to the role that holds it in `docs/company/roles/titles.md`. On 2026-12-31 the 90 agent
+  files became 12; `docs/company/roles/README.md` says which agent does the work of each role.
   Management titles (CTO, VP, directors, managers) map to the Team Lead and each department's
   lead agent, because a team has one lead and teammates cannot manage teammates.
 

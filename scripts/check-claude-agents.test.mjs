@@ -86,7 +86,7 @@ test('non-agent files, missing frontmatter, built-in names and long descriptions
       agent('.claude/agents/p.md', 'name: plan\ndescription: d\ntools: Read'),
       agent(
         '.claude/agents/l.md',
-        `name: long-agent\ndescription: ${'x'.repeat(401)}\ntools: Read`,
+        `name: long-agent\ndescription: ${'x'.repeat(201)}\ntools: Read`,
       ),
     ],
     env,
@@ -95,7 +95,7 @@ test('non-agent files, missing frontmatter, built-in names and long descriptions
   assert.match(text, /README\.md: does not start with a --- frontmatter block/);
   assert.match(text, /notes\.txt: only agent definitions/);
   assert.match(text, /collides with a built-in agent/);
-  assert.match(text, /401 characters/);
+  assert.match(text, /201 characters/);
 });
 
 test('the intentional Explore override is allowed', () => {

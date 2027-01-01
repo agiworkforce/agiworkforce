@@ -2,30 +2,29 @@
 
 Status: Current
 Owner: product-design-engineer
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 Design decides how the product looks, reads and flows, for every person who uses it. It also owns the
 shared interface code: primitives, tokens, icons and strings. Two measures exist. Unresolved interface
 gaps are counted in `audit/registers/ui-gaps.md`, and `pnpm check:ui-gaps:monotonic` fails when the P0 or
 P1 count rises. The accepted exceptions in `scripts/config/ui-*-baseline.json` may only shrink.
 
-This page adds what the agent files do not say. How to read it is in [README.md](README.md). The
+A role is a responsibility; its link opens the agent that does the work. How to read it is in [README.md](README.md). The
 general approval and escalation rules are in
 [decisions-and-approvals.md](../decisions-and-approvals.md). This page gives no design guidance. Three
 documents do: `docs/standards/ui-colour-and-interaction.md` for product screens,
 `docs/standards/public-site-design.md` for public pages, and `docs/standards/product-copy.md` for words.
-Design titles without an agent are mapped in the "Founder title map" of
-`.agents/skills/agent-workforce/references/roster.md`.
+Design titles without an agent are mapped in [titles.md](titles.md).
 
 ## Roles
 
-| Role                                                                                   | Accountable for                                                                        | Documents it maintains                                                                                | Needs from others                                                                                                                              | Done when                                                                                                                                     |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [product-design-engineer](../../../.claude/agents/design/product-design-engineer.md)   | How a screen or flow looks and feels                                                   | None standing. It returns changes to `docs/product/experience-contract.md` to product-manager         | A requirement from product-manager; dated captures of the leaders; shared primitives; a running build with test accounts                       | Each option or fix has captures from before and after, in light and dark, and names the principle or leader behind it                         |
-| [ux-researcher](../../../.claude/agents/design/ux-researcher.md)                       | Where a journey is harder or slower in our product than in the leaders'                | `audit/registers/ui-gaps.csv`, and `audit/registers/ui-gaps.md` through `pnpm generate:ui-gaps`       | One journey and one surface in the brief; captures of signed-in leader screens                                                                 | Somebody else can repeat each issue from its written steps, and the register checks pass                                                      |
-| [design-system-engineer](../../../.claude/agents/design/design-system-engineer.md)     | One set of primitives, tokens, icons and type for every surface                        | None standing. `docs/standards/ui-colour-and-interaction.md` is edited by engineering-process-manager | A design decision from product-design-engineer; accessibility criteria; one plan with the surface engineers when a primitive breaks a consumer | Package tests and the type check of every consumer pass, the change was seen on web and one native surface, and unchecked consumers are named |
-| [accessibility-specialist](../../../.claude/agents/design/accessibility-specialist.md) | That a person can use each surface by keyboard, screen reader, zoom and reduced motion | None standing. It supplies facts for `docs/compliance/accessibility.md`                               | A running app; a device or simulator for mobile; new shared primitives from design-system-engineer                                             | Each fix is checked again in the running app with the same assistive setting that found it. An automatic scan alone never closes an issue     |
-| [localization-specialist](../../../.claude/agents/design/localization-specialist.md)   | Complete, correct strings and formats in each language, and right-to-left layout       | None. Its records are the catalogs in `packages/ui/i18n/locales/`                                     | Final English text; the screen where each string appears; a fluent reader                                                                      | `pnpm check:i18n-parity` passes, each changed screen was seen in its language, and languages without a fluent review are named                |
+| Role                                                                         | Accountable for                                                                        | Documents it maintains                                                                                | Needs from others                                                                                                                              | Done when                                                                                                                                     |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [product-design-engineer](../../../.claude/agents/web-frontend-engineer.md)  | How a screen or flow looks and feels                                                   | None standing. It returns changes to `docs/product/experience-contract.md` to product-manager         | A requirement from product-manager; dated captures of the leaders; shared primitives; a running build with test accounts                       | Each option or fix has captures from before and after, in light and dark, and names the principle or leader behind it                         |
+| [ux-researcher](../../../.claude/agents/web-frontend-engineer.md)            | Where a journey is harder or slower in our product than in the leaders'                | `audit/registers/ui-gaps.csv`, and `audit/registers/ui-gaps.md` through `pnpm generate:ui-gaps`       | One journey and one surface in the brief; captures of signed-in leader screens                                                                 | Somebody else can repeat each issue from its written steps, and the register checks pass                                                      |
+| [design-system-engineer](../../../.claude/agents/web-frontend-engineer.md)   | One set of primitives, tokens, icons and type for every surface                        | None standing. `docs/standards/ui-colour-and-interaction.md` is edited by engineering-process-manager | A design decision from product-design-engineer; accessibility criteria; one plan with the surface engineers when a primitive breaks a consumer | Package tests and the type check of every consumer pass, the change was seen on web and one native surface, and unchecked consumers are named |
+| [accessibility-specialist](../../../.claude/agents/web-frontend-engineer.md) | That a person can use each surface by keyboard, screen reader, zoom and reduced motion | None standing. It supplies facts for `docs/compliance/accessibility.md`                               | A running app; a device or simulator for mobile; new shared primitives from design-system-engineer                                             | Each fix is checked again in the running app with the same assistive setting that found it. An automatic scan alone never closes an issue     |
+| [localization-specialist](../../../.claude/agents/web-frontend-engineer.md)  | Complete, correct strings and formats in each language, and right-to-left layout       | None. Its records are the catalogs in `packages/ui/i18n/locales/`                                     | Final English text; the screen where each string appears; a fluent reader                                                                      | `pnpm check:i18n-parity` passes, each changed screen was seen in its language, and languages without a fluent review are named                |
 
 ## How the roles meet the other departments
 
@@ -44,8 +43,8 @@ flowchart LR
 - **The shared chat interface is not a design package.** `packages/ui/unified-chat/` belongs to
   cross-platform-integration-engineer ([apps.md](apps.md)).
 - **The public Desktop app shows the web app.** A visual change to Desktop is a change to web.
-- **Public-page options run on a different model.** The main session starts product-design-engineer on
-  the Fable model family for them (`CLAUDE.md`, Delegation and models).
+- **Public-page options run on a different model.** The main session starts web-frontend-engineer on
+  the Fable model family for them (`CLAUDE.md`, "Owner overrides").
 
 ## Decisions
 
@@ -63,7 +62,7 @@ default for every row below.
 A design choice inside the product does not go to the founder. It is made, recorded and implemented
 (D-2026-11-28-00). Nobody may widen a baseline so that a change passes.
 
-**One target, stated carefully.** The agent file works to WCAG 2.2 AA. The published target is WCAG 2.1
+**One target, stated carefully.** The agent works to WCAG 2.2 AA. The published target is WCAG 2.1
 AA for the web app and the marketing site only (`docs/compliance/accessibility.md`). Never write the
 higher level, or another surface, in public text.
 

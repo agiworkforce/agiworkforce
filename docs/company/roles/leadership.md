@@ -2,20 +2,18 @@
 
 Status: Current
 Owner: founder-chief-of-staff
-Last updated: 2026-12-26
+Last updated: 2026-12-31
 
 Leadership turns the founder's direction into ranked work, a technical plan, ordered steps and one
 way of working. It approves nothing for the founder. It is measured by one thing that exists: how
 many release blockers and release-blocking defects are open, printed by
 `node scripts/check-audit-progress.mjs`. No target number or date for that count is recorded.
 
-This page adds what the agent files do not say. How to read it is in [README.md](README.md). The
+A role is a responsibility; its link opens the agent that does the work. How to read it is in [README.md](README.md). The
 general approval and escalation rules are in
-[decisions-and-approvals.md](../decisions-and-approvals.md). The five roles are linked below, and each
-agent file is the full definition of its role.
+[decisions-and-approvals.md](../decisions-and-approvals.md). The five roles are linked below.
 
-There is no agent called CTO, VP or director. The "Founder title map" in
-`.agents/skills/agent-workforce/references/roster.md` says which session or role holds the work of
+There is no agent called CTO, VP or director. The [titles.md](titles.md) says which session or role holds the work of
 each management title.
 
 ## How the five fit together
@@ -32,18 +30,18 @@ flowchart LR
 
 ## Roles
 
-| Role                                                                                               | Accountable for                                                                      | Documents it maintains                                                                                                 | Needs from others                                                                                                                                | Done when                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [founder-chief-of-staff](../../../.claude/agents/leadership/founder-chief-of-staff.md)             | One ranked view of company work, and two founder queues that are current             | `docs/company/`, `audit/decisions/founder-actions.md`, `audit/decisions/founder-decisions.md`                          | An item ranking from product-prioritization-specialist; a readiness verdict from release-readiness-auditor; risks from legal-compliance-reviewer | Every priority names one owner and what would close it. Every queue entry really needs the founder, and a decided entry leaves once its record exists |
-| [principal-software-architect](../../../.claude/agents/leadership/principal-software-architect.md) | Where a behaviour lives, and the order in which a change crosses packages and apps   | None by default. `ARCHITECTURE.md`, `docs/architecture/` and the three ownership registries when the brief grants them | A settled requirement from product-manager; a review of any trust boundary from application-security-engineer                                    | Each concept in the plan has one named owner, each step has one role, and the rejected options are written down                                       |
-| [principal-software-engineer](../../../.claude/agents/leadership/principal-software-engineer.md)   | One change that would leave the code broken if it were split between owners          | None. It returns documentation changes to the owners                                                                   | The architect's plan with this role named in it; exact paths in the brief; a separate migration step from database-engineer                      | The required checks of every touched area pass, each owner has reviewed its part, and the level of proof is named                                     |
-| [technical-program-manager](../../../.claude/agents/leadership/technical-program-manager.md)       | The order of the steps, the milestones, and a true picture of where each wave stands | `docs/work/`, except `docs/work/QA_LEDGER.md`; `audit/plan/waves.md` through `pnpm audit:worklist` only                | The ranked list; the architect's step order; ledger changes from test-evidence-analyst; dates from release-manager                               | Every step shows its owner, what it waits for and its proof, and `pnpm check:audit-worklist` passes                                                   |
-| [engineering-process-manager](../../../.claude/agents/leadership/engineering-process-manager.md)   | One written way to propose, review, commit and finish work                           | `docs/standards/`, `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`                                | Findings from engineering-standards-auditor; a guard from devops-engineer                                                                        | The rule stands in one place, contradicting copies are gone, and a guard holds it or is proposed                                                      |
+| Role                                                                      | Accountable for                                                                      | Documents it maintains                                                                                                 | Needs from others                                                                                                                                | Done when                                                                                                                                             |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [founder-chief-of-staff](../../../.claude/agents/orch-principal.md)       | One ranked view of company work, and two founder queues that are current             | `docs/company/`, `audit/decisions/founder-actions.md`, `audit/decisions/founder-decisions.md`                          | An item ranking from product-prioritization-specialist; a readiness verdict from release-readiness-auditor; risks from legal-compliance-reviewer | Every priority names one owner and what would close it. Every queue entry really needs the founder, and a decided entry leaves once its record exists |
+| [principal-software-architect](../../../.claude/agents/orch-principal.md) | Where a behaviour lives, and the order in which a change crosses packages and apps   | None by default. `ARCHITECTURE.md`, `docs/architecture/` and the three ownership registries when the brief grants them | A settled requirement from product-manager; a review of any trust boundary from application-security-engineer                                    | Each concept in the plan has one named owner, each step has one role, and the rejected options are written down                                       |
+| [principal-software-engineer](../../../.claude/agents/orch-principal.md)  | One change that would leave the code broken if it were split between owners          | None. It returns documentation changes to the owners                                                                   | The architect's plan with this role named in it; exact paths in the brief; a separate migration step from database-engineer                      | The required checks of every touched area pass, each owner has reviewed its part, and the level of proof is named                                     |
+| [technical-program-manager](../../../.claude/agents/orch-principal.md)    | The order of the steps, the milestones, and a true picture of where each wave stands | `docs/work/`, except `docs/work/QA_LEDGER.md`; `audit/plan/waves.md` through `pnpm audit:worklist` only                | The ranked list; the architect's step order; ledger changes from test-evidence-analyst; dates from release-manager                               | Every step shows its owner, what it waits for and its proof, and `pnpm check:audit-worklist` passes                                                   |
+| [engineering-process-manager](../../../.claude/agents/devops-engineer.md) | One written way to propose, review, commit and finish work                           | `docs/standards/`, `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`                                | Findings from engineering-standards-auditor; a guard from devops-engineer                                                                        | The rule stands in one place, contradicting copies are gone, and a guard holds it or is proposed                                                      |
 
 Two notes on the table.
 
 - The program manager owns the folder `docs/work/`, but five other roles may write one named file in it.
-  Rule 13 of the roster lists them.
+  Their briefs name it.
 - The architect writes architecture documents only when asked. In normal times
   technical-documentation-engineer keeps them true (see [knowledge.md](knowledge.md)).
 

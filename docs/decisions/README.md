@@ -150,7 +150,7 @@ Archived source material:
 13. Enterprise managed compute requires organization policy, audit logs, support workflow, usage ledger, provider cost snapshots, managed-credit controls, and release-fix traceability before public claims.
     Evidence: `docs/product/commercial.md`, `packages/contracts/types/src/enterprise/`, `apps/web/db/neon/` (the enterprise control-plane doc was removed from the working tree; git history only).
 
-14. Documentation is current by default and lives in the `docs/` taxonomy described in `AGENTS.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
+14. Documentation is current by default and lives in the `docs/` taxonomy described in `docs/standards/documentation.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
     Evidence: `docs/README.md`, `docs/development/agent-workflow.md`.
 
 15. The primary CLI command is `agi`. `agiworkforce` remains a compatibility alias, not the preferred user-facing command. User docs and command examples should prefer `agi`; packages, crates, release archives, repo URLs, and existing `~/.agiworkforce` state paths keep `agiworkforce` unless a separate migration plan is approved.

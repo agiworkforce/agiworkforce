@@ -8,27 +8,27 @@ import type { Workspace } from './workspace.ts';
  */
 
 /** The specialist that owns each lane of docs/agent-context/lanes.json, from the agents' roster. */
-const LANE_SPECIALISTS: Readonly<Record<string, string>> = {
-  'cli-app': 'apps/cli-engineer',
-  'rust-command-registry': 'apps/cli-engineer',
-  'rust-runtime-protocol': 'apps/cli-engineer',
-  'desktop-frontend': 'apps/desktop-engineer',
-  'desktop-native': 'apps/desktop-engineer',
-  'web-ui': 'apps/web-frontend-engineer',
-  'web-api-billing': 'platform/backend-engineer',
-  'enterprise-admin-surface': 'platform/backend-engineer',
-  'mobile-app': 'apps/mobile-engineer',
-  'mobile-native-store': 'apps/mobile-engineer',
-  'chrome-extension': 'apps/chrome-extension-engineer',
-  'vscode-extension': 'apps/vscode-extension-engineer',
-  'contracts-types': 'platform/api-integration-engineer',
-  'provider-routing': 'platform/ai-platform-engineer',
-  'chat-artifacts': 'apps/cross-platform-integration-engineer',
-  'backend-services': 'platform/backend-engineer',
-  'database-compliance': 'platform/database-engineer',
-  'repo-operability': 'security-infrastructure/devops-engineer',
-  'audit-records': 'security-infrastructure/devops-engineer',
-  'release-ci': 'security-infrastructure/devops-engineer',
+export const LANE_SPECIALISTS: Readonly<Record<string, string>> = {
+  'cli-app': 'native-engineer',
+  'rust-command-registry': 'native-engineer',
+  'rust-runtime-protocol': 'native-engineer',
+  'desktop-frontend': 'native-engineer',
+  'desktop-native': 'native-engineer',
+  'web-ui': 'web-frontend-engineer',
+  'web-api-billing': 'backend-engineer',
+  'enterprise-admin-surface': 'backend-engineer',
+  'mobile-app': 'mobile-engineer',
+  'mobile-native-store': 'mobile-engineer',
+  'chrome-extension': 'extension-engineer',
+  'vscode-extension': 'extension-engineer',
+  'contracts-types': 'backend-engineer',
+  'provider-routing': 'ai-platform-engineer',
+  'chat-artifacts': 'web-frontend-engineer',
+  'backend-services': 'backend-engineer',
+  'database-compliance': 'database-engineer',
+  'repo-operability': 'devops-engineer',
+  'audit-records': 'devops-engineer',
+  'release-ci': 'devops-engineer',
 };
 
 /** Where to start when no file is known yet: the lane that holds the app people reported from. */

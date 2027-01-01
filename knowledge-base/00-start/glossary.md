@@ -293,7 +293,6 @@ Implementation status: all rows exist as labels or code; connection of each scre
 | Durable run | n/a | n/a | `cloudAgentWorkflow` | A hosted task that the workflow library carries across many requests, so it can go on when the request that started it has ended | docs/architecture/agent-runtime.md |
 | Native tool | n/a | n/a | n/a | A tool that the model provider runs on its own side, such as its own web search | docs/architecture/provider-routing.md |
 | AGI local tool | n/a | n/a | n/a | A tool that AGI runs on the person's device or computer | docs/architecture/agent-runtime.md |
-| orch-scout | n/a | n/a | `.claude/agents/orch-scout.md` | Read-only finder agent for bounded questions | .claude/agents/orch-scout.md:1-8 |
 | orch-builder | n/a | n/a | `.claude/agents/orch-builder.md` | Coding and execution worker | .claude/agents/orch-builder.md:1-10 |
 | orch-principal | n/a | n/a | `.claude/agents/orch-principal.md` | Judgment-heavy general worker | .claude/agents/orch-principal.md:1-10 |
 | orch-assessor | n/a | n/a | `.claude/agents/orch-assessor.md` | Independent second reader | .claude/agents/orch-assessor.md:1-8 |

@@ -1,6 +1,6 @@
 ---
 name: orch-principal
-description: General worker for assignments that need substantial judgment. Use for substantive writing and editing, feature implementation across components, research synthesis, planning and architecture, difficult debugging, and integration work where ambiguity has to be resolved and one coherent deliverable produced.
+description: Work that needs judgment across areas, such as architecture, planning, hard debugging, integration, documentation and decisions.
 disallowedTools: Agent, Workflow
 model: opus
 effort: high

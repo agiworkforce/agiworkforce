@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { describeFindings, readFix, readInvestigation, readReview } from '../src/answers.ts';
@@ -5,7 +7,7 @@ import { commitSubject } from '../src/commit-message.ts';
 import { readConfig, splitCommand } from '../src/config.ts';
 import { plainMarkdown } from '../src/pull-request.ts';
 import { createRedactor } from '../src/redact.ts';
-import { laneOf, pathsNamedIn } from '../src/rules.ts';
+import { LANE_SPECIALISTS, laneOf, pathsNamedIn } from '../src/rules.ts';
 import { Spending } from '../src/spending.ts';
 import { weakenedTest } from '../src/test-strength.ts';
 
@@ -279,5 +281,19 @@ describe('the budget', () => {
     expect(spending.allowance(0.15)).toBe(85_000);
     spending.record(null, 85_000);
     expect(() => spending.allowance()).toThrow(/used up/);
+  });
+});
+
+describe('the specialist of each lane', () => {
+  const root = new URL('../../../', import.meta.url);
+
+  it('is an agent file, for every lane there is', () => {
+    const { lanes } = JSON.parse(
+      readFileSync(new URL('docs/agent-context/lanes.json', root), 'utf8'),
+    ) as { lanes: { id: string }[] };
+    const missing = lanes
+      .map(({ id }) => `.claude/agents/${LANE_SPECIALISTS[id]}.md`)
+      .filter((file) => !existsSync(new URL(file, root)));
+    expect(missing).toEqual([]);
   });
 });

@@ -10,7 +10,7 @@ structure that today is mostly AI agents.
 This page owns the department view, the map between our three sets of role names, the ownership
 matrix, and the way a person takes over a role. It does not own:
 
-- the exact files each specialist may write: `.agents/skills/agent-workforce/references/roster.md`;
+- the files each agent may write: `.agents/skills/agent-workforce/references/roster.md`;
 - who approves what: [decisions-and-approvals.md](decisions-and-approvals.md);
 - the detail of one department: its page in [roles/](roles/README.md);
 - what a staff member may do in the console: `docs/specs/ceo-dashboard/staff-roles.md`.
@@ -23,15 +23,16 @@ There are three layers.
    `AGENTS.md` section 10 reserves, and approves every outward step.
 2. **The main agent session** is the Claude Code session the founder talks to. It is the only
    coordinator. It splits the work, briefs the specialists, checks what they return, and commits.
-3. **The specialists** are 90 AI roles in twelve departments. Each is one file in
-   `.claude/agents/<department>/`. A specialist answers one question, writes only the paths its
+3. **The agents** are the 16 files in `.claude/agents/`: twelve specialists and four general
+   workers. Together they do the work of 90 roles in twelve departments, and
+   [roles/README.md](roles/README.md#a-role-is-not-an-agent) says which agent does the work of each
+   role. An agent answers one question, writes only the paths its
    brief grants, and reports back. It never starts another agent, commits, or acts outside the
    repository.
 
-Count them with `ls .claude/agents/*/*.md | wc -l`. Five general profiles sit directly in
-`.claude/agents/`. They cover searches, independent review, and files no specialist owns.
+Count them with `ls .claude/agents/*.md | wc -l`.
 
-A specialist is not a running service. It exists while a session works, and starts each task with
+An agent is not a running service. It exists while a session works, and starts each task with
 no memory of the last one ([Claude Code subagents](https://code.claude.com/docs/en/sub-agents), read
 2026-12-26). That is why knowledge must be in the repository and not in a chat.
 
@@ -72,7 +73,7 @@ flowchart TD
 
 ## The twelve departments
 
-The number is the count of agent files. Each name links to the department page. A shared path always
+The number is the count of roles. Each name links to the department page. A shared path always
 goes to the more specific role; the roster settles every overlap.
 
 | Department                                                           | Purpose                                                                | Code it owns                                                                                                                                           | Documents it owns                                                                                                              |
@@ -117,7 +118,7 @@ example `apps/desktop/electron` (the public Desktop app), `packages/ai/model-reg
 ## One role, three names
 
 You will meet three sets of role names. They were written at different times and mean the same
-work. An agent name is exact. A lane role and an `Owner:` line name a group.
+work. A role name is exact. A lane role and an `Owner:` line name a group.
 
 | Agent role (exact)                                                                 | Lane role in `lanes.json`                                           | `Owner:` line in documents                                 |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -146,7 +147,7 @@ work. An agent name is exact. A lane role and an `Owner:` line name a group.
 | product-marketing-strategist                                                       | none                                                                | Product marketing                                          |
 | The Knowledge department and engineering-process-manager                           | Platform lead                                                       | Repository maintainers                                     |
 
-How to use it. For a file, the roster names the role: section "Write-scope precedence". For a
+How to use it. For a file, the roster names the agent. For a
 document, the `Owner:` line tells you the group, and this table the role to ask. In GitHub,
 `.github/CODEOWNERS` routes every path to the founder. That file says it is provisional until teams
 exist, so read it as "who must be able to approve", not "who knows this code".
@@ -232,7 +233,7 @@ An AI role is never the approver of an irreversible action. Where a founder appr
 | Decision records                  | technical-decision-recorder  | founder-chief-of-staff                            | `docs/decisions/README.md`                                   |
 | Product knowledge base            | project-knowledge-manager    | test-evidence-analyst                             | `knowledge-base/README.md`                                   |
 
-Three more document sets have a writer in the roster ("Write-scope precedence"):
+Three more document sets have a writer:
 
 - `docs/company/`: founder-chief-of-staff. The founder stays accountable and approves any change to a
   decision right or an approval. The role a department page names as its owner returns corrections to it.

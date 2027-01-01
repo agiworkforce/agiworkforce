@@ -88,7 +88,7 @@ Each feature shows two readings of the code per app: the page's own (from `data/
 
 ## Where this folder sits
 
-`knowledge-base/` is a tracked folder at the root of the repository, registered in `scripts/check-repo-organization.mjs` and in the documentation table of `AGENTS.md` section 11. The repository's checks read it like any other folder. Three of their rules shape what may be written here:
+`knowledge-base/` is a tracked folder at the root of the repository, registered in `scripts/check-repo-organization.mjs` and in the table of `docs/standards/documentation.md`. The repository's checks read it like any other folder. Three of their rules shape what may be written here:
 
 | Rule | What it means here | Who enforces it |
 | --- | --- | --- |

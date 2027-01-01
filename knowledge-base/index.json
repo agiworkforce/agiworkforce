@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 9869,
+   "words": 9851,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14038,7 +14038,7 @@
    "type": "system",
    "title": "Repository layout and guards",
    "path": "40-systems/repository-and-guards.md",
-   "words": 4028,
+   "words": 4031,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14508,7 +14508,7 @@
    "type": "engineering",
    "title": "Build, test and checks",
    "path": "60-engineering/build-and-test.md",
-   "words": 2688,
+   "words": 2692,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20818,7 +20818,7 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 2017,
+   "words": 2014,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""

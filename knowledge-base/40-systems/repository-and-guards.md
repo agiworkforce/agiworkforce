@@ -98,7 +98,7 @@ Product context: the guards protect the established requirements (model agnostic
 - `commit-msg`: commitlint, conventional commits, header at most 100 characters, subject must be lower-case (commitlint.config.cjs; .husky/commit-msg).
 - `pre-commit`: `lint-staged` (eslint fix and prettier on code; prettier on json/md/css/yaml; an em-dash copy check on many file types), then `check:audit-inventory`, `check:executable-docs`, `check:structure-conventions`, `check:llm-failures:staged` (.husky/pre-commit; package.json lint-staged block).
 - `pre-push`: skipped when `SKIP_PRE_PUSH=1`. By default it runs `scripts/prepush-clean-worktree.sh`, which makes a detached git worktree of HEAD, links dependencies, runs the whole chain there, then runs `turbo run lint typecheck --affected` (against `origin/main` when present) and `git diff --check` over the push range. With `AGI_PREPUSH_ON_TREE=1` it runs the same checks on the live tree instead (.husky/pre-push; scripts/prepush-clean-worktree.sh).
-- Lockfiles are never hand-edited; change the manifest and run pnpm or cargo. A Claude Code hook (`.claude/hooks/block-lock-files.sh`) blocks writes to `pnpm-lock.yaml` and `Cargo.lock` [requirement] (CLAUDE.md).
+- Lockfiles are never hand-edited; change the manifest and run pnpm or cargo. A Claude Code hook (`.claude/hooks/block-lock-files.sh`) blocks writes to `pnpm-lock.yaml` and `Cargo.lock` [requirement] (AGENTS.md section 12).
 - `scripts/commit-pathspec.sh -m <subject> [-m <body>]... -- <path>...` commits exactly the listed paths (scripts/commit-pathspec.sh:1-9).
 - New root files must be registered in `scripts/check-repo-organization.mjs` [requirement] (AGENTS.md section 12).
 - Most guards read the working tree (`git ls-files -co`), not HEAD, so stage first, then run, then commit [requirement] (AGENTS.md section 12).
@@ -135,7 +135,7 @@ Providers under `packages/ai/providers/`: anthropic, deepseek, factory, google, 
 
 ## Data and state
 
-- **Docs ownership table.** AGENTS.md section 11 gives each kind of knowledge exactly one home (agent rules in AGENTS.md; architecture in `docs/architecture/`; open defects in `audit/registers/known-flaws.md`; and so on) [requirement].
+- **Docs ownership table.** `docs/standards/documentation.md` gives each kind of knowledge exactly one home (agent rules in AGENTS.md; architecture in `docs/architecture/`; open defects in `audit/registers/known-flaws.md`; and so on) [requirement].
 - **Machine-readable context** in `docs/agent-context/`: `lanes.json` (version 1, 2026-11-08), `commands.json` (2026-11-09), `risk-map.json` (version 2, dated 2026-08-13 inside the file), `repo-map.json`, `doc-status.json`, `llm-failure-taxonomy.json`, `non-md-artifact-status.json` [code].
 - **Baselines and allowlists** that guards read: `scripts/config/guard-inventory.json`, `scripts/config/vendor-adapter-allowlist.json`, `scripts/config/managed-compute-evaluator-allowlist.json`, `.github/ci-failure-baseline.json`, `.github/cross-version-matrix.json` [code].
 - **Database migrations** in `apps/web/db/neon/` are append-only and checksummed; a production apply needs `--confirm-production` [requirement] (AGENTS.md section 5). Never edit an applied migration.
@@ -150,7 +150,7 @@ This subject has no runtime plan or mode gating. It governs how code is changed,
 - **Production-affecting commands.** `git push` is treated as a heavy job and must go through the lock wrapper on small machines [code] (heavy-job-gate.py). A deploy happens only when the owner asks in that message [requirement] (AGENTS.md section 6; R-01 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 - **Mode and plan rules are protected, not defined, here.** Trust-boundary rules (mode:local, mode:own-key, mode:cloud must never route silently across) are in AGENTS.md section 6 [requirement] and enforced by `check:trust-boundaries`, `check:rust-egress-boundary`, `check:db-isolation`, `check:rls-boundary` [code]. Plan and quota rules are protected by `check:entitlement-entry-point`, `check:usage-pool-is-shared`, `check:plan-tier-predicates`, `check:provider-call-reservation` [code] (package.json chain). See SYS-chat-turn-pipeline for how a turn uses them [unknown: that page was not read here].
 - **Never weaken a guard.** AGENTS.md section 9: do not weaken validation, tests, security, lint or guards to make a change pass [requirement].
-- **Skills.** Editing any skill, even a reformat, breaks `skills-lock.json` until `node scripts/verify-skills-lock.mjs --regenerate` is run; never install with `npx skills add` [requirement] (CLAUDE.md). The web catalog ships every skill marked `audience: product`, so a skill edit changes what customers get [requirement] (AGENTS.md section 5).
+- **Skills.** Editing any skill, even a reformat, breaks `skills-lock.json` until `node scripts/verify-skills-lock.mjs --regenerate` is run; never install with `npx skills add` [requirement] (AGENTS.md section 5, CLAUDE.md). The web catalog ships every skill marked `audience: product`, so a skill edit changes what customers get [requirement] (AGENTS.md section 5).
 
 ## Differences between apps
 

@@ -61,7 +61,7 @@ test('one item costs its price', () => {
       },
     ],
   }),
-  '.claude/agents/apps/web-frontend-engineer.md':
+  '.claude/agents/web-frontend-engineer.md':
     '---\nname: web-frontend-engineer\n---\n\nBuilds what users see.\n',
 };
 

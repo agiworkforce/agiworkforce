@@ -24,7 +24,7 @@ Two workspaces in one repository:
 | `infrastructure/` | Deploy targets that are not products: `sandbox`, the page that renders artifacts on another origin, and `self-host`, the stack that runs the whole product on one machine |
 | `scripts/`        | Repository guards, generators, release and database tooling                                                                                                               |
 | `tools/`          | Internal tooling: evals, load tests, skill vetting                                                                                                                        |
-| `docs/`           | Durable knowledge (see `AGENTS.md` §11 for the taxonomy)                                                                                                                  |
+| `docs/`           | Durable knowledge (homes: `docs/standards/documentation.md`)                                                                                                              |
 | `knowledge-base/` | Product and feature reference: how each feature, surface and system works today                                                                                           |
 | `audit/`          | Gaps, known flaws, release blockers, open work and evidence records                                                                                                       |
 
