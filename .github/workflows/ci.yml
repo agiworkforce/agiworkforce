@@ -37,11 +37,14 @@ permissions:
 jobs:
   scope:
     name: Change scope
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     # Reads this workflow's earlier main runs to find, per lane, the last commit
-    # on which that lane passed. It always runs and succeeds, so the workflow
-    # never concludes `skipped`, which the release gate would refuse.
+    # on which that lane passed. It always runs while the repository is public, so
+    # the workflow never concludes `skipped`, which the release gate would refuse.
+    # In a private repository the checks run with `pnpm checks`, and this workflow
+    # only when it is started by hand (scripts/lib/private-workflows.mjs).
     permissions:
       contents: read
       actions: read
@@ -107,6 +110,7 @@ jobs:
 
   repo-guards:
     name: Repository guards
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: *linux
     timeout-minutes: 45
     steps:
@@ -2091,7 +2095,7 @@ jobs:
   ci-complete:
     name: CI complete
     runs-on: *linux
-    if: always()
+    if: always() && (github.event.repository.private != true || github.event_name == 'workflow_dispatch')
     needs:
       - scope
       - repo-guards

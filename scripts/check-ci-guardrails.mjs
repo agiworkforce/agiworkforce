@@ -7,6 +7,7 @@ import { parse as parseYaml } from 'yaml';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 import { CI_LANES, RELEASE_READINESS } from './production-deploy-scope.mjs';
 import { checkRunners } from './lib/ci-runners.mjs';
+import { PUBLIC_OR_BY_HAND, checkPrivateWorkflows } from './lib/private-workflows.mjs';
 import { downloadsBaseErrors } from './lib/release-downloads.mjs';
 import { tauriCargoFeatureMismatches } from './lib/tauri-cargo-features.mjs';
 
@@ -149,10 +150,11 @@ function requireOperabilityChainCoveredByCi() {
   if (
     chainSteps.length !== 1 ||
     chainSteps[0].if !== '${{ !cancelled() }}' ||
-    ci.jobs['repo-guards'].if
+    ci.jobs['repo-guards'].if !== PUBLIC_OR_BY_HAND
   ) {
     errors.push(
-      `${ciPath} repo-guards must run pnpm check:llm-operability with exactly "if: \${{ !cancelled() }}"`,
+      `${ciPath} repo-guards must always run while the repository is public, and run ` +
+        'pnpm check:llm-operability with exactly "if: ${{ !cancelled() }}"',
     );
   }
   const operability = readText(operabilityPath);
@@ -221,16 +223,18 @@ function requireCiLanesWired() {
       }
     }
     const jobs = document?.jobs ?? {};
-    if (!Object.values(jobs).some((job) => job && job.if === undefined)) {
+    if (!Object.values(jobs).some((job) => job?.if === PUBLIC_OR_BY_HAND)) {
       errors.push(
-        `${relativePath} needs one job without an if, or a fully skipped run blocks release`,
+        `${relativePath} needs one job that always runs while the repository is public, or a fully skipped run blocks release`,
       );
     }
     const lanes = CI_LANES[workflow] ?? [];
     if (!lanes.length) continue;
     const scope = jobs.scope;
-    if (!scope || scope.if !== undefined || scope.permissions?.actions !== 'read') {
-      errors.push(`${relativePath} scope must always run and may read Actions history`);
+    if (!scope || scope.if !== PUBLIC_OR_BY_HAND || scope.permissions?.actions !== 'read') {
+      errors.push(
+        `${relativePath} scope must always run while the repository is public and may read Actions history`,
+      );
     }
     const scopeSteps = (scope?.steps ?? []).filter((step) =>
       step.run?.includes(`node scripts/production-deploy-scope.mjs --ci-lanes ${workflow} `),
@@ -257,7 +261,7 @@ function requireCiLanesWired() {
       const needs = (job) => (Array.isArray(job.needs) ? job.needs : [job.needs]);
       if (
         verdicts.length !== 1 ||
-        verdicts[0].if !== 'always()' ||
+        verdicts[0].if !== `always() && (${PUBLIC_OR_BY_HAND})` ||
         !['scope', ...laneJobs].every((name) => needs(verdicts[0]).includes(name))
       ) {
         errors.push(
@@ -311,6 +315,7 @@ function requireCiLanesWired() {
 
 requireOperabilityChainCoveredByCi();
 errors.push(...checkRunners(root));
+errors.push(...checkPrivateWorkflows(root));
 errors.push(...downloadsBaseErrors(root));
 
 requireIncludes('.github/workflows/ci.yml', 'python3 scripts/check-no-conflict-markers.py');

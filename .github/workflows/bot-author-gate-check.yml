@@ -16,6 +16,7 @@ on:
     paths:
       - '.github/workflows/agiworkforce-bot.yml'
       - '.github/workflows/bot-author-gate-check.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ permissions:
 jobs:
   check:
     name: /agi stays restricted to repo collaborators
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:

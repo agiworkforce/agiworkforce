@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 concurrency:
   group: tests-l1-${{ github.ref }}
@@ -22,10 +23,11 @@ permissions:
 jobs:
   scope:
     name: Change scope
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
-    # Always runs and succeeds, so this release-gate workflow never concludes
-    # `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
+    # Always runs while the repository is public, so this release-gate workflow
+    # never concludes `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
     # push to main a lane runs when an input changed since the last main commit
     # where it passed, and a failed lookup runs every lane.
     permissions:
@@ -206,7 +208,7 @@ jobs:
 
   coverage-publication-status:
     needs: coverage-merge
-    if: ${{ always() && github.event_name == 'push' }}
+    if: ${{ always() && github.event_name == 'push' && github.event.repository.private != true }}
     runs-on: *linux
     timeout-minutes: 2
     steps:
@@ -232,7 +234,7 @@ jobs:
     # lane, and a run whose lanes all skipped still concludes success. This
     # fails the run unless every lane output is true or false and every
     # selected lane succeeded.
-    if: always()
+    if: always() && (github.event.repository.private != true || github.event_name == 'workflow_dispatch')
     needs:
       - scope
       - test-l1
