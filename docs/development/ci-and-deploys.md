@@ -58,7 +58,7 @@ pnpm checks --status           # the recorded result of HEAD; starts nothing
   replaced commits, so nothing a lane does to Git reaches you. Commit first; fetch `origin/main` first too, because the change is
   measured against it.
 - **What a lane sees.** An empty home with only the tool caches linked in, and no variable of your shell
-  except `PATH` and the network settings. A key in your shell never reaches a lane. It still runs as your user, so it is not a
+  except `PATH` and the network settings. Its clock is UTC, as on GitHub. A key in your shell never reaches a lane. It still runs as your user, so it is not a
   wall against code you do not trust.
 - **How many at once.** The heavy-job slots of the machine (`scripts/dev/heavy-job.sh --slots`), which the command takes
   itself: start it **without** `heavy-job.sh`. Lanes that drive a browser or serve pages run one at a time, and wait up to

@@ -168,6 +168,7 @@ describe('the database of a lane', () => {
     assert.equal(step.envs.AGI_DATABASE_WS_PROXY, '127.0.0.1:6002');
     assert.equal(step.envs.PROXY_PORT, '6002');
     assert.equal(step.cwd, '/work/1/repo');
+    assert.equal(step.envs.TZ, 'UTC');
     assert.equal(lane.postgres.bin, '/postgres/bin');
   });
 
