@@ -514,6 +514,36 @@ describe('health probe external heartbeat', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('looks again ten minutes after a first miss in low power, and not after the page', async () => {
+    const values = new Map<string, unknown>();
+    mocks.getKeyValueStore.mockReturnValue({
+      get: async (key: string) => values.get(key) ?? null,
+      set: async (key: string, value: unknown) => Boolean(values.set(key, value)),
+      delete: async (key: string) => (values.delete(key) ? 1 : 0),
+      increment: async (key: string) => {
+        const next = Number(values.get(key) ?? 0) + 1;
+        values.set(key, next);
+        return next;
+      },
+      expire: async () => true,
+    });
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const probeAt = async (minute: string) => {
+      vi.setSystemTime(new Date(`2026-12-04T10:${minute}:00.000Z`));
+      return (await GET(req())).json();
+    };
+    try {
+      expect(await probeAt('00')).toMatchObject({ status: 'unhealthy', alerted: false });
+      expect(await probeAt('10')).toMatchObject({ status: 'unhealthy', alerted: true });
+      expect(await probeAt('20')).toEqual({ skipped: 'db_low_power' });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mocks.runHealthChecks).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the probe answer when the monitor is unreachable', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
 

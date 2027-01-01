@@ -48,6 +48,17 @@ async function recordFailureStreak(healthy: boolean): Promise<number | null> {
   }
 }
 
+/** A first miss waits for a second look, which low power must not put off to the next hour. */
+async function firstMissAwaitsConfirmation(): Promise<boolean> {
+  try {
+    const streak = await getKeyValueStore()?.get<number>(FAILURE_STREAK_REDIS_KEY);
+    return Number(streak ?? HEALTHY_FAILURE_STREAK) === CONSECUTIVE_FAILURES_BEFORE_PAGE - 1;
+  } catch (error) {
+    logger.error({ error }, 'Health probe failure streak could not be read');
+    return false;
+  }
+}
+
 const TIMED_OUT = Symbol('health-check-timeout');
 
 const NOT_MEASURED: CapabilityCheck = { status: 'unhealthy', message: 'not measured' };
@@ -233,7 +244,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const lowPower = lowPowerCronSkip();
-  if (lowPower) return lowPower;
+  if (lowPower && !(await firstMissAwaitsConfirmation())) return lowPower;
 
   // A server start leaves this out in low power, and this run wakes the database anyway.
   if (dbLowPowerEnabled()) void reportMissingMigrations();
