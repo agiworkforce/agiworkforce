@@ -1773,6 +1773,8 @@ export function continuesOfficeFileWork(
     lastUserIndex,
   );
   return recent.some((message) => {
+    // A resumed turn replays the server's own system text, which names file types.
+    if (message.role === 'system') return false;
     const calls = (message as { tool_calls?: unknown }).tool_calls;
     if (
       Array.isArray(calls) &&
