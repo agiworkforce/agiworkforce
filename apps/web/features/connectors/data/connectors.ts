@@ -140,7 +140,7 @@ const CATALOG_SEEDS: CatalogSeed[] = [
   },
   {
     id: 'google-contacts',
-    capabilitySummary: 'contact and directory lookups for names, email addresses and phone numbers',
+    capabilitySummary: 'contact lookups for names, email addresses and phone numbers',
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
