@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
-  CONNECTOR_CONSENT_POINTS,
   CONNECTOR_HEALTH_EXPLANATION,
   CONNECTOR_HEALTH_STATE_LABELS,
+  connectorConsentPoints,
   connectorHealthCircuitSentence,
   connectorHealthSummary,
   type ConnectorCallHealth,
@@ -75,11 +75,11 @@ export function ConnectorHealthCard({ connectorIds }: { connectorIds: readonly s
   );
 }
 
-export function ConnectorConsentNotes() {
+export function ConnectorConsentNotes({ connectorId }: { connectorId: string }) {
   const colors = useThemeColors();
   return (
     <SectionCard title="Before you connect">
-      {CONNECTOR_CONSENT_POINTS.map((point) => (
+      {connectorConsentPoints(connectorId).map((point) => (
         <View key={point.title} style={{ gap: 2 }}>
           <Text
             style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '600' }}

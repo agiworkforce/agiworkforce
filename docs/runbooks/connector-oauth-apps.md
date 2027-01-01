@@ -297,7 +297,7 @@ for the compliance file's other "before submission" items.
      `calendar.events`: create or change an event the user asked for, after the
      user approves it.
    - `drive.readonly`: search and read the user's Drive files to answer
-     questions about them, as Claude and ChatGPT do. `drive.file`: create or
+     questions about them. `drive.file`: create or
      update files the user asks for, and open files they pick.
    - `contacts.readonly`, `directory.readonly`: look up a recipient's address.
    - **Deploy step, after migration 0344 applies:** mark the conversations

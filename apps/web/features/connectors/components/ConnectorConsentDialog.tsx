@@ -54,7 +54,7 @@ export function ConnectorConsentDialog({
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ConnectorConsentSummary />
+        <ConnectorConsentSummary connectorId={connector.id} />
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => onDecide(false)}>
             {CONNECTOR_CONSENT_DENY}

@@ -1,9 +1,15 @@
 'use client';
 
 import { ShieldAlert } from 'lucide-react';
-import { CONNECTOR_CONSENT_HEADING, CONNECTOR_CONSENT_POINTS } from '@agiworkforce/cloud-contracts';
+import { CONNECTOR_CONSENT_HEADING, connectorConsentPoints } from '@agiworkforce/cloud-contracts';
 
-export function ConnectorConsentSummary({ className }: { className?: string }) {
+export function ConnectorConsentSummary({
+  connectorId,
+  className,
+}: {
+  connectorId: string;
+  className?: string;
+}) {
   return (
     <div className={className ?? 'rounded-xl border border-border bg-card p-3.5 text-start'}>
       <div className="mb-2 flex items-center gap-2">
@@ -11,7 +17,7 @@ export function ConnectorConsentSummary({ className }: { className?: string }) {
         <span className="text-xs font-semibold text-warning-text">{CONNECTOR_CONSENT_HEADING}</span>
       </div>
       <ul className="space-y-1.5">
-        {CONNECTOR_CONSENT_POINTS.map((point) => (
+        {connectorConsentPoints(connectorId).map((point) => (
           <li key={point.title} className="flex items-start gap-2 text-xs text-muted-foreground">
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-muted" />
             <span>

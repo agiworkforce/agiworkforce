@@ -48,7 +48,7 @@ const GMAIL_SERVER_TOOLS = [
 
 describe('connector tools a grant can run', () => {
   // WEB-GMAIL-TOOLS-BEYOND-GRANTED-SCOPES-01
-  it('withholds the Gmail label, trash, spam and filter tools from a readonly and compose grant', () => {
+  it('withholds the Gmail forward, label, trash, spam and filter tools from a readonly and compose grant', () => {
     const { offered, withheld } = partitionToolsByGrantedScopes(
       'gmail',
       GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName })),
@@ -58,7 +58,6 @@ describe('connector tools a grant can run', () => {
     expect(offered.map((tool) => tool.toolName).sort()).toEqual(
       [
         'create_draft',
-        'forward',
         'get_draft',
         'get_message',
         'get_thread',
@@ -71,7 +70,7 @@ describe('connector tools a grant can run', () => {
         'update_draft',
       ].sort(),
     );
-    expect(withheld).toHaveLength(18);
+    expect(withheld).toHaveLength(19);
     expect(withheld.every((tool) => tool.scopesToRequest === null)).toBe(true);
   });
 
@@ -134,7 +133,8 @@ describe('withheld tool availability for the settings page', () => {
       GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName })),
       GMAIL_GRANT,
     );
-    expect(availability.size).toBe(18);
+    expect(availability.size).toBe(19);
+    expect(availability.get('forward')).toBeDefined();
     expect(availability.get('label_message')).toBe('not-requested');
     expect(availability.has('create_draft')).toBe(false);
     expect([...availability.values()].every((value) => value === 'not-requested')).toBe(true);

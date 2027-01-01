@@ -1,37 +1,5 @@
 import type { ConnectorCallHealth } from './connectors';
 
-export interface ConnectorConsentPoint {
-  title: string;
-  body: string;
-}
-
-export const CONNECTOR_CONSENT_POINTS: readonly ConnectorConsentPoint[] = [
-  {
-    title: 'Tools AGI does not recognise ask before they act',
-    body: 'A connector tool AGI does not recognise waits for your approval on every call until you set it to Allow. A tool AGI knows only reads data, such as a pull-request diff, follows your Tool approvals default, which runs it without asking unless you change it.',
-  },
-  {
-    title: 'A Deny is absolute',
-    body: 'A tool set to Deny is refused on the server before it runs. A modified client or a direct API call cannot get past it.',
-  },
-  {
-    title: 'Connecting is not the same as granting scopes',
-    body: 'Where a provider sign-in is involved, the provider’s own consent screen is what states the permissions being granted. Read it there.',
-  },
-  {
-    title: 'Its tools see the context you send them',
-    body: 'A connector receives the conversation content passed to its tools. Only connect services you would hand that content to.',
-  },
-  {
-    title: 'What it fetches stays with the chat',
-    body: 'Anything a connector returns is kept as part of the chat it was used in and follows that chat’s retention, so deleting the chat deletes it. Disconnecting stops new fetches but does not remove what past chats already hold.',
-  },
-  {
-    title: 'You can disconnect at any time',
-    body: 'Disconnecting removes the connection and deletes every saved per-tool permission for it, so a past “Always allow” does not survive.',
-  },
-];
-
 export const CONNECTOR_CONSENT_HEADING = 'Before you connect';
 
 export const CONNECTOR_CONSENT_ALLOW = 'Allow';

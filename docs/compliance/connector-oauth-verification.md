@@ -2,10 +2,29 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-29
+Last updated: 2027-01-01
 
 On 2026-12-29 N1, N3 and N7 were read again, and one page for N2. On 2026-12-26 N6 and the Limited Use status line were. The rest was
 read on 2026-12-20.
+
+**Google's reply of 2026-12-23** to the submission of 2026-12-20 asks for three things: fuller reasons
+for the seven Gmail, Calendar, Drive and Contacts scopes it names, a request that equals the Data Access
+list exactly, and a new video that shows every scope in full use. Read on 2027-01-01 before answering:
+
+- N2 comes first. Google's Gmail release notes say that since 2026-11-11 its Workspace servers refuse a
+  client without the agent mark
+  `[source: https://developers.google.com/workspace/gmail/release-notes, read 2027-01-01]`. The new video
+  has to show the marked client.
+- Google's setup page for its Calendar server names `calendar.calendarlist.readonly` and
+  `calendar.events`, not `calendar.readonly`
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`.
+  Whether we exchange it is the founder's decision.
+- The Gmail tool `forward` needs `gmail.modify`, which we do not request
+  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/forward, read 2027-01-01]`,
+  so it is no longer offered.
+- The connect dialog now says that a disconnect removes what Google sent, and that the AI provider that
+  answers receives it
+  `[code: packages/contracts/cloud-contracts/src/connector-consent-points.ts]`.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions

@@ -55,8 +55,9 @@ describe('connector trust sections', () => {
   });
 
   it('explains how long what a connector fetches is kept', () => {
-    const { getByText } = render(<ConnectorConsentNotes />);
+    const { getByText } = render(<ConnectorConsentNotes connectorId="gmail" />);
     expect(getByText('What it fetches stays with the chat')).toBeTruthy();
     expect(getByText(/follows that chat’s retention/)).toBeTruthy();
+    expect(getByText(/Disconnecting also removes what it sent to your chats/)).toBeTruthy();
   });
 });
