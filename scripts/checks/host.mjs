@@ -267,6 +267,8 @@ export function localHost(machine, { folders = laneFolders('/checks'), ports = {
     environment: {
       ...machine.inherited,
       LANG: machine.platform === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8',
+      // GitHub's machines and its Postgres containers keep UTC. Tests about the turn of a day rely on it.
+      TZ: 'UTC',
       HOME: folders.home,
       TMPDIR: folders.tmp,
       CARGO_HOME: `${machine.home}/.cargo`,
