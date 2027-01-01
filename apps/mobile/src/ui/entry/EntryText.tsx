@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View, type TextProps } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View, type TextProps } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { entryType } from './entryType';
 import { useEntryColors } from './useEntryColors';
@@ -25,11 +25,18 @@ export function EntryNote({ style, ...props }: TextProps) {
   return <Text {...props} style={[entryType.note, { color: colors.text }, style]} />;
 }
 
+/** What went wrong or is missing. It appears away from the finger, so a screen reader says it. */
 export function EntryError({ style, ...props }: TextProps) {
   const colors = useEntryColors();
+  const message = typeof props.children === 'string' ? props.children : null;
+  useEffect(() => {
+    // Android speaks a live region by itself.
+    if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
   return (
     <Text
       accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
       {...props}
       style={[entryType.label, styles.error, { color: colors.danger }, style]}
     />

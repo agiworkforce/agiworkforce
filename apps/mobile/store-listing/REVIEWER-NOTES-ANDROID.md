@@ -152,7 +152,7 @@ and Cloud sign-in. Pinned by
 whether the person is 18 or over (the only threshold it asks for). An
 unavailable, declined or inconclusive answer falls through to the **Your age**
 screen: "This service is for adults. You must be at least 18 years old to use
-it. Enter your age to continue.", a number field and **Continue**, with the
+it.", a number field and **Continue**, with the
 line "AGI saves only whether you're old enough, not your age."
 
 **Threshold: 18.** `getAgeThreshold` takes the larger of the device time

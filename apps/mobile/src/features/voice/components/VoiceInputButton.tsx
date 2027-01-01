@@ -41,6 +41,8 @@ export interface VoiceInputHandle {
   stop: (intent?: DictationIntent) => void;
   cancel: () => void;
   hold: () => void;
+  /** What began as a hold was a tap, so the introduction it opened goes away again. */
+  wasTap: () => void;
 }
 
 interface VoiceInputButtonProps {
@@ -248,6 +250,7 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
         if (dictationOnboardingSeen) startRecording(true);
         else setIntroVisible(true);
       },
+      wasTap: () => setIntroVisible(false),
     }),
     [finish, cancelActiveRecording, dictationOnboardingSeen, startRecording],
   );

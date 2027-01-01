@@ -1358,7 +1358,7 @@
    "type": "feature",
    "title": "Terms acceptance and age check",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md",
-   "words": 3817,
+   "words": 3828,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4722,
+   "words": 4733,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"

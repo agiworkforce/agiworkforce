@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web Terms gate: checkbox 'I agree to the ...' with links to Terms and Privacy, button labelled 'Continue', link to sign out (TermsReviewSignOut), and, only at first acceptance for an account with no marketing-email decision, an optional marketing email box (page.tsx:119-122).
 - Web age step: one numeric field and a submit button; under-18 answers show a notice and block continuing.
-- Mobile age screen: numeric field (max 3 digits, accessibility label 'Enter your age in years'), 'Continue' disabled until something is typed.
+- Mobile age screen: numeric field (max 3 digits, accessibility label 'Enter your age in years'), 'Continue' looks off until something is typed, and a tap on it then says what is missing.
 - Mobile Terms: checkbox (role checkbox) and a button that calls accept; error state offers retry.
 
 **Journey**

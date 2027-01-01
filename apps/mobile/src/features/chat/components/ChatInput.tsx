@@ -182,6 +182,14 @@ interface FieldHold {
   touchedAt: number;
 }
 
+/**
+ * The timer of a hold runs on a thread that can be busy, as right after sign-in. The finger's own
+ * times say whether a touch that ends late was a tap, which has to reach the field.
+ */
+function wasTap(hold: FieldHold, end: GestureResponderEvent): boolean {
+  return end.nativeEvent.timestamp - hold.touchedAt < HOLD_TO_TALK_THRESHOLD_MS;
+}
+
 function mergeTranscript(previous: string, transcript: string): string {
   const cleanedTranscript = cleanupVoiceDictation(transcript);
   if (!cleanedTranscript) return previous;
@@ -1609,10 +1617,9 @@ ${current}`
     (event: GestureResponderEvent) => {
       const hold = endFieldHold();
       if (!hold) return;
-      // The timer runs on a thread that can be busy, as right after sign-in. The finger's own times
-      // say whether a release that arrives late was a tap, which has to reach the field.
-      const tapped = event.nativeEvent.timestamp - hold.touchedAt < HOLD_TO_TALK_THRESHOLD_MS;
+      const tapped = wasTap(hold, event);
       if (hold.engaged) {
+        if (tapped) voiceControlRef.current?.wasTap();
         if (hold.outside || tapped) handleDictationCancel();
         else voiceControlRef.current?.stop('insert');
       }
@@ -1624,12 +1631,19 @@ ${current}`
   // A tap the system takes away before the hold engages (a navigator or list
   // gesture claiming the touch) is still a tap on the field: without focus the
   // keys typed next queue up in iOS and land later as one autocorrected burst.
-  const handleFieldHoldTerminate = useCallback(() => {
-    const hold = endFieldHold();
-    if (!hold) return;
-    if (hold.engaged) handleDictationCancel();
-    else if (!hold.outside) inputRef.current?.focus();
-  }, [endFieldHold, handleDictationCancel]);
+  const handleFieldHoldTerminate = useCallback(
+    (event: GestureResponderEvent) => {
+      const hold = endFieldHold();
+      if (!hold) return;
+      const tapped = wasTap(hold, event);
+      if (hold.engaged) {
+        if (tapped) voiceControlRef.current?.wasTap();
+        handleDictationCancel();
+      }
+      if (!hold.outside && (tapped || !hold.engaged)) inputRef.current?.focus();
+    },
+    [endFieldHold, handleDictationCancel],
+  );
 
   const handleInputFocus = useCallback(() => setInputFocused(true), []);
   const handleInputBlur = useCallback(() => setInputFocused(false), []);

@@ -45,6 +45,8 @@ export function EntryButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: blocked, busy }}
+      // Announced as unavailable, a screen reader may keep the press that says what is missing.
+      accessibilityHint={unready && !blocked ? 'An answer is still missing.' : undefined}
       disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => [
