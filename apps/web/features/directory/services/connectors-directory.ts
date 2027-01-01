@@ -503,7 +503,7 @@ const CONNECTOR_STATE_FILTER: DirectoryFilterGroup = {
 };
 
 export const CONNECTOR_NONE_CONNECTED_COPY = 'No connectors connected yet.';
-export const CONNECTOR_NONE_CONNECTED_HINT = 'Choose All to browse the catalogue.';
+export const CONNECTOR_NONE_CONNECTED_HINT = 'Choose All to browse the catalog.';
 
 export const CONNECTOR_TYPE_GROUP_ID = 'type';
 

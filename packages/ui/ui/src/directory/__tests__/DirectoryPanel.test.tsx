@@ -1113,7 +1113,7 @@ describe('DirectoryPanel plugin groups', () => {
             ...adapter.plugins!,
             entries: [],
             emptyCopy: 'No connectors connected yet.',
-            emptyHint: 'Choose All to browse the catalogue.',
+            emptyHint: 'Choose All to browse the catalog.',
           },
         }}
       />,
@@ -1121,7 +1121,7 @@ describe('DirectoryPanel plugin groups', () => {
     fireEvent.click(screen.getByRole('button', { name: /Filter by/ }));
     fireEvent.click(await screen.findByText('Web'));
     expect(await screen.findByText('No connectors connected yet.')).toBeTruthy();
-    expect(screen.getByText('Choose All to browse the catalogue.')).toBeTruthy();
+    expect(screen.getByText('Choose All to browse the catalog.')).toBeTruthy();
     expect(screen.queryByText('Nothing matches these filters.')).toBeNull();
   });
 

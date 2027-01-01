@@ -991,7 +991,7 @@ describe('the connection filter', () => {
   it('names the Connected empty state for a connection, not for a search', () => {
     const built = section([], new Set(), [], { connectionState: 'connected' });
     expect(built.emptyCopy).toBe('No connectors connected yet.');
-    expect(built.emptyHint).toBe('Choose All to browse the catalogue.');
+    expect(built.emptyHint).toBe('Choose All to browse the catalog.');
   });
 
   it('keeps the filter copy when connections exist but the other filters hide them', () => {

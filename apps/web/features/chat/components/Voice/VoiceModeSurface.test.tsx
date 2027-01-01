@@ -202,6 +202,22 @@ describe('VoiceModeSurface reconnect state', () => {
     );
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
+
+  it('does not promise captions beside an error', () => {
+    renderSurface({ variant: VOICE_SURFACE_VARIANT.empty });
+    expect(screen.getByText(/Captions will appear here/)).toBeTruthy();
+    cleanup();
+
+    controller.current = session({
+      state: {
+        ...INITIAL_VOICE_SESSION_STATE,
+        status: VOICE_SESSION_STATUS.error,
+        error: LIVE_SESSION_MESSAGE.reconnectFailed,
+      },
+    });
+    renderSurface({ variant: VOICE_SURFACE_VARIANT.empty });
+    expect(screen.queryByText(/Captions will appear here/)).toBeNull();
+  });
 });
 
 describe('VoiceModeSurface orb layout', () => {

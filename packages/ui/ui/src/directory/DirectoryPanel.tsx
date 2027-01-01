@@ -125,6 +125,8 @@ export interface DirectoryPanelProps {
   openEntryId?: string | null;
   onOpenEntryChange?: (entryId: string | null) => void;
   headerActions?: ReactNode;
+  /** The host draws the one arrow back from an open entry to the list. */
+  hostShowsBack?: boolean;
 }
 
 function useDebouncedValue(value: string, delayMs: number): string {
@@ -148,6 +150,7 @@ function DirectorySectionPanel({
   openEntryId,
   onOpenEntryChange,
   headerActions,
+  hostShowsBack = false,
 }: DirectoryPanelProps) {
   const data = adapter[section] ?? { entries: EMPTY_ENTRIES };
   const remote = data.remote === true && adapter.queryEntries !== undefined;
@@ -569,7 +572,7 @@ function DirectorySectionPanel({
     }
     if (detail) {
       const busy = busyId === detail.id;
-      const back = () => setEntryId(null);
+      const shownBack = hostShowsBack ? undefined : () => setEntryId(null);
       const copyLink = adapter.copyLink
         ? () => void adapter.copyLink?.(section, detail.id)
         : undefined;
@@ -600,13 +603,14 @@ function DirectorySectionPanel({
             {renderActionError()}
             <SkillDetailView
               detail={detail}
-              onBack={back}
+              onBack={shownBack}
               onInstall={install}
               onUninstall={remove}
               onDelete={deleteEntry}
               onOpenSettings={openSettings}
               onCopyLink={copyLink}
               onDownloadFile={adapter.downloadSkillFile}
+              renderMarkdown={adapter.renderMarkdown}
               {...(adapter.setSkillEnabled
                 ? {
                     onSetEnabled: (enabled: boolean) =>
@@ -631,7 +635,7 @@ function DirectorySectionPanel({
             {renderActionError()}
             <ConnectorDetailView
               detail={detail}
-              onBack={back}
+              onBack={shownBack}
               onConnect={install}
               onRequestCredentials={requestCredentials}
               credentialForm={adapter.renderCredentialForm?.(section, detail.id)}
@@ -746,7 +750,7 @@ function DirectorySectionPanel({
           {renderActionError()}
           <PluginDetailView
             detail={detail}
-            onBack={back}
+            onBack={shownBack}
             onInstall={install}
             onUninstall={remove}
             onRepair={repair}

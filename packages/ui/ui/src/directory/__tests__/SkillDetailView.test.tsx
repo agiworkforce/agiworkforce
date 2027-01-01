@@ -23,6 +23,34 @@ function renderDetail(
   return render(<SkillDetailView detail={{ ...detail, ...patch }} onBack={vi.fn()} {...props} />);
 }
 
+describe('SkillDetailView reading', () => {
+  const files = [
+    { path: 'LICENSE', content: 'Apache License' },
+    { path: 'SKILL.md', content: '---\nname: canvas\n---\n# Canvas design' },
+  ];
+
+  it('opens on SKILL.md, whatever file comes first', () => {
+    renderDetail({ files });
+    expect(screen.getByText(/# Canvas design/)).toBeTruthy();
+    expect(screen.queryByText('Apache License')).toBeNull();
+  });
+
+  it('lets the host draw the Markdown, without its front matter, and nothing but Markdown', () => {
+    const renderMarkdown = vi.fn((content: string) => <p>drawn: {content}</p>);
+    renderDetail({ files }, { renderMarkdown });
+    expect(renderMarkdown).toHaveBeenCalledWith('# Canvas design');
+    renderMarkdown.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'LICENSE' }));
+    expect(screen.getByText('Apache License')).toBeTruthy();
+    expect(renderMarkdown).not.toHaveBeenCalled();
+  });
+
+  it('leaves the way back to a host that shows one', () => {
+    renderDetail({}, { onBack: undefined });
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+});
+
 describe('SkillDetailView enable and try controls', () => {
   it('binds the enable switch to the install state and reports a change once', () => {
     const onSetEnabled = vi.fn();
