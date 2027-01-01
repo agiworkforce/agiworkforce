@@ -182,8 +182,10 @@ async function deliverSpendAlert(
               ? `${member.workspace_name ?? 'Your workspace'} reached its monthly spend limit`
               : `${member.workspace_name ?? 'Your workspace'} passed ${state.alertThresholdPct}% of its monthly spend limit`,
           message:
-            kind === 'cap' && enforcement === 'block'
-              ? "Members' cloud requests are refused until you raise the limit or the month resets."
+            enforcement === 'block'
+              ? kind === 'cap'
+                ? "Members' cloud requests are refused until you raise the limit or the month resets."
+                : "Members' cloud requests will be refused when the limit is reached."
               : 'Review or change the limit in the workspace console under Spend limit.',
           dedupeKey: `spend-alert:${organizationId}:${periodKey}:${kind}`,
         }),

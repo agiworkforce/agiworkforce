@@ -63,8 +63,6 @@ const UNRAISED: Readonly<Record<string, string>> = {
   identity_linked:
     'lib/server/identity-account.ts audits the link at the authentication boundary, where no notification transport is available',
   sso_connection_changed: 'no route edits an enterprise connection',
-  account_deletion_scheduled:
-    'app/api/user/delete-account/route.ts schedules the deletion and raises no notice',
 };
 
 describe('the identity security notices the product promises', () => {

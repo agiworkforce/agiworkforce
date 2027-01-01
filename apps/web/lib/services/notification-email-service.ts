@@ -31,7 +31,11 @@ export interface ScheduleEmailInput {
   scheduleUrl?: string;
 }
 
-function scheduleEmailCopy(input: ScheduleEmailInput): { subject: string; statement: string } {
+function scheduleEmailCopy(input: ScheduleEmailInput): {
+  subject: string;
+  statement: string;
+  linkLabel?: string;
+} {
   const task = `Your scheduled task “${input.taskName}”`;
   switch (input.status) {
     case 'awaiting_approval': {
@@ -61,12 +65,14 @@ function scheduleEmailCopy(input: ScheduleEmailInput): { subject: string; statem
     case 'timeout':
       return {
         subject: `Scheduled task timed out: ${input.taskName}`,
-        statement: `${task} timed out.`,
+        statement: `${task} ran out of time. Open it to see why and run it again.`,
+        linkLabel: 'Open the task',
       };
     case 'failed':
       return {
         subject: `Scheduled task failed: ${input.taskName}`,
-        statement: `${task} failed.`,
+        statement: `${task} didn't finish. Open it to see why and run it again.`,
+        linkLabel: 'Open the task',
       };
   }
 }
@@ -83,12 +89,12 @@ export async function sendScheduleCompletionEmail(
     };
   }
 
-  const { subject, statement } = scheduleEmailCopy(input);
+  const { subject, statement, linkLabel = 'View the run' } = scheduleEmailCopy(input);
 
   const lines = [
     statement,
     '',
-    ...(input.scheduleUrl ? [`View the run: ${input.scheduleUrl}`, ''] : []),
+    ...(input.scheduleUrl ? [`${linkLabel}: ${input.scheduleUrl}`, ''] : []),
     'You are receiving this because you enabled schedule notifications in Settings.',
   ];
 
@@ -100,7 +106,7 @@ export async function sendScheduleCompletionEmail(
     text: lines.join('\n'),
     html: [
       `<p>${escapeHtml(statement)}</p>`,
-      input.scheduleUrl ? `<p><a href="${escapeHtml(input.scheduleUrl)}">View the run</a></p>` : '',
+      input.scheduleUrl ? `<p><a href="${escapeHtml(input.scheduleUrl)}">${linkLabel}</a></p>` : '',
       `<p style="${TRANSACTIONAL_EMAIL_FOOTER_STYLE}">You are receiving this because you enabled schedule notifications in Settings.</p>`,
     ]
       .filter(Boolean)
@@ -142,9 +148,11 @@ export async function sendSpendAlertEmail(input: SpendAlertEmailInput): Promise<
     ? `${input.workspaceName} has used ${input.spent} this month, reaching its limit of ${input.cap}.`
     : `${input.workspaceName} has used ${input.spent} this month, past ${input.thresholdPct}% of its limit of ${input.cap}.`;
   const consequence =
-    reachedCap && input.enforcement === 'block'
-      ? 'Managed Cloud requests from members are now refused until an owner or admin raises the limit or the month resets.'
-      : 'Members can keep working. The limit is set to notify, so nothing is refused.';
+    input.enforcement === 'notify'
+      ? 'This limit only sends notices. Reaching it does not stop anyone.'
+      : reachedCap
+        ? 'Managed Cloud requests from members are now refused until an owner or admin raises the limit or the month resets.'
+        : 'Managed Cloud requests from members will be refused when the limit is reached.';
   const action = 'Review or change the limit in the workspace console under Spend limit.';
   const footer = 'You are receiving this because you are an owner or admin of this workspace.';
 

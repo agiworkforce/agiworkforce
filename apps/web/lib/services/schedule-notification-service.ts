@@ -102,11 +102,10 @@ export async function loadSchedulePreferences(
     push: enabled && schedule.push && preferences[SCHEDULE_PUSH_PREFERENCE_KEY] !== false,
     email: enabled && schedule.email && preferences[SCHEDULE_EMAIL_PREFERENCE_KEY] !== false,
     email_address: typeof row?.email === 'string' ? row.email : null,
+    // Only an answer is written into the task's chat. Everything else, a failure and its reason
+    // included, stands on the task itself.
     chatId:
-      notice?.status === 'awaiting_approval' ||
-      notice?.status === 'paused' ||
-      notice?.status === 'skipped' ||
-      typeof row?.schedule_chat_id !== 'string'
+      (notice && notice.status !== 'success') || typeof row?.schedule_chat_id !== 'string'
         ? null
         : row.schedule_chat_id,
     startsOnEvents: row?.starts_on_events === true,

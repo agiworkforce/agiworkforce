@@ -140,7 +140,7 @@ function noticeCopy(
       notice.phase === 'reminder'
         ? `${name} will be deleted on ${date}`
         : `${name} is scheduled for deletion`,
-    message: `The owner of the workspace ${name} asked us to delete it on ${date}. Your chats, projects, files, memories, schedules, connections and API keys in it are deleted for good. To keep a copy, export your data in Settings > Privacy before then. The owner can cancel until that date.`,
+    message: `The workspace ${name} will be deleted on ${date}, because its owner asked for it. Your chats, projects, files, memories, schedules, connections and API keys in it are deleted for good. To keep a copy, export your data in Settings > Privacy before then. The owner can cancel until that date.`,
   };
 }
 

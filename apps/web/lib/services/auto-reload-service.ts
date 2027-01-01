@@ -8,6 +8,7 @@ import {
   TOP_UP_CONVERSION,
   TOP_UP_PRESET_AMOUNTS_USD,
   autoReloadConsentText,
+  formatBillingMoney,
   formatCredits,
   isFreeBillingPlanTier,
   quoteTopUp,
@@ -21,6 +22,7 @@ import { grantCreditTopUp } from '@/app/api/stripe-webhook/lib/db';
 import { assertBuyerNotErased } from '@/app/api/stripe-webhook/lib/erased-buyer';
 import { createError } from '@/lib/errors';
 import { escapeHtml } from '@/lib/html-escape';
+import { describePaymentMethod } from '@/features/billing/lib/billing-format';
 import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { logger } from '@/lib/logger';
 import { SITE_URL } from '@/lib/seo/site';
@@ -73,7 +75,7 @@ const EMAIL_FOOTER = 'You are receiving this because you turned on auto-reload.'
 
 const FAILURE_MESSAGES = {
   authentication_required:
-    'Your bank asked you to confirm the payment, which can only happen while you are signed in.',
+    'Your bank asked you to confirm the payment. To do that, sign in and buy credits in Settings > Billing.',
   insufficient_funds: 'Your card did not have enough funds.',
   expired_card: 'Your card has expired.',
   card_declined: 'Your card was declined.',
@@ -142,6 +144,9 @@ interface ReloadFailure {
   attemptId: string;
   reason: AutoReloadFailureReason;
   credits: number | null;
+  /** What the card was asked for, or the pack's price when no charge was made. */
+  price: { cents: number; taxIncluded: boolean } | null;
+  card: Pick<NormalizedCard, 'brand' | 'last4'> | null;
 }
 
 interface ReloadPurchase {
@@ -620,8 +625,47 @@ async function emailReloadFailure(
   }
 }
 
+function describeReloadAttempt(
+  failure: ReloadFailure,
+  credits: number | null,
+  attemptedAt: string | Date | null,
+): string {
+  const pack = credits === null ? 'credits' : formatCredits(credits);
+  const on = (attemptedAt ? new Date(attemptedAt) : new Date()).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const amount = failure.price
+    ? formatBillingMoney(failure.price.cents, RELOAD_CURRENCY, { trimWholeUnits: true })
+    : null;
+  const paid =
+    failure.price?.taxIncluded === true
+      ? `We tried to charge ${amount}${failure.card ? ` to your ${describeReloadCard(failure.card)}` : ''} on ${on} for ${pack}`
+      : `We tried to add ${pack} to your AGI balance on ${on}${amount ? ` for ${amount} plus any tax` : ''}`;
+  return `${paid}, and the payment did not go through.`;
+}
+
+function describeReloadCard(card: Pick<NormalizedCard, 'brand' | 'last4'>): string {
+  return describePaymentMethod({ type: 'card', card });
+}
+
+/** What a refused payment says it asked for, from the figures the charge was made with. */
+function readAttemptedCharge(payment: NormalizedPayment): Pick<ReloadFailure, 'price' | 'card'> {
+  const priceCents = positiveInteger(payment.metadata['price_cents']);
+  const taxCents = Number(payment.metadata['tax_cents']);
+  return {
+    price:
+      priceCents !== null && Number.isSafeInteger(taxCents) && taxCents >= 0
+        ? { cents: priceCents + taxCents, taxIncluded: true }
+        : null,
+    card: payment.failedCard ?? null,
+  };
+}
+
 async function failReload(db: DatabaseAdapter, failure: ReloadFailure): Promise<void> {
-  const [row] = await db.query<{ amount_usd: number }>(
+  const [row] = await db.query<{ amount_usd: number; last_attempt_at: string | Date | null }>(
     `update public.auto_reload_settings
         set enabled = false,
             reload_attempt_id = null,
@@ -631,7 +675,7 @@ async function failReload(db: DatabaseAdapter, failure: ReloadFailure): Promise<
             last_failure_reason = $3,
             updated_at = now()
       where user_id = $1 and reload_attempt_id = $2
-      returning amount_usd`,
+      returning amount_usd, last_attempt_at`,
     [failure.userId, failure.attemptId, failure.reason],
   );
   if (!row) return;
@@ -642,8 +686,7 @@ async function failReload(db: DatabaseAdapter, failure: ReloadFailure): Promise<
   );
 
   const credits = failure.credits ?? topUpUnitsForUsd(row.amount_usd);
-  const attempted = credits === null ? 'credits' : formatCredits(credits);
-  const headline = `We tried to add ${attempted} to your AGI balance, and the payment did not go through. ${FAILURE_MESSAGES[failure.reason]}`;
+  const headline = `${describeReloadAttempt(failure, credits, row.last_attempt_at)} ${FAILURE_MESSAGES[failure.reason]}`;
 
   await recordNotification(db, {
     userId: failure.userId,
@@ -777,6 +820,7 @@ export async function failAutoReloadPayment(
     attemptId,
     reason: paymentFailureReason(payment),
     credits: positiveInteger(payment.metadata['top_up_units']),
+    ...readAttemptedCharge(payment),
   });
 }
 
@@ -878,9 +922,15 @@ async function chargeReload(
     await releaseLease(db, userId, attemptId);
     return 'unavailable';
   }
-  const failure = { userId, attemptId, credits: plan.quote.credits };
+  const uncharged = {
+    userId,
+    attemptId,
+    credits: plan.quote.credits,
+    price: { cents: plan.quote.priceCents, taxIncluded: false },
+    card: instrument.card,
+  };
   if (!instrument.card) {
-    await failReload(db, { ...failure, reason: 'payment_method_missing' });
+    await failReload(db, { ...uncharged, reason: 'payment_method_missing' });
     return 'failed';
   }
 
@@ -893,7 +943,7 @@ async function chargeReload(
       idempotencyKey: `auto-reload-tax:${attemptId}`,
     });
     if (tax.outcome === 'location_missing') {
-      await failReload(db, { ...failure, reason: 'billing_address_missing' });
+      await failReload(db, { ...uncharged, reason: 'billing_address_missing' });
       return 'failed';
     }
     charge = {
@@ -910,6 +960,7 @@ async function chargeReload(
     return 'deferred';
   }
 
+  const failure = { ...uncharged, price: { cents: charge.amountCents, taxIncluded: true } };
   const receiptEmail = (await readProfileEmail(db, userId)) ?? instrument.billingEmail;
   if (!receiptEmail) {
     logger.warn({ userId }, 'Auto-reload charge has no email on file to send its receipt to');
@@ -1005,7 +1056,12 @@ async function recoverReload(
   );
   return resolvePayment(
     db,
-    { userId, attemptId, credits: positiveInteger(payment.metadata['top_up_units']) },
+    {
+      userId,
+      attemptId,
+      credits: positiveInteger(payment.metadata['top_up_units']),
+      ...readAttemptedCharge(payment),
+    },
     payment,
   );
 }
