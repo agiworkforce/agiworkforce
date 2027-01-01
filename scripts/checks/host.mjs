@@ -17,6 +17,7 @@ export const REPLACED_LANES = {
   'test-l1/complete': 'the table of pnpm checks is this verdict',
   'test-l1/coverage-publication-status': 'reports a setting of the GitHub repository',
   'test-l1/upload-coverage': 'publishes the report to Codecov; the floors are in coverage-merge',
+  'evals/quality-signal': 'posts the result to GitHub for the staged release of a model',
   'security-scanning/complete': 'the table of pnpm checks is this verdict',
 };
 

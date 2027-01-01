@@ -43,6 +43,7 @@ export const WEEKLY_WORKFLOWS = [
   'security-scanning.yml',
   'cross-version-compatibility.yml',
   'evals.yml',
+  'web-container-drill.yml',
 ];
 
 const HELP = `Usage: pnpm checks [options]

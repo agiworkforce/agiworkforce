@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -125,4 +125,14 @@ test('a job runs although somebody cleared the queue while it waited', async () 
   writeFileSync(join(dir, 'go'), '');
   await Promise.all([first.done, second.done]);
   assert.deepEqual(order(), ['first', 'second']);
+});
+
+test('a command under the lock can see that it holds a slot, and the slots can be asked for', async () => {
+  await job('told', `echo "held $AGI_HEAVY_JOB" >> "${dir}/order"`).done;
+  assert.deepEqual(order(), ['told', 'held 1']);
+  const asked = spawnSync('bash', [script, '--slots'], {
+    encoding: 'utf8',
+    env: { ...process.env, AGI_HEAVY_SLOTS: '3' },
+  });
+  assert.equal(asked.stdout.trim(), '3');
 });

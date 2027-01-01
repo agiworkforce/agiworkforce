@@ -264,7 +264,7 @@ function readsGithubToken(value) {
 function secretNames(value) {
   const names = new Set();
   for (const text of textsOf(value)) {
-    for (const match of text.matchAll(/secrets\.([A-Za-z0-9_]+)/g)) names.add(match[1]);
+    for (const match of text.matchAll(/(?<![\w-])secrets\.([A-Za-z0-9_]+)/g)) names.add(match[1]);
   }
   return [...names];
 }

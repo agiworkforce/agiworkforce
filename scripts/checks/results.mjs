@@ -51,7 +51,7 @@ export function sortLanes(lanes, replaced) {
     if (lane.planning) continue;
     if (replaced[lane.id]) sorted.replaced.push({ id: lane.id, why: replaced[lane.id] });
     else if (!lane.selected) sorted.untouched.push({ id: lane.id, why: lane.selection });
-    else if (!lane.supported) sorted.skipped.push({ id: lane.id, why: lane.reasons.join('; ') });
+    else if (!lane.supported) sorted.skipped.push({ id: lane.id, why: lane.reasons[0] });
     else sorted.wanted.push(lane);
   }
   return sorted;
