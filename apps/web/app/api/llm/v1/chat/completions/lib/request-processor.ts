@@ -550,6 +550,7 @@ import {
   PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
   readProprietaryShareResetAt,
+  readUnchargedDayMicrousd,
   repeatedRequestRefusal,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
@@ -565,6 +566,7 @@ import {
   type ManagedUsageRequestReservation,
   type PlanUsageRefusalSubject,
 } from '@/lib/services/managed-usage-request-service';
+import { admitSecondTry, endSecondTry } from '@/lib/services/uncharged-day';
 import { keepCreditCallAlive } from '@/lib/services/credit-call-life';
 import {
   REFUSAL_RESET_SHOWN_SURFACES,
@@ -803,6 +805,7 @@ import {
   clientOffersPlanUpgrade,
   planLockedImageRequestNotice,
 } from '@/lib/prompts/plan-locked-request';
+import { asksForSecondTry, secondTryNotMade } from './second-try';
 import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
@@ -4814,20 +4817,28 @@ export async function processRequest(
   options: ProcessRequestOptions = {},
 ): Promise<ProcessResult> {
   const promotion: { turn: FreeModelPromotionTurn | null } = { turn: null };
-  const held: HeldReservation = { reservation: null };
+  const held: HeldReservation = { reservation: null, secondTry: null };
+  let settlesLater = false;
   try {
     const result = await processAdmittedRequest(request, auth, options, promotion, held);
     if (!result.ok) await promotion.turn?.hold.releaseUnlessHandedOver();
+    else settlesLater = Boolean(result.managedUsage ?? result.freeTrial);
     return result;
   } catch (error) {
     await promotion.turn?.hold.releaseUnlessHandedOver();
     await releaseUnownedReservation(held.reservation, auth.userId);
     throw error;
+  } finally {
+    if (held.secondTry !== null && !settlesLater) {
+      await endSecondTry({ userId: auth.userId, requestId: held.secondTry });
+    }
   }
 }
 
 interface HeldReservation {
   reservation: ManagedUsageRequestReservation | null;
+  /** The key of a second try that was given its place, which its settlement gives back. */
+  secondTry: string | null;
 }
 
 /**
@@ -5099,6 +5110,21 @@ async function processAdmittedRequest(
   scopedDbPromise.catch(() => {});
 
   const contextPolicyScope = await scopedDbPromise;
+  // Before anything is held or asked: a second try an app makes by itself has to stay free.
+  if (chatRequest.stream && callerSurface !== 'api' && asksForSecondTry(request)) {
+    const admitted = await admitSecondTry({
+      userId,
+      requestId,
+      allowanceMicrousd: await readUnchargedDayMicrousd(
+        contextPolicyScope.db,
+        userId,
+        subscription.plan_tier,
+      ),
+      leaseSeconds: resolveManagedUsageLeaseSeconds(chatRequest),
+    });
+    if (!admitted) return { ok: false, response: secondTryNotMade(request, pickedModel) };
+    held.secondTry = requestId;
+  }
   if (auth.apiKeyId && request.headers.has('idempotency-key')) {
     try {
       requestId = await managedUsageAttemptKey(userId, requestId, managedRequestHash);
@@ -8376,6 +8402,7 @@ async function processAdmittedRequest(
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
         }),
       );
+      if (held.secondTry !== null) managedUsage.secondTry = true;
       held.reservation = managedUsage;
       if (creditFunded) keepCreditCallAlive(managedUsage);
       // The share was read before routing; a turn that spent its last part
@@ -9299,6 +9326,7 @@ async function processAdmittedRequest(
     }
 
     freeTrial = trialReservationResult.reservation;
+    if (held.secondTry !== null) freeTrial.secondTry = true;
     if (freeTrial.promotion) promotionTurn?.hold.handOver();
     const fitted = applyFreeTrialProviderBudget({
       reservation: freeTrial,

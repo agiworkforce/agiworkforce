@@ -1105,7 +1105,7 @@
       "replaced": "Sostituisce {{model}}, che non ha potuto rispondere.",
       "share": "{{share}} di questo Council",
       "stopConfirm": "Interrompi agente",
-      "stopDetail": "La risposta in corso va persa e il Council prosegue senza di lui. L’operazione non si può annullare.",
+      "stopDetail": "La risposta in corso resta incompleta e il Council prosegue senza di lui. L’operazione non si può annullare.",
       "stopTitle": "Interrompere {{agent}}?",
       "tokens": "{{input}} token in ingresso, {{output}} in uscita",
       "version": "versione {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Continua",
       "confirm": "Interrompi Council",
-      "description": "Le risposte in corso vanno perse e non c’è una risposta finale. L’utilizzo finora conta comunque.",
+      "description": "Le risposte in corso restano incomplete e non c’è una risposta finale. L’utilizzo finora conta comunque.",
       "title": "Interrompere questo Council?"
     },
     "switch": {
@@ -1559,5 +1559,22 @@
     "saving": "Salvataggio…",
     "saveChanges": "Salva modifiche",
     "createTask": "Crea attività"
+  },
+  "usageWarning": {
+    "extraUsage": "Ora usi l'utilizzo extra, {{credits}} crediti rimasti",
+    "freeLimitReached": "Limite Free raggiunto.",
+    "limitReached": "Limite raggiunto.",
+    "nearFree": "Per ora sei vicino al limite Free",
+    "reachedFree": "Per ora hai raggiunto il limite Free",
+    "reachedPeriod": "Limite del periodo di fatturazione raggiunto",
+    "reachedProprietary": "Quota dei modelli proprietari esaurita",
+    "reachedSession": "Per ora hai raggiunto il tuo limite",
+    "reachedWeek": "Limite settimanale raggiunto",
+    "resets": "Si reimposta: {{moment}}",
+    "seePlans": "Vedi i piani",
+    "usedPeriod": "{{percent}}% usato in questo periodo",
+    "usedProprietary": "{{percent}}% della quota dei modelli proprietari usato",
+    "usedSession": "{{percent}}% usato in questa sessione",
+    "usedWeek": "{{percent}}% usato questa settimana"
   }
 }

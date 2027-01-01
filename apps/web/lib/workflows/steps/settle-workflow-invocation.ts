@@ -29,7 +29,17 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import { earlierTurnStands } from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
-import { failureIsUncharged } from '@/app/api/llm/v1/chat/completions/lib/turn-charge';
+import {
+  failureIsUncharged,
+  type FailedTurnEnd,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-charge';
+import {
+  eventCarriesReasoning,
+  eventDelivers,
+  providerRanTool,
+  researchDeliveredNothing,
+  TOOL_ACTIVITY_EVENT_TYPES,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-delivery';
 import { unfinishedStepCopy } from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
 import {
   buildPersistedTurnResearch,
@@ -286,30 +296,12 @@ const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
 
 /*
  * What the run's journal shows about tools and sources, for the ads facts. Any
- * tool event counts as use, a call the model only drafted (`tool-use-start`,
- * `caller-tools-requested`) included, as do a provider-run tool, a changed or
- * attached file and an approval, input or device request. The journal holds no
+ * tool event counts as use (`TOOL_ACTIVITY_EVENT_TYPES`). The journal holds no
  * event for a page fetch or code run the provider made inside its own turn, so
  * the provider's billed count of one, from this leg's usage, counts too.
  * Absence counts as "none" only when the journal holds the turn's normal
  * closing stop, so a journal that was cut short reads as unknown.
  */
-const AD_TOOL_EVENT_TYPES: ReadonlySet<string> = new Set([
-  'tool-use-start',
-  'caller-tools-requested',
-  'server-tool-use',
-  'server-tool-result',
-  'tool-execution-queued',
-  'tool-execution-start',
-  'tool-execution-end',
-  'command-started',
-  'file-changed',
-  'turn-diff',
-  'artifact-produced',
-  'approval-requested',
-  'input-requested',
-  'device-step-requested',
-]);
 const AD_NORMAL_STOP_REASONS: ReadonlySet<string> = new Set([
   'end-turn',
   'stop-sequence',
@@ -321,14 +313,6 @@ type LegToolUsage = Pick<
   'inputTokens' | 'outputTokens' | 'webSearchRequests' | 'webFetchRequests' | 'hostedCodeExecution'
 >;
 
-function providerRanTool(usage: LegToolUsage): boolean {
-  return (
-    (usage.webSearchRequests ?? 0) > 0 ||
-    (usage.webFetchRequests ?? 0) > 0 ||
-    usage.hostedCodeExecution !== undefined
-  );
-}
-
 function adJournalEvidence(
   envelopes: readonly AgentEventEnvelope[],
   searchResultCount: number,
@@ -338,7 +322,7 @@ function adJournalEvidence(
     ({ event }) => event.type === 'stop' && AD_NORMAL_STOP_REASONS.has(event.reason),
   );
   const toolRan =
-    providerToolRan || envelopes.some(({ event }) => AD_TOOL_EVENT_TYPES.has(event.type));
+    providerToolRan || envelopes.some(({ event }) => TOOL_ACTIVITY_EVENT_TYPES.has(event.type));
   const sourced =
     searchResultCount > 0 || envelopes.some(({ event }) => event.type === 'source-list');
   return {
@@ -398,6 +382,51 @@ async function readRunStreamEvidence(
       "The run's steps and sources could not be rebuilt; the turn is saved without them",
     );
     return { streamEvidence: undefined, adEvidence: undefined, failure: undefined };
+  }
+}
+
+/**
+ * What a failed run had given the person, across its legs. Undefined when the journal cannot say:
+ * the run is then charged for what it used.
+ */
+async function failedRunEnd(
+  db: ReturnType<typeof getNeonDb>,
+  input: CloudAgentWorkflowInput,
+  usage: LegToolUsage,
+): Promise<FailedTurnEnd | undefined> {
+  try {
+    const scopedDb = createClaimedUserScopedDb(db, {
+      userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
+    });
+    if (input.research) {
+      const report = await readRunResearchReport(scopedDb, {
+        userId: input.userId,
+        requestId: input.processed.requestId,
+      });
+      return report
+        ? { deliveredNothing: researchDeliveredNothing(report), reasoningDelivered: false }
+        : undefined;
+    }
+    const rows = await scopedDb.query<{ envelope: unknown }>(SELECT_RUN_EVENT_ENVELOPES_SQL, [
+      input.runId,
+      input.userId,
+    ]);
+    const events = rows.flatMap((row) => {
+      const envelope = parseAgentEventDelta(row.envelope);
+      return envelope ? [envelope.event] : [];
+    });
+    if (events.length === 0 || events.length < rows.length) return undefined;
+    return {
+      deliveredNothing: !providerRanTool(usage) && !events.some(eventDelivers),
+      reasoningDelivered: events.some(eventCarriesReasoning),
+    };
+  } catch (error) {
+    logger.warn(
+      { error, runId: input.runId },
+      'What a failed run had delivered could not be read; it is charged for what it used',
+    );
+    return undefined;
   }
 }
 
@@ -544,7 +573,7 @@ async function settleBilling(
   outcome: WorkflowTerminalOutcome,
   usage: Awaited<ReturnType<typeof getCloudAgentExecutionUsage>>,
   errorClass: string | undefined,
-  uncharged: boolean,
+  { uncharged, neverCharged }: { uncharged: boolean; neverCharged: boolean },
 ): Promise<{ costCents: number | null; costMicrousd: number | null }> {
   const provider = serving.provider;
   const model = serving.chatRequest.model;
@@ -567,7 +596,7 @@ async function settleBilling(
       reason: `cloud_agent_workflow_${outcome}`,
       cancelled: outcome === 'cancelled' || outcome === 'failed',
       stopped: outcome === 'cancelled',
-      ...(uncharged ? { uncharged } : {}),
+      ...(uncharged ? { uncharged, neverCharged } : {}),
       attempt,
     });
     return {
@@ -583,6 +612,7 @@ async function settleBilling(
     // would leave free budget reserved against a turn that is no longer running.
     outcome: outcome === 'awaiting_input' || outcome === 'paused' ? 'completed' : outcome,
     attempt,
+    ...(neverCharged ? { neverCharged } : {}),
     provider,
     model,
     cost: (uncharged ? absorbedTurnCost : observedTurnCost)(usage, { provider, model }),
@@ -641,6 +671,8 @@ export interface WorkflowSafetyStop {
   readonly declinedSentenceShown?: boolean;
   /** The run ended on a safety stop, before or after some text: no ad facts. */
   readonly safetyStopped?: boolean;
+  /** The step that ended the run failed on the provider's side alone (`ToolLoopOptions.onProviderFault`). */
+  readonly providerFault?: boolean;
 }
 
 /** The class a provider block was always settled under (`classifyEmptyTurn`). */
@@ -662,6 +694,13 @@ export async function settleWorkflowInvocation(
     runId: input.runId,
     billingIdempotencyKey: billingLedgerKey,
   });
+  const uncharged =
+    outcome === 'failed' &&
+    failureIsUncharged(
+      input.processed as ProcessedRequest,
+      errorClass,
+      await failedRunEnd(db, input, usage),
+    );
   const { costCents, costMicrousd } = await settleBilling(
     db,
     input.billing,
@@ -670,7 +709,7 @@ export async function settleWorkflowInvocation(
     declined ? 'failed' : outcome,
     usage,
     declined ? SAFETY_DECLINED_ERROR_CLASS : errorClass,
-    outcome === 'failed' && failureIsUncharged(input.processed as ProcessedRequest, errorClass),
+    { uncharged, neverCharged: uncharged && safetyStop.providerFault === true },
   );
 
   if (servingRequest.freeLane && usage.providerCalls > 0) {

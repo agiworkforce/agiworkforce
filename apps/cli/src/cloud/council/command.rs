@@ -17,7 +17,7 @@ use crate::{structured_output, DestructiveDecision, OutputFormat, StructuredOutp
 
 const INTERRUPTED: i32 = 130;
 const START_QUESTION: &str = "Start this council?";
-const STOP_QUESTION: &str = "Stop this council? Answers still being written are lost and no final answer is written. What it already used stays used.";
+const STOP_QUESTION: &str = "Stop this council? Answers still being written stay unfinished and no final answer is written. What it already used stays used.";
 const CONTINUE_QUESTION: &str =
     "Go on from this council? It uses more, and if it reaches a new answer, that replaces the one in the chat for good.";
 
@@ -87,7 +87,7 @@ enum CouncilSubcommand {
         #[arg(long)]
         json: bool,
     },
-    /// Stop a council. What is being written is lost.
+    /// Stop a council. What is being written stays unfinished.
     Stop {
         /// Council id, as `agi council` prints it.
         run: String,
@@ -586,7 +586,7 @@ async fn stop(
     match crate::resolve_destructive_decision(yes, crate::interactive::can_prompt()) {
         DestructiveDecision::Proceed => {}
         DestructiveDecision::Refuse => anyhow::bail!(
-            "The council was not stopped: this run cannot ask first. Answers still being written would be lost and no final answer written. Re-run with --yes to stop it."
+            "The council was not stopped: this run cannot ask first. Answers still being written would stay unfinished and no final answer written. Re-run with --yes to stop it."
         ),
         DestructiveDecision::Prompt => {
             if !crate::output::confirm(STOP_QUESTION, false) {

@@ -151,7 +151,12 @@ import {
   observedProviderUsageLedgerMicrousd,
 } from '@/lib/services/managed-usage-accounting-service';
 import { nativeServerToolMicrousdPerRequest } from '@/lib/web-search/native-search-pricing';
-import { buildManagedAgentStream, managedAgentReportedFailureCode } from './managed-agent-stream';
+import type { PersistedResearchReport } from '@/lib/services/research-report-service';
+import {
+  buildManagedAgentStream,
+  managedAgentReportedFailureCode,
+  type ManagedAgentStreamInput,
+} from './managed-agent-stream';
 import { recordStoppedRunAssistantTurn } from './stopped-run-turn';
 import type { ProcessedRequest } from './request-processor';
 import {
@@ -758,7 +763,12 @@ describe('managed agent stream', () => {
     expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         outcome: 'failed',
-        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: spent },
+        cost: {
+          tokenMicrousd: 0,
+          toolMicrousd: 0,
+          absorbedMicrousd: spent,
+          oneCallMicrousd: spent,
+        },
       }),
     );
 
@@ -1296,8 +1306,89 @@ describe('managed agent stream', () => {
       attempt: { outcome: 'failed' },
       provider: 'anthropic',
       model: 'claude-test',
-      cost: { tokenMicrousd: 0, toolMicrousd: 0 },
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 0, oneCallMicrousd: 0 },
       usage: expect.objectContaining({ totalTokens: 0 }),
+    });
+  });
+
+  describe('what a turn that failed had delivered', () => {
+    const spent = () => ({
+      ...createObservedProviderUsage(),
+      providerCalls: 1,
+      inputTokens: 4_000,
+      outputTokens: 600,
+    });
+    const settledAs = async (
+      generator: AsyncGenerator<Uint8Array>,
+      over: Partial<ManagedAgentStreamInput> = {},
+    ) => {
+      finalize.mockClear();
+      await readAll(
+        buildManagedAgentStream({
+          generator,
+          processed,
+          usage: spent(),
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+          ...over,
+        }),
+      );
+      expect(finalize).toHaveBeenCalledTimes(1);
+      return finalize.mock.calls[0]?.[0] as { uncharged?: boolean };
+    };
+    const report = (over: Partial<PersistedResearchReport>): PersistedResearchReport => ({
+      id: '0190a000-0000-7000-8000-00000000000a',
+      queryId: 'request-failed-research',
+      userId: 'user-fixture',
+      requestId: 'request-failed-research',
+      query: 'Which pilot lines shipped in 2026?',
+      title: '',
+      summary: '',
+      content: '',
+      citations: [],
+      steps: [],
+      status: 'failed',
+      sourcesConsulted: 0,
+      createdAt: '2026-09-13T00:00:00.000Z',
+      updatedAt: '2026-09-13T00:01:34.000Z',
+      ...over,
+    });
+
+    it('charges nothing when it delivered nothing', async () => {
+      expect(await settledAs(failedGenerator())).toMatchObject({ uncharged: true });
+    });
+
+    it('charges what it used once a tool was at work', async () => {
+      async function* toolThenFailure(): AsyncGenerator<Uint8Array> {
+        yield* canonicalTerminalGenerator([
+          { type: 'tool-use-start', toolUseId: 'call-1', name: 'web_search' },
+        ]);
+        yield* failedGenerator();
+      }
+      expect(await settledAs(toolThenFailure())).not.toHaveProperty('uncharged');
+    });
+
+    it('charges what it used when the provider searched inside its own turn', async () => {
+      const usage = { ...spent(), webSearchRequests: 2 };
+      expect(await settledAs(failedGenerator(), { usage })).not.toHaveProperty('uncharged');
+    });
+
+    it('charges nothing for research that failed with no source and no report', async () => {
+      async function* failedResearch(): AsyncGenerator<Uint8Array> {
+        yield new TextEncoder().encode(
+          `data: ${JSON.stringify({
+            choices: [{ delta: { content: 'Deep research could not complete.' } }],
+          })}\n\n`,
+        );
+        yield* failedGenerator();
+      }
+      const settled = await settledAs(failedResearch(), { getResearchReport: () => report({}) });
+      expect(settled).toMatchObject({ uncharged: true });
+
+      const withSources = await settledAs(failedResearch(), {
+        getResearchReport: () => report({ sourcesConsulted: 12 }),
+      });
+      expect(withSources).not.toHaveProperty('uncharged');
     });
   });
 

@@ -177,6 +177,7 @@ import {
 import {
   classifyEmptyTurn,
   isBlockedFinishReason,
+  isCleanFinishReason,
   isCancelledFinishReason,
   isEmptyTurnOutput,
   isMaxOutputFinishReason,
@@ -502,13 +503,14 @@ import {
   createAbsorbedAttemptAccumulator,
   createObservedProviderUsage,
   providerAttemptWasAbandoned,
-  recordAbandonedProviderAttempt,
   hasObservedProviderUsage,
   mergeObservedProviderUsage,
   observedProviderCostMicrousd,
   observedTurnCost,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
+import { ungivenStepStaysUncharged } from './ungiven-step';
 import {
   createAgentEventStreamEmitter,
   createPublicTextDeltaProjector,
@@ -711,7 +713,10 @@ import {
   type FreeTrialReservation,
   type FreeTrialToolSpend,
 } from '@/lib/services/free-trial-service';
-import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
+import {
+  ManagedUsageRequestError,
+  type AbsorbedManagedUsageReason,
+} from '@/lib/services/managed-usage-request-service';
 import {
   CHAT_TOOL_LOOP_BUDGET_MS,
   FUNCTION_TEARDOWN_RESERVE_MS,
@@ -1004,6 +1009,9 @@ export interface ToolLoopProviderExecution {
   failureUsage: () => ObservedProviderUsage | null;
 }
 
+/** How long a turn waits for the provider step its reader left to end. */
+const LEFT_STEP_END_MS = 500;
+
 // The opening attempt keeps the bare step key so receipts written before rotation existed still replay.
 /** One provider attempt's spend, held apart from the turn's billed usage. */
 interface AttemptSpend {
@@ -1011,6 +1019,8 @@ interface AttemptSpend {
   servedBy: ProcessedRequest;
   usage: ObservedProviderUsage;
   pricing: { provider: string; model: string; routeId: string | null };
+  /** We left the attempt while the provider worked on it. */
+  abandoned?: boolean;
 }
 
 export { providerAttemptOperationKey };
@@ -1133,6 +1143,8 @@ export interface ToolLoopOptions {
    * and so ends on the refusal finish instead.
    */
   onSafetyDeclined?: (details: ToolLoopSafetyDeclined) => void;
+  /** The step that ends the run failed on the provider's side alone (`errorIsProviderFailure`). */
+  onProviderFault?: (fault: boolean) => void;
   onCallerToolCheckpoint?: (
     checkpoint: ToolLoopCallerCheckpoint,
   ) => Promise<{ events: AgentEventEnvelope[] }>;
@@ -5895,6 +5907,12 @@ export async function* runToolLoop(
     await options.onProviderAttemptAbsorbed?.(spend.attemptRef, microusd);
   }
 
+  /** Ends the provider step under way when the turn is read no further. */
+  const readerLeft = new AbortController();
+  const stepSignal = options.signal
+    ? AbortSignal.any([options.signal, readerLeft.signal])
+    : readerLeft.signal;
+
   async function runProviderStepWithFailover(
     step: number,
     stepRequest: ProcessedRequest['llmRequest'],
@@ -5917,24 +5935,44 @@ export async function* runToolLoop(
     // the step gives up (BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01 is the
     // owner's call on that remainder).
     let failedAttempt: AttemptSpend | null = null;
+    const bookAbsorbed = async (
+      spend: AttemptSpend,
+      reason: AbsorbedManagedUsageReason,
+    ): Promise<void> => {
+      if (processed.managedUsage) {
+        const absorbed = createAbsorbedAttemptAccumulator();
+        absorbed.note(spend.attemptRef, reason, spend.usage, spend.pricing);
+        await absorbed.flush(processed.managedUsage);
+        await options.onProviderAttemptAbsorbed?.(spend.attemptRef);
+        return;
+      }
+      if (!processed.freeTrial || processed.freeTrial.unmetered) return;
+      const microusd =
+        observedProviderCostMicrousd(spend.usage, spend.pricing) +
+        (spend.usage.absorbedMicrousd ?? 0);
+      addAbsorbedSpend(observedUsage, microusd);
+      await options.onProviderAttemptAbsorbed?.(spend.attemptRef, microusd);
+    };
     const absorbAttempt = async (spend: AttemptSpend | null, nextProcessed: ProcessedRequest) => {
-      if (spend && processed.pageRepairAbsorbed) return absorbPageRepair(spend);
-      const reservation = processed.managedUsage;
-      if (!spend || !reservation) return;
-      const absorbed = createAbsorbedAttemptAccumulator();
-      absorbed.note(
-        spend.attemptRef,
-        nextProcessed === spend.servedBy ? 'attempt_retried' : 'attempt_rotated',
-        spend.usage,
-        spend.pricing,
+      if (!spend) return;
+      if (processed.pageRepairAbsorbed) return absorbPageRepair(spend);
+      await bookAbsorbed(
+        spend,
+        spend.abandoned
+          ? 'attempt_abandoned'
+          : nextProcessed === spend.servedBy
+            ? 'attempt_retried'
+            : 'attempt_rotated',
       );
-      await absorbed.flush(reservation);
-      await options.onProviderAttemptAbsorbed?.(spend.attemptRef);
     };
     const billFailedAttempt = async (spend: AttemptSpend | null): Promise<void> => {
       if (!spend) return;
       if (processed.pageRepairAbsorbed) await absorbPageRepair(spend);
       else mergeObservedProviderUsage(observedUsage, spend.usage);
+    };
+    const giveUp = async (spend: AttemptSpend | null, error: unknown): Promise<void> => {
+      if (!stepSignal.aborted && errorIsProviderFailure(error)) options.onProviderFault?.(true);
+      await billFailedAttempt(spend);
     };
     for (;;) {
       failedAttempt = null;
@@ -6040,14 +6078,53 @@ export async function* runToolLoop(
         ),
         tokenSource: 'estimated' as const,
       });
+      const attemptPricing = {
+        provider: attemptProcessed.provider,
+        model: attemptRequest.model,
+        routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+      };
       const estimateUnreportedUsage = (): void => {
         if (stepUsage.providerCalls > 0 || !stepSink.text.trim()) return;
-        accumulateObservedProviderUsage(stepUsage, unreportedUsage(), {
-          provider: attemptProcessed.provider,
-          model: attemptRequest.model,
-          routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-        });
+        accumulateObservedProviderUsage(stepUsage, unreportedUsage(), attemptPricing);
       };
+      /**
+       * Counts a step that gave nothing and came without the provider's counts. While the account's
+       * day for uncharged turns has room the estimate is booked as absorbed, and after that it is
+       * usage like any other. The step's receipt carries the result, so a run that goes on in
+       * another process settles the same.
+       */
+      const countUngivenStep = async (neverCharged: boolean): Promise<void> => {
+        const estimated = createObservedProviderUsage();
+        accumulateObservedProviderUsage(estimated, unreportedUsage(), attemptPricing);
+        const attemptRef = providerAttemptOperationKey(step, attempt);
+        const costMicrousd = observedProviderCostMicrousd(estimated, attemptPricing);
+        // A Free turn that was given nothing yet is asked about once, whole, where it settles.
+        const settlementAsks =
+          !processed.managedUsage && runHold.spent(({ providerCalls }) => providerCalls) === 0;
+        if (
+          processed.pageRepairAbsorbed ||
+          !(
+            settlementAsks ||
+            (await ungivenStepStaysUncharged(processed, { attemptRef, costMicrousd, neverCharged }))
+          )
+        ) {
+          mergeObservedProviderUsage(stepUsage, estimated);
+        } else if (processed.managedUsage) {
+          const absorbed = createAbsorbedAttemptAccumulator();
+          absorbed.note(attemptRef, 'attempt_abandoned', estimated, attemptPricing);
+          await absorbed.flush(processed.managedUsage);
+        } else if (processed.freeTrial && !processed.freeTrial.unmetered) {
+          addAbsorbedSpend(stepUsage, costMicrousd);
+        }
+      };
+      /** A provider that refused the call has billed nothing, and a block releases the hold. */
+      const failedUngiven = (error: unknown): boolean =>
+        stepUsage.providerCalls === 0 &&
+        !stepSink.text.trim() &&
+        (providerAttemptWasAbandoned(error, stepSignal) ||
+          stepSink.openingUsage !== undefined ||
+          Boolean(stepSink.thinkingText)) &&
+        !isStructuredSafetyStop(classifyError(error));
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
           markTurnTiming(TURN_TIMING_SEGMENT.providerDispatch);
@@ -6105,7 +6182,7 @@ export async function* runToolLoop(
               );
             },
             streamDeadlineMs,
-            options.signal,
+            stepSignal,
             nestedDeadlineMs(firstTokenMs, streamDeadlineMs, 0),
             PROVIDER_FIRST_TOKEN_DEADLINE_MS,
           );
@@ -6125,6 +6202,20 @@ export async function* runToolLoop(
           if (collected.finishReason === null && processed.answersWithoutTools) {
             estimateUnreportedUsage();
           }
+          if (
+            stepUsage.providerCalls === 0 &&
+            !stepSink.text.trim() &&
+            collected.pendingToolCalls.length === 0 &&
+            collected.generatedFileRefs.length === 0 &&
+            !isBlockedFinishReason(collected.finishReason)
+          ) {
+            // A developer API caller owns the empty answer of a call that ended.
+            if (processed.chatSurface === 'api' && isCleanFinishReason(collected.finishReason)) {
+              accumulateObservedProviderUsage(stepUsage, unreportedUsage(), attemptPricing);
+            } else {
+              await countUngivenStep(false);
+            }
+          }
           return {
             ...collected,
             thinkingBlocks: stepSink.thinkingBlocks,
@@ -6138,33 +6229,20 @@ export async function* runToolLoop(
           };
         } catch (error) {
           estimateUnreportedUsage();
-          if (
-            processed.managedUsage &&
-            stepUsage.providerCalls === 0 &&
-            !stepSink.text.trim() &&
-            providerAttemptWasAbandoned(error, options.signal)
-          ) {
-            await recordAbandonedProviderAttempt({
-              reservation: processed.managedUsage,
-              attemptRef: providerAttemptOperationKey(step, attempt),
-              usage: unreportedUsage(),
-              pricing: {
-                provider: attemptProcessed.provider,
-                model: attemptRequest.model,
-                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-              },
-            });
+          if (failedUngiven(error)) {
+            await countUngivenStep(!stepSignal.aborted && errorIsProviderFailure(error));
           }
-          if (processed.managedUsage || processed.pageRepairAbsorbed) {
+          if (
+            processed.managedUsage ||
+            processed.pageRepairAbsorbed ||
+            stepUsage.absorbedMicrousd !== undefined
+          ) {
             failedAttempt = {
               attemptRef: providerAttemptOperationKey(step, attempt),
               servedBy: attemptProcessed,
               usage: stepUsage,
-              pricing: {
-                provider: attemptProcessed.provider,
-                model: attemptRequest.model,
-                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-              },
+              pricing: attemptPricing,
+              abandoned: providerAttemptWasAbandoned(error, stepSignal),
             };
           } else {
             mergeObservedProviderUsage(observedUsage, stepUsage);
@@ -6176,11 +6254,7 @@ export async function* runToolLoop(
         attemptRef: providerAttemptOperationKey(step, attempt),
         servedBy: attemptProcessed,
         usage: result.usage,
-        pricing: {
-          provider: attemptProcessed.provider,
-          model: attemptRequest.model,
-          routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-        },
+        pricing: attemptPricing,
       });
       try {
         const result = options.providerExecutor
@@ -6191,7 +6265,8 @@ export async function* runToolLoop(
               attempt,
               request: attemptRequest,
               execute: executeProviderStep,
-              failureUsage: () => (stepUsage.providerCalls > 0 ? stepUsage : null),
+              failureUsage: () =>
+                stepUsage.providerCalls > 0 || stepUsage.absorbedMicrousd ? stepUsage : null,
             })
           : await executeProviderStep();
         if (result.outsideContentSeen) turnTrust.noteJournaledProviderContent();
@@ -6356,7 +6431,7 @@ export async function* runToolLoop(
           err instanceof SharedProviderStreamDeadlineError ||
           releasedLinesToClient
         ) {
-          await billFailedAttempt(thrownAttempt);
+          await giveUp(thrownAttempt, err);
           throw err;
         }
         const classified = classifyError(err);
@@ -6406,7 +6481,7 @@ export async function* runToolLoop(
           step > FIRST_PROVIDER_STEP &&
           processed.chatSurface === 'web' &&
           (processed.freeLane || processed.freeTrial) &&
-          !options.signal?.aborted &&
+          !stepSignal.aborted &&
           isFreePostToolSameRouteRetryEligible(err)
         ) {
           freePostToolAvailabilityRetryUsed = true;
@@ -6452,7 +6527,7 @@ export async function* runToolLoop(
                 attempt: sameRouteTries,
                 roomMs: Math.min(firstTokenRoomMs(), maxDurationMs - (now() - startedAt)),
               },
-              options.signal,
+              stepSignal,
             ))
           ) {
             sameRouteTries += 1;
@@ -6472,7 +6547,7 @@ export async function* runToolLoop(
             identity = nextOperationAttempt(identity);
             continue;
           }
-          await billFailedAttempt(thrownAttempt);
+          await giveUp(thrownAttempt, err);
           throw rootQuotaExhaustedError && classified.category !== 'quota_exhausted'
             ? rootQuotaExhaustedError
             : err;
@@ -9886,12 +9961,14 @@ export async function* runToolLoop(
         repairsPage &&
         (processed.managedUsage !== undefined ||
           (processed.freeTrial !== undefined && !processed.freeTrial.unmetered));
+      let stepUnderWay: Promise<ToolLoopProviderStepResult> | null = null;
       try {
         const liveLines = createLiveLineQueue<CollectedProviderLine>();
         paragraphBreakPending = step > FIRST_PROVIDER_STEP && deliveredTextTail.trim().length > 0;
         const stepPromise = runProviderStepWithFailover(step, stepRequest, (entry) =>
           liveLines.push(entry),
         );
+        stepUnderWay = stepPromise;
         stepPromise.then(
           () => liveLines.close(),
           (error: unknown) => liveLines.close(error),
@@ -9908,6 +9985,7 @@ export async function* runToolLoop(
           const begins = earlierTurnStands && providerLineAnswers(entry);
           if (begins) await shouldStopForCancellation();
           if (options.signal?.aborted) {
+            stepUnderWay = null;
             const completed = await stepPromise.catch(() => undefined);
             if (completed && !processed.pageRepairAbsorbed) {
               mergeObservedProviderUsage(observedUsage, completed.usage);
@@ -9983,6 +10061,7 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
+        stepUnderWay = null;
         // A step read back from the journal has no lines.
         if (!isEmptyProviderStep(providerStep) && !(yield* takesEarlierTurnsPlace())) return;
         warnWhenInputPassesPriceThreshold({
@@ -10057,6 +10136,7 @@ export async function* runToolLoop(
           );
         }
       } catch (err) {
+        stepUnderWay = null;
         if (options.shouldPropagateExecutionError?.(err)) throw err;
         yield* emitNarrationDecision(narrationHold.release());
         if (options.signal?.aborted) {
@@ -10188,6 +10268,20 @@ export async function* runToolLoop(
         }
         yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
         return;
+      } finally {
+        // A reader who left between two lines: what the step had used is known before the turn settles.
+        if (stepUnderWay) {
+          readerLeft.abort();
+          const completed = await Promise.race([
+            (stepUnderWay as Promise<ToolLoopProviderStepResult>).catch(() => undefined),
+            new Promise<undefined>((resolve) => {
+              setTimeout(() => resolve(undefined), LEFT_STEP_END_MS);
+            }),
+          ]);
+          if (completed && !processed.pageRepairAbsorbed) {
+            mergeObservedProviderUsage(observedUsage, completed.usage);
+          }
+        }
       }
 
       if (holdForRequiredFreeExecution && heldProviderOverflow) {

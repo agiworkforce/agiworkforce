@@ -19,7 +19,7 @@ import {
   type LiveVoiceToolDecision,
   type LiveVoiceToolFile,
 } from '@agiworkforce/cloud-contracts';
-import { formatUsageResetIn } from '@agiworkforce/types';
+import { usageResetNotice } from '@/lib/usage-reset-moment';
 import {
   liveVoiceLanguageInstruction,
   liveVoicePaceInstruction,
@@ -299,7 +299,7 @@ const LIMIT_REACHED: Readonly<Record<string, string>> = {
 
 function limitNotice(code: string | undefined, resetsAt: string | undefined): string | null {
   const reached = code ? LIMIT_REACHED[code] : undefined;
-  const reset = formatUsageResetIn(resetsAt);
+  const reset = usageResetNotice(resetsAt);
   return reached && reset ? `${reached}. ${reset}.` : null;
 }
 

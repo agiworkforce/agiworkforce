@@ -79,6 +79,7 @@ vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
   drainToLlmResponse: vi.fn(),
+  partialCallOf: vi.fn(() => undefined),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/capability-preamble', async (importOriginal) => {
   const actual = await importOriginal<ScanModule4>();
@@ -609,6 +610,26 @@ describe('scheduled managed agent executor', () => {
     ).rejects.toThrow(/provider unavailable/i);
     expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+    );
+    expect(finalizeManagedUsageRequest).not.toHaveBeenCalledWith(
+      expect.objectContaining({ absorbedProviderCostMicrousd: expect.anything() }),
+    );
+  });
+
+  it('books an estimate for a call we left before its first word, and charges nothing', async () => {
+    vi.mocked(drainToLlmResponse).mockRejectedValueOnce(
+      Object.assign(new Error('out of time'), { name: 'TimeoutError' }),
+    );
+
+    await expect(
+      executeScheduledAgent(task, new AbortController().signal, 'run-left', executionScope),
+    ).rejects.toThrow(/out of time/i);
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        absorbedProviderCostMicrousd: expect.any(Number),
+      }),
     );
   });
 });

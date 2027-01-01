@@ -25,7 +25,7 @@ import {
   openNewChatUrl,
 } from '@/features/chat/lib/conversation-path';
 import { useConnectIntentContinuation } from '@/features/chat/hooks/useConnectIntentContinuation';
-import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
+import { useUsageWarning } from '@/features/chat/hooks/use-usage-warning';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
 import { clientProvisionalTitle, serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
@@ -126,7 +126,6 @@ import { takeConversationSend } from '@agiworkforce/client-runtime';
 import {
   describeUsageWindow,
   getWorstUsageWindow,
-  readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
 import {
@@ -138,11 +137,9 @@ import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last
 import {
   canUseCapabilityWithCredits,
   LOWEST_PAID_PLAN_TIER,
-  extraUsageCreditsOf,
   isAutoModeModelId,
   paywallLimitHeadline,
   SAFETY_DECLINED_ANSWER,
-  selectUsageWarning,
 } from '@agiworkforce/types';
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
@@ -2041,54 +2038,29 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   /*
    * The one limit worth warning about, named in prose above the composer, so
    * the first signal a user gets is not a refused message mid-task.
-   * `selectUsageWarning` picks the BINDING
+   * `useUsageWarning` picks the BINDING
    * bucket rather than the worst percentage with no name attached, which is
    * what `getWorstUsagePercent` (used by the sidebar widget) has to discard.
    */
   const promotedModelActive =
     freeModelPromotion !== null && activeModelId === freeModelPromotion.modelId;
-  const usageWarning = useMemo(
-    () =>
-      promotedModelActive
-        ? null
-        : selectUsageWarning(readManagedUsageBuckets(managedUsageSummary), Date.now(), {
-            planTier: managedUsageSummary?.plan_tier ?? null,
-            extraUsageCredits: extraUsageCreditsOf(managedUsageSummary),
-          }),
-    [managedUsageSummary, promotedModelActive],
-  );
-  const usageWarningDismissals = useUsageWarningDismissals(userId);
-  const liveUsageWarning =
-    composerUsageBlock || (usageWarning && usageWarningDismissals.isDismissed(usageWarning))
-      ? null
-      : usageWarning;
-  const usageBannerUpgradeLabel = isFreeBillingPlanTier(managedUsageSummary?.plan_tier)
-    ? 'Upgrade'
-    : undefined;
+  const {
+    warning: usageWarning,
+    upgradeLabel: usageBannerUpgradeLabel,
+    dismiss: dismissUsageWarning,
+  } = useUsageWarning(managedUsageSummary, userId);
+  const liveUsageWarning = composerUsageBlock || promotedModelActive ? null : usageWarning;
   const usageBanner = useMemo(
     () => (
       <UsageWarningBanner
         className="mb-2"
         warning={liveUsageWarning}
-        {...(usageBannerUpgradeLabel ? { upgradeLabel: usageBannerUpgradeLabel } : {})}
+        upgradeLabel={usageBannerUpgradeLabel}
         onUpgrade={() => handleOpenUpgradeDialog()}
-        onDismiss={() => {
-          if (liveUsageWarning) {
-            usageWarningDismissals.dismiss(
-              liveUsageWarning,
-              readManagedUsageBuckets(managedUsageSummary),
-            );
-          }
-        }}
+        onDismiss={dismissUsageWarning}
       />
     ),
-    [
-      handleOpenUpgradeDialog,
-      liveUsageWarning,
-      managedUsageSummary,
-      usageBannerUpgradeLabel,
-      usageWarningDismissals,
-    ],
+    [dismissUsageWarning, handleOpenUpgradeDialog, liveUsageWarning, usageBannerUpgradeLabel],
   );
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const managedBudget = useMemo(() => {

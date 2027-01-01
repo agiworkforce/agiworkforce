@@ -209,6 +209,17 @@ describe('the wait and the reference a reader can act on', () => {
     expect(text).not.toMatch(/\d/);
   });
 
+  it('gives no reference for a model that ended without an answer', () => {
+    const text = incompleteTurnNoticeMessage(
+      assistantMessage({
+        metadata: {
+          streamError: { message: 'x', requestId: 'req_9f2c41', code: 'empty_response' },
+        },
+      }),
+    );
+    expect(text).not.toContain('Reference:');
+  });
+
   it('carries the id the server logged so a reader can quote it', () => {
     const text = incompleteTurnNoticeMessage(
       assistantMessage({

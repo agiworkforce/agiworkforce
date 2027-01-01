@@ -55,6 +55,7 @@ const cloudModules = [
   'managed-cloud-chat-attachments-client',
   'managed-upload',
   'project-knowledge',
+  'second-try',
   'secret-redaction-notice',
   'context-window-notice',
   'route-lane',

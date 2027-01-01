@@ -141,6 +141,7 @@ vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   resolveProviderFromModel: vi.fn(() => 'anthropic'),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: vi.fn(),
 }));
 
@@ -153,6 +154,10 @@ import {
   reserveManagedUsageRequest,
 } from '@/lib/services/managed-usage-request-service';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
+import {
+  accumulateObservedProviderUsage,
+  type ObservedProviderUsage,
+} from '@/lib/services/managed-usage-accounting-service';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { connectorToolPermissionsFromEntries } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { executeScheduledAgent } from './scheduled-agent-executor';
@@ -405,6 +410,51 @@ describe('scheduled agent tool access', () => {
     expect(result.text).toBe('Here is the news.');
     expect(result.toolsUsed).toContain('url_fetch');
     expect(drainToLlmResponse).not.toHaveBeenCalled();
+  });
+
+  describe('a run that ends with no answer', () => {
+    const SPENT = { inputTokens: 4_000, outputTokens: 600 };
+    const answersWith = (...steps: string[][]) => {
+      for (const lines of steps) {
+        mockBuildToolLoopStream.mockImplementationOnce(
+          async (
+            _provider: string,
+            _processed: unknown,
+            _request: unknown,
+            _model: string,
+            sink: { usage?: ObservedProviderUsage },
+          ) => {
+            if (sink.usage) accumulateObservedProviderUsage(sink.usage, SPENT);
+            return sseStreamFrom(lines);
+          },
+        );
+      }
+    };
+    const settled = () => vi.mocked(finalizeManagedUsageRequest).mock.calls[0]?.[0];
+    const runTask = () =>
+      executeScheduledAgent(task, new AbortController().signal, 'run-empty', executionScope);
+
+    it('charges nothing when no tool ran, and books what it cost', async () => {
+      answersWith([chunk({}, 'stop')]);
+      await expect(runTask()).rejects.toThrow();
+
+      expect(finalizeManagedUsageRequest).toHaveBeenCalledTimes(1);
+      expect(settled()).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+      expect(settled()?.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+    });
+
+    it('charges what its tools used when one ran', async () => {
+      const call = {
+        index: 0,
+        id: 'call_1',
+        function: { name: 'url_fetch', arguments: JSON.stringify({ url: 'x' }) },
+      };
+      answersWith([chunk({ tool_calls: [call] }), chunk({}, 'tool_calls')], [chunk({}, 'stop')]);
+      await expect(runTask()).rejects.toThrow();
+
+      expect(settled()).toMatchObject({ outcome: 'completed' });
+      expect(settled()?.actualCostMicrousd).toBeGreaterThan(0);
+    });
   });
 
   // WEB-SCHEDULE-RUN-DEADLINE-01: a step whose route fails before it answers

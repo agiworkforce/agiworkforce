@@ -1105,7 +1105,7 @@
       "replaced": "Substitui {{model}}, que não conseguiu responder.",
       "share": "{{share}} deste Council",
       "stopConfirm": "Parar agente",
-      "stopDetail": "A resposta em andamento dele se perde e o Council segue sem ele. Isso não pode ser desfeito.",
+      "stopDetail": "A resposta em andamento dele fica incompleta e o Council segue sem ele. Isso não pode ser desfeito.",
       "stopTitle": "Parar {{agent}}?",
       "tokens": "{{input}} tokens de entrada, {{output}} de saída",
       "version": "versão {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Continuar",
       "confirm": "Parar Council",
-      "description": "As respostas em andamento se perdem e não há resposta final. O uso até agora continua contado.",
+      "description": "As respostas em andamento ficam incompletas e não há resposta final. O uso até agora continua contado.",
       "title": "Parar este Council?"
     },
     "switch": {
@@ -1559,5 +1559,22 @@
     "saving": "Salvando…",
     "saveChanges": "Salvar alterações",
     "createTask": "Criar tarefa"
+  },
+  "usageWarning": {
+    "extraUsage": "Agora usando o uso extra, restam {{credits}} créditos",
+    "freeLimitReached": "Limite do Free atingido.",
+    "limitReached": "Limite atingido.",
+    "nearFree": "Você está perto do limite do Free por enquanto",
+    "reachedFree": "Você atingiu o limite do Free por enquanto",
+    "reachedPeriod": "Limite do período de cobrança atingido",
+    "reachedProprietary": "Cota de modelos proprietários esgotada",
+    "reachedSession": "Você atingiu seu limite por enquanto",
+    "reachedWeek": "Limite semanal atingido",
+    "resets": "Redefine: {{moment}}",
+    "seePlans": "Ver planos",
+    "usedPeriod": "{{percent}}% usado neste período",
+    "usedProprietary": "{{percent}}% da cota de modelos proprietários usado",
+    "usedSession": "{{percent}}% usado nesta sessão",
+    "usedWeek": "{{percent}}% usado nesta semana"
   }
 }

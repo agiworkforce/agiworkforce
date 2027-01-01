@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatUsageResetMoment } from './usage-reset-moment';
+import { formatUsageResetMoment, usageResetNotice } from './usage-reset-moment';
 
 const NOW = new Date(2026, 11, 4, 12, 0).getTime();
 const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
@@ -36,7 +36,7 @@ describe('formatUsageResetMoment', () => {
       }),
     );
     expect(formatUsageResetMoment(reset, NOW, { brief: true })).toBe(
-      reset.toLocaleString(undefined, { month: 'short', day: 'numeric' }),
+      reset.toLocaleString(undefined, { month: 'short', day: 'numeric', ...TIME }),
     );
   });
 
@@ -45,6 +45,24 @@ describe('formatUsageResetMoment', () => {
     expect(formatUsageResetMoment(reset, NOW, { brief: true })).toBe(
       formatUsageResetMoment(reset, NOW),
     );
+  });
+
+  it('names the day in the language of the words around it, on the clock the reader uses', () => {
+    const reset = at(2026, 11, 8, 15, 0);
+    const spanish = formatUsageResetMoment(reset, NOW, { language: 'es' });
+    expect(spanish).toMatch(/^mar/);
+    expect(spanish).toMatch(/3:00/);
+    expect(spanish).not.toMatch(/15/);
+    expect(formatUsageResetMoment(reset, NOW, { language: 'en' })).toBe(
+      formatUsageResetMoment(reset, NOW),
+    );
+  });
+
+  it('gives a limit notice the day and the hour, and nothing when no time is known', () => {
+    const reset = at(2026, 11, 8, 9, 0);
+    expect(usageResetNotice(reset, NOW)).toBe(`Resets ${formatUsageResetMoment(reset, NOW)}`);
+    expect(usageResetNotice(reset, NOW)).toMatch(/Tue.*9:00/);
+    expect(usageResetNotice(null, NOW)).toBeNull();
   });
 
   it('states nothing for a time that passed, is missing or is not a time', () => {

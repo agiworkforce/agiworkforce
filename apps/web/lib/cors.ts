@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { API_VERSION_REQUEST_HEADER, CLIENT_VERSION_HEADER } from '@agiworkforce/cloud-contracts';
+import {
+  API_VERSION_REQUEST_HEADER,
+  CLIENT_VERSION_HEADER,
+  SECOND_TRY_REQUEST_HEADER,
+} from '@agiworkforce/cloud-contracts';
 import { logger } from './logger';
 
 function getAllowedOrigins(): string[] {
@@ -78,7 +82,7 @@ export function getCorsHeaders(request: NextRequest): Record<string, string> {
   const origin = request.headers.get('origin');
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': `Content-Type, Authorization, X-Request-ID, x-csrf-token, X-Requested-With, Idempotency-Key, X-AGI-Surface, X-AGI-Organization-Id, X-Client, ${API_VERSION_REQUEST_HEADER}, ${CLIENT_VERSION_HEADER}`,
+    'Access-Control-Allow-Headers': `Content-Type, Authorization, X-Request-ID, x-csrf-token, X-Requested-With, Idempotency-Key, X-AGI-Surface, X-AGI-Organization-Id, X-Client, ${SECOND_TRY_REQUEST_HEADER}, ${API_VERSION_REQUEST_HEADER}, ${CLIENT_VERSION_HEADER}`,
     'Access-Control-Expose-Headers':
       'X-AGI-Agent-Run-Id, X-AGI-Agent-Run-URL, X-AGI-Tool-Loop, X-AGI-Research-Loop, X-Quota-Warning, X-AGI-Resolved-Model, X-AGI-Effort-Applied, X-AGI-Effort-Requested, X-AGI-Fallback-Reason, X-AGI-Moved-From-Model, X-AGI-Moved-Reason, X-AGI-Route-Lane, X-AGI-Work-Mode, X-AGI-Work-Withheld, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, X-AGI-Terms-Notice, X-AGI-Terms-Required-From, X-AGI-Billing-Notice, X-AGI-Context-Window',
     'Access-Control-Max-Age': '86400', // 24 hours

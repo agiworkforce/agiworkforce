@@ -52,6 +52,7 @@ import { withoutNativeDocumentData } from '@/app/api/llm/v1/chat/completions/lib
 import { DEFAULT_CHAT_TOOL_MAX_STEPS } from '@agiworkforce/cloud-contracts';
 import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding-class';
 import { getKeyValueStore } from '@/lib/server/key-value';
+import { endSecondTry, staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 import {
   admitFreeUsage,
   readStoredFreeWindows,
@@ -180,6 +181,8 @@ export type FreeTrialReservation = {
    * account's reset time.
    */
   heldAtCap?: true;
+  /** An app asked again by itself (`admitSecondTry`), so a turn that gives nothing is never charged. */
+  secondTry?: true;
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
@@ -204,6 +207,11 @@ export type FreeTrialCost = {
    * budget lines and the cost ledger count it.
    */
   absorbedMicrousd?: number;
+  /**
+   * What one of the calls behind `absorbedMicrousd` cost. A turn that gave nothing may have been
+   * asked of several models, and past the account's day it is charged for one of them.
+   */
+  oneCallMicrousd?: number;
   /** The part of `toolMicrousd` the model provider bills on the same account as the tokens. */
   serverToolMicrousd?: number;
 };
@@ -1449,7 +1457,7 @@ async function settleUnmeteredFreeTurn(
   }
 }
 
-export async function settleFreeTrialRequest(params: {
+interface FreeTrialSettlement {
   reservation: FreeTrialReservation;
   outcome: FreeTrialSettlementOutcome;
   provider?: string;
@@ -1457,7 +1465,20 @@ export async function settleFreeTrialRequest(params: {
   usage?: TokenUsage;
   cost?: FreeTrialCost;
   attempt?: GenerationAttempt | null;
-}): Promise<number | null> {
+  /** The provider or the platform failed by itself, so the day's allowance never charges the turn. */
+  neverCharged?: boolean;
+}
+
+export async function settleFreeTrialRequest(params: FreeTrialSettlement): Promise<number | null> {
+  try {
+    return await settleFreeTurn(params);
+  } finally {
+    const { secondTry, userId, requestId } = params.reservation;
+    if (secondTry) await endSecondTry({ userId, requestId });
+  }
+}
+
+async function settleFreeTurn(params: FreeTrialSettlement): Promise<number | null> {
   const attempt = params.attempt === undefined ? { outcome: params.outcome } : params.attempt;
   const attemptOutcome = attempt?.outcome ?? null;
   const errorClass = attempt ? attemptErrorClass(attempt) : null;
@@ -1485,7 +1506,7 @@ export async function settleFreeTrialRequest(params: {
         : 0,
     toolMicrousd: 0,
   };
-  const chargedMicrousd = chargeMicrousdForProviderCost(
+  const spentMicrousd = chargeMicrousdForProviderCost(
     Math.ceil(freeTrialSpendMicrousd(params.reservation, cost)),
   );
   // The tool part of the charge (search, grounding), so the budget lines can
@@ -1493,9 +1514,29 @@ export async function settleFreeTrialRequest(params: {
   const toolChargedMicrousd = Math.ceil(
     freeTrialSpendMicrousd(params.reservation, { ...cost, tokenMicrousd: 0 }),
   );
-  const absorbedMicrousd = params.reservation.unmetered
+  const providerAbsorbedMicrousd = params.reservation.unmetered
     ? 0
     : Math.ceil(nonNegativeMicrousd(cost.absorbedMicrousd));
+  // A turn that gave nothing uses the windows once the account's day for such
+  // turns is spent: at what one call of it cost, and never above its hold.
+  const overDayMicrousd =
+    params.outcome === 'completed' ||
+    spentMicrousd > 0 ||
+    (await staysUncharged({
+      userId: params.reservation.userId,
+      turnId: params.reservation.requestId,
+      costMicrousd: providerAbsorbedMicrousd,
+      allowanceMicrousd: unchargedDayMicrousd('free'),
+      neverCharged: params.neverCharged === true || params.reservation.secondTry === true,
+    }))
+      ? 0
+      : Math.min(
+          Math.ceil(nonNegativeMicrousd(cost.oneCallMicrousd)) || providerAbsorbedMicrousd,
+          providerAbsorbedMicrousd,
+          Math.floor(params.reservation.reservedMicrousd),
+        );
+  const chargedMicrousd = spentMicrousd + overDayMicrousd;
+  const absorbedMicrousd = providerAbsorbedMicrousd - overDayMicrousd;
   // Settlement is reached from stream teardown and from a durable workflow
   // step, neither of which carries the request's connection, so the scope is
   // derived from the reservation's own owner rather than left unbound.
@@ -1623,7 +1664,7 @@ export async function settleFreeTrialRequest(params: {
       usage: params.usage,
       tokenMicrousd: params.reservation.unmetered
         ? 0
-        : nonNegativeMicrousd(cost.tokenMicrousd) + absorbedMicrousd,
+        : nonNegativeMicrousd(cost.tokenMicrousd) + providerAbsorbedMicrousd,
       outcome: params.outcome,
     });
   }

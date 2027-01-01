@@ -61,7 +61,12 @@ vi.mock('../lib/assistant-turn-persistence', async (importOriginal) => ({
 
 import { buildAdapterStreamResponse } from '../lib/stream-transform';
 import { persistAssistantTurn } from '../lib/assistant-turn-persistence';
-import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
+import {
+  finalizeManagedUsageRequest,
+  markManagedUsageClientDelivered,
+} from '@/lib/services/managed-usage-request-service';
+import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
+import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
 import type { ProcessedRequest } from '../lib/request-processor';
 import { SAFETY_DECLINED_ANSWER, type StreamChunk } from '@agiworkforce/types';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
@@ -531,5 +536,240 @@ describe('buildAdapterStreamResponse, a paid turn whose settlement write fails',
       content: 'The first half',
       truncated: true,
     });
+  });
+});
+
+describe('buildAdapterStreamResponse, what an answerless turn is charged', () => {
+  const COUNTS: StreamChunk = { type: 'usage', inputTokens: 4_000, outputTokens: 600 };
+  const paid = (over: Partial<ProcessedRequest> = {}): ProcessedRequest => ({
+    ...makeProcessed(),
+    managedUsage: {
+      db: {} as never,
+      userId: 'user-1',
+      idempotencyKey: 'an-answerless-turn',
+      requestHash: 'b'.repeat(64),
+      leaseToken: 'lease-an-answerless-turn',
+      estimatedCostCents: 5,
+    },
+    ...over,
+  });
+  const settled = () => vi.mocked(finalizeManagedUsageRequest).mock.calls[0]?.[0];
+
+  beforeEach(() => {
+    vi.mocked(finalizeManagedUsageRequest)
+      .mockReset()
+      .mockResolvedValue({} as never);
+    vi.mocked(LLMCostCalculator.calculateCostMicrousd).mockReturnValue(9_000);
+    vi.mocked(LLMCostCalculator.calculateListCostMicrousd).mockReturnValue(12_000);
+  });
+
+  afterEach(() => {
+    vi.mocked(finalizeManagedUsageRequest).mockReset();
+    vi.mocked(LLMCostCalculator.calculateCostMicrousd).mockReturnValue(0);
+    vi.mocked(LLMCostCalculator.calculateListCostMicrousd).mockReturnValue(null);
+  });
+
+  it.each<[string, StreamChunk[], string]>([
+    ['said nothing', [COUNTS, { type: 'stop', reason: 'end_turn' }], 'empty_response'],
+    [
+      'only thought',
+      [
+        { type: 'thinking-delta', delta: 'Let me see.' },
+        COUNTS,
+        { type: 'stop', reason: 'end_turn' },
+      ],
+      'empty_response',
+    ],
+    [
+      'spent its room thinking',
+      [
+        { type: 'thinking-delta', delta: 'Let me see.' },
+        COUNTS,
+        { type: 'stop', reason: 'max_tokens' },
+      ],
+      'max_output_tokens_exceeded',
+    ],
+    ['ended without a word why', [COUNTS], 'stream_interrupted'],
+  ])(
+    'charges a paid turn nothing when the model %s, and books our cost',
+    async (_how, chunks, errorClass) => {
+      const { body } = await run(chunks, paid());
+
+      expect(body).toContain('x_stream_error');
+      expect(finalizeManagedUsageRequest).toHaveBeenCalledTimes(1);
+      expect(settled()).toMatchObject({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        absorbedProviderCostMicrousd: 9_000,
+        attempt: { outcome: 'failed', errorClass },
+      });
+      expect(markManagedUsageClientDelivered).not.toHaveBeenCalled();
+    },
+  );
+
+  it('books an estimate when the provider closed an answerless stream without counts', async () => {
+    await run([{ type: 'stop', reason: 'end_turn' }], paid({ estimatedPromptTokens: 700 }));
+
+    expect(settled()).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: 9_000,
+    });
+    expect(LLMCostCalculator.calculateCostMicrousd).toHaveBeenCalledWith(
+      'anthropic',
+      'fixture-model',
+      expect.objectContaining({ promptTokens: 700 }),
+      undefined,
+      expect.anything(),
+    );
+  });
+
+  const freeTurn = () =>
+    ({
+      ...makeProcessed(),
+      estimatedPromptTokens: 700,
+      freeTrial: { kind: 'free_trial', userId: 'user-1', requestId: 'r', reservedMicrousd: 50_000 },
+    }) as unknown as ProcessedRequest;
+  /** The chunks arrive, and then the reader leaves while the provider works on. */
+  const leftAfter = async (chunks: StreamChunk[], processed: ProcessedRequest) => {
+    async function* working(): AsyncIterable<StreamChunk> {
+      yield* chunks;
+      await new Promise(() => undefined);
+    }
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as never,
+      working(),
+      processed,
+      'user-1',
+      Date.now(),
+      'legacy-web',
+    );
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.cancel().catch(() => undefined);
+  };
+
+  it('books an estimate when the reader leaves while the model only thought', async () => {
+    const thought: StreamChunk[] = [{ type: 'thinking-delta', delta: 'Let me see. '.repeat(40) }];
+    await leftAfter(thought, paid({ estimatedPromptTokens: 700 }));
+    expect(settled()).toMatchObject({
+      outcome: 'failed',
+      absorbedProviderCostMicrousd: 9_000,
+      absorbedReason: 'attempt_abandoned',
+    });
+    const counted = { promptTokens: 700, completionTokens: expect.any(Number) };
+    expect(LLMCostCalculator.calculateCostMicrousd).toHaveBeenLastCalledWith(
+      'anthropic',
+      'fixture-model',
+      expect.objectContaining(counted),
+      undefined,
+      expect.anything(),
+    );
+
+    await leftAfter(thought, freeTurn());
+    expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'cancelled',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 9_000 },
+        usage: expect.objectContaining(counted),
+      }),
+    );
+  });
+
+  it.each([
+    ['503', true],
+    ['400', false],
+  ])('says whether the provider alone failed the turn, for status %s', async (code, fault) => {
+    const broken: StreamChunk[] = [
+      { type: 'thinking-delta', delta: 'Let me see.' },
+      { type: 'error', message: 'the provider answered', code, retryable: false },
+      { type: 'stop', reason: 'error' },
+    ];
+    await run(broken, paid({ estimatedPromptTokens: 700 }));
+    expect(settled()).toMatchObject({ outcome: 'failed', absorbedProviderCostMicrousd: 9_000 });
+    expect((settled() as { neverCharged?: boolean }).neverCharged).toBe(fault ? true : undefined);
+
+    await run(broken, freeTurn());
+    const [free] = vi.mocked(settleFreeTrialRequest).mock.calls[0]!;
+    expect(free.neverCharged).toBe(fault ? true : undefined);
+  });
+
+  it('books nothing for a call the provider refused', async () => {
+    await run(
+      [
+        { type: 'error', message: 'the provider answered', code: '400', retryable: false },
+        { type: 'stop', reason: 'error' },
+      ],
+      paid({ estimatedPromptTokens: 700 }),
+    );
+    expect(settled()).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    expect(settled()).not.toHaveProperty('absorbedProviderCostMicrousd');
+  });
+
+  it('charges a Free turn nothing, and books our cost', async () => {
+    await run([COUNTS, { type: 'stop', reason: 'end_turn' }], {
+      ...makeProcessed(),
+      freeTrial: { kind: 'free_trial', userId: 'user-1', requestId: 'r', reservedMicrousd: 50_000 },
+    } as unknown as ProcessedRequest);
+
+    expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 9_000 },
+      }),
+    );
+  });
+
+  it.each<[string, StreamChunk[], Partial<ProcessedRequest>]>([
+    [
+      'one word',
+      [{ type: 'text-delta', delta: 'No.' }, COUNTS, { type: 'stop', reason: 'end_turn' }],
+      {},
+    ],
+    [
+      'half an answer that ran out of room',
+      [{ type: 'text-delta', delta: 'Half' }, COUNTS, { type: 'stop', reason: 'max_tokens' }],
+      {},
+    ],
+    [
+      'a tool call',
+      [
+        { type: 'tool-use-start', toolUseId: 'call_1', name: 'lookup' },
+        { type: 'tool-use-end', toolUseId: 'call_1' },
+        COUNTS,
+        { type: 'stop', reason: 'tool_use' },
+      ],
+      {},
+    ],
+    [
+      'nothing for an API call that ran out of room',
+      [COUNTS, { type: 'stop', reason: 'max_tokens' }],
+      { chatSurface: 'api' },
+    ],
+    [
+      'nothing for an API call that ended',
+      [COUNTS, { type: 'stop', reason: 'end_turn' }],
+      { chatSurface: 'api' },
+    ],
+    [
+      'one space for an API call that ended',
+      [{ type: 'text-delta', delta: ' ' }, COUNTS, { type: 'stop', reason: 'end_turn' }],
+      { chatSurface: 'api' },
+    ],
+    [
+      'the reasoning a developer API caller keeps',
+      [
+        { type: 'thinking-delta', delta: 'The answer is 42.' },
+        COUNTS,
+        { type: 'stop', reason: 'end_turn' },
+      ],
+      { chatSurface: 'api' },
+    ],
+    ['a refusal of the safety layer', [COUNTS, { type: 'stop', reason: 'refusal' }], {}],
+  ])('charges as before a turn that delivered %s', async (_what, chunks, over) => {
+    await run(chunks, paid(over));
+
+    expect(settled()).toMatchObject({ outcome: 'completed', actualCostMicrousd: 12_000 });
+    expect(settled()).not.toHaveProperty('absorbedProviderCostMicrousd');
   });
 });

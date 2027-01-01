@@ -132,7 +132,10 @@ export function useSidePanel({
       } else if (researchOpen && !before.research) {
         change((shown) => showTab(shown, pageTab('research')));
       } else if (councilOpen && councilRunId && (!before.council || before.run !== councilRunId)) {
-        change((shown) => showTab(shown, councilTab(councilRunId)));
+        const { continuedFrom } = useCouncilPanelStore.getState();
+        change((shown) =>
+          showTab(shown, councilTab(councilRunId), undefined, continuedFrom ?? undefined),
+        );
       } else if (!filesOpen && before.files && active?.kind === 'file') {
         change((shown) => ({ ...shown, open: false }));
       } else if (!researchOpen && before.research && active?.kind === 'research') {

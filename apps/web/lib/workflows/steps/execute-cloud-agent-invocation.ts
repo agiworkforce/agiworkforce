@@ -372,6 +372,14 @@ const providerStreamShapeSchemaCoversTrace: SameKeys<
 > = true;
 void providerStreamShapeSchemaCoversTrace;
 
+/** A step whose spend is nobody's charge is left out of what the run is billed, and booked when it settles. */
+function providerReceipt(usage: ObservedProviderUsage): Record<string, unknown> {
+  return {
+    ...usage,
+    ...(usage.providerCalls === 0 && usage.absorbedMicrousd ? { absorbed: true } : {}),
+  };
+}
+
 const ProviderStepResultSchema = z
   .object({
     lines: z.array(CollectedProviderLineSchema).optional(),
@@ -764,6 +772,7 @@ async function runRestoredInvocation(
   let reportedFailure = false;
   // Set by the tool loop where it ends a provider block as the declined sentence.
   let safetyDeclined = false;
+  let providerFault = false;
   // False only when the blocked leg continued an answer already on screen.
   let declinedSentenceShown = true;
   let lastStopReason: string | undefined;
@@ -812,6 +821,9 @@ async function runRestoredInvocation(
         processed,
         { userId: input.userId, token: '' },
         {
+          onProviderFault: (fault) => {
+            providerFault = fault;
+          },
           ...buildResearchRunOptions({
             processed,
             userId: input.userId,
@@ -856,6 +868,9 @@ async function runRestoredInvocation(
       onSafetyDeclined: (details) => {
         safetyDeclined = true;
         declinedSentenceShown = details?.sentenceShown !== false;
+      },
+      onProviderFault: (fault) => {
+        providerFault = fault;
       },
       mcpTools: input.mcpTools,
       approvalMode: input.approvalMode,
@@ -907,10 +922,10 @@ async function runRestoredInvocation(
             const { lines, ...persisted } = await execute();
             return persisted;
           },
-          usage: (result) => ({ ...result.usage }),
+          usage: (result) => providerReceipt(result.usage),
           failureUsage: () => {
             const spent = failureUsage();
-            return spent ? { ...spent } : null;
+            return spent ? providerReceipt(spent) : null;
           },
         }),
       toolExecutor: async ({ operationKey, retrySafety, toolCall, execute }) => {
@@ -1218,6 +1233,7 @@ async function runRestoredInvocation(
     safetyDeclined: outcome === 'completed' && safetyDeclined,
     ...(declinedSentenceShown ? {} : { declinedSentenceShown: false }),
     safetyStopped: lastStopReason === 'refusal',
+    ...(providerFault ? { providerFault } : {}),
   });
   return { kind: 'terminal', outcome };
 }

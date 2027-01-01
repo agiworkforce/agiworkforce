@@ -139,7 +139,7 @@ function AgentControls({ run, agent }: { run: CouncilRun; agent: CouncilAgent })
               title: t('council.agent.stopTitle', 'Stop {{agent}}?', { agent: name }),
               description: t(
                 'council.agent.stopDetail',
-                "Its answer in progress is lost, and the council goes on without it. This can't be undone.",
+                "Its answer in progress stays unfinished, and the council goes on without it. This can't be undone.",
               ),
               confirmLabel: t('council.agent.stopConfirm', 'Stop agent'),
               cancelLabel: t('council.stop.cancel', 'Keep going'),
@@ -190,7 +190,7 @@ function AgentConversation({ run, agent }: { run: CouncilRun; agent: CouncilAgen
           <CouncilSection key={turn.taskId} title={turn.title}>
             <p className="-mt-1.5 mb-2 text-xs text-[var(--chat-text-secondary)]">
               {say(t, TASK_STATUS_NAME[turn.status])}
-              {turn.note ? `. ${turn.note}` : ''}
+              {turn.note && !(turn.status === 'cancelled' && turn.output) ? `. ${turn.note}` : ''}
             </p>
             {turn.assignment ? (
               <Collapsible>
@@ -272,10 +272,15 @@ function AgentDetail({ run, agent }: { run: CouncilRun; agent: CouncilAgent }) {
   const openAgent = useCouncilPanelStore((state) => state.openAgent);
   const here = useCouncilIsHere(run);
   const facts = [
-    t('council.agent.tokens', '{{input}} input tokens, {{output}} output', {
-      input: formatTokens(agent.tokens.input),
-      output: formatTokens(agent.tokens.output),
-    }),
+    // A call that was stopped sends no counts.
+    ...(agent.tokens.input + agent.tokens.output > 0
+      ? [
+          t('council.agent.tokens', '{{input}} input tokens, {{output}} output', {
+            input: formatTokens(agent.tokens.input),
+            output: formatTokens(agent.tokens.output),
+          }),
+        ]
+      : []),
     t('council.agent.share', '{{share}} of this council', {
       share: formatShare(t, agent.sharePercent),
     }),

@@ -26,6 +26,7 @@ import { limitAmount } from './estimate';
 import { WAITS_AFTER_FAILURE } from './launch';
 import { visibleDraft } from './parse';
 import { AGENT_SHARE_SPENT, AGENT_SHARE_TOO_SMALL } from './planner';
+import { readableOutput } from './reply';
 import { councilRole } from './roles';
 import {
   agentsWith,
@@ -131,75 +132,6 @@ function agentView(state: CouncilState, agent: CouncilAgentState): CouncilAgent 
       spentMicrousd(state),
     ),
   };
-}
-
-const JSON_REPLIES: ReadonlySet<CouncilTaskState['kind']> = new Set([
-  'plan',
-  'finalize_plan',
-  'challenge',
-  'review',
-  'replan',
-  'verify',
-]);
-
-/** A reply that is one JSON object, in words. Its facts are shown in their own places as well. */
-export function readableOutput(
-  task: Pick<CouncilTaskState, 'kind' | 'status' | 'output' | 'structured'>,
-): string {
-  if (!JSON_REPLIES.has(task.kind)) {
-    return isTaskFinished(task) ? task.output : visibleDraft(task.output);
-  }
-  const facts = task.structured as Record<string, unknown> | null;
-  if (!facts) return task.structured === null && task.output.startsWith('{') ? '' : task.output;
-  const source = (task.kind === 'replan' ? facts['reply'] : facts) as Record<
-    string,
-    unknown
-  > | null;
-  if (!source) return '';
-  const lines: string[] = [];
-  const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
-  const list = (value: unknown): Array<Record<string, unknown>> =>
-    Array.isArray(value) ? (value as Array<Record<string, unknown>>) : [];
-  const push = (value: string | null) => {
-    if (value) lines.push(value);
-  };
-  switch (task.kind) {
-    case 'plan':
-    case 'finalize_plan':
-      push(text(source['objective']));
-      push(text(source['approach']));
-      for (const entry of list(source['workstreams'])) push(`- ${String(entry['title'])}`);
-      break;
-    case 'challenge':
-      push(text(source['verdict']));
-      for (const entry of list(source['objections'])) {
-        const instead = text(entry['instead']);
-        push(
-          `- ${String(entry['severity'])}: ${String(entry['objection'])}${instead ? ` Instead: ${instead}` : ''}`,
-        );
-      }
-      break;
-    case 'review':
-      push(text(source['verdict']));
-      for (const answer of list(source['answers'])) {
-        const score = answer['score'];
-        push(
-          `**Answer ${String(answer['label'])}**${typeof score === 'number' ? `, ${score} of 10` : ''}`,
-        );
-        for (const entry of list(answer['objections'])) {
-          push(`- ${String(entry['severity'])}: ${String(entry['objection'])}`);
-        }
-      }
-      break;
-    case 'verify':
-      for (const entry of list(source['checks'])) {
-        push(`- ${String(entry['claim'])}: ${String(entry['detail'])}`);
-      }
-      break;
-    default:
-      push(text(source['note']));
-  }
-  return lines.join('\n\n').replace(/\n\n- /gu, '\n- ');
 }
 
 function taskView(task: CouncilTaskState): CouncilTask {

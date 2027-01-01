@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { PRODUCT_ANALYTICS_NOTICE_VERSION } from '@agiworkforce/types';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import { allowOnlyTestDatabase } from './fixtures/local-only-network';
+type FreeTrialReservation = import('@/lib/services/free-trial-service').FreeTrialReservation;
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
@@ -62,6 +63,7 @@ const {
   estimateFreeTurnHoldMicrousd,
   getFreeTrialPublicUsage,
 } = await import('@/lib/services/free-trial-service');
+const { unchargedDayMicrousd } = await import('@/lib/services/uncharged-day');
 const { reserveBackgroundUsage } = await import('@/lib/services/background-usage-lease');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
@@ -278,6 +280,14 @@ async function readShared(): Promise<typeof sharedBefore> {
     read.push({ table, rows: row!.rows });
   }
   return read;
+}
+
+/** Counters for the cases that need some; the next case starts without, as the service does then. */
+function withStore(): void {
+  keyValue.store = createMemoryKeyValueStore();
+  onTestFinished(() => {
+    keyValue.store = null;
+  });
 }
 
 async function clearOwnRows(): Promise<void> {
@@ -1136,6 +1146,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
+    withStore();
     const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
     if (!turn.ok) throw new Error('turn refused');
     await settleFreeTrialRequest({
@@ -1162,6 +1173,103 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       absorbedProviderEstimatedCostMicrousd: ourCost(400, PROVIDER),
       billedCents: 0,
     });
+  });
+  it('leaves no more uncharged than the day allows a Free account when many turns end at once', async () => {
+    withStore();
+    const ALLOWANCE = unchargedDayMicrousd('free');
+    const COST = Math.ceil(ALLOWANCE / 3.5);
+    const HOLD = COST + 100;
+    const TURNS = 8;
+    const open: FreeTrialReservation[] = [];
+    for (let index = 0; index < TURNS; index += 1) {
+      const turn = await begin(OLD_ACCOUNT, `uncharged-${index}`, HOLD);
+      if (!turn.ok) throw new Error('turn refused');
+      open.push(turn.reservation);
+    }
+    const settle = (reservation: FreeTrialReservation, absorbedMicrousd = COST) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: 'empty_response' },
+        provider: PROVIDER,
+        model: MODEL,
+        usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd },
+      });
+    await Promise.all(open.map((reservation) => settle(reservation)));
+    await Promise.all(open.map((reservation) => settle(reservation)));
+
+    const read = async () => {
+      const rows = await serviceDb.query<{ actual: string; absorbed: string }>(
+        `select actual_cost_microusd::text as actual, absorbed_cost_microusd::text as absorbed
+           from public.free_daily_usage_reservations where user_id = $1`,
+        [OLD_ACCOUNT],
+      );
+      return rows.map((row) => [Number(row.actual), Number(row.absorbed)]);
+    };
+    const rows = await read();
+    const uncharged = rows.filter(([, absorbed]) => absorbed === COST).length;
+    expect(uncharged * COST).toBeGreaterThanOrEqual(ALLOWANCE);
+    expect(uncharged * COST).toBeLessThan(ALLOWANCE + COST);
+    expect(rows.filter(([actual, absorbed]) => actual === COST && absorbed === 0)).toHaveLength(
+      TURNS - uncharged,
+    );
+    // What was charged is in the account's own windows, and the shared day saw every turn once.
+    const usage = await getFreeTrialPublicUsage(scoped(OLD_ACCOUNT), OLD_ACCOUNT);
+    expect(usage.usagePercentage).toBeGreaterThan(0);
+    expect((await counters())['early_access_all_day']).toEqual({ held: 0, spent: TURNS * COST });
+
+    // A turn that cost more than its hold is charged the hold, and the rest stays ours.
+    const dear = await begin(OLD_ACCOUNT, 'uncharged-dear', HOLD);
+    if (!dear.ok) throw new Error('turn refused');
+    const held = dear.reservation.reservedMicrousd;
+    await settle(dear.reservation, held + 70);
+    expect(await read()).toContainEqual([held, 70]);
+  });
+  it('charges a Free turn past the day for one call, however many models were asked', async () => {
+    withStore();
+    const end = (reservation: FreeTrialReservation, cost: Record<string, number>) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        provider: PROVIDER,
+        model: MODEL,
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, ...cost },
+      });
+    const spender = await begin(OLD_ACCOUNT, 'one-call-spender', 5_000);
+    const asked = await begin(OLD_ACCOUNT, 'one-call-asked', 5_000);
+    if (!spender.ok || !asked.ok) throw new Error('turn refused');
+    await end(spender.reservation, { absorbedMicrousd: unchargedDayMicrousd('free') });
+    await end(asked.reservation, { absorbedMicrousd: 640, oneCallMicrousd: 160 });
+    const [row] = await serviceDb.query<{ actual: string }>(
+      `select actual_cost_microusd::text as actual
+         from public.free_daily_usage_reservations where user_id = $1 and request_id = $2`,
+      [OLD_ACCOUNT, 'one-call-asked'],
+    );
+    expect(Number(row?.actual)).toBe(160);
+  });
+  it('never charges a Free second try that an app made by itself and that gave nothing', async () => {
+    withStore();
+    const ALLOWANCE = unchargedDayMicrousd('free');
+    const end = (reservation: FreeTrialReservation, absorbedMicrousd: number) =>
+      settleFreeTrialRequest({
+        reservation,
+        outcome: 'failed',
+        provider: PROVIDER,
+        model: MODEL,
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd },
+      });
+    const again = await begin(OLD_ACCOUNT, 'second-try-0001', 5_000);
+    const other = await begin(OLD_ACCOUNT, 'second-try-other', 5_000);
+    if (!again.ok || !other.ok) throw new Error('turn refused');
+    await end(other.reservation, ALLOWANCE);
+    await end({ ...again.reservation, secondTry: true }, 900);
+    const rows = await serviceDb.query<{ actual: string }>(
+      `select actual_cost_microusd::text as actual
+         from public.free_daily_usage_reservations where user_id = $1`,
+      [OLD_ACCOUNT],
+    );
+    expect(rows.map((row) => Number(row.actual))).toEqual([0, 0]);
   });
   it('counts settled Free voice once against the budget, from a sweep with no claim', async () => {
     expect((await begin(OLD_ACCOUNT, 'voice-enrol-0001', 5_000)).ok).toBe(true);

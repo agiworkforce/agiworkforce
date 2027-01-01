@@ -73,6 +73,7 @@ vi.mock('@agiworkforce/agent-core', async (importOriginal) => {
 
 const drainToLlmResponseMock = vi.fn();
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: (...args: unknown[]) => drainToLlmResponseMock(...args),
 }));
 

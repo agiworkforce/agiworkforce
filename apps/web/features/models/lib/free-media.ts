@@ -25,11 +25,8 @@ export {
   type FreeMediaCategoryOffer,
   type LimitedFreeMedia,
 };
-import {
-  canUseBillingPlanCapability,
-  formatUsageResetIn,
-  type BillingPlanCapability,
-} from '@agiworkforce/types';
+import { canUseBillingPlanCapability, type BillingPlanCapability } from '@agiworkforce/types';
+import { usageResetNotice } from '@/lib/usage-reset-moment';
 
 export type FreeMediaAccess =
   | { label: 'included' }
@@ -87,7 +84,7 @@ export function freeMediaTodayLine(
   nowMs: number = Date.now(),
 ): string | null {
   if (terms.remainingToday > 0) return null;
-  const reset = formatUsageResetIn(terms.resetsAt, nowMs);
+  const reset = usageResetNotice(terms.resetsAt, nowMs);
   return reset ? `Today's free limit is used. ${reset}.` : "Today's free limit is used.";
 }
 

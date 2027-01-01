@@ -411,7 +411,7 @@ First run: to confirm
 | 9 | Press Return | **Uses usage.** Your words once, "Starting the council…", then "Planning" with "Stage 1 of 8", "Agents working now", "Pause", "Stop" and "Open on the web". The chip is gone | 60 s |
 | 10 | Click "Pause" | "Pausing…"; once the answers being written are finished "Council paused", "You paused the council." and "Resume" | 180 s |
 | 11 | Click "Resume" | "Resuming…", then the stage goes on | 30 s |
-| 12 | Click "Stop" | In the block "Stop this council?" with "Answers in progress are lost, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
+| 12 | Click "Stop" | In the block "Stop this council?" with "Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
 | 13 | Click "Keep going" | The question is gone and the council goes on | 2 s |
 | 14 | Wait | The answer; above it "Council of 5 agents" and a time, "Finished with gaps." with the test model, and "Report" | 900 s |
 | 15 | Click "Report" | It opens under the line: "Outcome", "Limits of this answer", "Usage" with "of its limit used", and "Full report on the web" | 5 s |

@@ -1105,7 +1105,7 @@
       "replaced": "Stands in for {{model}}, which could not answer.",
       "share": "{{share}} of this council",
       "stopConfirm": "Stop agent",
-      "stopDetail": "Its answer in progress is lost, and the council goes on without it. This can't be undone.",
+      "stopDetail": "Its answer in progress stays unfinished, and the council goes on without it. This can't be undone.",
       "stopTitle": "Stop {{agent}}?",
       "tokens": "{{input}} input tokens, {{output}} output",
       "version": "version {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Keep going",
       "confirm": "Stop council",
-      "description": "Answers in progress are lost, and there is no final answer. Usage so far still counts.",
+      "description": "Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.",
       "title": "Stop this council?"
     },
     "switch": {
@@ -1559,5 +1559,22 @@
     "saving": "Saving…",
     "saveChanges": "Save changes",
     "createTask": "Create task"
+  },
+  "usageWarning": {
+    "extraUsage": "Now using extra usage, {{credits}} credits left",
+    "freeLimitReached": "Free limit reached.",
+    "limitReached": "Limit reached.",
+    "nearFree": "You're close to the Free limit for now",
+    "reachedFree": "You've reached the Free limit for now",
+    "reachedPeriod": "Billing period limit reached",
+    "reachedProprietary": "Proprietary share used up",
+    "reachedSession": "You've reached your limit for now",
+    "reachedWeek": "Weekly limit reached",
+    "resets": "Resets {{moment}}",
+    "seePlans": "See plans",
+    "usedPeriod": "{{percent}}% used this period",
+    "usedProprietary": "{{percent}}% of proprietary share used",
+    "usedSession": "{{percent}}% used this session",
+    "usedWeek": "{{percent}}% used this week"
   }
 }

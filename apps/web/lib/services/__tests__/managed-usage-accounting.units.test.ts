@@ -169,7 +169,20 @@ describe('observed managed usage uses the real precise cost owner', () => {
       tokenMicrousd: 0,
       toolMicrousd: 0,
       absorbedMicrousd: spent,
+      oneCallMicrousd: expect.any(Number),
     });
+  });
+
+  it('names what one call of an unanswered turn cost, without the routes that failed before', () => {
+    const usage = {
+      ...createObservedProviderUsage(),
+      providerCalls: 4,
+      inputTokens: 4000,
+      outputTokens: 400,
+      absorbedMicrousd: 7000,
+    };
+    const { oneCallMicrousd, absorbedMicrousd } = absorbedTurnCost(usage, pricing);
+    expect(oneCallMicrousd).toBe(Math.ceil((absorbedMicrousd - 7000) / 4));
   });
 
   it('also prices aggregate observations precisely when per-call receipts are unavailable', () => {

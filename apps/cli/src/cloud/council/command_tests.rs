@@ -387,5 +387,5 @@ fn stopping_says_what_became_of_the_council() {
     );
     assert!(stopped(&read(json!({ "outcome": "completed" }))).contains("already ended"));
     assert!(stopped(&read(json!({ "outcome": null }))).contains("is stopping"));
-    assert!(STOP_QUESTION.contains("are lost"));
+    assert!(STOP_QUESTION.contains("stay unfinished"));
 }

@@ -41,7 +41,12 @@ vi.mock('@features/connectors/hooks/use-connectors', () => ({
 
 const CONVERSATION_ID = 'conv-1';
 const REASON = 'Your plan usage for this billing period is used up.';
-const RESET_AT = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+const RESET_AT = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+const RESET_MOMENT = new Date(RESET_AT).toLocaleString(undefined, {
+  weekday: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 const ACTION_LABEL = 'Buy credits';
 
 function input() {
@@ -71,7 +76,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
     const banner = screen.getByTestId('composer-usage-block');
     expect(banner.textContent).toContain(REASON);
-    expect(banner.textContent).toMatch(/Resets in (3 hours|2 hr 59 min)\./);
+    expect(banner.textContent).toContain(`Resets ${RESET_MOMENT}.`);
 
     fireEvent.click(screen.getByRole('button', { name: ACTION_LABEL }));
     expect(onRecover).toHaveBeenCalledTimes(1);
@@ -152,28 +157,31 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(input()).toBeDisabled();
   });
 
-  // The leader's usage states name the wait, and a wait formatted once and left
-  // alone stops being true while the banner is still on screen.
-  it('keeps the wait current instead of freezing it at the moment of refusal', () => {
+  // A wait formatted once and left alone stops being true while the banner is
+  // still on screen; the hour it lifts does not.
+  it('names the hour it lifts, which stays true while the banner is on screen', () => {
     vi.useFakeTimers();
     try {
+      const resetAt = new Date(Date.now() + 3_600_000);
+      const notice = `Resets ${resetAt.toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      })}.`;
       render(
         <ChatComposerNew
           onSend={vi.fn()}
           conversationId={CONVERSATION_ID}
-          usageBlock={{ reason: REASON, resetAt: new Date(Date.now() + 3_600_000).toISOString() }}
+          usageBlock={{ reason: REASON, resetAt: resetAt.toISOString() }}
         />,
       );
 
-      expect(screen.getByTestId('composer-usage-block').textContent).toMatch(/Resets in 1 hour\./);
+      expect(screen.getByTestId('composer-usage-block').textContent).toContain(notice);
 
       act(() => {
         vi.advanceTimersByTime(31 * 60 * 1000);
       });
 
-      expect(screen.getByTestId('composer-usage-block').textContent).toMatch(
-        /Resets in 29 min\.|Resets in 28 min\./,
-      );
+      expect(screen.getByTestId('composer-usage-block').textContent).toContain(notice);
     } finally {
       vi.useRealTimers();
     }
@@ -409,23 +417,16 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       expect(text).not.toMatch(/\d+\s*%|credits?/i);
     });
 
-    it('names the reset time in one unbroken piece, reads the lead aloud where it is not shown, and keeps Upgrade in view', () => {
-      const resetAt = new Date(2026, 11, 7, 9, 45);
-      renderFreeLimit(resetAt);
+    it('says what was reached and names the reset in one unbroken piece, at every width', () => {
+      renderFreeLimit(new Date(2026, 11, 7, 9, 45));
 
-      const notice = screen.getByRole('alert');
-      expect(notice.closest('[data-notice-card]')).toHaveClass('@container');
-      const lead = screen.getByText('Limit reached.', { exact: false, selector: 'span.sr-only' });
-      expect(lead.className).toContain('sr-only');
-      expect(lead.className).toContain('@[22rem]:not-sr-only');
-      expect(lead.textContent).toBe('Limit reached. ');
-      const message = lead.parentElement as HTMLElement;
+      const message = screen.getByText(/^Limit reached\. Resets /);
+      expect(message.closest('.sr-only')).toBeNull();
       expect(message.className).not.toContain('truncate');
       const moment = (message.textContent ?? '').replace('Limit reached. Resets ', '');
       expect(moment).not.toMatch(/ /);
       expect(moment).toMatch(/\u00a0/);
-      const upgrade = screen.getByRole('button', { name: 'Upgrade' });
-      expect(upgrade.className).toContain('shrink-0');
+      expect(screen.getByRole('button', { name: 'Upgrade' }).className).toContain('shrink-0');
     });
 
     it('shows no meter, percentage or credit count with the notice', () => {
