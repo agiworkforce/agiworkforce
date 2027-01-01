@@ -233,7 +233,7 @@
     border: 0;
     border-radius: 0;
     padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--msg-consent));
     box-shadow: none;
     animation-name: sheetIn;
   }
