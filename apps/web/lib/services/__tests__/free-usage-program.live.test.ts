@@ -6,6 +6,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 import { PRODUCT_ANALYTICS_NOTICE_VERSION } from '@agiworkforce/types';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
+import { allowOnlyTestDatabase } from './fixtures/local-only-network';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
@@ -15,14 +16,7 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
  * needs separate connections), each case clears the rows of its own accounts,
  * and the run gives back the settings and totals it found.
  */
-const connectionString = process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error('The early-access fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = allowOnlyTestDatabase(process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL']);
 
 let serviceDb: DatabaseAdapter;
 
@@ -1760,8 +1754,11 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
 
     it('never holds past the stop when everyone asks at once', async () => {
+      await openSmallDay();
       const crowd = await makeAccounts('ea-reserve-crowd', 90, false);
-      const results = await Promise.all(crowd.map((userId) => chat(userId, `crowd-${userId}`)));
+      const results = await Promise.all(
+        crowd.map((userId) => smallChat(userId, `crowd-${userId}`)),
+      );
       const held = results.reduce(
         (sum, result) => sum + (result.ok ? result.reservation.reservedMicrousd : 0),
         0,
@@ -1770,7 +1767,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       expect(held).toBeLessThanOrEqual(stop);
       expect((await counters())['public_free_all_day']).toEqual({ held, spent: 0 });
       // The stop grows with the accounts it admits, so a crowd of new ones fills it to the brim.
-      expect(held).toBeGreaterThan(stop - SHARE);
+      expect(held).toBeGreaterThan(stop - small.share);
       expect(results.filter((result) => result.ok).length).toBeGreaterThan(20);
     });
 
