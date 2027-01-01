@@ -157,6 +157,35 @@ export const TOOL_APPROVAL_REQUEST_REASONS = [
 ] as const;
 export type ToolApprovalRequestReason = (typeof TOOL_APPROVAL_REQUEST_REASONS)[number];
 
+export const TOOL_APPROVAL_MAIL_MAX_ADDRESSES = 500;
+export const TOOL_APPROVAL_MAIL_MAX_SUBJECT_CHARS = 1_000;
+export const TOOL_APPROVAL_MAIL_MAX_TEXT_CHARS = 20_000;
+export const TOOL_APPROVAL_MAX_NAMED_FILES = 50;
+
+const MailAddressesSchema = z
+  .array(z.string().min(1).max(320))
+  .max(TOOL_APPROVAL_MAIL_MAX_ADDRESSES)
+  .nullable();
+const FileNameSchema = z.string().min(1).max(255);
+
+/**
+ * The email a call sends by id, as the mail service held it when the question was asked.
+ * `null` is a part that could not be read. Text other people wrote: shown, never obeyed.
+ */
+export const ToolApprovalMailSchema = z.object({
+  service: z.string().min(1).max(100),
+  kind: z.enum(['draft', 'reply']),
+  to: MailAddressesSchema,
+  cc: MailAddressesSchema,
+  bcc: MailAddressesSchema,
+  subject: z.string().max(TOOL_APPROVAL_MAIL_MAX_SUBJECT_CHARS).nullable(),
+  text: z.string().max(TOOL_APPROVAL_MAIL_MAX_TEXT_CHARS).nullable(),
+  /** The text goes on after what is here. */
+  cut: z.boolean(),
+  files: z.array(FileNameSchema).max(TOOL_APPROVAL_MAX_NAMED_FILES).nullable(),
+});
+export type ToolApprovalMail = z.infer<typeof ToolApprovalMailSchema>;
+
 export const ToolApprovalRequestContextWireSchema = z.object({
   action_hash: ToolApprovalActionHashSchema.optional(),
   reason: z.enum(TOOL_APPROVAL_REQUEST_REASONS).optional(),
@@ -172,6 +201,12 @@ export const ToolApprovalRequestContextWireSchema = z.object({
     })
     .optional(),
   task_scope: z.literal(true).optional(),
+  mail: ToolApprovalMailSchema.optional(),
+  /** What the files an argument names by address are called. */
+  file_names: z
+    .record(z.string().min(1).max(200), FileNameSchema)
+    .refine((names) => Object.keys(names).length <= TOOL_APPROVAL_MAX_NAMED_FILES)
+    .optional(),
 });
 export type ToolApprovalRequestContextWire = z.infer<typeof ToolApprovalRequestContextWireSchema>;
 
@@ -188,6 +223,8 @@ export interface ToolApprovalRequestContext {
   };
   /** The request offers Allow for this task. */
   taskScope?: true;
+  mail?: ToolApprovalMail;
+  fileNames?: Record<string, string>;
 }
 
 export interface ToolApprovalReview {

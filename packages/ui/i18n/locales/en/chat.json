@@ -1039,7 +1039,16 @@
       "path": "path",
       "query": "query",
       "description": "description",
-      "body": "body"
+      "body": "body",
+      "cc": "cc",
+      "bcc": "bcc",
+      "files": "files"
+    },
+    "mail": {
+      "draftUnread": "The recipients, subject and text could not be read from {{service}}.",
+      "replyUnread": "The recipients and subject could not be read from {{service}}.",
+      "filesUnread": "The attached files could not be read from {{service}}.",
+      "cut": "The text is longer than what is shown here."
     }
   },
   "approvalMode": {
