@@ -13,10 +13,13 @@ import {
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
   effectiveToolApprovalReview,
+  toolApprovalMailNotices,
   toolApprovalParameterRows,
   toolApprovalRawParameters,
   toolApprovalScopeConfirmation,
+  toolApprovalShownParameters,
   type ToolApprovalDecisionValue,
+  type ToolApprovalRead,
   type ToolApprovalReview,
   type ToolApprovalScope,
 } from '@agiworkforce/cloud-contracts';
@@ -88,6 +91,7 @@ interface CloudToolApprovalControlsProps {
   args?: Record<string, unknown>;
   riskLevel?: RiskLevel;
   review?: ToolApprovalReview;
+  read?: ToolApprovalRead;
   decision?: CloudToolApprovalDecision;
   approvalScope?: ToolApprovalDecisionValue;
   guidance?: string;
@@ -114,6 +118,7 @@ export function CloudToolApprovalControls({
   args,
   riskLevel,
   review,
+  read,
   decision,
   approvalScope,
   guidance: savedGuidance,
@@ -125,8 +130,12 @@ export function CloudToolApprovalControls({
   const decided = decision !== undefined;
   const disabled = !onResolve || decided;
   const effective = effectiveToolApprovalReview(review);
-  const preview = cloudToolApprovalPreview(toolName, args);
-  const parameterRows = toolApprovalParameterRows(args);
+  const preview = cloudToolApprovalPreview(
+    toolName,
+    args && toolApprovalShownParameters(args, read),
+  );
+  const parameterRows = toolApprovalParameterRows(args, read);
+  const notices = toolApprovalMailNotices(read?.mail);
   const rawParameters = toolApprovalRawParameters(args);
   const [rawOpen, setRawOpen] = useRecyclingState(false, [toolCallId]);
   const unsentGuidance = decided ? undefined : toolApprovalGuidanceDraft(toolCallId);
@@ -219,6 +228,12 @@ export function CloudToolApprovalControls({
 
       {preview.diff ? <ToolFileDiffBlock diff={preview.diff} /> : null}
 
+      {notices.map((notice) => (
+        <Text key={notice} style={{ fontSize: typeScale.caption, color: colors.textPrimary }}>
+          {notice}
+        </Text>
+      ))}
+
       {parameterRows.length > 0 ? (
         <View testID="tool-approval.parameters" style={{ gap: 3 }}>
           {parameterRows.map((row) => (
@@ -248,11 +263,11 @@ export function CloudToolApprovalControls({
             </View>
           ))}
         </View>
-      ) : (
+      ) : notices.length === 0 ? (
         <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
           {TOOL_APPROVAL_NO_PARAMETERS}
         </Text>
-      )}
+      ) : null}
 
       {rawParameters ? (
         <View style={{ gap: 4 }}>

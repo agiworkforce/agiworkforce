@@ -86,6 +86,35 @@ describe('CloudToolApprovalControls reads the server review', () => {
     expect(view.queryByText('event_id')).toBeNull();
   });
 
+  it('shows the email a draft id stands for, whole, with the id only in the raw parameters', () => {
+    const text = 'y'.repeat(600);
+    const view = renderControls({
+      toolName: 'mcp__gmail__send_draft',
+      args: { draft_id: 'r567' },
+      read: {
+        mail: {
+          service: 'Gmail',
+          kind: 'draft',
+          to: ['ada@example.com'],
+          cc: [],
+          bcc: ['cy@example.com'],
+          subject: 'Lease',
+          text,
+          cut: false,
+          files: null,
+        },
+      },
+    });
+    expect(view.getAllByText('ada@example.com').length).toBeGreaterThan(0);
+    expect(view.getAllByText('cy@example.com').length).toBeGreaterThan(0);
+    expect(view.getByText('Lease')).toBeTruthy();
+    expect(view.getByText(text)).toBeTruthy();
+    expect(view.getByText('The attached files could not be read from Gmail.')).toBeTruthy();
+    expect(view.queryByText('r567')).toBeNull();
+    fireEvent.press(view.getByLabelText('Raw JSON'));
+    expect(view.getByTestId('tool-approval.raw-json').props.children).toContain('r567');
+  });
+
   it.each([
     ['Allow once', 'onResolve', ['call_1', 'approved', undefined]],
     ['Allow in this chat', 'onAllowForChat', ['call_1', 'mcp__github__create_issue', undefined]],

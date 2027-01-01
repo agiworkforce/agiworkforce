@@ -8,8 +8,11 @@ import type { ToolCall } from '@/types/chat';
 export function recordToolApprovalReview(tool: ToolCall, wire: unknown): void {
   const review = readToolApprovalReview(wire);
   if (review) tool.approvalReview = review;
-  const { actionHash } = readToolApprovalRequestContext(wire);
+  const { actionHash, mail, fileNames } = readToolApprovalRequestContext(wire);
   if (actionHash) tool.approvalActionHash = actionHash;
+  if (mail || fileNames) {
+    tool.approvalRead = { ...(mail ? { mail } : {}), ...(fileNames ? { fileNames } : {}) };
+  }
 }
 
 export function toolCallApprovalReview(tool: ToolCall): ToolApprovalReview | undefined {
