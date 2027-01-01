@@ -6,9 +6,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StaleWhileRevalidateCache } from '@/test/next-cache-stale-while-revalidate';
 
+type KeyValueModule = typeof import('@/lib/server/key-value');
+
 const held = vi.hoisted(() => ({
   nextCache: null as StaleWhileRevalidateCache | null,
   query: vi.fn(),
+  store: null as KeyValueStore | null,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -18,13 +21,17 @@ vi.mock('next/cache', async () => {
   held.nextCache = createStaleWhileRevalidateCache();
   return held.nextCache;
 });
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => held.store,
+}));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: held.query, execute: held.query }),
   getStripeWebhookDb: vi.fn(),
 }));
 
-import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
-import { expireRenderCache } from '@/lib/server/render-cache-expiry';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
+import { changePublishedList, PUBLISHED_LISTS } from '@/lib/server/published-list';
 import { writePluginSnapshotRecords } from '../directory/snapshot-cache';
 import { loadPluginCatalog, loadPluginEntry, loadPluginReleaseHistory } from '../registry-source';
 
@@ -70,12 +77,15 @@ const directoryPack = {
 
 let registryRows: unknown[];
 let versionStatus: string;
+let brokenRelease: boolean;
 let snapshot: { value: string; stamp: number };
 
 beforeEach(() => {
   held.nextCache?.clear();
+  held.store = createMemoryKeyValueStore();
   registryRows = [row];
   versionStatus = 'published';
+  brokenRelease = false;
   snapshot = { value: JSON.stringify([directoryPack]), stamp: 1 };
   held.query.mockReset();
   held.query.mockImplementation(async (sql: string, params: unknown[]) => {
@@ -86,7 +96,14 @@ beforeEach(() => {
     if (sql.includes('mcp_response_cache')) {
       return [{ ...snapshot, expires_at_ms: null, scope: 'public' }];
     }
-    if (sql.includes('plugin_registry_versions')) return [{ ...version, status: versionStatus }];
+    if (sql.includes('plugin_registry_versions')) {
+      return [
+        { ...version, status: versionStatus },
+        ...(brokenRelease
+          ? [{ ...version, plugin_id: 'broken-pack', status: 'no-such-status' }]
+          : []),
+      ];
+    }
     return registryRows;
   });
 });
@@ -121,8 +138,9 @@ describe('a visit to a plugin page', () => {
 
   it('shows a stopped release at once, and then sleeps again', async () => {
     await visit('writing-pack');
-    versionStatus = 'suspended';
-    expireRenderCache(RENDER_CACHE_TAGS.pluginCatalog);
+    await changePublishedList(PUBLISHED_LISTS.pluginRegistry, async () => {
+      versionStatus = 'suspended';
+    });
 
     expect(await loadPluginReleaseHistory('writing-pack')).toMatchObject([{ status: 'suspended' }]);
     held.query.mockClear();
@@ -138,6 +156,19 @@ describe('a visit to a plugin page', () => {
     held.query.mockClear();
     expect(await visit('superpowers')).toBe('missing');
     expect(held.query).not.toHaveBeenCalled();
+  });
+
+  it('withholds only the pack whose release row cannot be read', async () => {
+    registryRows = [row, { ...row, id: 'broken-pack', total_count: 2 }];
+    brokenRelease = true;
+
+    expect((await loadPluginEntry('broken-pack')).status).toBe('unavailable');
+    expect(await loadPluginCatalog()).toMatchObject({
+      status: 'ok',
+      entries: [{ id: 'writing-pack' }],
+    });
+    expect(await loadPluginReleaseHistory('broken-pack')).toEqual([]);
+    expect((await loadPluginEntry('writing-pack')).status).toBe('ok');
   });
 
   it('never keeps an outage', async () => {

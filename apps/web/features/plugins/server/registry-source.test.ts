@@ -33,7 +33,7 @@ beforeEach(() => {
   getNeonDbMock.mockReturnValue({ query: vi.fn() });
   findDirectoryEntryMock.mockResolvedValue(null);
   readMock.mockResolvedValue(registry());
-  versionsMock.mockResolvedValue([]);
+  versionsMock.mockResolvedValue({ releases: [], unreadablePluginIds: [] });
 });
 
 describe('loadPluginCatalog', () => {
@@ -120,10 +120,13 @@ describe('loadPluginEntry', () => {
 describe('loadPluginReleaseHistory', () => {
   it('gives each pack its own releases, and none to a pack outside the registry', async () => {
     readMock.mockResolvedValue(registry([ENTRY]));
-    versionsMock.mockResolvedValue([
-      { pluginId: ENTRY.id, version: '1.1.0' },
-      { pluginId: 'other-pack', version: '9.0.0' },
-    ]);
+    versionsMock.mockResolvedValue({
+      releases: [
+        { pluginId: ENTRY.id, version: '1.1.0' },
+        { pluginId: 'other-pack', version: '9.0.0' },
+      ],
+      unreadablePluginIds: [],
+    });
     await expect(loadPluginReleaseHistory(ENTRY.id)).resolves.toEqual([
       { pluginId: ENTRY.id, version: '1.1.0' },
     ]);

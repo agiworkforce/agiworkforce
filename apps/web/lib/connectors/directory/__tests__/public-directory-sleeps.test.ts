@@ -4,6 +4,7 @@
  * directory, until the refresh job writes a new one.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 import type { StaleWhileRevalidateCache } from '@/test/next-cache-stale-while-revalidate';
 
 const held = vi.hoisted(() => ({
@@ -11,8 +12,10 @@ const held = vi.hoisted(() => ({
   query: vi.fn(),
   rows: new Map<string, { value: string; stamp: number }>(),
   stamp: 0,
+  store: null as KeyValueStore | null,
 }));
 
+type KeyValueModule = typeof import('@/lib/server/key-value');
 type NavigationModule = typeof import('next/navigation');
 
 vi.mock('server-only', () => ({}));
@@ -28,6 +31,10 @@ vi.mock('next/cache', async () => {
   held.nextCache = createStaleWhileRevalidateCache();
   return held.nextCache;
 });
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => held.store,
+}));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: held.query, execute: held.query }),
   getStripeWebhookDb: vi.fn(),
@@ -55,6 +62,7 @@ const gmail = directoryRecord({
 
 beforeEach(async () => {
   held.nextCache?.clear();
+  held.store = createMemoryKeyValueStore();
   held.rows.clear();
   held.query.mockReset();
   held.query.mockImplementation(async (sql: string, params: unknown[]) => {

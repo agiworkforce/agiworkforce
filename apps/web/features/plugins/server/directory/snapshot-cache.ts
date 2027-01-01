@@ -3,8 +3,7 @@ import 'server-only';
 import { PLUGIN_SCAN_RULES_VERSION } from '@agiworkforce/client-runtime/plugins';
 
 import { NeonMcpResponseCacheStore } from '@/lib/connectors/mcp-runtime-cache';
-import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
-import { expireRenderCache } from '@/lib/server/render-cache-expiry';
+import { changePublishedList, PUBLISHED_LISTS } from '@/lib/server/published-list';
 import {
   CACHE_PARAMS_VERSION,
   INGEST_LEASE_CACHE_METHOD,
@@ -53,13 +52,13 @@ export async function readPluginSnapshotRecords(): Promise<readonly PluginDirect
 export async function writePluginSnapshotRecords(
   records: readonly PluginDirectoryEntry[],
 ): Promise<number> {
-  const stamp = await cacheStore.set(key(SNAPSHOT_CACHE_METHOD), {
-    value: JSON.stringify(records),
-    expiresAt: Date.now() + SNAPSHOT_TTL_MS,
-    scope: 'public',
-  });
-  expireRenderCache(RENDER_CACHE_TAGS.pluginDirectory);
-  return stamp;
+  return changePublishedList(PUBLISHED_LISTS.pluginDirectory, () =>
+    cacheStore.set(key(SNAPSHOT_CACHE_METHOD), {
+      value: JSON.stringify(records),
+      expiresAt: Date.now() + SNAPSHOT_TTL_MS,
+      scope: 'public',
+    }),
+  );
 }
 
 export interface PluginDirectorySyncState {

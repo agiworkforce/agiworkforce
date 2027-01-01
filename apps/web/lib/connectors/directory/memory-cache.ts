@@ -17,13 +17,8 @@ import {
   type DirectoryCounts,
 } from '@/lib/connectors/directory/snapshot-view';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
-import { deploymentId } from '@/lib/server/hosting';
 import { cachedPublicText } from '@/lib/server/public-text-cache';
-import {
-  cachedRenderInput,
-  RENDER_CACHE_SECONDS,
-  RENDER_CACHE_TAGS,
-} from '@/lib/server/render-cache';
+import { publishedReading, PUBLISHED_LISTS } from '@/lib/server/published-list';
 
 const readStoredSnapshot = cachedPublicText(async (_stamp) => {
   const records = await readSnapshotRecords();
@@ -42,26 +37,23 @@ interface DirectoryState {
 
 /**
  * The state for pages anyone can open, kept outside Postgres because a crawler
- * that names one connector would otherwise wake it. The refresh job drops it as
- * it writes. Whatever connects, dials or installs reads the store itself.
+ * that names one connector would otherwise wake it. Whatever connects, dials or
+ * installs reads the store itself.
  */
-const readPublicState = cachedRenderInput(
+const readPublicState = publishedReading(
+  PUBLISHED_LISTS.connectorDirectory,
+  'state',
   async (): Promise<DirectoryState> => {
     const [stamp, sync] = await Promise.all([readSnapshotStamp(), readSyncState()]);
     return { stamp, sync };
   },
-  {
-    keyParts: ['connector-directory', 'state', deploymentId() ?? 'local'],
-    tags: [RENDER_CACHE_TAGS.connectorDirectory],
-    revalidate: RENDER_CACHE_SECONDS.publishedList,
-  },
 );
 
-const readPublicIconStamp = cachedRenderInput(readIconIndexStamp, {
-  keyParts: ['connector-directory', 'icon-stamp', deploymentId() ?? 'local'],
-  tags: [RENDER_CACHE_TAGS.connectorDirectory],
-  revalidate: RENDER_CACHE_SECONDS.publishedList,
-});
+const readPublicIconStamp = publishedReading(
+  PUBLISHED_LISTS.connectorDirectory,
+  'icon-stamp',
+  readIconIndexStamp,
+);
 
 interface CachedSnapshot {
   readonly stamp: number;

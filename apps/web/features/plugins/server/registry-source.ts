@@ -2,7 +2,6 @@ import 'server-only';
 
 import { cache } from 'react';
 import type { PluginRegistryEntry } from '@agiworkforce/types';
-import { deploymentId } from '@/lib/server/hosting';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   getPluginRegistryEntry,
@@ -12,11 +11,7 @@ import {
 import { listVersionsOfPlugins, type PluginVersionRecord } from '@/lib/services/plugin-lifecycle';
 import { findPublicDirectoryEntry } from './directory/catalog';
 import type { PluginDirectoryEntry } from './directory/types';
-import {
-  cachedRenderInput,
-  RENDER_CACHE_SECONDS,
-  RENDER_CACHE_TAGS,
-} from '@/lib/server/render-cache';
+import { publishedReading, PUBLISHED_LISTS } from '@/lib/server/published-list';
 
 export type PluginCatalogResult =
   { status: 'ok'; entries: PluginRegistryEntry[] } | { status: 'unavailable' };
@@ -37,26 +32,28 @@ interface PublicRegistry extends PublishedPluginRegistry {
 }
 
 /**
- * The published registry is the same for every visitor, so the whole of it is
- * read once and every page answers from it, a page for a name nobody published
- * included: one read per plugin would let a crawler wake the database again with
- * each name it tries. A lifecycle action drops the tag, so a suspended release
- * shows as stopped at once, and a new deployment starts from a fresh read.
+ * The whole registry is read once and every page answers from it, a page for a
+ * name nobody published included: one read per plugin would let a crawler wake
+ * the database again with each name it tries.
  */
-const readPublicRegistry = cachedRenderInput(
+const readPublicRegistry = publishedReading(
+  PUBLISHED_LISTS.pluginRegistry,
+  'registry',
   async (): Promise<PublicRegistry> => {
     const db = getNeonDb();
     const registry = await readPublishedPluginRegistry(db);
-    const releases = await listVersionsOfPlugins(
+    const { releases, unreadablePluginIds } = await listVersionsOfPlugins(
       db,
       registry.entries.map((entry) => entry.id),
     );
-    return { ...registry, releases };
-  },
-  {
-    keyParts: ['plugins', 'registry', deploymentId() ?? 'local'],
-    tags: [RENDER_CACHE_TAGS.pluginCatalog],
-    revalidate: RENDER_CACHE_SECONDS.publishedList,
+    // Without its release history a pack cannot be called safe to install.
+    const unreadable = new Set(unreadablePluginIds);
+    return {
+      ...registry,
+      entries: registry.entries.filter((entry) => !unreadable.has(entry.id)),
+      withheldIds: [...registry.withheldIds, ...unreadablePluginIds],
+      releases: releases.filter((release) => !unreadable.has(release.pluginId)),
+    };
   },
 );
 

@@ -8,10 +8,14 @@ import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
+import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
-import { expireRenderCache } from '@/lib/server/render-cache-expiry';
+import {
+  changePublishedList,
+  PublishedListNotUpdatedError,
+  PUBLISHED_LISTS,
+} from '@/lib/server/published-list';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   deprecatePluginVersion,
@@ -143,10 +147,17 @@ async function handlePost(
   }
 
   try {
-    return await applyLifecycleAction(request, parsed.data, parsedId.data, auth.userId);
-  } finally {
-    // After a failure too: a suspension is several writes, and the first may already stand.
-    expireRenderCache(RENDER_CACHE_TAGS.pluginCatalog);
+    return await changePublishedList(PUBLISHED_LISTS.pluginRegistry, () =>
+      applyLifecycleAction(request, parsed.data, parsedId.data, auth.userId),
+    );
+  } catch (error) {
+    if (!(error instanceof PublishedListNotUpdatedError)) throw error;
+    const minutes = Math.round(error.staleForSeconds / 60);
+    throw createError
+      .serviceUnavailable(
+        `The change was made, but the public plugin pages could not be told and may show the earlier state for up to ${minutes} minutes. Make a change to this plugin again to tell them.`,
+      )
+      .asUserSafe();
   }
 }
 

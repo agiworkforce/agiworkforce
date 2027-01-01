@@ -1,12 +1,7 @@
 import 'server-only';
 
-import { deploymentId } from '@/lib/server/hosting';
 import { cachedPublicText } from '@/lib/server/public-text-cache';
-import {
-  cachedRenderInput,
-  RENDER_CACHE_SECONDS,
-  RENDER_CACHE_TAGS,
-} from '@/lib/server/render-cache';
+import { publishedReading, PUBLISHED_LISTS } from '@/lib/server/published-list';
 import { readPluginSnapshotRecords, readPluginSnapshotStamp } from './snapshot-cache';
 import type { PluginDirectoryEntry } from './types';
 
@@ -29,12 +24,12 @@ function index(records: readonly PluginDirectoryEntry[]): Map<string, PluginDire
   return byKey;
 }
 
-/** Which snapshot is current, for pages anyone can open. The refresh job drops it as it writes. */
-const readPublicStamp = cachedRenderInput(readPluginSnapshotStamp, {
-  keyParts: ['plugin-directory', 'stamp', deploymentId() ?? 'local'],
-  tags: [RENDER_CACHE_TAGS.pluginDirectory],
-  revalidate: RENDER_CACHE_SECONDS.publishedList,
-});
+/** Which snapshot is current, for pages anyone can open. */
+const readPublicStamp = publishedReading(
+  PUBLISHED_LISTS.pluginDirectory,
+  'stamp',
+  readPluginSnapshotStamp,
+);
 
 const readStoredSnapshot = cachedPublicText(async (_stamp) => {
   const records = await readPluginSnapshotRecords();

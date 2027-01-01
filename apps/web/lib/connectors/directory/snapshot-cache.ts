@@ -6,8 +6,7 @@ import { brotliCompress, brotliDecompress, constants as zlibConstants } from 'no
 import { logger } from '@/lib/logger';
 import { NeonMcpResponseCacheStore } from '@/lib/connectors/mcp-runtime-cache';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
-import { RENDER_CACHE_TAGS } from '@/lib/server/render-cache';
-import { expireRenderCache } from '@/lib/server/render-cache-expiry';
+import { changePublishedList, PUBLISHED_LISTS } from '@/lib/server/published-list';
 
 const SNAPSHOT_METHOD = 'connectors.directory.snapshot';
 const LEGACY_SNAPSHOT_PARAMS = 'v1';
@@ -160,6 +159,10 @@ export async function readSnapshotRecordsForIngest(): Promise<readonly Directory
 }
 
 export async function writeSnapshotRecords(records: readonly DirectoryRecord[]): Promise<number> {
+  return changePublishedList(PUBLISHED_LISTS.connectorDirectory, () => storeSnapshot(records));
+}
+
+async function storeSnapshot(records: readonly DirectoryRecord[]): Promise<number> {
   const expiresAt = Date.now() + SNAPSHOT_TTL_MS;
   await cacheStore.set(iconIndexKey(), {
     value: await encodeStoredJson(iconIndexFor(records)),
@@ -171,13 +174,11 @@ export async function writeSnapshotRecords(records: readonly DirectoryRecord[]):
     expiresAt,
     scope: 'public',
   });
-  const stamp = await cacheStore.set(snapshotKey(), {
+  return cacheStore.set(snapshotKey(), {
     value: await encodeStoredJson(records),
     expiresAt,
     scope: 'public',
   });
-  expireRenderCache(RENDER_CACHE_TAGS.connectorDirectory);
-  return stamp;
 }
 
 export async function readIconIndexStamp(): Promise<number | null> {
@@ -223,12 +224,13 @@ export async function readSyncState(): Promise<DirectorySyncState> {
 }
 
 export async function writeSyncState(state: DirectorySyncState): Promise<void> {
-  await cacheStore.set(syncStateKey(), {
-    value: JSON.stringify(state),
-    expiresAt: Date.now() + SYNC_STATE_TTL_MS,
-    scope: 'public',
-  });
-  expireRenderCache(RENDER_CACHE_TAGS.connectorDirectory);
+  await changePublishedList(PUBLISHED_LISTS.connectorDirectory, () =>
+    cacheStore.set(syncStateKey(), {
+      value: JSON.stringify(state),
+      expiresAt: Date.now() + SYNC_STATE_TTL_MS,
+      scope: 'public',
+    }),
+  );
 }
 
 export interface DirectoryIngestLease {

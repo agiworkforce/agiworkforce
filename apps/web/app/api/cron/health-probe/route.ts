@@ -13,6 +13,7 @@ import {
 } from '@/lib/server/health-check';
 import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
 import type { AlertSeverity, PageOutcome } from '@/lib/server/incident/pager';
+import { renewPublicReadings } from '@/lib/server/published-readings';
 import { reportMissingMigrations } from '@/lib/server/schema-version';
 import {
   heartbeatSignalBeforeAlert,
@@ -246,9 +247,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const lowPower = lowPowerCronSkip();
   if (lowPower && !(await firstMissAwaitsConfirmation())) return lowPower;
 
-  // A server start leaves this out in low power, and this run wakes the database anyway.
-  if (dbLowPowerEnabled()) void reportMissingMigrations();
+  // This run wakes the database anyway: a server start leaves the first out in low power, and
+  // the second saves the visits of the next hour from waking it.
+  if (!dbLowPowerEnabled()) return probe();
+  void reportMissingMigrations();
+  const [response] = await Promise.all([probe(), renewPublicReadings()]);
+  return response;
+}
 
+async function probe(): Promise<NextResponse> {
   let result: HealthCheckResult;
   try {
     const raced = await runHealthChecksWithTimeout();

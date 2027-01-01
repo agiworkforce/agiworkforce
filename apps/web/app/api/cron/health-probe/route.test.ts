@@ -11,12 +11,16 @@ const mocks = vi.hoisted(() => ({
   getHandoffConfig: vi.fn(),
   getKeyValueStore: vi.fn(),
   reportMissingMigrations: vi.fn(),
+  renewPublicReadings: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/lib/server/schema-version', () => ({
   reportMissingMigrations: mocks.reportMissingMigrations,
 }));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
+vi.mock('@/lib/server/published-readings', () => ({
+  renewPublicReadings: mocks.renewPublicReadings,
+}));
 vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   runHealthChecks: mocks.runHealthChecks,
@@ -479,6 +483,21 @@ describe('health probe external heartbeat', () => {
 
     await GET(req());
     expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('takes the public readings of the hour in low power, when the database is up anyway', async () => {
+    await GET(req());
+    expect(mocks.renewPublicReadings).not.toHaveBeenCalled();
+
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00.000Z'));
+      expect((await GET(req())).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mocks.renewPublicReadings).toHaveBeenCalledTimes(1);
   });
 
   it('makes the migration check a server start leaves out in low power', async () => {

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { logger } from '@/lib/logger';
 import type { PluginVersionsResponse } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
 import {
@@ -141,12 +142,18 @@ export async function listPluginVersions(
 
 const PUBLIC_HISTORY_LIMIT = 1_000;
 
+export interface PluginReleaseHistories {
+  releases: PluginVersionRecord[];
+  /** Plugins with a release row that cannot be read. */
+  unreadablePluginIds: string[];
+}
+
 /** The release history of several plugins at once, newest first within each. */
 export async function listVersionsOfPlugins(
   db: DatabaseAdapter,
   pluginIds: readonly string[],
-): Promise<PluginVersionRecord[]> {
-  if (pluginIds.length === 0) return [];
+): Promise<PluginReleaseHistories> {
+  if (pluginIds.length === 0) return { releases: [], unreadablePluginIds: [] };
   const rows = await db.query<PluginVersionRow>(
     `select ${VERSION_COLUMNS} from public.plugin_registry_versions
       where plugin_id = any($1::text[])
@@ -154,7 +161,20 @@ export async function listVersionsOfPlugins(
       limit $2`,
     [pluginIds, PUBLIC_HISTORY_LIMIT],
   );
-  return rows.map(mapVersion);
+  const releases: PluginVersionRecord[] = [];
+  const unreadable = new Set<string>();
+  for (const row of rows) {
+    try {
+      releases.push(mapVersion(row));
+    } catch (error) {
+      unreadable.add(row.plugin_id);
+      logger.error(
+        { pluginId: row.plugin_id, version: row.version, error },
+        '[plugins] release row unreadable; its plugin is withheld from the public pages',
+      );
+    }
+  }
+  return { releases, unreadablePluginIds: [...unreadable] };
 }
 
 export async function listPublishedPluginVersions(
