@@ -1433,6 +1433,20 @@ Described in: [pages-account.md](../../../docs/architecture/web-frontend/pages-a
 
 No props.
 
+### AuthLongDetail
+
+The line under a heading when it runs to several sentences, set from the left.
+
+File: [`AuthLongDetail.tsx`](../../../apps/web/features/auth/AuthLongDetail.tsx). Imported by 3 files of the web app. No test imports it.
+
+Used in: `app/appeal/page.tsx`, `app/login/not-me/page.tsx`, `app/recover/page.tsx`.
+
+Shown on: `/appeal`, `/login/not-me`, `/recover`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `children` | `ReactNode` | required |
+
 ### AuthMarketingEmailConsent
 
 File: [`AuthMarketingEmailConsent.tsx`](../../../apps/web/features/auth/AuthMarketingEmailConsent.tsx). Imported by 1 file of the web app. No test imports it.
@@ -7959,7 +7973,7 @@ Used in: `app/workspace/policy/page.tsx`.
 
 Shown on: `/workspace/policy`.
 
-Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`.
+Built from: `ChipInput`, `Row`, `Toggle`; the hooks `useConfirmAction`, `useMfaStatus`, `useUnsavedChangesGuard`, `useUpdateWorkspacePolicy`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`.
 
 No props.
 
@@ -9277,7 +9291,7 @@ Used in: `features/workspace-console/components/WorkspaceUsageAnalytics.tsx`.
 
 Shown on: `/workspace/usage`.
 
-Built from: the hooks `useConfirmAction`, `useServerDraftSync`; the package `@tanstack/react-query`.
+Built from: the hooks `useConfirmAction`, `useServerDraftSync`, `useWorkspacePolicy`, `useWorkspaceSpendLimit`; the package `@tanstack/react-query`.
 
 No props.
 

@@ -686,7 +686,9 @@ describe('BillingSection', () => {
       serve({ '/api/billing/overage': null });
       render(<BillingSection />);
 
-      expect(await screen.findByText(/Your credit balance could not be read\./)).toBeTruthy();
+      const notice = await screen.findByText(/Your credit balance is not available right now\./);
+      expect(notice).toHaveAttribute('role', 'status');
+      expect(within(notice).getByRole('button', { name: 'Try again' })).toBeTruthy();
       expect(screen.queryByRole('switch')).toBeNull();
     });
   });

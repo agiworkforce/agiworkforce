@@ -75,6 +75,12 @@ describe('GET /api/billing/overage', () => {
     });
   });
 
+  it('says the balance is not available instead of reporting none', async () => {
+    mockQuery.mockRejectedValue(new Error('ledger down'));
+
+    expect((await GET(req())).status).toBe(503);
+  });
+
   it.each([true, false])('offers credits on Free only once released (%s)', async (released) => {
     mockReleased.mockResolvedValue(released);
     mockQuery.mockResolvedValue([row({ plan_tier: null, status: null, on_hold: true })]);
@@ -102,6 +108,15 @@ describe('PUT /api/billing/overage', () => {
       );
     },
   );
+
+  it('keeps a saved switch when the balance cannot be read after it', async () => {
+    mockQuery.mockResolvedValueOnce([{ id: 'user-1' }]).mockRejectedValue(new Error('ledger down'));
+
+    const response = await PUT(req('PUT', { enabled: true }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ enabled: true });
+  });
 
   it('says so when the account could not be updated, and records no change', async () => {
     mockQuery.mockResolvedValueOnce([]);

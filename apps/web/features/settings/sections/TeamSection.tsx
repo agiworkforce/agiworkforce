@@ -5,6 +5,7 @@ import {
   TEAM_SEAT_TYPE_LABELS,
   getBillingPlanPricing,
   isContractPricedPlan,
+  isTeamPlanTier,
   MIN_PURCHASABLE_SEATS,
   isOrganizationAdminRole,
   type TeamSeatType,
@@ -48,7 +49,11 @@ import {
   type TeamMember,
 } from '../hooks/use-settings-queries';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
-import { seatChangeQuestion, seatPriceLabel } from '../lib/team-seat-change';
+import {
+  memberRemovalDescription,
+  seatChangeQuestion,
+  seatPricesSentence,
+} from '../lib/team-seat-change';
 import { formatBillingDate } from '@/features/billing/lib/billing-format';
 import { WORKSPACE_DELETION_PATH } from '@/features/admin/pages/workspace-deletion-route';
 import {
@@ -458,6 +463,10 @@ export function TeamSection({
   const seatSource = invitationsQuery.data?.seats?.seatSource ?? access.seatSource;
   const contractPriced = isContractPricedPlan(access.plan);
   const seatBilling = seatTypesQuery.data?.billing ?? null;
+  // Without a subscription behind the seats, "Change seats" sells them at the list price.
+  const showsSeatPrices = seatBilling
+    ? seatBilling.premiumSeatsSold
+    : canAdminister && isTeamPlanTier(access.plan) && seatSource !== 'billing';
   const ownsBilledSeats =
     isOwner &&
     !contractPriced &&
@@ -1049,9 +1058,7 @@ export function TeamSection({
           }}
         >
           Active members and pending invitations each reserve one seat.
-          {seatBilling?.premiumSeatsSold
-            ? ` Standard is ${seatPriceLabel('standard', seatBilling.interval)}, Premium ${seatPriceLabel('premium', seatBilling.interval)}.`
-            : ''}
+          {showsSeatPrices ? ` ${seatPricesSentence(seatBilling?.interval ?? 'monthly')}` : ''}
         </p>
         {seatPaymentPending ? (
           <p
@@ -1750,7 +1757,10 @@ export function TeamSection({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingAction?.kind === 'remove'
-                ? `${pendingAction.member.name} loses access to this workspace now.`
+                ? memberRemovalDescription(
+                    pendingAction.member.name,
+                    seatSource === 'billing' && !contractPriced,
+                  )
                 : pendingAction?.kind === 'revoke-invitation'
                   ? `${pendingAction.invitation.email} can no longer join with this link. The seat is free now.`
                   : pendingAction?.kind === 'role'

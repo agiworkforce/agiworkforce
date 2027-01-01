@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_DELETION_CANCELLATION_WINDOW_MS } from '@/lib/account-deletion-window';
+type ActivityNotificationsModule = typeof import('@/lib/services/account-activity-notifications');
 type ScanModule0 = typeof import('@/lib/server/account-erasure');
 
 vi.mock('server-only', () => ({}));
@@ -60,7 +61,8 @@ vi.mock('@/lib/security-audit', () => ({
   logRateLimitExceeded: vi.fn(),
 }));
 
-vi.mock('@/lib/services/account-activity-notifications', () => ({
+vi.mock('@/lib/services/account-activity-notifications', async (importOriginal) => ({
+  ...(await importOriginal<ActivityNotificationsModule>()),
   notifyIdentitySecurityEvent: (...args: unknown[]) => mockNotify(...args),
 }));
 

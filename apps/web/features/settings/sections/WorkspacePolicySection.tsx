@@ -6,7 +6,6 @@ import { ChipInput, useConfirmAction, useUnsavedChangesGuard } from '@agiworkfor
 import {
   centsFromCredits,
   creditsFromCents,
-  formatCredits,
   type PrivacyMode,
   type SecretHandlingMode,
   type SyncedAppSurface,
@@ -17,6 +16,9 @@ import {
   type WorkspaceAdminPolicy,
 } from '../hooks/use-settings-queries';
 import { isValidIpOrCidr } from '../schemas/settings-validation';
+import { creditCostHint } from '@/features/billing/lib/credit-cost';
+import { useWorkspaceSpendLimit } from '@/features/workspace-console/hooks/use-workspace-spend-limit';
+import { policyCapDescription } from '@/features/workspace-console/lib/spend-caps';
 import { useMfaStatus } from '../hooks/use-mfa-readers';
 import { formatRelativeTime } from '@agiworkforce/utils/format';
 
@@ -220,6 +222,7 @@ export function WorkspacePolicySection() {
   const update = useUpdateWorkspacePolicy();
   const overview = query.data ?? null;
   const twoFactor = useMfaStatus();
+  const spendLimit = useWorkspaceSpendLimit().data?.state;
 
   const [draft, setDraft] = useState<PolicyDraft | null>(null);
 
@@ -676,13 +679,17 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Monthly spend cap"
-        description={
-          draft.monthlySpendCapCredits === null
-            ? 'No cap. AGI-cloud compute usage is unrestricted for this workspace.'
-            : `Cloud use stops once this workspace passes ${formatCredits(
-                draft.monthlySpendCapCredits,
-              )} a month.`
-        }
+        description={[
+          policyCapDescription({
+            policyCapCredits: draft.monthlySpendCapCredits,
+            limitCredits: spendLimit?.configured ? spendLimit.monthlyCapCredits : null,
+            limitBlocks: spendLimit?.enforcement === 'block',
+            limitKnown: spendLimit !== undefined,
+          }),
+          creditCostHint(draft.monthlySpendCapCredits ?? 0),
+        ]
+          .filter(Boolean)
+          .join(' ')}
         control={
           <input
             type="number"

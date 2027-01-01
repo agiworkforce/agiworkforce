@@ -2,13 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { formatBillingMoney, formatCredits, quoteTopUp } from '@agiworkforce/types';
 import type { NormalizedPayment } from '@/lib/server/payments/domain';
+type NotificationServiceModule = typeof import('@/lib/services/notification-service');
+type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
 type EmailServiceModule = typeof import('@/lib/services/notification-email-service');
 
 const mocks = vi.hoisted(() => ({ send: vi.fn(), record: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/support/handoff/resend-client', () => ({ sendTransactionalEmail: mocks.send }));
-vi.mock('@/lib/services/notification-service', () => ({ recordNotification: mocks.record }));
+vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
+  ...(await importOriginal<ResendClientModule>()),
+  sendTransactionalEmail: mocks.send,
+}));
+vi.mock('@/lib/services/notification-service', async (importOriginal) => ({
+  ...(await importOriginal<NotificationServiceModule>()),
+  recordNotification: mocks.record,
+}));
 vi.mock('@/lib/services/notification-email-service', async (importOriginal) => ({
   ...(await importOriginal<EmailServiceModule>()),
   isNotificationEmailConfigured: () => true,

@@ -16,11 +16,13 @@ import { setUsageCreditsEnabled } from '@/lib/services/prepaid-credit-service';
 
 const OverageRequestSchema = z.object({ enabled: z.boolean() }).strict();
 
+/** Null when the balance cannot be read: 0 would tell a buyer that their credits are gone. */
 async function overageResponse(db: DatabaseAdapter, userId: string) {
   const credits = await getSpendableCredits(db, userId);
+  if (credits.availableMicrousd === null) return null;
   return NextResponse.json({
     enabled: credits.overageEnabled,
-    available_microusd: credits.availableMicrousd ?? 0,
+    available_microusd: credits.availableMicrousd,
     on_hold: credits.onHold,
     self_serve: credits.selfServe,
   });
@@ -31,7 +33,13 @@ async function handleGetOverage(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse;
 
   const { db, userId } = await getUserScopedDb(request);
-  return overageResponse(db, userId);
+  const response = await overageResponse(db, userId);
+  if (!response) {
+    throw createError.serviceUnavailable(
+      'Your credit balance is not available right now. Try again.',
+    );
+  }
+  return response;
 }
 
 async function handlePutOverage(request: NextRequest) {
@@ -62,7 +70,8 @@ async function handlePutOverage(request: NextRequest) {
   });
   logger.info({ userId, enabled: parsed.data.enabled }, 'Overage preference updated');
 
-  return overageResponse(db, userId);
+  // The switch is saved by now, so an unread balance is left out instead of failing the request.
+  return (await overageResponse(db, userId)) ?? NextResponse.json({ enabled: parsed.data.enabled });
 }
 
 export const GET = withErrorHandler(handleGetOverage);

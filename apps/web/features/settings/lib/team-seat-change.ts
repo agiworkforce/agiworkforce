@@ -29,6 +29,17 @@ export function seatPriceLabel(seatType: TeamSeatType, interval: BillingInterval
   return cents === null ? '' : formatRecurringMoney(cents, 'usd', interval);
 }
 
+/** What each seat costs, for the card that buys and frees seats. */
+export function seatPricesSentence(interval: BillingInterval): string {
+  return `A Standard seat is ${seatPriceLabel('standard', interval)}, a Premium seat ${seatPriceLabel('premium', interval)}, plus tax.`;
+}
+
+/** Removing a member frees the seat and changes nothing at the payment provider. */
+export function memberRemovalDescription(memberName: string, seatsAreBilled: boolean): string {
+  const freed = `${memberName} loses access to this workspace now. Their seat is free for someone else`;
+  return seatsAreBilled ? `${freed}, and you pay for it until you reduce your seats.` : `${freed}.`;
+}
+
 function premiumUsageClause(memberName: string): string {
   const multiple = managedUsageMultiplier(
     teamSeatPlanTier('premium'),

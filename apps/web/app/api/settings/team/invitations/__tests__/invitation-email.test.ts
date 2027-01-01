@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
+type QuotaModule = typeof import('@/lib/services/tier-unit-quota-service');
+
 const mocks = vi.hoisted(() => ({ send: vi.fn(), query: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/support/handoff/resend-client', () => ({ sendTransactionalEmail: mocks.send }));
-vi.mock('@/lib/services/tier-unit-quota-service', () => ({
+vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
+  ...(await importOriginal<ResendClientModule>()),
+  sendTransactionalEmail: mocks.send,
+}));
+vi.mock('@/lib/services/tier-unit-quota-service', async (importOriginal) => ({
+  ...(await importOriginal<QuotaModule>()),
   assertFreeDailyAllowance: vi.fn(async () => undefined),
-  FreeDailyLimitError: class extends Error {},
 }));
 
 import { sendInvitationEmail } from '../invitation-email';
