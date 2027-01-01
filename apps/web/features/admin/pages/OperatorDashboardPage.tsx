@@ -51,6 +51,7 @@ import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import {
+  countOf,
   describeAccountPlan,
   formatCreditAmount,
   formatDateTime,
@@ -282,7 +283,7 @@ export function OperatorDashboardPage() {
       }
       confirmDestructive({
         title: 'Clear usage for every account?',
-        description: `Clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s). This can't be undone, and you confirm it's you.`,
+        description: `Clears ${formatCreditAmount(cleared)} of usage across ${countOf(affected, 'account', 'accounts')}. This can't be undone, and you confirm it's you.`,
         confirmLabel: 'Clear usage',
         destructive: true,
         onConfirm: async () => {

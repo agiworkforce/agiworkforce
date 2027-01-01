@@ -1222,6 +1222,30 @@ export function encodeSettingValue(value: SettingValue): string {
 }
 
 /** The text of a value in a form a person reads. */
+const UNIT_WORDS: Partial<
+  Record<NonNullable<SettingDefinition['unit']>, readonly [one: string, many: string]>
+> = {
+  count_per_day: ['a day', 'a day'],
+  days: ['day', 'days'],
+  minutes: ['minute', 'minutes'],
+  seconds: ['second', 'seconds'],
+  chars: ['character', 'characters'],
+};
+
+const settingNumber = (value: number): string =>
+  value.toLocaleString('en-US', { maximumFractionDigits: 20 });
+
+/** The range a setting allows, its unit said once, as in "1 to 3,650 days". */
+export function describeSettingRange(
+  definition: SettingDefinition,
+  min: number,
+  max: number,
+): string {
+  const from =
+    definition.unit === 'microusd' ? describeSettingValue(definition, min) : settingNumber(min);
+  return `${from} to ${describeSettingValue(definition, max)}`;
+}
+
 export function describeSettingValue(definition: SettingDefinition, value: SettingValue): string {
   if (Array.isArray(value)) return value.length === 0 ? 'none' : value.join(', ');
   if (typeof value === 'boolean') return value ? 'on' : 'off';
@@ -1229,19 +1253,8 @@ export function describeSettingValue(definition: SettingDefinition, value: Setti
     return `$${(value / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   }
   if (typeof value === 'number') {
-    const unit =
-      definition.unit === 'count_per_day'
-        ? ' a day'
-        : definition.unit === 'days'
-          ? ' days'
-          : definition.unit === 'minutes'
-            ? ' minutes'
-            : definition.unit === 'seconds'
-              ? ' seconds'
-              : definition.unit === 'chars'
-                ? ' characters'
-                : '';
-    return `${value}${unit}`;
+    const words = definition.unit ? UNIT_WORDS[definition.unit] : undefined;
+    return words ? `${settingNumber(value)} ${words[value === 1 ? 0 : 1]}` : settingNumber(value);
   }
   return String(value);
 }

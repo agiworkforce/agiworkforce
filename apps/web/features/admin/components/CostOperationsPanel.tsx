@@ -11,6 +11,7 @@ import type {
   CostRollupRow,
 } from '@/lib/services/cost-rollups';
 import {
+  countOf,
   formatCents,
   formatCount,
   formatDateTime,
@@ -225,10 +226,11 @@ export default function CostOperationsPanel() {
                       {suspect.scope} {suspect.operationId}
                     </p>
                     <p className="text-muted-foreground">
-                      {formatCount(suspect.events)} events in {formatCount(suspect.distinctMinutes)}{' '}
-                      minute(s), {cents(suspect.spentMicrousd)} spent,{' '}
-                      {formatCount(suspect.deliveredEvents)} delivered. First{' '}
-                      {formatDateTime(suspect.firstSeen)}, last {formatDateTime(suspect.lastSeen)}.
+                      {countOf(suspect.events, 'event', 'events')} in{' '}
+                      {countOf(suspect.distinctMinutes, 'minute', 'minutes')},{' '}
+                      {cents(suspect.spentMicrousd)} spent, {formatCount(suspect.deliveredEvents)}{' '}
+                      delivered. First {formatDateTime(suspect.firstSeen)}, last{' '}
+                      {formatDateTime(suspect.lastSeen)}.
                     </p>
                   </li>
                 ))}

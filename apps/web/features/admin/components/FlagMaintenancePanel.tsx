@@ -11,6 +11,7 @@ import {
   type OperatorStaleFlagsCleanUpResult,
   type OperatorStaleFlagsList,
 } from '@agiworkforce/cloud-contracts';
+import { countOf } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from './staff-admin-request';
 
@@ -46,8 +47,8 @@ export default function FlagMaintenancePanel() {
 
   const cleanUp = () =>
     confirm({
-      title: `Archive ${archivable.length} stale flag(s)?`,
-      description: `${archivable.map((flag) => flag.key).join(', ')} are archived, not deleted. Every account gets the code's default. Kill switches are kept.`,
+      title: `Archive ${countOf(archivable.length, 'stale flag', 'stale flags')}?`,
+      description: `${archivable.map((flag) => flag.key).join(', ')} ${archivable.length === 1 ? 'is' : 'are'} archived, not deleted. Every account gets the code's default. Kill switches are kept.`,
       confirmLabel: 'Archive',
       destructive: true,
       onConfirm: async () => {

@@ -12,6 +12,7 @@ import {
   SETTING_KEY_MAX_LENGTH,
   actorMayChangeSetting,
   actorMayReadSetting,
+  describeSettingRange,
   describeSettingValue,
   encodeSettingValue,
   isSettingKey,
@@ -317,6 +318,10 @@ describe('validating a value against its definition', () => {
     );
     expect(describeSettingValue(definition('finance_plan_changes_per_day'), 20)).toBe('20 a day');
     expect(describeSettingValue(definition('test_account_override_days'), 30)).toBe('30 days');
+    expect(describeSettingValue(definition('test_account_override_days'), 1)).toBe('1 day');
+    expect(describeSettingRange(definition('test_account_override_days'), 1, 3650)).toBe(
+      '1 to 3,650 days',
+    );
     expect(describeSettingValue(definition('route_health_max_ttft_p95_ratio'), 1.25)).toBe('1.25');
   });
 });

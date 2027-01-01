@@ -181,7 +181,7 @@ describe('OperatorCostsPanel', () => {
     expect(screen.getAllByText('$2.50').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        '50 account(s) with recorded cost; $4.00 carried no account and is outside this figure',
+        '50 accounts with recorded cost; $4.00 carried no account and is outside this figure',
       ).length,
     ).toBeGreaterThan(0);
     expect(await screen.findByText(BREAKDOWN_ROW.key)).toBeInTheDocument();

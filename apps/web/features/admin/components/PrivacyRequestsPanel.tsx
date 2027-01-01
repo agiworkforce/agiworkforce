@@ -11,7 +11,7 @@ import type {
   OpenDataRightsRequest,
 } from '@/lib/server/data-rights-requests';
 import type { AnonymousTableErasure } from '@/lib/server/anonymous-erasure';
-import { formatCount, formatDateTime } from '../lib/operator-format';
+import { countOf, formatCount, formatDateTime } from '../lib/operator-format';
 import { DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
 const REQUESTS_ENDPOINT = '/api/admin/privacy/requests';
@@ -292,8 +292,8 @@ export default function PrivacyRequestsPanel() {
           <div className="mt-4 border-t border-border pt-4">
             <p role="status" className="text-sm">
               {report.complete
-                ? `Erased ${formatCount(report.deleted)} row(s). ${formatCount(report.accountBound)} belong to an account and were left for account deletion.`
-                : `Partly erased: ${formatCount(report.deleted)} row(s) removed, but a table refused. See below. The request isn't finished.`}
+                ? `Erased ${countOf(report.deleted, 'row', 'rows')}. ${formatCount(report.accountBound)} ${report.accountBound === 1 ? 'belongs to an account and was left' : 'belong to an account and were left'} for account deletion.`
+                : `Partly erased: ${countOf(report.deleted, 'row', 'rows')} removed, but a table refused. See below. The request isn't finished.`}
             </p>
             <div className={`mt-3 ${TABLE_WRAP_CLASS}`}>
               <table className="w-full min-w-[560px] text-sm">

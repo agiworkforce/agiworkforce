@@ -11,6 +11,7 @@ import type { SettingView, SettingsView } from '@/lib/server/settings-registry';
 import {
   SETTING_AREAS,
   SETTING_AREA_LABEL,
+  describeSettingRange,
   describeSettingValue,
   encodeSettingValue,
   parseSettingInput,
@@ -52,7 +53,7 @@ function describe(view: SettingView, value: SettingValue | null): string {
 
 function boundsText(view: SettingView, definition: SettingDefinition | null): string | null {
   if (view.min === null || view.max === null || !definition) return null;
-  return `${describeSettingValue(definition, view.min)} to ${describeSettingValue(definition, view.max)}`;
+  return describeSettingRange(definition, view.min, view.max);
 }
 
 interface Pending {
