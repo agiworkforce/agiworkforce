@@ -15,7 +15,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 const CACHED_CONVERSATION_ID = 'fixture-conversation';
-const HINT_TEXT = 'If you switch, the next answer may use more of your limit';
+const HINT_TEXT = 'Switching models may use more of your limit';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 

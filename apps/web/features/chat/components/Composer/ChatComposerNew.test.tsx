@@ -2262,9 +2262,7 @@ describe('ChatComposerNew', () => {
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
     expect(screen.getByRole('group', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
-    expect(
-      screen.getByText('Connect an app you use, and AGI can work with it.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Connect an app so AGI can use it.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Connect an app' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');

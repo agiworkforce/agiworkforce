@@ -190,7 +190,7 @@ const PLUGINS_RETRY_LABEL = 'Try again';
 const SETTINGS_SECTION_CONNECTORS = 'connectors';
 const SETTINGS_SECTION_SKILLS = 'skills';
 const SETTINGS_SECTION_PLUGINS = 'plugins';
-const CONNECTORS_EMPTY_COPY = 'Connect an app you use, and AGI can work with it.';
+const CONNECTORS_EMPTY_COPY = 'Connect an app so AGI can use it.';
 const SUBMENU_ROW_CLASS =
   'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const NESTED_ROW_CLASS =

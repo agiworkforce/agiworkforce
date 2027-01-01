@@ -432,7 +432,7 @@ describe('ComposerPlusMenu', () => {
   it('says what connectors and skills are for, and how to begin, while there are none', () => {
     renderMenu({ connectorsSubmenuOpen: true, connectors: [], skills: [] });
     fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
-    expect(screen.getByText('Connect an app you use, and AGI can work with it.')).toBeVisible();
+    expect(screen.getByText('Connect an app so AGI can use it.')).toBeVisible();
     expect(screen.getByRole('menuitem', { name: 'Connect an app' })).toBeVisible();
     expect(screen.getByText('A skill teaches AGI how you want a task done.')).toBeVisible();
     expect(screen.getByRole('menuitem', { name: 'See skills' })).toBeVisible();
