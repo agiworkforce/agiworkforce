@@ -72,8 +72,8 @@ for each plan, and are not copied here. The rules behind them:
 - Free's short window is 24 hours, not five. From 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`) Free is a
   fifth of Premium in every window (D-2026-12-24-06). Until then, while people are testing, it has a
   larger allowance, and a month that began before the date keeps it. The first month after such a month
-  counts its day and its week from its own start (`FREE_USAGE_SNAPSHOT_SQL` in
-  `apps/web/lib/services/free-trial-service.ts`).
+  counts its day and its week from its own start, and an account's months are counted in UTC
+  (`FREE_USAGE_SNAPSHOT_SQL` in `apps/web/lib/services/free-trial-service.ts`).
 - A limit of zero means no managed usage. A missing limit (`null`) means that window does not apply.
 
 On every paid plan, proprietary models (closed

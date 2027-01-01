@@ -278,43 +278,58 @@ export type FreeTrialPublicUsage = {
  * the first month under the allowance of `FREE_ALLOWANCE_CHANGES_AT`, for an
  * account whose month before it began earlier. What that month was allowed to
  * use would otherwise fill the smaller day and week before the new month began.
+ * Months are counted in UTC, as `planFreeWindows` counts them: in the time zone
+ * of the database session, a month that begins at midnight UTC on the first
+ * could begin a day early, before the change.
  */
 const FREE_USAGE_SNAPSHOT_SQL = `
   with account_anchor as (
-    select created_at,
+    select anchored_at,
+           read_at,
            greatest(
              0,
-             (extract(year from now())::integer - extract(year from created_at)::integer) * 12
-               + extract(month from now())::integer
-               - extract(month from created_at)::integer
+             (extract(year from read_at)::integer - extract(year from anchored_at)::integer) * 12
+               + extract(month from read_at)::integer
+               - extract(month from anchored_at)::integer
            ) as month_guess
-    from public.profiles
-    where id = $1
+    from (
+      select created_at at time zone 'UTC' as anchored_at, now() at time zone 'UTC' as read_at
+      from public.profiles
+      where id = $1
+    ) as utc_clock
   ),
   account_month as (
-    select created_at,
+    select anchored_at,
            greatest(
              0,
              month_guess - case
-               when created_at + make_interval(months => month_guess) > now() then 1
+               when anchored_at + make_interval(months => month_guess) > read_at then 1
                else 0
              end
            ) as elapsed_months
     from account_anchor
   ),
+  month_bounds as (
+    select elapsed_months,
+           (anchored_at + make_interval(months => elapsed_months - 1)) at time zone 'UTC'
+             as previous_start,
+           (anchored_at + make_interval(months => elapsed_months)) at time zone 'UTC'
+             as period_start,
+           (anchored_at + make_interval(months => elapsed_months + 1)) at time zone 'UTC'
+             as period_end
+    from account_month
+  ),
   account_period as (
-    select created_at + make_interval(months => elapsed_months) as period_start,
-           created_at + make_interval(months => elapsed_months + 1) as period_end,
+    select period_start,
+           period_end,
            case
              when elapsed_months > 0
-               and created_at + make_interval(months => elapsed_months)
-                 >= '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
-               and created_at + make_interval(months => elapsed_months - 1)
-                 < '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
-               then created_at + make_interval(months => elapsed_months)
+               and period_start >= '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
+               and previous_start < '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
+               then period_start
              else '-infinity'::timestamptz
            end as rolling_floor
-    from account_month
+    from month_bounds
   ),
   relevant_usage as (
     select reservation.created_at,
