@@ -15,9 +15,11 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { addUsageOfFailedCall } from '@/app/api/llm/v1/chat/completions/lib/undelivered-call';
 import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { reserveBackgroundUsage } from '@/lib/services/background-usage-lease';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import {
   admitManagedCloudRoute,
   type ManagedCloudAdmitted,
@@ -172,6 +174,9 @@ export async function runProjectMemoryEdit(
     cacheCreationInputTokens: 0,
     cacheCreation1hInputTokens: 0,
   };
+  /** The rounds that answered, and what the one that did not had used. */
+  let withUnanswered = usage;
+  let providerFault = false;
   let reply = '';
 
   try {
@@ -196,7 +201,24 @@ export async function runProjectMemoryEdit(
         route.modelKey,
         (chunk) => toGenericUpstreamError(dispatchProvider, chunk),
         resolveWireMode(dispatchProvider),
-      );
+      ).catch((error: unknown) => {
+        withUnanswered = { ...usage };
+        addUsageOfFailedCall(
+          withUnanswered,
+          error,
+          {
+            estimatedPromptTokens: estimateTokens(
+              JSON.stringify([messages, tools]),
+              route.modelKey,
+            ),
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            model: route.modelKey,
+          },
+          signal,
+        );
+        providerFault = !signal.aborted && errorIsProviderFailure(error);
+        throw error;
+      });
       usage.promptTokens += response.promptTokens;
       usage.completionTokens += response.completionTokens;
       usage.totalTokens += response.totalTokens;
@@ -240,10 +262,22 @@ export async function runProjectMemoryEdit(
   } catch (error) {
     if (changed.length === 0 && removals.length === 0) {
       await lease
-        .failed({
-          type: PROJECT_MEMORY_EDIT_QUOTA_FEATURE,
-          reason: error instanceof Error ? error.message : String(error),
-        })
+        .failed(
+          {
+            type: PROJECT_MEMORY_EDIT_QUOTA_FEATURE,
+            reason: error instanceof Error ? error.message : String(error),
+          },
+          withUnanswered.totalTokens > 0
+            ? {
+                provider: route.provider,
+                model: route.modelKey,
+                routeId: route.routeId,
+                usage: withUnanswered,
+                reason: 'provider_failed_after_output',
+                neverCharged: providerFault,
+              }
+            : undefined,
+        )
         .catch((releaseError: unknown) => {
           logger.error(
             { releaseError, userId: input.userId },
@@ -259,12 +293,14 @@ export async function runProjectMemoryEdit(
     reply = '';
   }
 
+  // What was changed is the person's, and so is the round they stopped after it.
+  const charged = input.signal?.aborted ? withUnanswered : usage;
   await lease.completed({
     provider: route.provider,
     model: route.modelKey,
     routeId: route.routeId,
-    usage,
-    record: { ...usage, type: PROJECT_MEMORY_EDIT_QUOTA_FEATURE },
+    usage: charged,
+    record: { ...charged, type: PROJECT_MEMORY_EDIT_QUOTA_FEATURE },
   });
 
   return { changed, removals, reply };

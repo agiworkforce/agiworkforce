@@ -15,6 +15,7 @@ import {
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import { addUsageOfFailedCall } from '@/app/api/llm/v1/chat/completions/lib/undelivered-call';
 import { logger } from '@/lib/logger';
 import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';
 import { resolvePrompt } from '@/lib/prompts/prompt-registry';
@@ -32,6 +33,7 @@ import {
   listAvailableManagedProviderIds,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import {
   parseQuickWriteReply,
   quickWriteMaxOutputTokens,
@@ -236,6 +238,10 @@ export async function runQuickWrite(input: {
     throw new QuickWriteFailedError('model_unavailable');
   }
 
+  const promptTokensPerAttempt = estimateTokens(
+    `${system.text}\n${quickWriteUserMessage(request, { remindReplyForm: true })}`,
+    route.modelKey,
+  );
   const lease = await reserveBackgroundUsage({
     db: account.db,
     userId: account.userId,
@@ -256,11 +262,7 @@ export async function runQuickWrite(input: {
     provider: route.provider,
     model: route.modelKey,
     routeId: route.routeId,
-    estimatedPromptTokens:
-      estimateTokens(
-        `${system.text}\n${quickWriteUserMessage(request, { remindReplyForm: true })}`,
-        route.modelKey,
-      ) * MAX_ATTEMPTS,
+    estimatedPromptTokens: promptTokensPerAttempt * MAX_ATTEMPTS,
     maxOutputTokens: maxOutputTokens * MAX_ATTEMPTS,
     leaseSeconds: LEASE_SECONDS,
     quotaFeature: QUICK_WRITE_QUOTA_FEATURE,
@@ -269,6 +271,7 @@ export async function runQuickWrite(input: {
   });
 
   const usage = emptyUsage();
+  let providerFault = false;
   const record = {
     type: QUICK_WRITE_QUOTA_FEATURE,
     task: request.task,
@@ -310,7 +313,18 @@ export async function runQuickWrite(input: {
       usage.cacheCreationInputTokens += response.cacheCreationInputTokens ?? 0;
       usage.cacheCreation1hInputTokens += response.cacheCreation1hInputTokens ?? 0;
       content = response.content;
-    } catch {
+    } catch (error) {
+      addUsageOfFailedCall(
+        usage,
+        error,
+        {
+          estimatedPromptTokens: promptTokensPerAttempt,
+          maxOutputTokens,
+          model: route.modelKey,
+        },
+        signal,
+      );
+      providerFault = !signal.aborted && errorIsProviderFailure(error);
       throw new QuickWriteFailedError(stopped() ?? 'provider_failed');
     }
     const interrupted = stopped();
@@ -337,6 +351,7 @@ export async function runQuickWrite(input: {
       routeId: route.routeId,
       usage,
       reason,
+      neverCharged: providerFault,
     };
     await lease
       .failed({ ...record, reason }, usage.totalTokens > 0 ? billed : undefined)

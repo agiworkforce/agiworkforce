@@ -47,6 +47,8 @@ export interface BackgroundUsageAbsorbed {
   routeId?: string | null;
   usage: TokenUsage;
   reason: string;
+  /** The provider failed by itself and nobody stopped the call, so it is never charged. */
+  neverCharged?: boolean;
 }
 
 /** The reason a failed call's cost row carries when no usage came back to price it. */
@@ -58,6 +60,7 @@ interface FailureCost {
   usage: TokenUsage;
   microusd: number;
   reason: string;
+  neverCharged?: boolean;
 }
 
 function absorbedMicrousd(absorbed: BackgroundUsageAbsorbed): number {
@@ -90,7 +93,7 @@ export async function reserveBackgroundUsage(input: {
   networkId?: string | null;
   /**
    * The person asked for this call themselves. One that gave them nothing and whose use was counted
-   * then falls under the account's day for uncharged turns, as a chat turn does.
+   * or estimated then falls under the account's day for uncharged turns, as a chat turn does.
    */
   askedFor?: boolean;
 }): Promise<BackgroundUsageLease> {
@@ -111,7 +114,9 @@ export async function reserveBackgroundUsage(input: {
   );
   let providerStarted = false;
   const isNeverCharged = (cost: FailureCost): boolean =>
-    input.askedFor !== true || cost.reason === BACKGROUND_FAILURE_USAGE_UNKNOWN;
+    input.askedFor !== true ||
+    cost.neverCharged === true ||
+    cost.reason === BACKGROUND_FAILURE_USAGE_UNKNOWN;
   // What a failed call books as absorbed cost: the measured spend when usage
   // came back, else the admission estimate once the provider was reached. An
   // absorbed answer means the provider returned, so it counts as started even
@@ -124,6 +129,7 @@ export async function reserveBackgroundUsage(input: {
         usage: absorbed.usage,
         microusd: absorbedMicrousd(absorbed),
         reason: absorbed.reason,
+        ...(absorbed.neverCharged ? { neverCharged: true } : {}),
       };
     }
     if (!providerStarted && !absorbed) return null;
