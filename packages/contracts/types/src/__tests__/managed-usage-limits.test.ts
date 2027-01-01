@@ -49,11 +49,11 @@ describe('plan economics', () => {
     }
   });
 
-  it('gives Free 1,500 a day, 1,800 a week and 2,000 a month', () => {
+  it('gives Free 50 a day, 100 a week and 400 a month', () => {
     expect(MANAGED_USAGE_LIMITS.free).toEqual({
-      monthlyCredits: 2_000,
-      weeklyCredits: 1_800,
-      fiveHourCredits: 1_500,
+      monthlyCredits: 400,
+      weeklyCredits: 100,
+      fiveHourCredits: 50,
       dailyCredits: 0,
       unlimited: false,
       shortWindowHours: 24,
@@ -81,10 +81,10 @@ describe('plan economics', () => {
     }
   });
 
-  it('lets Free use 75% of its month in a day and 90% in a week', () => {
+  it('lets Free use an eighth of its month in a day and a quarter in a week', () => {
     const free = MANAGED_USAGE_LIMITS.free;
-    expect(free.fiveHourCredits).toBe(free.monthlyCredits * 0.75);
-    expect(free.weeklyCredits).toBe(free.monthlyCredits * 0.9);
+    expect(free.fiveHourCredits).toBe(free.monthlyCredits / 8);
+    expect(free.weeklyCredits).toBe(free.monthlyCredits / 4);
     expect(shortWindowHoursFor(free)).toBe(24);
     expect(free.fiveHourCredits).toBeLessThanOrEqual(free.weeklyCredits);
   });

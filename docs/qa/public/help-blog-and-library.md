@@ -162,11 +162,11 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | The guide "One AI subscription or separate apps?" with "Facts checked" and a date, "Compare what you pay for", then "The latest announcements." with links "release notes", "about page", "security page" | 5 s |
+| 1 | Look | The guide "One AI subscription or separate apps in 2027?" with "Facts checked" and a date, "Compare what you pay for", then "The latest announcements." with links "release notes", "about page", "security page" | 5 s |
 | 2 | Click "Read the release notes" | The release notes | 10 s |
 | 3 | Go back | The blog | 10 s |
-| 4 | Click "One AI subscription or separate apps?" | The article "Model access and an app subscription buy different things" | 10 s |
-| 5 | Scroll through the article | Links "OpenAI’s current guidance", "Poe’s official FAQ", "TypingMind pricing", "web product", "research workflow", "Compare current plans", "How the catalog is counted", "current application availability", "where your own key works", "Local scope", "the pricing table", "usage limits and credits", "try AGI Chat", "current plans", "compare five AI apps side by side", "every model and the plan that includes it", "LLM API cost calculator" | 20 s |
+| 4 | Click "One AI subscription or separate apps in 2027?" | The article "Model access and an app subscription buy different things" | 10 s |
+| 5 | Scroll through the article | Links "OpenAI’s current guidance", "Poe’s official FAQ", "TypingMind pricing", "OpenAI on shared limits", "Claude pricing", "Google on Gemini limits", "web product", "research workflow", "Compare current plans", "How the catalog is counted", "current application availability", "where your own key works", "Local scope", "the pricing table", "usage limits and credits", "try AGI Chat", "current plans", "compare five AI apps side by side", "every model and the plan that includes it", "LLM API cost calculator" | 20 s |
 | 6 | Click "the pricing table" | The pricing page | 10 s |
 | 7 | Go back | The article | 10 s |
 | 8 | Open `http://localhost:3000/blog/no-such-post` | A not-found page | 10 s |

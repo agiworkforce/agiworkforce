@@ -10,6 +10,7 @@ import styles from '@/features/site/models/compare.module.css';
 import {
   COMPARISONS,
   COMPARISONS_REVIEWED,
+  COMPARISONS_YEAR,
   COMPARISON_CRITERIA,
   OUR_PRODUCT,
   comparisonPath,
@@ -19,7 +20,7 @@ import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Compare AI apps: models, prices and keys',
+  title: `Compare AI apps in ${COMPARISONS_YEAR}: models, prices and keys`,
   description: `${COMPANY_SITE_NAME}, ChatGPT, Claude, TypingMind and Open WebUI side by side: whose models, monthly price, own API keys, local models and platforms, with sources.`,
   path: '/compare',
 });

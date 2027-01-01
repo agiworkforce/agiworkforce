@@ -9797,7 +9797,7 @@
         {
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts",
-          "name": "gives Free 1,500 a day, 1,800 a week and 2,000 a month"
+          "name": "gives Free 50 a day, 100 a week and 400 a month"
         },
         {
           "kind": "test",

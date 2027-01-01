@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-24
+Last updated: 2027-01-01
 
 What the pages above us in search look like, and what we do about each. Facts about other products
-were read on their official pages on 2026-12-24 and are published, with their sources, by
+were read on their official pages on 2027-01-01 and are published, with their sources, by
 `apps/web/lib/comparisons/comparisons.ts`; that file is the owner, and this page never restates a
 rival's price. Search observations came from a web search tool, not from Google or Bing rank
 tracking, so they show who answers a question, not a position.

@@ -6,7 +6,7 @@ import { BLOG_POSTS } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { COMPARISONS, COMPARISONS_REVIEWED, comparisonPath } from '@/lib/comparisons/comparisons';
-import { CATALOG_AS_OF } from '@/lib/marketing-constants';
+import { PUBLIC_MODEL_PRICES_READ } from '@/lib/models/public-models';
 import { docsPages } from '@/features/docs/site/docs-site';
 import { documentationIndex } from './docs/doc-index';
 import { supportCollectionIndex } from './help/collections';
@@ -20,8 +20,8 @@ import { USE_CASE_SLUGS } from '@/features/marketing/components/pages/business/u
  */
 const OWNED_DATES: Readonly<Record<string, string>> = {
   '/release-notes': RELEASES[0]?.date.slice(0, 10) ?? '',
-  '/ai-models': CATALOG_AS_OF,
-  '/ai-models/cost-calculator': CATALOG_AS_OF,
+  '/ai-models': PUBLIC_MODEL_PRICES_READ,
+  '/ai-models/cost-calculator': PUBLIC_MODEL_PRICES_READ,
   '/compare': COMPARISONS_REVIEWED,
 };
 
