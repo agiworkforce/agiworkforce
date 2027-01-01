@@ -31,7 +31,9 @@ it('says what the council usually uses and where it stops, before the message is
     />,
   );
   // Said at once, before any figure is known.
-  expect(screen.getByRole('status')).toHaveTextContent('Very high cost');
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Very high cost: uses much more of your limit',
+  );
   expect(await screen.findByText(/Usually 1% of your week, at most 5% of your week/)).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Your week has less left');
   expect(estimate.mock.calls[0]![0]).toEqual({

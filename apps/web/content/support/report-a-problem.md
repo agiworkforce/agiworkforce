@@ -21,7 +21,7 @@ clicked, what you saw, and whether it happens again.
 You can also open the same form from **Settings**, **Help**, **Report a bug**.
 
 You can add a screenshot with **Capture screen** or **Upload image**. A
-screenshot can be PNG, JPEG or WebP and must be under 4 MiB. A capture that is
+screenshot can be PNG, JPEG or WebP and must be under 4 MB. A capture that is
 larger is made smaller before it is sent. Blur anything private first.
 
 ## When you are offline

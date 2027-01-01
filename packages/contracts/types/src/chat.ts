@@ -189,7 +189,7 @@ export function validateAttachmentMeta(
     return {
       ok: false,
       reason: 'too-large',
-      message: `${name} is larger than the ${limitMb} MiB attachment limit.`,
+      message: `${name} is larger than the ${limitMb} MB attachment limit.`,
     };
   }
   if (!isAcceptedAttachmentType(name, mimeType)) {

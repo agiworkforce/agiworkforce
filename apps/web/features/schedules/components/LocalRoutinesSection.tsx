@@ -41,7 +41,7 @@ type LocalRoutineCadence = LocalRoutineInput['schedule']['type'] | 'daily' | 'we
 
 async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   const bridge = getHostBridge();
-  if (!bridge) throw new Error('Local routines require the Desktop app.');
+  if (!bridge) throw new Error('Tasks on this computer need the Desktop app.');
   const result = await bridge.invokeRuntime<T>(command, args);
   if (!result.ok) throw new DesktopRuntimeError(result.error);
   return result.value;
@@ -98,7 +98,8 @@ export function LocalRoutinesSection() {
           setRoots(folders);
         }
       } catch (failure) {
-        if (active) setError(toUserMessage(failure, 'Local routines could not be read.'));
+        if (active)
+          setError(toUserMessage(failure, 'The tasks on this computer could not be read.'));
       }
     };
     void load();
@@ -143,7 +144,7 @@ export function LocalRoutinesSection() {
       await operation();
       await refresh();
     } catch (failure) {
-      setError(toUserMessage(failure, 'The local routine could not be changed.'));
+      setError(toUserMessage(failure, 'The task could not be changed.'));
     } finally {
       setBusy(false);
     }
@@ -191,7 +192,10 @@ export function LocalRoutinesSection() {
   }
   if (!available) return null;
   return (
-    <section aria-label="Local routines" className="space-y-4 rounded-xl border border-border p-5">
+    <section
+      aria-label="Tasks on this computer"
+      className="space-y-4 rounded-xl border border-border p-5"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-medium">On this computer</h2>
@@ -208,7 +212,7 @@ export function LocalRoutinesSection() {
           }}
           disabled={busy}
         >
-          New local routine
+          New task on this computer
         </Button>
       </div>
       {!open && (error || state?.error) && (
@@ -222,7 +226,7 @@ export function LocalRoutinesSection() {
         </p>
       )}
       {state?.routines.length === 0 && (
-        <p className="text-sm text-muted-foreground">No local routines on this device.</p>
+        <p className="text-sm text-muted-foreground">No tasks on this computer yet.</p>
       )}
       <ul className="space-y-3">
         {state?.routines.map((routine) => {
@@ -307,7 +311,7 @@ export function LocalRoutinesSection() {
                       confirm({
                         title: `Remove ${routine.name}?`,
                         description: 'The active run stops. Its session stays in Code.',
-                        confirmLabel: 'Remove routine',
+                        confirmLabel: 'Remove task',
                         onConfirm: () => {
                           void act(() => invoke('local_routine_remove', { id: routine.id }));
                         },
@@ -333,7 +337,7 @@ export function LocalRoutinesSection() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>New local routine</DialogTitle>
+            <DialogTitle>New task on this computer</DialogTitle>
             <DialogDescription>
               Tool approvals stay on. It never moves to the cloud.
             </DialogDescription>
@@ -612,7 +616,7 @@ export function LocalRoutinesSection() {
                   busy || !rootId || !model || (cadence === 'weekly' && daysOfWeek.length === 0)
                 }
               >
-                {busy ? 'Saving…' : 'Allow and create routine'}
+                {busy ? 'Saving…' : 'Allow and create task'}
               </Button>
             </fieldset>
           </form>

@@ -988,7 +988,7 @@
       "captcha": "Answers a CAPTCHA",
       "unreadable": "Acts on a page that could not be read",
       "where": "{{action}} on {{site}}",
-      "label": "{{action}}, labelled \"{{text}}\" by the page",
+      "label": "{{action}}, labeled \"{{text}}\" by the page",
       "to": "{{action}}, sending to {{site}}"
     },
     "confirm": {
@@ -1270,7 +1270,7 @@
       "used": "{{amount}} used"
     },
     "menu": {
-      "cost": "Very high cost",
+      "about": "Several models answer together. Very high cost: uses much more of your limit.",
       "local": "Council runs in the cloud. Start a new chat with a cloud model.",
       "temporary": "Council needs a saved chat. Turn off temporary chat."
     },
@@ -1538,7 +1538,7 @@
     "runLate": "Run it once, late",
     "skip": "Skip it and wait for the next occurrence",
     "onlyWhenPageChanges": "Only run when this page changes",
-    "notifications": "Routine notifications",
+    "notifications": "Task notifications",
     "whenCompleted": "When completed",
     "whenFailed": "When failed, skipped or paused",
     "whenApproval": "When approval is needed",

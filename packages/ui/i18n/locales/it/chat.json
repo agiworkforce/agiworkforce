@@ -1270,7 +1270,7 @@
       "used": "{{amount}} in uso"
     },
     "menu": {
-      "cost": "Costo molto alto",
+      "about": "Più modelli rispondono insieme. Costo molto alto: consuma molto di più del tuo limite.",
       "local": "Council funziona nel cloud. Avvia una nuova chat con un modello cloud.",
       "temporary": "Council richiede una chat salvata. Disattiva la chat temporanea."
     },

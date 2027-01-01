@@ -259,7 +259,7 @@ describe('PluginDetailPage for ids that only the directory serves', () => {
 
     expect(screen.getByRole('heading', { name: 'Superpowers' })).toBeVisible();
     expect(screen.queryByTestId('plugin-install-command')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Declared: not installable yet').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Coming soon').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'How installation works' })).toHaveAttribute(
       'href',
       '/plugins#install',
@@ -287,7 +287,7 @@ describe('a marketplace pack the web app cannot run', () => {
     expect(screen.getByTestId('plugin-install-command').textContent).toContain(
       'claude plugin install superpowers',
     );
-    expect(screen.queryByText('Declared: not installable yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
     const label = pluginStatusLabel(cliOnly, { cliCommand: cliOnly.installCommand });
     expect(label).toContain(PLUGIN_STATE_DESKTOP_AND_CLI);
     if (CLI_AVAILABILITY_NOTE) expect(label).toContain(SURFACE_STATUS.cli.toLowerCase());

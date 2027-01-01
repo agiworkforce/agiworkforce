@@ -99,7 +99,7 @@ toward future invoices.
 
 On a plan billed through the web, **Cancel plan** in Settings, Billing opens the
 billing portal at the cancellation flow. Once cancellation is scheduled the
-period row is relabelled and access continues to the date it shows.
+period row is relabeled and access continues to the date it shows.
 
 ## Subscriptions bought in an app store
 
@@ -139,7 +139,7 @@ If the charge is on your card and the plan has still not changed, avoid paying
 again. Ask support, signed in, and give the date and amount of the charge, so
 the payment can be matched to your subscription.
 
-## Charged twice, or a charge you do not recognise
+## Charged twice, or a charge you do not recognize
 
 Compare the charge with the invoices in Settings, Billing. These are often
 mistaken for a double charge:

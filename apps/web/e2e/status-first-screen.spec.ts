@@ -10,7 +10,7 @@ const UNAVAILABLE = 'Checks unavailable';
 const STATE_SENTENCES = [
   'Checks passing',
   'Some checks failing',
-  'Core check failing',
+  'An important part is not working',
   'Stale result',
   UNAVAILABLE,
 ];

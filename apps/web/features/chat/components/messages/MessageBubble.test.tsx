@@ -828,7 +828,7 @@ describe('MessageBubble', () => {
 
       expect(screen.getByText('Your video is ready.')).toBeInTheDocument();
       expect(screen.queryByText('Video generated.')).toBeNull();
-      expect(screen.queryByText(/finished without returning a response/i)).toBeNull();
+      expect(screen.queryByText(/no answer came back/i)).toBeNull();
       expect(document.querySelector('video')).toHaveAttribute(
         'src',
         '/api/files/11111111-1111-4111-8111-111111111111',
@@ -2802,7 +2802,7 @@ describe('MessageBubble', () => {
   });
 
   describe('empty assistant turn notice', () => {
-    const noOutputNotice = () => screen.queryByText(/finished without returning a response/i);
+    const noOutputNotice = () => screen.queryByText(/no answer came back/i);
 
     it('reports an empty turn the model actually completed', () => {
       render(<MessageBubble message={makeMessage({ role: 'assistant', content: '' })} />);

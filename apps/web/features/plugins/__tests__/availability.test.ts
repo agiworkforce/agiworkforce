@@ -205,7 +205,7 @@ describe('pluginStatusLabel', () => {
   });
 
   it('labels every non-installable status', () => {
-    expect(pluginStatusLabel(declaredPack('a'))).toBe('Declared: not installable yet');
+    expect(pluginStatusLabel(declaredPack('a'))).toBe('Coming soon');
     expect(pluginStatusLabel(entry({ status: 'deprecated' }))).toBe('Deprecated: do not install');
     expect(pluginStatusLabel(entry({ status: 'suspended' }))).toBe('Suspended: installs stopped');
     expect(pluginStatusLabel(entry({ status: 'draft' }))).toBe('Not offered yet');

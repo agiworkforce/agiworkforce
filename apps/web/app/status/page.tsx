@@ -46,7 +46,7 @@ export const dynamic = 'force-dynamic';
 const HEALTH_LABEL: Record<SignalState, string> = {
   healthy: 'Checks passing',
   degraded: 'Some checks failing',
-  unhealthy: 'Core check failing',
+  unhealthy: 'An important part is not working',
   stale: 'Stale result',
   unknown: 'Checks unavailable',
 };
@@ -143,12 +143,13 @@ interface CoveredCheck {
   key: CheckKey;
   label: string;
   what: string;
+  /** What a person loses while this check fails. */
+  failing: string;
 }
 
 function componentState(check: HealthCheckResult['checks'][CheckKey]): string {
   if (notConfigured(check)) return 'Not configured';
-  const reason = 'message' in check && check.message ? ` (${check.message})` : '';
-  return `${COMPONENT_LABEL[check.status]}${reason}`;
+  return COMPONENT_LABEL[check.status];
 }
 
 const COVERED: CoveredCheck[] = [
@@ -156,56 +157,67 @@ const COVERED: CoveredCheck[] = [
     key: 'environment',
     label: 'Configuration',
     what: 'Core service configuration is present in the serving environment.',
+    failing: 'Part of the setup is missing, so some features may not work.',
   },
   {
     key: 'database',
     label: 'Postgres',
     what: 'A query is executed against the primary database and returns. The answer is reused for up to a minute. The first read after that starts another query and is itself answered with the older one, so this row is as old as the last successful check stated at the top of this page.',
+    failing: 'The main database did not answer, so chats, files and settings may not load or save.',
   },
   {
     key: 'cache',
     label: 'Cache store',
     what: 'One read of a fixed key against the key-value store returns within a second. Rate limiting and cached reads fail closed without that store, so this counts as a core check. It does not exercise the rate limiter, and where no store is configured there is nothing to read, so the row passes and says not configured.',
+    failing: 'A store that counts requests did not answer, so new requests may be refused.',
   },
   {
     key: 'stripe',
     label: 'Payments',
     what: 'A read call to the payments API returns and every plan price on sale is active. A failure here means some or all purchases may fail; existing plans keep working and chat is unaffected.',
+    failing: 'Some or all purchases may fail. Existing plans keep working and chat is unaffected.',
   },
   {
     key: 'chat',
     label: 'Chat routing',
     what: 'The default managed chat route resolves to a live model, at least one provider behind it is configured, and the router has not marked every one of them degraded. It does not send a message through the model.',
+    failing: 'Chat on the default model may not answer.',
   },
   {
     key: 'work',
     label: 'Work',
     what: 'The background job queues are draining: nothing has waited past the critical threshold and no worker lease has lapsed in bulk. This is the queue itself, not any one task.',
+    failing: 'Some background tasks, such as scheduled ones, are delayed.',
   },
   {
     key: 'voice',
     label: 'Voice routing',
     what: 'The default managed voice route resolves to a live model with a configured, non-degraded provider behind it. It does not open a voice session.',
+    failing: 'Voice may not start.',
   },
   {
     key: 'search',
     label: 'Search',
     what: 'The retrieval index the search over your own content reads is present in the database. It runs after the Postgres probe in the same run, so it is exactly as old as that row, and it never runs a query on your behalf.',
+    failing: 'Search over your own chats and files may not work.',
   },
   {
     key: 'vector',
     label: 'Semantic search',
-    what: 'The vector extension and the embedding index that semantic search over your own content reads are present in the database. The same catalogue query as the Search row answers it, and it never runs a query on your behalf.',
+    what: 'The vector extension and the embedding index that semantic search over your own content reads are present in the database. The same catalog query as the Search row answers it, and it never runs a query on your behalf.',
+    failing: 'Search over your own content may miss results that use other words.',
   },
   {
     key: 'identity',
     label: 'Sign-in',
     what: 'The identity provider answers with the signing keys every session is verified against, and a missed answer is asked once more before this row fails. A failure here means signing in and staying signed in may fail. It does not sign anyone in.',
+    failing: 'Signing in and staying signed in may fail.',
   },
   {
     key: 'email',
     label: 'Email',
     what: 'A sender for account email is configured: scheduled task results, spend alerts and upgrade waitlist notices. Without one those still arrive in the app. The sender and the mailbox for support email are configured too. It sends no message and does not check that one reaches an inbox.',
+    failing: 'Email from us may not arrive. The notices still arrive in the app.',
   },
 ];
 
@@ -230,7 +242,7 @@ const CHECK_NAMES = new Intl.ListFormat('en', { style: 'long', type: 'conjunctio
 
 function scopeLine(view: SignalView<CoveredCheck>): string {
   if (view.rows.length > 0) {
-    return 'Each row in the list at the top of this page states what it actually proves, which is narrower than its name.';
+    return 'Each row in the list at the top of this page states what it actually proves, which is narrower than its name. A failing row says what may not work.';
   }
   return `They are ${CHECK_NAMES}. No result is available on this load, so the list that states what each one proves is not shown. Each proves less than its name suggests.`;
 }
@@ -300,7 +312,9 @@ export default async function StatusPage() {
                     {row.label}
                   </span>
                   <span className={styles['result']}>{componentState(check)}</span>
-                  <span className={styles['what']}>{row.what}</span>
+                  <span className={styles['what']}>
+                    {check.status === 'healthy' ? row.what : row.failing}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -496,7 +510,7 @@ export default async function StatusPage() {
                 {
                   label: 'Severity 1',
                   value:
-                    'Hosted platform cannot serve, or a confirmed unauthorised access to customer data. We start work immediately on discovery. The signal above shows the failing checks while we work; this page carries no written incident posts.',
+                    'Hosted platform cannot serve, or a confirmed unauthorized access to customer data. We start work immediately on discovery. The signal above shows the failing checks while we work; this page carries no written incident posts.',
                 },
                 {
                   label: 'Severity 2',

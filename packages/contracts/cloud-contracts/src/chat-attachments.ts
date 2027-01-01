@@ -279,7 +279,7 @@ export const SHARED_ATTACHMENTS_NOT_COPIED =
   'Attached in the shared chat and kept private to the person who shared it:';
 
 export function chatAttachmentSizeLabel(bytes: number): string {
-  return `${megabytes(bytes)} MiB`;
+  return `${megabytes(bytes)} MB`;
 }
 
 function isImageMimeType(mimeType: string): boolean {

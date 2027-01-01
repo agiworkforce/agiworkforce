@@ -89,9 +89,16 @@
   padding: 0.25rem var(--edge) 1.25rem;
 }
 
-.routes > p {
+.routes > p,
+.routes summary {
   color: var(--s-soft);
   font-size: var(--s-t-tiny);
+}
+
+.routes summary {
+  inline-size: fit-content;
+  padding-block: 0.375rem;
+  cursor: pointer;
 }
 
 [data-site] .routes button {
@@ -188,6 +195,10 @@
 @media (pointer: coarse) {
   [data-site] .routes button {
     min-block-size: 2.75rem;
+  }
+
+  .routes summary {
+    padding-block: 0.875rem;
   }
 }
 

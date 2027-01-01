@@ -809,13 +809,14 @@ describe('SupportWidgetMount', () => {
 
 describe('route visibility rules', () => {
   it('shows the launcher only on the pages people open to ask for help', () => {
-    for (const route of ['/help', '/help/getting-started', '/support', '/contact']) {
+    for (const route of ['/help', '/help/getting-started', '/support']) {
       expect(isSupportWidgetVisible(route), route).toBe(true);
     }
     for (const route of [
       '/pricing',
       '/refund-policy',
       '/sla',
+      '/contact',
       '/contact-sales',
       '/status',
       '/faq',

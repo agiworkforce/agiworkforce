@@ -37,13 +37,13 @@ Cloud is what the web app, Desktop and Chrome always use, and what the other app
 - **Training.** {{NAME.company}} does not use your conversations to train its own models.
 - **Usage** counts against your plan's allowance. When it runs out, Cloud requests stop until it resets. Local and your own key are not affected.
 
-The [sub-processors list](/subprocessors) names the companies that handle Cloud data, and the [Trust centre](/trust) shows the controls we have and the ones we do not have yet.
+The [sub-processors list](/subprocessors) names the companies that handle Cloud data, and the [Trust center](/trust) shows the controls we have and the ones we do not have yet.
 
 ## Moving between routes
 
 Nothing moves silently from one route to another.
 
-- Continuing a Local chat with your own key is a separate step. You choose what context to carry, see exactly what will be sent and to which provider, and confirm. The result is a new session labelled with that provider.
+- Continuing a Local chat with your own key is a separate step. You choose what context to carry, see exactly what will be sent and to which provider, and confirm. The result is a new session labeled with that provider.
 - CLI and VS Code sessions stay on your machine. They do not appear in your Cloud chat history unless you hand one over yourself.
 - A workspace administrator can allow or block model developers, providers and models for everyone in the workspace.
 

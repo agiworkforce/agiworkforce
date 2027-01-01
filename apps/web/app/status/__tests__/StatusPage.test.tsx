@@ -206,7 +206,7 @@ describe('/status', () => {
     expect(stateSentence()).toBe('Some checks failing');
     expect(summary()).toHaveTextContent('Failing: Payments.');
     expect(rowLabels(signal)[0]).toBe('Payments');
-    expect(rowValue(signal, 'Payments')).toContain('Failing (unavailable)');
+    expect(rowValue(signal, 'Payments')).toContain('Some or all purchases may fail');
     expect(rowValue(signal, 'Chat routing')).toContain('Passing');
     expect(screen.getByText(/Core checks passed, but at least one capability/)).toBeVisible();
   });
@@ -219,10 +219,10 @@ describe('/status', () => {
 
     const signal = await renderStatus();
 
-    expect(stateSentence()).toBe('Core check failing');
+    expect(stateSentence()).toBe('An important part is not working');
     expect(summary()).toHaveTextContent('Failing: Cache store.');
     expect(rowLabels(signal)[0]).toBe('Cache store');
-    expect(rowValue(signal, 'Cache store')).toContain('Failing (unavailable)');
+    expect(rowValue(signal, 'Cache store')).toContain('new requests may be refused');
     expect(screen.getByText(/A core check failed on the most recent run/)).toBeVisible();
   });
 
@@ -235,7 +235,7 @@ describe('/status', () => {
     const signal = await renderStatus();
 
     expect(summary()).toHaveTextContent('Failing: Semantic search.');
-    expect(rowValue(signal, 'Semantic search')).toContain('Failing (embedding index missing)');
+    expect(rowValue(signal, 'Semantic search')).toContain('may miss results');
     expect(rowValue(signal, 'Search')).toContain('Passing');
   });
 
@@ -313,7 +313,7 @@ describe('/status', () => {
     );
     expect(summary()).toHaveTextContent('Failing in that run: Payments.');
     expect(rowLabels(signal)[0]).toBe('Payments');
-    expect(rowValue(signal, 'Payments')).toContain('Failing (unavailable)');
+    expect(rowValue(signal, 'Payments')).toContain('Some or all purchases may fail');
     expect(rowValue(signal, 'Postgres')).toContain('Passing');
     expect(rowValue(signal, 'Postgres')).toContain(
       'this row is as old as the last successful check stated at the top of this page',
@@ -432,7 +432,7 @@ describe('/status', () => {
     );
     expect(scope).not.toHaveTextContent(/row above|\b(?:amber|green)\b/i);
     expect(screen.getByText(/A passing result is worth exactly/)).toHaveTextContent(
-      'Each row in the list at the top of this page states what it actually proves, which is narrower than its name.',
+      'Each row in the list at the top of this page states what it actually proves, which is narrower than its name. A failing row says what may not work.',
     );
     expect(document.body).not.toHaveTextContent('No result is available on this load');
   });
@@ -594,7 +594,7 @@ describe('/status renders five states in different words', () => {
     expect(sentences).toEqual([
       'Checks passing',
       'Some checks failing',
-      'Core check failing',
+      'An important part is not working',
       'Stale result',
       'Checks unavailable',
     ]);

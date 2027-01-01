@@ -146,7 +146,7 @@ export function ComposerFeedbackDialog({
       return;
     }
     if (file.size > MAX_SCREENSHOT_BYTES) {
-      setErrorMessage('Screenshots are limited to 4 MiB.');
+      setErrorMessage('Screenshots are limited to 4 MB.');
       return;
     }
     try {

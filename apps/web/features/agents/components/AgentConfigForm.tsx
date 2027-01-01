@@ -449,8 +449,8 @@ export function AgentConfigForm({
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="text-sm font-medium text-foreground">Colour</legend>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Colour">
+          <legend className="text-sm font-medium text-foreground">Color</legend>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Color">
             {PROJECT_ACCENT_REGISTRY.map((entry) => {
               const selected = draft.accentColor === entry.id;
               return (
@@ -573,7 +573,7 @@ export function AgentConfigForm({
               ))}
             </select>
             <p id={`${id}-effort-help`} className={HELP}>
-              A level picked in the chat with reasoning on still wins.
+              A level chosen in the chat is used instead.
             </p>
           </div>
         ) : null}
@@ -594,7 +594,7 @@ export function AgentConfigForm({
         ) : null}
         <CapabilitySwitch
           label="Code execution"
-          help="Run code and analyse files in a sandbox."
+          help="Run code and analyze files in a sandbox."
           checked={draft.codeExecution}
           disabled={disabled}
           onChange={(codeExecution) => onChange({ codeExecution })}

@@ -132,7 +132,10 @@ function AssistantTurn({
         />
       ))}
       {payload.citations.length > 0 ? (
-        <ul className={styles['sources']} aria-label="Sources">
+        <ul
+          className={styles['sources']}
+          aria-label={payload.abstention ? 'Help articles' : 'Sources'}
+        >
           {payload.citations
             .filter((citation) => isSafeCitationUrl(citation.url))
             .map((citation) => {

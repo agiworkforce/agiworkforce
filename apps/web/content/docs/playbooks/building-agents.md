@@ -70,7 +70,7 @@ On a streamed request, the web, code and file tools turn on by themselves when t
 ```python
 stream = client.chat.completions.create(
     model="auto",
-    messages=[{"role": "user", "content": "Find this week's release notes for our CI provider and summarise the breaking changes."}],
+    messages=[{"role": "user", "content": "Find this week's release notes for our CI provider and summarize the breaking changes."}],
     stream=True,
     extra_body={"web_search": True, "web_fetch": True},
 )
@@ -105,7 +105,7 @@ The response streams the rest of the turn and can pause again. A rejected call i
 
 When your program needs data rather than prose, set `response_format` to `json_schema` with `stream: false`. The reply is checked against your schema before it is returned, and a reply that does not fit answers 502 `json_schema_not_satisfied` instead of passing bad data to your code.
 
-## Memory and personalisation
+## Memory and personalization
 
 A request made with an API key reads none of your account's memories unless it sets `memory_enabled: true`, and it never saves new ones. `personalization: false` answers without your custom instructions, profile or response style. Use it for automations that must behave the same for everyone.
 
@@ -115,7 +115,7 @@ A request made with an API key reads none of your account's memories unless it s
 - **Send an `Idempotency-Key`** with each request, so a retry is counted once and you can look up its cost.
 - **Validate tool arguments** before you act on them. The model can be wrong, and text it read on a web page can try to steer it.
 - **Ask before irreversible actions.** Money, deletes and messages to other people should wait for a person.
-- **Pin a model** for automations that need stable behaviour, and watch its `deprecation_date` in `GET /models`.
+- **Pin a model** for automations that need stable behavior, and watch its `deprecation_date` in `GET /models`.
 - **Check the cost** with `GET /usage/turns/{requestId}` while you tune the agent.
 
 The [API reference](/docs/api/reference) lists every field used here.

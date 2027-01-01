@@ -283,7 +283,7 @@ const BINDINGS: Record<string, ProbeBinding> = {
   vector: {
     copy: [
       'vector extension and the embedding index',
-      'same catalogue query as the Search row',
+      'same catalog query as the Search row',
       'never runs a query on your behalf',
     ],
     probe: [

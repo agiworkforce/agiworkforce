@@ -192,7 +192,7 @@ describe('ComposerPlusMenu', () => {
     const onToggleCouncil = vi.fn();
     renderMenu({ council: { enabled: false, onToggleCouncil } });
     const council = screen.getByRole('button', { name: /^Council/ });
-    expect(council).toHaveTextContent('Very high cost');
+    expect(council).toHaveTextContent('Very high cost: uses much more of your limit');
     expect(council).toHaveAttribute('aria-pressed', 'false');
     const research = screen.getByRole('button', { name: interactionMode('research').label });
     expect(
@@ -427,6 +427,15 @@ describe('ComposerPlusMenu', () => {
     expect(props.closeMenu).toHaveBeenCalled();
     window.location.hash = '';
     vi.unstubAllGlobals();
+  });
+
+  it('says what connectors and skills are for, and how to begin, while there are none', () => {
+    renderMenu({ connectorsSubmenuOpen: true, connectors: [], skills: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
+    expect(screen.getByText('Connect an app you use, and AGI can work with it.')).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'Connect an app' })).toBeVisible();
+    expect(screen.getByText('A skill teaches AGI how you want a task done.')).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'See skills' })).toBeVisible();
   });
 
   it('opens connector settings from Manage connectors', () => {

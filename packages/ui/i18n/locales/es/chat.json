@@ -1270,7 +1270,7 @@
       "used": "{{amount}} en uso"
     },
     "menu": {
-      "cost": "Coste muy alto",
+      "about": "Varios modelos responden juntos. Coste muy alto: gasta mucho más de tu límite.",
       "local": "Council funciona en la nube. Inicia un chat nuevo con un modelo en la nube.",
       "temporary": "Council necesita un chat guardado. Desactiva el chat temporal."
     },

@@ -35,10 +35,10 @@ describe('AgentHeaderControls', () => {
     expect(onDelete).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Delete Research assistant?');
-    expect(dialog.textContent).toContain('memories and routines are deleted');
+    expect(dialog.textContent).toContain('memories and scheduled tasks are deleted');
     expect(dialog.textContent).toContain('Recently deleted');
     expect(dialog.textContent).toContain(
-      "Its memories and routines are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
+      "Its memories and scheduled tasks are deleted, and its thread moves to Recently deleted. Files and other chats are kept. This can't be undone.",
     );
     expect(dialog.textContent).toContain("can't be undone");
   });
