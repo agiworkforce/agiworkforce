@@ -761,7 +761,7 @@ export type TerminalRouteMode = 'local' | 'byok' | 'managed';
 const TERMINAL_ACCESS: Record<TerminalRouteMode, string> = {
   local: 'Local',
   byok: 'Your key',
-  managed: 'Cloud',
+  managed: 'AGI Cloud',
 };
 
 const TERMINAL_CHOICES = ['y Yes', 'n No', 's Allow Session', 'a Always allow'];
