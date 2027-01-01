@@ -8,6 +8,7 @@ import {
 } from '@/lib/connectors/connector-capability';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
+import { eventDelivers } from '@/app/api/llm/v1/chat/completions/lib/turn-delivery';
 import { randomUUID } from 'node:crypto';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -65,6 +66,7 @@ import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import {
   createObservedProviderUsage,
+  failedRunSettlement,
   hasObservedProviderUsage,
   observedProviderUsageLedgerMicrousd,
   type ObservedProviderUsage,
@@ -582,6 +584,8 @@ async function runArtifactToolLoop(input: {
   estimatedCostMicrousd: number;
   estimatedPromptTokens: number;
   usage: ObservedProviderUsage;
+  /** Set once a tool of the run was at work, so a run that then fails is charged for it. */
+  progress: { delivered: boolean };
   signal: AbortSignal;
   killSwitchSubject?: FlagSubject;
 }): Promise<ArtifactCompletion> {
@@ -654,6 +658,10 @@ async function runArtifactToolLoop(input: {
     text += publicText.push(extractAssistantTextDelta(chunk));
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
       if (envelope.event.type === 'tool-execution-start') toolCalls += 1;
+      // The app is handed the text of a finished run only, so text alone is no delivery here.
+      if (envelope.event.type !== 'text-delta' && eventDelivers(envelope.event)) {
+        input.progress.delivered = true;
+      }
       if (envelope.event.type === 'error' && !reportedError) reportedError = envelope.event.message;
     }
   }
@@ -756,6 +764,7 @@ export async function completeArtifactPrompt(input: {
   });
 
   const observedUsage = createObservedProviderUsage();
+  const loopProgress = { delivered: false };
   const progress: ProviderProgress = {
     usage: createUsageAccumulator(),
     thinking: '',
@@ -777,6 +786,7 @@ export async function completeArtifactPrompt(input: {
             estimatedCostMicrousd,
             estimatedPromptTokens,
             usage: observedUsage,
+            progress: loopProgress,
             signal: input.signal,
             ...(input.killSwitchSubject ? { killSwitchSubject: input.killSwitchSubject } : {}),
           })
@@ -784,8 +794,12 @@ export async function completeArtifactPrompt(input: {
     providerCompleted = true;
     await finalizeManagedUsageRequest({
       ...reservation,
-      outcome: 'completed',
-      actualCostMicrousd: completion.costMicrousd,
+      ...(completion.text.trim()
+        ? { outcome: 'completed' as const, actualCostMicrousd: completion.costMicrousd }
+        : failedRunSettlement({
+            spentMicrousd: completion.costMicrousd,
+            delivered: loopProgress.delivered,
+          })),
       usage: {
         type: 'artifact_runtime_completion',
         ...subjectIdentity(input.subject),
@@ -819,15 +833,12 @@ export async function completeArtifactPrompt(input: {
           : 0;
       // A viewer who leaves pays for what the model had already done, as a
       // stopped chat turn does. A call the provider failed is ours to absorb.
-      const chargedMicrousd = loopCostMicrousd || (stopped ? callCostMicrousd : 0);
+      const charged = stopped || loopProgress.delivered;
+      const spentMicrousd = loopCostMicrousd || callCostMicrousd;
       await finalizeManagedUsageRequest({
         ...reservation,
-        outcome: chargedMicrousd > 0 ? 'completed' : 'failed',
-        actualCostMicrousd: chargedMicrousd,
-        ...(stopped && chargedMicrousd > 0 ? { stopped: true } : {}),
-        ...(chargedMicrousd === 0 && callCostMicrousd > 0
-          ? { absorbedProviderCostMicrousd: callCostMicrousd }
-          : {}),
+        ...failedRunSettlement({ spentMicrousd, delivered: charged }),
+        ...(stopped && spentMicrousd > 0 ? { stopped: true } : {}),
         usage: {
           type: 'artifact_runtime_completion',
           ...subjectIdentity(input.subject),

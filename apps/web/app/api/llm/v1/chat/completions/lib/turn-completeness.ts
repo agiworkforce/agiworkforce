@@ -17,6 +17,7 @@ const CANCELLED_FINISH_REASONS: ReadonlySet<string> = new Set(['cancelled', 'can
 const MAX_OUTPUT_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
 
 export const REASONING_BUDGET_EXHAUSTED_CODE = 'reasoning_budget_exhausted';
+export const MAX_OUTPUT_REACHED_CODE = 'max_output_tokens_exceeded';
 
 export function isBlockedFinishReason(finishReason: string | null): boolean {
   return finishReason !== null && BLOCKED_FINISH_REASONS.has(finishReason);
@@ -146,7 +147,7 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
     }
     return {
       category: 'max_output',
-      code: 'max_output_tokens_exceeded',
+      code: MAX_OUTPUT_REACHED_CODE,
       retryable: false,
       fallbackable: true,
       message: 'The model reached its output limit before writing an answer.',

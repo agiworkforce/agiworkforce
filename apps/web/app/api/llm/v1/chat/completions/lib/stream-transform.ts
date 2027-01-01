@@ -33,7 +33,7 @@ import {
   type StreamChunk,
 } from '@agiworkforce/types';
 import { OpenAIWireAssembler } from '@agiworkforce/provider-protocol';
-import { classifyError } from '@agiworkforce/provider-runtime';
+import { classifyError, type ClassifiedError } from '@agiworkforce/provider-runtime';
 import {
   mapClassifiedUpstreamError,
   classifyStreamErrorChunk,
@@ -45,8 +45,10 @@ import {
   isBlockedFinishReason,
   isCancelledFinishReason,
   isEmptyTurnOutput,
+  isMaxOutputFinishReason,
   isTurnTruncated,
 } from './turn-completeness';
+import { callerAskedForEmptyAnswer } from './turn-charge';
 import type { ProcessedRequest } from './request-processor';
 import { createAgentEventStreamEmitter } from './agent-event-stream';
 
@@ -703,6 +705,7 @@ export async function buildAdapterStreamResponse(
   const generatedFileRefs = new Map<string, GeneratedFileRef>();
   const sourceCollector = new AssistantTurnSourceCollector();
   let toolCallsSeen = 0;
+  let reasoningDelivered = false;
   // The tool loop is the only place a clarify call is executed. A turn answered
   // inline still offers the tool, so its call is turned into the card here; a
   // raw call reaches no client that runs it, and the turn would end empty.
@@ -740,8 +743,8 @@ export async function buildAdapterStreamResponse(
    * a refusal says the model declined, an output-limit stop says so, and only
    * a truly silent stream is an empty response.
    */
-  const emptyTurnFailure = (): StreamErrorFrame => {
-    const classified = classifyEmptyTurn({
+  const emptyTurnClass = (): ClassifiedError =>
+    classifyEmptyTurn({
       finishReason: lastStopReason,
       ...(assembler.lastError !== null
         ? {
@@ -752,6 +755,8 @@ export async function buildAdapterStreamResponse(
           }
         : {}),
     });
+  const emptyTurnFailure = (): StreamErrorFrame => {
+    const classified = emptyTurnClass();
     return streamErrorFrame(
       mapClassifiedUpstreamError(classified, providerUsed, {
         requestedModel: processed.requestedModel,
@@ -794,6 +799,27 @@ export async function buildAdapterStreamResponse(
   // opened its answer has billed the prompt, whether or not the reader got a word.
   const absorbedUsage = (): UsageAccumulator =>
     stoppedUsage(openingUsage === undefined && turnDeliveredNothing());
+
+  /**
+   * The class a turn that reported no error failed under, when it ended with nothing to show: it is
+   * settled like a failed one. A block and a stop by the reader settle as they always have.
+   */
+  const answerlessTurnClass = (): string | undefined => {
+    if (
+      assembler.lastError !== null ||
+      safetyBlocked ||
+      isCancelledFinishReason(lastStopReason) ||
+      !turnDeliveredNothing() ||
+      callerAskedForEmptyAnswer(processed, {
+        ranOutOfRoom: isMaxOutputFinishReason(lastStopReason),
+        reasoningDelivered,
+      })
+    ) {
+      return undefined;
+    }
+    const { category, code } = emptyTurnClass();
+    return code ?? category;
+  };
 
   const turnTruncated = (): boolean =>
     isTurnTruncated({
@@ -992,6 +1018,7 @@ export async function buildAdapterStreamResponse(
             openingUsage = chunk.openingUsage;
           }
           if (chunk.type === 'tool-use-start') toolCallsSeen += 1;
+          if (chunk.type === 'thinking-delta' && chunk.delta) reasoningDelivered = true;
           if (chunk.type === 'stop') lastStopReason = chunk.reason;
           if (chunk.type === 'error') {
             lastErrorCode = chunk.code;
@@ -1181,6 +1208,9 @@ export async function buildAdapterStreamResponse(
         );
       }
 
+      const answerlessClass = answerlessTurnClass();
+      const billingOutcome =
+        assembler.lastError === null && answerlessClass === undefined ? 'completed' : 'failed';
       try {
         await settleStreamBilling({
           processed,
@@ -1188,11 +1218,18 @@ export async function buildAdapterStreamResponse(
           provider: providerUsed,
           model: modelUsed,
           usage: streamBillingUsage(usage, streamStartedAt),
-          ...(assembler.lastError === null
+          ...(billingOutcome === 'completed'
             ? {}
-            : { absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt) }),
-          outcome: assembler.lastError === null ? 'completed' : 'failed',
-          errorClass: lastErrorCode,
+            : {
+                // A provider that closed an answerless stream without counts still
+                // billed the prompt, so the estimate stands in for it.
+                absorbedUsage: streamBillingUsage(
+                  answerlessClass === undefined ? absorbedUsage() : stoppedUsage(false),
+                  streamStartedAt,
+                ),
+              }),
+          outcome: billingOutcome,
+          errorClass: lastErrorCode ?? answerlessClass,
           ...(safetyBlocked ? { safetyBlocked: true } : {}),
           ...(firstTokenTimestampMs !== null ? { latencyMs: firstTokenTimestampMs } : {}),
         });
@@ -1286,9 +1323,7 @@ export async function buildAdapterStreamResponse(
               providerUsed,
               modelUsed,
               usageForTracking,
-              buildCpstUsageFields(processed, {
-                billingOutcome: assembler.lastError === null ? 'completed' : 'failed',
-              }),
+              buildCpstUsageFields(processed, { billingOutcome }),
             ),
           },
           'GenAI usage attributes recorded (streaming)',

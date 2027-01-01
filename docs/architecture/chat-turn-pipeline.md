@@ -214,6 +214,9 @@ hold is released as failed (`releaseUnownedReservation`).
      billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
      absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
      delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
+     A turn with tools that failed is charged for what it used, unless it delivered nothing at all: no text, tool
+     event, source, card or file (`lib/turn-delivery.ts`; the durable run reads it from its journal, and is
+     charged when the journal cannot say). Research that failed with no source and no report counts the same.
      A chat answer that nobody reads ends sooner when it falls silent, because it takes one of the plan's
      answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
      reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
@@ -333,7 +336,12 @@ Paths without a folder are in `apps/web/app/api/llm/v1/chat/completions/`.
 - After it, the status is already 200, so the failure travels as `x_stream_error` and the stream still
   ends with `[DONE]`. The chunk that carries it may have the finish reason `stop`. **A reader looks for
   `x_stream_error`; it never judges success from the status or the finish reason alone.**
-- A provider that ends cleanly with no text at all is reported the same way, never as an empty answer.
+- A provider that ends cleanly with no text at all is reported the same way, never as an empty answer. It is
+  settled as a failed turn too, streamed or not, on Free and paid plans: the account pays nothing and our cost is
+  booked as absorbed. Three empty turns are charged as before: a block by the provider's safety layer, a stop by
+  the reader after counts arrived, and a developer API answer that is empty because the request asked for it
+  (reasoning that went out, its own `max_tokens`, a `stop` sequence; `callerAskedForEmptyAnswer` in
+  `lib/turn-charge.ts`).
 - A connection that closes without `[DONE]` is a drop, not an ending.
 
 ### Resuming

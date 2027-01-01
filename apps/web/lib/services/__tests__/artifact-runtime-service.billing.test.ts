@@ -339,4 +339,11 @@ describe('what an artifact call that ends early settles at', () => {
     expect(failed).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
     expect(failed['absorbedProviderCostMicrousd']).toBeGreaterThan(0);
   });
+
+  it('charges nothing for an answer with nothing in it, and books what it cost', async () => {
+    const empty = await settledAfter([USAGE, STOP], 'done');
+
+    expect(empty).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    expect(empty['absorbedProviderCostMicrousd']).toBeGreaterThan(0);
+  });
 });

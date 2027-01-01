@@ -4,6 +4,7 @@ import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-appro
 import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
 import { scheduleRunOverPlanAllowance } from './schedule-service-plan-allowance';
 import { buildFailoverRoutes } from '@/app/api/llm/v1/chat/completions/lib/failover-plan';
+import { eventDelivers } from '@/app/api/llm/v1/chat/completions/lib/turn-delivery';
 import { createFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
 import { UNREAD_RUN_FIRST_TOKEN_DEADLINES } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import type { ToolLoopFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
@@ -126,6 +127,7 @@ import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { evaluateManagedComputeAccess } from '@/lib/services/managed-compute-access';
 import {
   createObservedProviderUsage,
+  failedRunSettlement,
   hasObservedProviderUsage,
   observedProviderUsageLedgerMicrousd,
   type ObservedProviderUsage,
@@ -839,6 +841,8 @@ export async function runScheduledToolLoop(input: {
   signal: AbortSignal;
   usage: ObservedProviderUsage;
   pricing: ProviderUsagePricingContext;
+  /** Set once the run gave something to keep, so a run that then fails is charged for it. */
+  progress?: { delivered: boolean };
   resume?: ScheduledRunResume;
   onEnvelope?: (envelope: AgentEventEnvelope) => Promise<void>;
   isCancellationRequested?: () => Promise<boolean>;
@@ -918,6 +922,14 @@ export async function runScheduledToolLoop(input: {
     text += publicText.push(extractAssistantTextDelta(chunk));
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
       if (envelope.event.type === 'tool-execution-start') toolsUsed.push(envelope.event.name);
+      // Without an observer the text of a run that fails is shown to nobody.
+      if (
+        input.progress &&
+        eventDelivers(envelope.event) &&
+        (envelope.event.type !== 'text-delta' || input.onEnvelope)
+      ) {
+        input.progress.delivered = true;
+      }
       if (envelope.event.type === 'error' && !reportedError) reportedError = envelope.event.message;
       await input.onEnvelope?.(envelope);
     }
@@ -1516,6 +1528,8 @@ async function runScheduledAgent(
   });
 
   const observedUsage = createObservedProviderUsage();
+  const progress = { delivered: false };
+  let emptyAnswerMicrousd = 0;
   let providerCompleted = false;
   try {
     signal.throwIfAborted();
@@ -1549,11 +1563,13 @@ async function runScheduledAgent(
           signal,
           usage: observedUsage,
           pricing: unattendedToolLoopPricing(route),
+          progress,
           resume,
           route,
         })
       : await runScheduledCompletion({ messages, route, signal, reasoning });
     if (!completion.approval && !completion.text) {
+      emptyAnswerMicrousd = completion.costMicrousd;
       throw new Error('Scheduled provider response contained no text');
     }
     providerCompleted = true;
@@ -1615,16 +1631,18 @@ async function runScheduledAgent(
     };
   } catch (error) {
     if (!providerCompleted) {
-      // A tool loop can fail after several billable provider steps; settling those
-      // at zero would hand back spend the provider already charged for.
+      // A tool loop can fail after several billable provider steps whose tools did their work;
+      // settling those at zero would hand back spend the provider already charged for.
       const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
         ? observedProviderUsageLedgerMicrousd(observedUsage, unattendedToolLoopPricing(route))
-        : 0;
+        : emptyAnswerMicrousd;
       try {
         await finalizeManagedUsageRequest({
           ...reservation,
-          outcome: observedCostMicrousd > 0 ? 'completed' : 'failed',
-          actualCostMicrousd: observedCostMicrousd,
+          ...failedRunSettlement({
+            spentMicrousd: observedCostMicrousd,
+            delivered: progress.delivered || signal.aborted,
+          }),
           usage: {
             type: 'scheduled_agent_execution',
             taskId: task.id,

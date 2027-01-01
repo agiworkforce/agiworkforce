@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   absorbPaid: vi.fn(async (_input: unknown) => null),
   ledger: new Map<string, LedgerRow>(),
   wire: [] as Uint8Array[],
+  /** What the run journalled, as the settlement reads it back. */
+  journal: [] as unknown[],
   stop: new AbortController(),
   /** What the chat keeps, in the order it was written. */
   saved: [] as string[],
@@ -40,7 +42,9 @@ const db = {
       ? [{ conversation_id: null, gmail_data_quarantined: false }]
       : sql.includes('as given_up')
         ? [{ given_up: mocks.saved.includes('question') }]
-        : [],
+        : /select envelope\s+from public\.cloud_agent_events/.test(sql)
+          ? mocks.journal.map((envelope) => ({ envelope }))
+          : [],
   ),
   execute: vi.fn(async () => 0),
   transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(db)),
@@ -93,7 +97,10 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<RunServiceModule>()),
-  appendCloudAgentEvents: vi.fn(async () => ({ state: 'running' })),
+  appendCloudAgentEvents: vi.fn(async (_db: unknown, input: { envelopes: unknown[] }) => {
+    mocks.journal.push(...input.envelopes);
+    return { state: 'running' };
+  }),
   cloudAgentWorkflowStopRequested: vi.fn(async () =>
     mocks.stop.signal.aborted ? 'cancelled' : null,
   ),
@@ -301,7 +308,9 @@ function providerWrites(...steps: ProviderStep[]): void {
           }
           if (step.stopped) {
             signal.addEventListener('abort', () => controller.error(signal.reason));
-            setTimeout(() => mocks.stop.abort(), 10);
+            // A second call sets a second timer, which must not stop the next test.
+            const { stop } = mocks;
+            setTimeout(() => stop.abort(), 10);
             return;
           }
           if (step.finishReason) controller.enqueue(frame({}, step.finishReason));
@@ -376,6 +385,7 @@ describe.each([
     mocks.absorbPaid.mockClear();
     mocks.ledger.clear();
     mocks.wire.length = 0;
+    mocks.journal.length = 0;
     mocks.stop = new AbortController();
     mocks.saved.length = 0;
     mocks.saveQuestion.mockReset().mockImplementation(async () => {
@@ -693,6 +703,72 @@ describe.each([
       expect(reply).not.toContain('A long and');
       expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+      );
+    });
+  });
+
+  describe('when it was offered tools and ends with nothing to show', () => {
+    const toolTurn = (over: Partial<ProcessedRequest> = {}): ProcessedRequest => {
+      const { answersWithoutTools: _plain, ...processed } = plainTurn();
+      return { ...processed, ...over } as ProcessedRequest;
+    };
+    const SPENT = { inputTokens: 4_000, outputTokens: 600 };
+
+    it.each<[string, ProviderStep]>([
+      ['comes back empty', { text: '', usage: SPENT, finishReason: 'stop' }],
+      ['spends its room before it writes', { text: '', usage: SPENT, finishReason: 'length' }],
+      ['breaks before it writes', { text: '', usage: SPENT, breaks: true }],
+    ])('charges nothing and books our cost when the model %s', async (_how, step) => {
+      providerWrites(step);
+      await turn({ paid: PAID_HOLD }, toolTurn());
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          actualCostMicrousd: 0,
+          absorbedProviderCostMicrousd: expect.any(Number),
+        }),
+      );
+      const [booked] = mocks.finalize.mock.calls[0] as [{ absorbedProviderCostMicrousd: number }];
+      expect(booked.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+
+      mocks.provider.mockReset();
+      mocks.ledger.clear();
+      mocks.journal.length = 0;
+      providerWrites(step);
+      await turn({ free: freeHold(plainTurn()) }, toolTurn());
+
+      expect(mocks.settleFree).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: expect.any(Number) },
+        }),
+      );
+      const [{ cost }] = mocks.settleFree.mock.calls[0] as [{ cost: { absorbedMicrousd: number } }];
+      // A route the turn moved to after the empty one is booked too.
+      expect(cost.absorbedMicrousd).toBeGreaterThanOrEqual(priceOf(SPENT));
+    });
+
+    it('charges half an answer that broke off, as before', async () => {
+      providerWrites({ text: PROSE, usage: SPENT, breaks: true });
+      await turn({ paid: PAID_HOLD }, toolTurn());
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'completed', usage: expect.objectContaining(SPENT) }),
+      );
+      expect(mocks.finalize).not.toHaveBeenCalledWith(
+        expect.objectContaining({ actualCostMicrousd: 0 }),
+      );
+    });
+
+    it('charges a developer API caller who left no room for an answer, as before', async () => {
+      providerWrites({ text: '', usage: SPENT, finishReason: 'length' });
+      const processed = toolTurn({ chatSurface: 'api' });
+      processed.chatRequest.max_tokens = 1;
+      await turn({ paid: PAID_HOLD }, processed);
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'completed', usage: expect.objectContaining(SPENT) }),
       );
     });
   });

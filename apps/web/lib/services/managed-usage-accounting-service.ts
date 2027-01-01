@@ -571,6 +571,26 @@ export function absorbedTurnCost(
   };
 }
 
+/**
+ * How a run without a reader settles once it failed. What its tools did is charged; a run that gave
+ * nothing at all costs the account nothing, and what the provider billed is booked as absorbed.
+ */
+export function failedRunSettlement(run: { spentMicrousd: number; delivered: boolean }): {
+  outcome: 'completed' | 'failed';
+  actualCostMicrousd: number;
+  absorbedProviderCostMicrousd?: number;
+  absorbedReason?: string;
+} {
+  if (run.spentMicrousd <= 0) return { outcome: 'failed', actualCostMicrousd: 0 };
+  if (run.delivered) return { outcome: 'completed', actualCostMicrousd: run.spentMicrousd };
+  return {
+    outcome: 'failed',
+    actualCostMicrousd: 0,
+    absorbedProviderCostMicrousd: run.spentMicrousd,
+    absorbedReason: 'provider_failed_after_output',
+  };
+}
+
 export function observedProviderUsageLedgerCents(
   usage: ObservedProviderUsage,
   fallbackPricing: ProviderUsagePricingContext,
