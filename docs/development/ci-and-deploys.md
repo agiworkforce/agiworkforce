@@ -70,7 +70,7 @@ pnpm checks --status           # the recorded result of HEAD; starts nothing
   Running it again on the same commit repeats only what failed or never ran; `--fresh` repeats everything.
 - **Not checked is not passed.** A lane the machine cannot run is listed under "NOT CHECKED" with the reason and is never counted.
   A Mac cannot run the Linux desktop and native lanes; a cloud session cannot run the iOS simulator and the macOS
-  lanes; neither runs Windows. Two machines together cover everything but Windows.
+  lanes; neither runs Windows. Between them they have every lane but the two Windows ones.
 
 ### Who runs what before a merge
 
@@ -79,6 +79,7 @@ Once the repository is private GitHub holds nothing back: no rule, no required c
 1. Bring the branch up to date with `origin/main` and commit.
 2. Whoever wants to merge runs `pnpm checks` on that commit. A change to `apps/desktop/src-tauri`, `crates/` or `apps/cli`
    runs it twice: on a Mac and in a cloud session, because each leaves out lanes the other has. A change to `apps/mobile` needs the Mac.
+   A change to `tools/improvement-runner` also runs `pnpm test:improvement-runner`, which is in no lane.
 3. `pnpm checks --status` ends with `GREEN`. Its output, the "NOT CHECKED" list included, goes into the
    pull request. A lane that is not green is fixed, not explained away.
 4. Somebody other than the builder has reviewed the change.
@@ -99,6 +100,8 @@ ready. Outside a cloud session the script exits at once.
 - Lanes run there as the user `agi-checks`, who may use `sudo` as on GitHub's machines. Postgres refuses to start as root.
 - One lane at a time: the machine has one heavy-job slot. Start `pnpm checks` in the background, because a command in the foreground ends
   after ten minutes.
+- State on 2026-12-31: written from the documentation and tested with stand-ins for every program; not run in a cloud session yet. The first
+  one proves it.
 - The hook does not run in a session with several repositories or in the cloud threads of a project; there, run the command above
   by hand.
 
