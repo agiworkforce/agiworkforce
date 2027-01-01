@@ -68,7 +68,7 @@ describe('ToolApprovalCard', () => {
 
   it('shows each parameter in full and nothing twice', () => {
     renderCard();
-    expect(screen.getByText('repo')).toBeInTheDocument();
+    expect(screen.getByText('Repo')).toBeInTheDocument();
     expect(screen.getByText('agi/web')).toBeInTheDocument();
     expect(screen.getByText('bug')).toBeInTheDocument();
     expect(screen.getAllByText('Ship it')).toHaveLength(1);

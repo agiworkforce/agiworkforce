@@ -8,6 +8,7 @@ import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
   TOOL_APPROVAL_NO_PARAMETERS,
   toolApprovalActionView,
+  toolApprovalMailNotices,
   toolApprovalReasonText,
   type ToolApprovalRequestContext,
 } from '@agiworkforce/cloud-contracts';
@@ -94,11 +95,14 @@ function FieldRow({ field, value }: { field: string; value: string }) {
  */
 export function ToolApprovalActionDetails({
   parameters,
+  request,
 }: {
   parameters?: Record<string, unknown> | undefined;
+  request?: ToolApprovalRequestContext | undefined;
 }) {
   const { t } = useUiTranslation('chat');
-  const view = useMemo(() => toolApprovalActionView(parameters), [parameters]);
+  const view = useMemo(() => toolApprovalActionView(parameters, request), [parameters, request]);
+  const notices = toolApprovalMailNotices(request?.mail, t);
   const rows = [
     ...view.amounts.map(({ field, value }) => ({ key: field, value })),
     ...view.otherRows,
@@ -106,7 +110,7 @@ export function ToolApprovalActionDetails({
   const shortContent = view.content.filter(({ text }) => isShortContent(text));
   const longContent = view.content.filter(({ text }) => !isShortContent(text));
 
-  if (view.recipients.length + view.content.length + rows.length === 0) {
+  if (view.recipients.length + view.content.length + rows.length + notices.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
         {t('approval.noDetails', TOOL_APPROVAL_NO_PARAMETERS)}
@@ -116,6 +120,12 @@ export function ToolApprovalActionDetails({
 
   return (
     <div className="space-y-1 text-sm">
+      {notices.map((notice) => (
+        <p key={notice} className="text-foreground">
+          {notice}
+        </p>
+      ))}
+
       {view.recipients.length > 0 ? (
         <ul
           aria-label={t('approval.recipients', 'Recipients and destinations')}

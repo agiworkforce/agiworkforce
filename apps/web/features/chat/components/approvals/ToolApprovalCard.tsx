@@ -173,7 +173,7 @@ export function ToolApprovalCard({
       </div>
 
       <ToolApprovalChange label={label} className="min-h-12 flex-auto">
-        <ToolApprovalActionDetails parameters={parameters} />
+        <ToolApprovalActionDetails parameters={parameters} request={request} />
         {expiresAt && !expired && timeLeft <= EXPIRY_SHOWN_WITHIN_MS ? (
           <p className="mt-3 text-muted-foreground">
             {t('approval.expires', 'Expires {{time}}', { time: EXPIRY_FORMAT.format(expiresAt) })}
