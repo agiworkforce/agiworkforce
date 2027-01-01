@@ -11,6 +11,7 @@ import { SUBSCRIPTION_APPROACHES } from '@/features/site/company/subscription-ap
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
+import { reviewedYear } from '@/lib/comparisons/reviewed-label';
 import { MANAGED_CLOUD_STATUS, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
@@ -25,13 +26,17 @@ const hypotheticalMonthlyDifference = hypotheticalOldBill - premium.monthlyPrice
 const PARTS = [
   { id: 'what-you-buy', title: 'Model access and an app subscription buy different things' },
   { id: 'what-you-pay-for', title: 'Compare what you pay for' },
+  {
+    id: 'what-changed',
+    title: `What changed in the official plans going into ${reviewedYear(SUBSCRIPTION_GUIDE.updated)}`,
+  },
   { id: 'where-it-fits', title: `Where ${PRODUCT_NAMES.chat} fits today` },
   { id: 'savings', title: 'Calculate savings using the plans you would actually keep' },
   { id: 'test-first', title: 'Run a small test before switching' },
   { id: 'keep-an-app', title: 'When keeping an official app makes sense' },
   { id: 'questions', title: 'Questions to settle before paying' },
 ] as const;
-const [BUY, PAY, FITS, SAVINGS, TEST, KEEP, QUESTIONS] = PARTS;
+const [BUY, PAY, CHANGED, FITS, SAVINGS, TEST, KEEP, QUESTIONS] = PARTS;
 
 export const metadata = buildMetadata({
   ...SUBSCRIPTION_GUIDE,
@@ -113,6 +118,35 @@ export default function SubscriptionGuidePage() {
       <p>
         A smaller monthly headline price alone does not establish which approach is cheaper for your
         workload.
+      </p>
+
+      <h2 id={CHANGED.id}>{CHANGED.title}</h2>
+      <p>
+        The price of a plan says less than it used to, because the limits behind it changed. These
+        are the points to check before you renew one.
+      </p>
+      <ul>
+        <li>
+          <strong>ChatGPT:</strong> since December 2026, Plus, Pro and Business have one allowance
+          for ChatGPT and Codex. Text chats on Instant do not count toward it. Plus has a 5-hour and
+          a weekly limit.{' '}
+          <a href="https://help.openai.com/en/articles/20001625">OpenAI on shared limits</a>
+        </li>
+        <li>
+          <strong>Claude:</strong> Pro and Max have a 5-hour and a weekly limit. Ultra has no 5-hour
+          limit for verified accounts, and Pro pays for the Fable model with usage credits.{' '}
+          <a href="https://claude.com/pricing">Claude pricing</a>
+        </li>
+        <li>
+          <strong>Gemini:</strong> the limit refreshes every 5 hours until a weekly limit is
+          reached. AI Plus has twice the standard limit and AI Pro four times. Google gives no
+          number of messages.{' '}
+          <a href="https://support.google.com/gemini/answer/16275805">Google on Gemini limits</a>
+        </li>
+      </ul>
+      <p>
+        If you code with an AI tool and chat in the same plan, heavy coding can now use up the
+        stronger chat models too. Count both when you work out what you need.
       </p>
 
       <h2 id={FITS.id}>{FITS.title}</h2>

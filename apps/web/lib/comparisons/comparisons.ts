@@ -7,6 +7,8 @@ import {
 import { CLI_LOCAL_RUNTIMES, BYOK_SURFACES } from '@/lib/marketing-constants';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 
+import { reviewedYear } from './reviewed-label';
+
 /**
  * Facts for the comparison pages. Our own column is computed from the code that
  * enforces it. Every other column was read on the product's own page on
@@ -17,7 +19,10 @@ import { surfaceAvailabilitySummary } from '@/lib/surface-status';
  * Change a fact and its date together. No verdict here says one product is
  * better: nothing has measured that.
  */
-export const COMPARISONS_REVIEWED = '2026-12-24';
+export const COMPARISONS_REVIEWED = '2027-01-01';
+
+/** The year a title names is the year its facts were read, so no title outlives its check. */
+export const COMPARISONS_YEAR = reviewedYear(COMPARISONS_REVIEWED);
 
 export const COMPARISON_CRITERIA = [
   { id: 'models', label: 'Whose models you can use' },
@@ -70,10 +75,10 @@ const CHATGPT: ComparisonProduct = {
   facts: {
     models: "OpenAI's",
     price: 'Free at $0; Go $8, Plus $20 and Pro from $100 a month',
-    team: 'Business and Enterprise plans; the seat price was not on the page read',
-    key: 'Plus does not include API use, which OpenAI bills separately',
-    local: NOT_CONFIRMED,
-    platforms: 'Web, iOS and Android on every plan, plus a desktop app',
+    team: 'Business for up to 200 seats, and Enterprise; the seat price was not on the page read',
+    key: 'Plus does not include API use, which OpenAI bills separately. Codex accepts a key from another provider',
+    local: 'In Codex, through Ollama or LM Studio. Not confirmed for chats in the app',
+    platforms: 'Web, iOS and Android on every plan, plus a desktop app and a Chrome extension',
   },
   sources: [
     { label: 'ChatGPT pricing', href: 'https://chatgpt.com/pricing' },
@@ -81,6 +86,14 @@ const CHATGPT: ComparisonProduct = {
     {
       label: 'What is ChatGPT Plus',
       href: 'https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus',
+    },
+    {
+      label: 'ChatGPT and Codex usage limits',
+      href: 'https://help.openai.com/en/articles/20001625',
+    },
+    {
+      label: 'Codex providers and local models',
+      href: 'https://learn.chatgpt.com/docs/config-file/config-advanced',
     },
   ],
 };
@@ -91,10 +104,11 @@ const CLAUDE: ComparisonProduct = {
   facts: {
     models: "Anthropic's",
     price: 'Free at $0; Pro $20, Max $100 and Ultra $200 a month. Pro is $200 a year paid up front',
-    team: 'Standard seat $25 and Premium seat $125 a month, for 2 to 150 people',
+    team: 'Standard seat $25 and Premium seat $125 a month, or $20 and $100 when billed yearly, for 2 to 150 people',
     key: NOT_CONFIRMED,
     local: NOT_CONFIRMED,
-    platforms: 'Web, desktop and mobile; Claude Code and Claude in Chrome on paid plans',
+    platforms:
+      'Web, desktop and mobile on every plan; Claude Code, Chrome, Microsoft 365 and Google Workspace on paid plans',
   },
   sources: [{ label: 'Claude pricing', href: 'https://claude.com/pricing' }],
 };
@@ -103,12 +117,14 @@ const TYPINGMIND: ComparisonProduct = {
   name: 'TypingMind',
   maker: 'TypingMind',
   facts: {
-    models: 'Any provider you hold a key for, including OpenAI, Anthropic and Google',
-    price: 'One payment of $39, $79 or $198, plus what each provider charges your key',
+    models:
+      'More than 20 providers, through the keys you hold, including OpenAI, Anthropic and Google',
+    price:
+      'One payment of $39, $79 or $198 at list price, plus what each provider charges your key',
     team: 'From $99 a month for 5 seats, then $8 a seat, plus API use',
-    key: 'Yes, and personal licenses need one',
+    key: 'Yes, and the app needs one to answer',
     local: 'Yes, Ollama and LM Studio',
-    platforms: 'A web app you can install on a computer or phone, or host yourself',
+    platforms: 'A web app you can add to a computer or phone. Buyers can also host it themselves',
   },
   sources: [
     {
@@ -136,10 +152,11 @@ const OPEN_WEBUI: ComparisonProduct = {
     team: 'Enterprise plan by contact',
     key: 'Yes, you connect provider APIs yourself',
     local: 'Yes, through Ollama',
-    platforms: 'A web app on a server you run, installed with pip or Docker',
+    platforms: 'A web app on a server you run, installed with pip or Docker, and a desktop app',
   },
   sources: [
     { label: 'Open WebUI', href: 'https://openwebui.com/' },
+    { label: 'Open WebUI documentation', href: 'https://docs.openwebui.com/' },
     { label: 'Open WebUI license', href: 'https://docs.openwebui.com/license/' },
   ],
 };
@@ -167,7 +184,7 @@ export const COMPARISONS: readonly Comparison[] = [
   {
     slug: 'chatgpt',
     product: CHATGPT,
-    title: `${COMPANY_SITE_NAME} vs ChatGPT`,
+    title: `${COMPANY_SITE_NAME} vs ChatGPT in ${COMPARISONS_YEAR}`,
     heading: `${COMPANY_SITE_NAME} and ChatGPT compared`,
     description: `ChatGPT runs OpenAI's models. ${COMPANY_SITE_NAME} runs models from several developers. Prices, platforms, API keys and local models, checked against official pages.`,
     reviewed: COMPARISONS_REVIEWED,
@@ -180,12 +197,17 @@ export const COMPARISONS: readonly Comparison[] = [
     pickUs: [
       'You switch between models from different developers and want one history, one memory and one bill.',
       'You want to answer the same question with a second model without a second subscription.',
-      'You want a coding agent in the terminal that can run on your own API key or a local model.',
+      'You want one coding agent for models from several developers, on your own key or a local model.',
     ],
     questions: [
       {
         question: `Does ${COMPANY_SITE_NAME} include a ChatGPT subscription?`,
         answer: `No. It gives you OpenAI's models through OpenAI's API, not a ChatGPT account. Features that belong to the ChatGPT app stay in the ChatGPT app.`,
+      },
+      {
+        question: 'Do ChatGPT and Codex share one limit?',
+        answer:
+          'Yes. OpenAI says Plus, Pro and Business have one allowance for ChatGPT and Codex. Text chats on Instant do not count toward it, and Plus has a 5-hour and a weekly limit.',
       },
       {
         question: 'Does ChatGPT Plus include an API key?',
@@ -202,9 +224,9 @@ export const COMPARISONS: readonly Comparison[] = [
   {
     slug: 'claude',
     product: CLAUDE,
-    title: `${COMPANY_SITE_NAME} vs Claude`,
+    title: `${COMPANY_SITE_NAME} vs Claude in ${COMPARISONS_YEAR}`,
     heading: `${COMPANY_SITE_NAME} and Claude compared`,
-    description: `Claude runs Anthropic's models. ${COMPANY_SITE_NAME} runs models from several developers. Plans, seats, platforms, API keys and local models, checked against official pages.`,
+    description: `Claude runs Anthropic's models. ${COMPANY_SITE_NAME} runs models from several developers. Plans, seats, platforms and API keys, checked against official pages.`,
     reviewed: COMPARISONS_REVIEWED,
     answer: `Claude is Anthropic's own app for Anthropic's models, with Claude Code for developers. ${COMPANY_SITE_NAME} offers Anthropic's models next to models from OpenAI, Google and others, at the same prices for its main individual plans and Team seats. Claude Pro includes Opus; here Opus and the other flagship models start at ${max.label}, $${max.monthlyPriceUsd} a month.`,
     pickThem: [
@@ -236,7 +258,7 @@ export const COMPARISONS: readonly Comparison[] = [
   {
     slug: 'typingmind',
     product: TYPINGMIND,
-    title: 'TypingMind alternative: hosted plan or your own API keys',
+    title: `TypingMind alternative in ${COMPARISONS_YEAR}: plan or own keys`,
     heading: `${COMPANY_SITE_NAME} as a TypingMind alternative`,
     description: `TypingMind is a one-time license that runs on your API keys. ${COMPANY_SITE_NAME} is a hosted plan with models included, plus own keys in the CLI. Cost and limits compared.`,
     reviewed: COMPARISONS_REVIEWED,
@@ -255,7 +277,7 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: 'Is TypingMind really a one-time payment?',
         answer:
-          "Yes for personal licenses, at $39, $79 or $198. The license does not include model use: each provider bills your API key. TypingMind's team plans are monthly.",
+          "Yes for personal licenses, at a list price of $39, $79 or $198. The license does not include model use: each provider bills your API key. TypingMind's team plans are monthly.",
       },
       {
         question: 'When does your own API key cost less than a plan?',
@@ -270,7 +292,7 @@ export const COMPARISONS: readonly Comparison[] = [
   {
     slug: 'open-webui',
     product: OPEN_WEBUI,
-    title: 'Open WebUI alternative: self-hosted or hosted AI',
+    title: `Open WebUI alternative in ${COMPARISONS_YEAR}: hosted AI chat`,
     heading: `${COMPANY_SITE_NAME} as an Open WebUI alternative`,
     description: `Open WebUI is AI chat on a server you run. ${COMPANY_SITE_NAME} is hosted, with local models in its command line. Who runs it, what it costs and where data goes.`,
     reviewed: COMPARISONS_REVIEWED,
@@ -289,7 +311,7 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: 'Is Open WebUI free?',
         answer:
-          'It is free to install. You still pay for the machine, and for any provider API you connect. Its license has a branding condition for larger deployments, so read it before a company rollout.',
+          'It is free to install. You still pay for the machine, and for any provider API you connect. Its license asks you to keep the Open WebUI branding unless at most 50 people use your deployment in any 30 days, so read it before a company rollout.',
       },
       {
         question: `Can ${COMPANY_SITE_NAME} run offline?`,

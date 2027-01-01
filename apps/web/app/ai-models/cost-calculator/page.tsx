@@ -5,7 +5,7 @@ import { SitePage } from '@/features/site/components/SitePage';
 import { CostCalculator, type CalculatorModel } from '@/features/site/models/CostCalculator';
 import styles from '@/features/site/models/cost-calculator.module.css';
 import { CATALOG_AS_OF } from '@/lib/marketing-constants';
-import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
+import { reviewedLabel, reviewedYear } from '@/lib/comparisons/reviewed-label';
 import { publicModelGroups } from '@/lib/models/public-models';
 import { buildMetadata } from '@/lib/seo/metadata';
 
@@ -26,7 +26,7 @@ const MODELS: readonly CalculatorModel[] = publicModelGroups().flatMap((group) =
 const { premium } = BILLING_PLAN_PRICING;
 
 export const metadata = buildMetadata({
-  title: 'LLM API cost calculator: monthly cost by model',
+  title: `LLM API cost calculator ${reviewedYear(CATALOG_AS_OF)}: cost by model`,
   description: `Enter your tokens and requests to see what ${MODELS.length} current AI models would cost per month at published API prices, with cached input and long prompts counted.`,
   path: '/ai-models/cost-calculator',
 });

@@ -191,7 +191,7 @@ Every chat model by plan, with context window, inputs and API price.
 - **Needs:** The model catalog through lib/models/public-models.ts.
 - **On a narrow window:** Below 1040 px each row becomes a small block with the names of its values.
 - **Sign-in:** No.
-- **Title:** "AI models list: prices, context and plans"
+- **Title:** ``AI models list ${reviewedYear(CATALOG_AS_OF)}: prices, context and plans``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`CompanyMark`](../../../apps/web/features/site/components/CompanyMark.tsx), [`ModelTable`](../../../apps/web/features/site/models/ModelTable.tsx)
@@ -212,7 +212,7 @@ What a workload costs in a month on each model, beside the price of a plan.
 - **Needs:** The model catalog and the price of the Premium plan. Everything is worked out in the browser.
 - **On a narrow window:** The answer moves above the fields and stays at the top while the fields scroll.
 - **Sign-in:** No.
-- **Title:** "LLM API cost calculator: monthly cost by model"
+- **Title:** ``LLM API cost calculator ${reviewedYear(CATALOG_AS_OF)}: cost by model``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`CostCalculator`](../../../apps/web/features/site/models/CostCalculator.tsx)
@@ -356,7 +356,7 @@ A buying guide on one plan against several subscriptions.
 - **Needs:** The plan prices from the billing catalog.
 - **On a narrow window:** The contents stand above the text, and the tables scroll sideways.
 - **Sign-in:** No.
-- **Title:** "One AI subscription or separate apps?"
+- **Title:** ``One AI subscription or separate apps in ${reviewedYear(SUBSCRIPTION_GUIDE_CHECKED)}?``
 - **Layouts:** `app/layout.tsx` > `app/blog/multi-model-ai-vs-separate-subscriptions/layout.tsx`
 - **Boundaries:** loading none; error `app/blog/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`Article`](../../../apps/web/features/site/company/Article.tsx), [`RelativeDate`](../../../apps/web/shared/components/RelativeDate.tsx), [`ArticleTable`](../../../apps/web/features/site/company/Article.tsx), [`SavingsSum`](../../../apps/web/features/site/company/SavingsSum.tsx)
@@ -463,7 +463,7 @@ Five AI apps side by side on six questions, with the date the facts were read.
 - **Needs:** The reviewed facts in lib/comparisons/comparisons.ts.
 - **On a narrow window:** Below 900 px the table becomes one block for each question.
 - **Sign-in:** No.
-- **Title:** "Compare AI apps: models, prices and keys"
+- **Title:** ``Compare AI apps in ${COMPARISONS_YEAR}: models, prices and keys``
 - **Layouts:** `app/layout.tsx`
 - **Boundaries:** loading none; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`CompanyMark`](../../../apps/web/features/site/components/CompanyMark.tsx), [`SitePage`](../../../apps/web/features/site/components/SitePage.tsx), [`Action`](../../../apps/web/features/site/components/Action.tsx), [`CompareMatrix`](../../../apps/web/features/site/models/CompareMatrix.tsx), [`Box`](../../../apps/web/features/site/components/Box.tsx)

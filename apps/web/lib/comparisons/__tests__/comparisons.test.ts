@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
+
 import { COMPARISONS, COMPARISON_CRITERIA, OUR_PRODUCT } from '../comparisons';
+import { reviewedYear } from '../reviewed-label';
 
 describe('comparison pages', () => {
   it('answers every question for every product', () => {
@@ -13,7 +16,7 @@ describe('comparison pages', () => {
 
   it("cites each product's own site and never a third party", () => {
     const owners: Record<string, RegExp> = {
-      chatgpt: /^https:\/\/(?:chatgpt|help\.openai)\.com\//,
+      chatgpt: /^https:\/\/(?:(?:learn\.)?chatgpt|help\.openai)\.com\//,
       claude: /^https:\/\/(?:support\.)?claude\.com\//,
       typingmind: /^https:\/\/(?:www|docs)\.typingmind\.com\//,
       'open-webui': /^https:\/\/(?:docs\.)?openwebui\.com\//,
@@ -31,6 +34,16 @@ describe('comparison pages', () => {
       expect(comparison.pickThem.length).toBeGreaterThanOrEqual(3);
       expect(comparison.pickUs.length).toBeGreaterThanOrEqual(3);
       expect(JSON.stringify(comparison)).not.toMatch(/\bbetter than\b|\bthe best\b|\bsuperior\b/i);
+    }
+  });
+
+  it('names in a title only the year its facts were read', () => {
+    const dated = [
+      ...COMPARISONS.map((entry) => ({ title: entry.title, read: entry.reviewed })),
+      { title: SUBSCRIPTION_GUIDE.title, read: SUBSCRIPTION_GUIDE.updated },
+    ];
+    for (const { title, read } of dated) {
+      expect(title.match(/\b20\d{2}\b/gu), title).toEqual([String(reviewedYear(read))]);
     }
   });
 

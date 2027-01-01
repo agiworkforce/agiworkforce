@@ -8,7 +8,7 @@ import { SitePage } from '@/features/site/components/SitePage';
 import { ModelTable, type ListedGroup } from '@/features/site/models/ModelTable';
 import styles from '@/features/site/models/ai-models.module.css';
 import { CATALOG_AS_OF } from '@/lib/marketing-constants';
-import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
+import { reviewedLabel, reviewedYear } from '@/lib/comparisons/reviewed-label';
 import { publicModelGroups } from '@/lib/models/public-models';
 import { buildMetadata } from '@/lib/seo/metadata';
 
@@ -43,7 +43,7 @@ const LISTED: readonly ListedGroup[] = GROUPS.map((group) => ({
 }));
 
 export const metadata = buildMetadata({
-  title: 'AI models list: prices, context and plans',
+  title: `AI models list ${reviewedYear(CATALOG_AS_OF)}: prices, context and plans`,
   description: `The ${MODEL_COUNT} chat models in ${COMPANY_SITE_NAME} from ${DEVELOPERS.length} developers, with the plans that include each one, its context window and its published API price.`,
   path: '/ai-models',
 });
