@@ -1042,7 +1042,9 @@
       "body": "texto",
       "cc": "cc",
       "bcc": "cco",
-      "files": "archivos"
+      "files": "archivos",
+      "starts": "empieza",
+      "ends": "termina"
     },
     "mail": {
       "draftUnread": "No se pudieron leer los destinatarios, el asunto ni el texto de {{service}}, así que no se enviará nada.",

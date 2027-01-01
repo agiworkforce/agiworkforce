@@ -1042,7 +1042,9 @@
       "body": "testo",
       "cc": "cc",
       "bcc": "ccn",
-      "files": "file"
+      "files": "file",
+      "starts": "inizio",
+      "ends": "fine"
     },
     "mail": {
       "draftUnread": "Impossibile leggere destinatari, oggetto e testo da {{service}}, quindi non verrà inviato nulla.",

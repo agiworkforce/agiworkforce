@@ -132,9 +132,9 @@ export function CloudToolApprovalControls({
   const effective = effectiveToolApprovalReview(review);
   const preview = cloudToolApprovalPreview(
     toolName,
-    args && toolApprovalShownParameters(args, read),
+    args && toolApprovalShownParameters(args, { ...read, toolName }),
   );
-  const parameterRows = toolApprovalParameterRows(args, read);
+  const parameterRows = toolApprovalParameterRows(args, { ...read, toolName });
   const notices = toolApprovalMailNotices(read?.mail);
   const rawParameters = toolApprovalRawParameters(args);
   const [rawOpen, setRawOpen] = useRecyclingState(false, [toolCallId]);

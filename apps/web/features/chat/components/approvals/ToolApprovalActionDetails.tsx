@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import i18next from 'i18next';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { approvalField } from './approval-words';
@@ -42,6 +43,11 @@ export function ToolApprovalFacts({
       ) : null}
     </>
   );
+}
+
+/** The chosen language, in the format of the browser when that speaks the same one. */
+function readerLocale(language = 'en'): string {
+  return navigator.languages.find((own) => own.split('-')[0] === language) ?? language;
 }
 
 const SHORT_CONTENT_CHARS = 120;
@@ -94,14 +100,20 @@ function FieldRow({ field, value }: { field: string; value: string }) {
  * the question at the message box and the approvals inbox so both show the same thing.
  */
 export function ToolApprovalActionDetails({
+  toolName,
   parameters,
   request,
 }: {
+  toolName?: string | undefined;
   parameters?: Record<string, unknown> | undefined;
   request?: ToolApprovalRequestContext | undefined;
 }) {
   const { t } = useUiTranslation('chat');
-  const view = useMemo(() => toolApprovalActionView(parameters, request), [parameters, request]);
+  const locale = readerLocale(i18next.resolvedLanguage);
+  const view = useMemo(
+    () => toolApprovalActionView(parameters, { ...request, toolName, locale }),
+    [parameters, request, toolName, locale],
+  );
   const notices = toolApprovalMailNotices(request?.mail, t);
   const rows = [
     ...view.amounts.map(({ field, value }) => ({ key: field, value })),

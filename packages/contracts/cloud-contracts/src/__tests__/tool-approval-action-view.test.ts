@@ -101,6 +101,49 @@ describe('files the call names by address', () => {
   });
 });
 
+describe('a calendar event', () => {
+  const toolName = 'mcp__google-calendar__create_event';
+  const event = {
+    summary: 'Dentist',
+    startTime: '2027-01-02T09:00:00',
+    endTime: '2027-01-02T22:30:00',
+  };
+  const plain = (text: string | undefined) => text?.replace(/\u202f/g, ' ');
+  const rows = (locale: string, parameters: Record<string, unknown> = event) =>
+    toolApprovalActionView(parameters, { toolName, locale }).otherRows.map(
+      ({ key, value }) => `${key}: ${plain(value)}`,
+    );
+
+  it('has a title, and its times as they are written wherever the person is', () => {
+    expect(toolApprovalActionView(event, { toolName }).content).toEqual([
+      { field: 'title', text: 'Dentist' },
+    ]);
+    expect(rows('en-US')).toEqual([
+      'starts: Saturday, January 2, 2027, 9:00 AM',
+      'ends: Saturday, January 2, 2027, 10:30 PM',
+    ]);
+    expect(rows('de')).toEqual([
+      'starts: Samstag, 2. Januar 2027, 09:00',
+      'ends: Samstag, 2. Januar 2027, 22:30',
+    ]);
+  });
+
+  it('names the time zone of a time that has one', () => {
+    const [row] = rows('en-US', { startTime: '2027-01-02T09:00:00Z' });
+    expect(row).toMatch(/^starts: \w+, January [12], 2027, \d+:\d\d [AP]M \S+/);
+  });
+
+  it('leaves what is no date-time as it is, and other tools their own names', () => {
+    expect(rows('en-US', { startTime: '2027-02-31T09:00:00', day: '2027-01-02' })).toEqual([
+      'starts: 2027-02-31T09:00:00',
+      'day: 2027-01-02',
+    ]);
+    const other = toolApprovalParameterRows(event, { toolName: 'mcp__x__y', locale: 'en-US' });
+    expect(other.map(({ key }) => key)).toEqual(['summary', 'startTime', 'endTime']);
+    expect(plain(other[1]?.value)).toBe('Saturday, January 2, 2027, 9:00 AM');
+  });
+});
+
 describe('the question of a tool', () => {
   it.each([
     ['create_draft_with_attachments', 'Create this draft with attachments in Gmail?'],

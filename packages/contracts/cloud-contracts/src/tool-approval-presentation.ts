@@ -175,6 +175,50 @@ export function toolApprovalParameterValue(value: unknown): string {
 /** What the server read for the question, beside the call's own arguments. */
 export type ToolApprovalRead = Pick<ToolApprovalRequestContext, 'mail' | 'fileNames'>;
 
+/** How the surface that asks shows a call: what the server read, whose call it is, and for whom. */
+export interface ToolApprovalShowing extends ToolApprovalRead {
+  toolName?: string | undefined;
+  /** The language and format of dates; the device's own without one. */
+  locale?: string | undefined;
+}
+
+const CALENDAR_EVENT_TOOL = /^mcp__google-calendar__\w+_event$/;
+const CALENDAR_EVENT_FIELDS: ReadonlyMap<string, string> = new Map([
+  ['summary', 'title'],
+  ['startTime', 'starts'],
+  ['endTime', 'ends'],
+]);
+
+const DATE_TIME = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(:\d\d)?(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?$/;
+
+/**
+ * A date-time in the person's words, or null for any other value. One without a time zone is
+ * shown as it is written; one with a time zone is shown in the person's own, which is named.
+ */
+function dateTimeText(value: unknown, locale: string | undefined): string | null {
+  const match = typeof value === 'string' ? DATE_TIME.exec(value) : null;
+  if (!match) return null;
+  const [, day, minute, second = ':00', zone] = match;
+  const written = new Date(`${day}T${minute}${second}Z`);
+  if (Number.isNaN(written.getTime()) || !written.toISOString().startsWith(`${day}T${minute}`)) {
+    return null;
+  }
+  const at = zone ? new Date(`${day}T${minute}${second}${zone}`) : written;
+  if (Number.isNaN(at.getTime())) return null;
+  const where: Intl.DateTimeFormatOptions = zone ? {} : { timeZone: 'UTC' };
+  const date = at.toLocaleDateString(locale, { ...where, dateStyle: 'full' });
+  const time = at.toLocaleTimeString(locale, {
+    ...where,
+    timeStyle: second === ':00' ? 'short' : 'medium',
+  });
+  const zoneName = zone
+    ? new Intl.DateTimeFormat(locale, { timeZoneName: 'short' })
+        .formatToParts(at)
+        .find((part) => part.type === 'timeZoneName')?.value
+    : undefined;
+  return `${date}, ${time}${zoneName ? ` ${zoneName}` : ''}`;
+}
+
 const ID_FIELD = /(?:^|_)ids?$|[a-z0-9]Ids?$/;
 /** Arguments the mail the server read stands for, or that say how to address it. */
 const MAIL_FIELDS = new Set([
@@ -199,11 +243,16 @@ function withFileNames(value: unknown, names: ReadonlyMap<string, string>): unkn
  */
 export function toolApprovalShownParameters(
   parameters: Record<string, unknown> | undefined,
-  { mail, fileNames }: ToolApprovalRead = {},
+  { mail, fileNames, toolName }: ToolApprovalShowing = {},
 ): Record<string, unknown> {
   const names = new Map(Object.entries(fileNames ?? {}));
+  const event = CALENDAR_EVENT_TOOL.test(toolName ?? '');
   const named = Object.fromEntries(
-    Object.entries(parameters ?? {}).map(([key, value]) => [key, withFileNames(value, names)]),
+    Object.entries(parameters ?? {}).map(([key, value]) => {
+      const field = event ? CALENDAR_EVENT_FIELDS.get(key) : undefined;
+      const shownAs = field && !Object.keys(parameters ?? {}).includes(field) ? field : key;
+      return [shownAs, withFileNames(value, names)];
+    }),
   );
   if (!mail) return named;
   return {
@@ -260,11 +309,13 @@ export function toolApprovalMailNotices(
 
 export function toolApprovalParameterRows(
   parameters: Record<string, unknown> | undefined,
-  read: ToolApprovalRead = {},
+  read: ToolApprovalShowing = {},
 ): ToolApprovalParameterRow[] {
   return Object.entries(toolApprovalShownParameters(parameters, read)).map(([key, value]) => ({
     key,
-    value: read.mail ? readableValue(value) : toolApprovalParameterValue(value),
+    value:
+      dateTimeText(value, read.locale) ??
+      (read.mail ? readableValue(value) : toolApprovalParameterValue(value)),
   }));
 }
 
@@ -557,7 +608,7 @@ function recipientValues(value: unknown): string[] {
  */
 export function toolApprovalActionView(
   parameters: Record<string, unknown> | undefined,
-  read: ToolApprovalRead = {},
+  read: ToolApprovalShowing = {},
 ): ToolApprovalActionView {
   const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
   const entries = Object.entries(toolApprovalShownParameters(parameters, read));
@@ -579,7 +630,7 @@ export function toolApprovalActionView(
         value: currency ? `${fullValue(value)} ${fullValue(currency[1])}` : fullValue(value),
       });
     } else if (!(hasAmount && key === currency?.[0])) {
-      view.otherRows.push({ key, value: fullValue(value) });
+      view.otherRows.push({ key, value: dateTimeText(value, read.locale) ?? fullValue(value) });
     }
   }
   return view;

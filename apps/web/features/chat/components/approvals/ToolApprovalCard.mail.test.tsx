@@ -53,6 +53,29 @@ function ask(
   return document.body.textContent ?? '';
 }
 
+describe('the question before an event is saved', () => {
+  it('has a title and times a person reads', () => {
+    render(
+      <ToolApprovalCard
+        toolCallId="call-1"
+        {...approvalWords('mcp__google-calendar__create_event', english)}
+        parameters={{
+          summary: 'Dentist',
+          startTime: '2027-01-02T09:00:00',
+          endTime: '2027-01-02T10:00:00',
+        }}
+        decided={false}
+        onDecide={vi.fn()}
+      />,
+    );
+    const text = document.body.textContent?.replace(/\u202f/g, ' ') ?? '';
+    expect(text).toContain('titleDentist');
+    expect(text).toContain('startsSaturday, January 2, 2027, 9:00 AM');
+    expect(text).toContain('endsSaturday, January 2, 2027, 10:00 AM');
+    expect(text).not.toMatch(/summary|T09:00/i);
+  });
+});
+
 describe('the question before an email leaves', () => {
   it('names who gets a draft, its subject, its text and its files', () => {
     const text = ask('send_draft', { draft_id: 'r5670860032770651566' }, { mail: DRAFT });
@@ -122,6 +145,7 @@ describe('the question before an email leaves', () => {
       if (language === 'en') expect(translated).toBe(text);
       else expect(translated).not.toBe(text);
     }
-    for (const field of ['cc', 'bcc', 'files'] as const) expect(approval.field[field]).toBeTruthy();
+    for (const field of ['cc', 'bcc', 'files', 'starts', 'ends'] as const)
+      expect(approval.field[field]).toBeTruthy();
   });
 });

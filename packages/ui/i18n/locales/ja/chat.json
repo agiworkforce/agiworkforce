@@ -1039,7 +1039,9 @@
       "body": "本文",
       "cc": "Cc",
       "bcc": "Bcc",
-      "files": "ファイル"
+      "files": "ファイル",
+      "starts": "開始",
+      "ends": "終了"
     },
     "mail": {
       "draftUnread": "{{service}} から宛先、件名、本文を読み取れなかったため、何も送信されません。",
