@@ -786,6 +786,39 @@ describe('ChatMessageList actions', () => {
     );
   });
 
+  it('names the day and hour the limit of one model lifts', () => {
+    const resetAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const messages = [
+      makeMessage({
+        id: 'flagship-limit',
+        role: 'assistant',
+        content: '\u200b',
+        metadata: {
+          paywall: {
+            feature: 'flagship_weekly',
+            requiredTier: 'ultra',
+            reason: "You've used this week's share for proprietary models.",
+            recoveryAction: 'view_usage',
+            suggestStandardModel: true,
+            showResetTime: true,
+            resetAt: resetAt.toISOString(),
+          },
+        },
+      }),
+    ];
+
+    render(
+      <ChatMessageList messages={messages} currentTier="premium" onPaywallUpgrade={vi.fn()} />,
+    );
+
+    const moment = resetAt.toLocaleString(undefined, {
+      weekday: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    expect(screen.getByText(`Resets ${moment}`)).toBeInTheDocument();
+  });
+
   // WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01: spent account capacity is not a
   // property of the turn that happened to hit it. It is stated once on the
   // composer and stays there, so the transcript no longer keeps a card that

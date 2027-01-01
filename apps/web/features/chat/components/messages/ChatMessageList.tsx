@@ -38,7 +38,6 @@ import {
 } from './stream-announcement';
 import {
   LOWEST_PAID_PLAN_TIER,
-  formatUsageResetIn,
   getPlanMaxScheduledTasks,
   isFreeBillingPlanTier,
   SAFETY_STOPPED_NOTE,
@@ -92,6 +91,7 @@ import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
 import { ChevronDown, CircleAlert, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { useTTS } from '@/lib/hooks/useTTS';
+import { usageResetNotice } from '@/lib/usage-reset-moment';
 import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read-aloud-policy';
 import {
   isLengthLimitedMessage,
@@ -706,7 +706,7 @@ function messageBubbleAttachments(message: ChatMessage) {
 
 function paywallResetLabel(paywall: { showResetTime?: boolean; resetAt?: string }): string {
   if (!paywall.showResetTime || !paywall.resetAt) return '';
-  return formatUsageResetIn(paywall.resetAt) ?? '';
+  return usageResetNotice(paywall.resetAt) ?? '';
 }
 
 const MESSAGE_ROW_MESSAGE_KEY = 'message';

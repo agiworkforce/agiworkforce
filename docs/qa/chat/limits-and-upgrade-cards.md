@@ -41,7 +41,7 @@ First run: to confirm
 | 4 | Click "Not now" | The line is gone | 3 s |
 | 5 | Reload | The line stays gone | 15 s |
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
-| 7 | Look above the message box | "You've reached your limit for now", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
+| 7 | Look above the message box | "You've reached your limit for now", "Now using extra usage, " a number " credits left" and "Resets " a day and hour (the hour alone within half a day) | 10 s |
 | 8 | Type `QA short` | The words are in the box | 2 s |
 | 9 | Press Return | The answer, and once a toast "Now using your credits." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |
@@ -169,8 +169,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA short` | The words are in the box | 2 s |
-| 2 | Press Return | The answer, or the refusal "5-hour limit reached. Upgrade to keep going." with "Resets in " a time. Repeat steps 1 and 2, about 20 times, until the refusal comes | 60 s |
-| 3 | Look above the message box | A card with a red sign and the reason, "Resets in " a time, "Notify me when it resets" and a button "Upgrade to Max, $100/mo"; the message box and the send button are greyed out | 10 s |
+| 2 | Press Return | The answer, or the refusal "5-hour limit reached. Upgrade to keep going." with "Resets " a day and hour (the hour alone within half a day). Repeat steps 1 and 2, about 20 times, until the refusal comes | 60 s |
+| 3 | Look above the message box | A card with a red sign and the reason, "Resets " a day and hour (the hour alone within half a day), "Notify me when it resets" and a button "Upgrade to Max, $100/mo"; the message box and the send button are greyed out | 10 s |
 | 4 | Click "Notify me when it resets" | One sentence replaces the button: "Browser notifications are not set up on this server." where the browser allows notifications for the site, "Notifications are blocked for this site in your browser settings." where it blocks them | 10 s |
 | 5 | Click "Upgrade to Max, $100/mo" | A dialog "Upgrade to Max" with one plan and "Get Max". "Try later" belongs to cards under one message, which this account-wide limit does not show | 3 s |
 | 6 | Press Escape | The notice again. A task kept in the box for another run shows "You’re out of usage for now" in its place, with "Your usage comes back when it resets." or "Add credits to keep going now, or wait for your usage to reset.": BLOCKED on this set-up | 5 s |
@@ -213,7 +213,7 @@ While that switch is off a Free account sees "Credit packs are available on paid
 | 23 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat, the box usable and no notice until a message is refused | 20 s |
 | 24 | Input limits | Type `QA long` | The words are in the box | 2 s |
 | 25 | Input limits | Press Return | The refusal and its notice; the box is greyed out, so nothing more can be typed or sent | 60 s |
-| 26 | Input limits | Resize the window to 390 by 844 | The reason, "Resets in " a time, "Notify me when it resets" and "Upgrade to Max, $100/mo" can all be read and pressed | 5 s |
+| 26 | Input limits | Resize the window to 390 by 844 | The reason, "Resets " a day and hour (the hour alone within half a day), "Notify me when it resets" and "Upgrade to Max, $100/mo" can all be read and pressed | 5 s |
 | 27 | Input limits | Resize the window to 1280 by 800 | The notice as before | 3 s |
 | 28 | Empty | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
 | 29 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
