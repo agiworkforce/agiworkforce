@@ -155,13 +155,13 @@ customer's workspace is not read. Ask its owner to send what you need.
 
 ## When the repository becomes private
 
-Going private is decided and not done (D-2026-12-24-08, D-2026-12-25-02). GitHub's Free plan drops
+Going private is decided and not done (D-2026-12-24-08, D-2027-01-01-02). GitHub's Free plan drops
 four protections of the way we approve work. `docs/runbooks/private-repository.md` owns the switch
 and lists what else stops, such as GitHub's own code and secret scanning.
 
 | Protection today                                                                                                                                                             | After the switch                                                                                                      | State                                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| A pull request, green `CI complete` and the merge queue for `main`                                                                                                           | Nothing on GitHub forces it. The written rule is to merge only when `CI complete` is green                            | **Open**: no replacement is decided that would stop a bad merge                        |
+| A pull request, green `CI complete` and the merge queue for `main`                                                                                                           | Nothing on GitHub forces it. The written rule is to merge only when `pnpm checks` is green on the commit              | **Open**: no replacement is decided that would stop a bad merge                        |
 | The `release-tags` rule, which covers command line, VS Code and Chrome tags but not Desktop or phone tags                                                                    | Stops as well                                                                                                         | **Open**: who may create a release tag is a rule without a check                       |
 | A required reviewer on the production environments (declared in `.github/rulesets/environments.json`). It guards only GitHub deploys, and those workflows are disabled today | A deploy through GitHub is refused unless the founder set the variable `AGI_DEPLOY_APPROVED_SHA` to that exact commit | Prepared: `scripts/production-deploy-scope.mjs`, `scripts/config/deploy-gates.json`    |
 | Release keys as environment secrets                                                                                                                                          | Releases are signed on our own Mac, with the keys in its keychain                                                     | Decided (D-2026-12-25-01). Built for Desktop, designed for the other apps, not yet run |
@@ -172,7 +172,8 @@ bring the protections back. The founder decided to stay on the Free plan.
 
 What this means for the matrix: the approvals do not change. What changes is that they are held by
 discipline and by the machine, not by GitHub. Whoever approves a merge must open the pull request and
-see `CI complete` green on its last commit.
+see the output of `pnpm checks --status` for its last commit: `GREEN`, and a list of what was not checked that the change does not need
+(`docs/development/ci-and-deploys.md`, "Who runs what before a merge").
 
 ## Escalation by situation
 

@@ -4,7 +4,8 @@
 # share machine-wide slots: one per 32 GB of RAM, at least one; AGI_HEAVY_SLOTS overrides. Jobs get
 # a slot in the order they came, then wait for free memory. A machine with AGI_UNLOCKED_MACHINE_GB
 # (default 64) or more of RAM runs the command at once, with no slot and no wait. Not re-entrant:
-# never call it from inside a command it runs. AGI_HEAVY_LOCK_DIR moves the locks for a test.
+# never call it from inside a command it runs; such a command sees AGI_HEAVY_JOB=1. AGI_HEAVY_LOCK_DIR
+# moves the locks for a test. `heavy-job.sh --slots` prints the number of slots and runs nothing.
 exec python3 -c '
 import fcntl, os, re, subprocess, sys, time
 
@@ -45,6 +46,10 @@ def slot_count():
     if override.isdigit() and int(override) > 0:
         return int(override)
     return max(1, int(machine_gb() // 32))
+
+if sys.argv[1:] == ["--slots"]:
+    print(slot_count())
+    raise SystemExit(0)
 
 if machine_gb() >= float(os.environ.get("AGI_UNLOCKED_MACHINE_GB", "64")):
     raise SystemExit(subprocess.run(sys.argv[1:]).returncode)
@@ -117,6 +122,6 @@ while free is not None and free < need and time.time() < deadline:
     sys.stderr.write("heavy-job: %.1f GB free, waiting for %.1f GB\n" % (free, need))
     time.sleep(15)
     free = available_gb()
-result = subprocess.run(sys.argv[1:])
+result = subprocess.run(sys.argv[1:], env=dict(os.environ, AGI_HEAVY_JOB="1"))
 raise SystemExit(result.returncode)
 ' "$@"

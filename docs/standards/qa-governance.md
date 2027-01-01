@@ -90,9 +90,9 @@ them. Three of them stop a later step instead: `deploy-production.yml` refuses a
 security scanning runs, next to `CI` itself (`scripts/config/deploy-gates.json`).
 
 The ruleset and the merge queue exist because the repository is public. When it becomes private on the
-Free plan (D-2026-12-24-08, D-2026-12-25-02, not done yet), GitHub stops enforcing both. From then on
-"merge only when CI complete is green" is a rule people keep
-(`docs/runbooks/private-repository.md`).
+Free plan (D-2026-12-24-08, D-2027-01-01-02, not done yet), GitHub stops enforcing both and starts no check. From then on
+"merge only when `pnpm checks` is green on the commit" is a rule people keep
+(`docs/development/ci-and-deploys.md`, "Who runs what before a merge").
 
 ## 4. What a test may not be
 

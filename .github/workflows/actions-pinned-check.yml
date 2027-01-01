@@ -18,10 +18,12 @@ on:
     paths:
       - '.github/workflows/**'
       - 'scripts/check-action-pins.sh'
+  workflow_dispatch:
 
 jobs:
   check:
     name: All third-party actions are SHA-pinned
+    if: github.event.repository.private != true || github.event_name == 'workflow_dispatch'
     runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     permissions:
       contents: read
