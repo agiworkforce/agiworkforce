@@ -31,13 +31,14 @@ describe('buildSkillMarkdown', () => {
 
 describe('validateSkillDraft', () => {
   it('accepts a well-formed draft', () => {
-    expect(validateSkillDraft(VALID_DRAFT)).toEqual({ ok: true, errors: [] });
+    expect(validateSkillDraft(VALID_DRAFT)).toEqual({ ok: true, errors: [], fields: {} });
   });
 
   it('rejects an empty name', () => {
     const result = validateSkillDraft({ ...VALID_DRAFT, name: '' });
     expect(result.ok).toBe(false);
     expect(result.errors).toContain('Name is required.');
+    expect(result.fields.name).toBe('Name is required.');
   });
 
   it('rejects a name with uppercase or spaces', () => {

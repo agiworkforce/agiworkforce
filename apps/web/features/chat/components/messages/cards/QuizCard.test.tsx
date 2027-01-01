@@ -46,6 +46,9 @@ describe('QuizCard', () => {
       'Not quite. The answer is Oxygen.',
     );
     expect(screen.getByTestId('quiz-option-q1o2').getAttribute('aria-disabled')).toBe('true');
+    // Told apart in words, not by green and red alone.
+    expect(screen.getByTestId('quiz-option-q1o1').textContent).toContain('Your answer');
+    expect(screen.getByTestId('quiz-option-q1o2').textContent).toContain('Correct');
     fireEvent.click(screen.getByTestId('quiz-next'));
 
     fireEvent.click(screen.getByTestId('quiz-option-q2o1'));

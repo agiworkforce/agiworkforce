@@ -130,7 +130,7 @@ function ImproveMenu({
                   setMenuOpen(false);
                   onPick(action.instruction);
                 }}
-                className="flex min-h-11 w-full items-center rounded-md px-2.5 text-start text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none sm:min-h-9"
+                className="flex min-h-11 w-full items-center rounded-md px-2.5 text-start text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:outline-none sm:min-h-9"
                 data-testid={`selection-action-${action.id}`}
               >
                 {action.label}

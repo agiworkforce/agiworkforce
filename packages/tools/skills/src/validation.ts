@@ -39,9 +39,13 @@ export interface SkillDraft {
   body: string;
 }
 
+export type SkillDraftFieldErrors = Partial<Record<keyof SkillDraft, string>>;
+
 export interface SkillDraftValidationResult {
   ok: boolean;
   errors: string[];
+  /** The message of each field at fault; an error of no one field is only in `errors`. */
+  fields: SkillDraftFieldErrors;
 }
 
 export function buildSkillMarkdown(draft: SkillDraft): string {
@@ -124,33 +128,45 @@ function draftFromFrontmatter(parsed: {
 
 export function validateSkillDraft(draft: SkillDraft): SkillDraftValidationResult {
   const errors: string[] = [];
+  const fields: SkillDraftFieldErrors = {};
+  const refuse = (field: keyof SkillDraft, message: string) => {
+    fields[field] = message;
+    errors.push(message);
+  };
   const name = draft.name.trim();
   const description = draft.description.trim();
   const body = draft.body.trim();
 
   if (name.length === 0) {
-    errors.push('Name is required.');
+    refuse('name', 'Name is required.');
   } else if (name.length > SKILL_DRAFT_NAME_MAX_LENGTH) {
-    errors.push(`Name must be ${SKILL_DRAFT_NAME_MAX_LENGTH} characters or fewer.`);
+    refuse('name', `Name must be ${SKILL_DRAFT_NAME_MAX_LENGTH} characters or fewer.`);
   } else if (!SKILL_DRAFT_NAME_PATTERN.test(name)) {
-    errors.push(
+    refuse(
+      'name',
       'Name must be lowercase letters, numbers and hyphens, starting with a letter or number.',
     );
   }
 
   if (description.length === 0) {
-    errors.push('Description is required.');
+    refuse('description', 'Description is required.');
   } else if (description.length > SKILL_DRAFT_DESCRIPTION_MAX_LENGTH) {
-    errors.push(`Description must be ${SKILL_DRAFT_DESCRIPTION_MAX_LENGTH} characters or fewer.`);
+    refuse(
+      'description',
+      `Description must be ${SKILL_DRAFT_DESCRIPTION_MAX_LENGTH} characters or fewer.`,
+    );
   }
 
   if (body.length === 0) {
-    errors.push('Skill instructions are required.');
+    refuse('body', 'Skill instructions are required.');
   } else if (body.length > SKILL_DRAFT_BODY_MAX_LENGTH) {
-    errors.push(`Skill instructions must be ${SKILL_DRAFT_BODY_MAX_LENGTH} characters or fewer.`);
+    refuse(
+      'body',
+      `Skill instructions must be ${SKILL_DRAFT_BODY_MAX_LENGTH} characters or fewer.`,
+    );
   }
 
-  if (errors.length > 0) return { ok: false, errors };
+  if (errors.length > 0) return { ok: false, errors, fields };
 
   try {
     const { data } = parseFrontmatter(buildSkillMarkdown({ name, description, body }));
@@ -161,5 +177,5 @@ export function validateSkillDraft(draft: SkillDraft): SkillDraftValidationResul
     errors.push(error instanceof FrontmatterError ? error.message : 'Invalid SKILL.md content.');
   }
 
-  return errors.length === 0 ? { ok: true, errors: [] } : { ok: false, errors };
+  return errors.length === 0 ? { ok: true, errors: [], fields } : { ok: false, errors, fields };
 }

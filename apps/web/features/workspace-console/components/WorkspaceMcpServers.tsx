@@ -8,6 +8,7 @@ import { getAuthToken } from '@shared/lib/get-auth-token';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ConsoleField } from './ConsoleField';
 
 export interface WorkspaceMcpServer {
   id: string;
@@ -317,36 +318,31 @@ export function WorkspaceMcpServers() {
           className="flex flex-col gap-2 border-t px-5 py-4"
           style={{ borderColor: 'var(--settings-border)' }}
         >
-          <label
-            className="text-xs font-medium"
-            style={{ color: 'var(--text-1)' }}
-            htmlFor="workspace-mcp-name"
-          >
+          <p className="text-xs font-medium" style={{ color: 'var(--text-1)' }}>
             Add a server
-          </label>
-          <input
-            id="workspace-mcp-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Name members will see"
-            style={controlStyle}
-          />
-          <input
-            id="workspace-mcp-url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://mcp.example.com"
-            aria-label="Server URL"
-            style={controlStyle}
-          />
-          <input
-            id="workspace-mcp-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="What it is for (optional)"
-            aria-label="Description"
-            style={controlStyle}
-          />
+          </p>
+          <ConsoleField label="Name members will see">
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              style={controlStyle}
+            />
+          </ConsoleField>
+          <ConsoleField label="Server URL">
+            <input
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://mcp.example.com"
+              style={controlStyle}
+            />
+          </ConsoleField>
+          <ConsoleField label="What it is for (optional)">
+            <input
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              style={controlStyle}
+            />
+          </ConsoleField>
           {publish.isError ? (
             <p
               className="text-xs"

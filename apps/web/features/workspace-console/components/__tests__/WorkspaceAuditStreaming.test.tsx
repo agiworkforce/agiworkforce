@@ -72,7 +72,7 @@ describe('WorkspaceAuditStreaming', () => {
     const start = screen.getByRole('button', { name: 'Start streaming' });
     expect(start).toBeDisabled();
 
-    await user.type(screen.getByLabelText('Audit destination endpoint'), ENDPOINT);
+    await user.type(screen.getByLabelText('Destination address'), ENDPOINT);
     await user.click(start);
 
     expect(mocks.saveMutate).toHaveBeenCalledWith(

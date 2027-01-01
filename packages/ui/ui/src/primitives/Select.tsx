@@ -141,7 +141,7 @@ function SelectItem({ className, children, ref, ...props }: SelectItemProps) {
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        'relative flex w-full cursor-default select-none items-center rounded-xs py-1.5 ps-8 pe-2 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-default select-none items-center rounded-xs py-1.5 ps-8 pe-2 text-sm outline-hidden focus:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}
       {...props}

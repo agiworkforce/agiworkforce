@@ -34,6 +34,7 @@ const PIE_OUTER_RADIUS = '75%';
 const DONUT_INNER_RADIUS = '50%';
 const DONUT_LABEL_FONT_SIZE_PX = 14;
 const PIE_CENTER = '50%';
+const PIE_NAME_MAX_CHARS = 12;
 const BAR_RADIUS: [number, number, number, number] = [6, 6, 0, 0];
 const BAR_MAX_WIDTH_PX = 64;
 const TOOLTIP_RADIUS_PX = 8;
@@ -242,7 +243,12 @@ export default function ChartCanvas({
       : {}),
   };
   const legendStyle = { color: chrome.label, fontSize: AXIS_FONT_SIZE_PX };
-  const shareLabel = ({ x, y, textAnchor, percent }: PieLabelRenderProps) => (
+  // Words in the colour of their mark are too faint in some of the colours.
+  const legendText = (name: unknown) => (
+    <span style={{ color: chrome.label }}>{String(name ?? '')}</span>
+  );
+  // Named on the slice too, so that no slice is told from another by its colour alone.
+  const shareLabel = ({ x, y, textAnchor, percent, name }: PieLabelRenderProps) => (
     <text
       data-chart-share=""
       x={x}
@@ -252,7 +258,7 @@ export default function ChartCanvas({
       fill={chrome.label}
       fontSize={DONUT_LABEL_FONT_SIZE_PX}
     >
-      {formatChartShare(percent ?? 0)}
+      {`${wrapCategoryLabel(String(name ?? ''), PIE_NAME_MAX_CHARS, 1)[0] ?? ''} ${formatChartShare(percent ?? 0)}`.trim()}
     </text>
   );
 
@@ -281,7 +287,7 @@ export default function ChartCanvas({
           content={<ChartHover chrome={chrome} formatValue={formatValue} />}
           cursor={{ fill: chrome.hover }}
         />
-        {showLegend && <Legend wrapperStyle={legendStyle} />}
+        {showLegend && <Legend wrapperStyle={legendStyle} formatter={legendText} />}
         {series.map((entry, index) => (
           <Bar
             key={entry.dataKey}
@@ -316,7 +322,7 @@ export default function ChartCanvas({
           {...tooltipStyles}
           content={<ChartHover chrome={chrome} formatValue={formatValue} />}
         />
-        {showLegend && <Legend wrapperStyle={legendStyle} />}
+        {showLegend && <Legend wrapperStyle={legendStyle} formatter={legendText} />}
         {series.map((entry, index) => (
           <Line
             key={entry.dataKey}
@@ -360,7 +366,7 @@ export default function ChartCanvas({
           axisLine={false}
         />
         <Tooltip {...tooltipStyles} cursor={{ stroke: chrome.grid }} />
-        {showLegend && <Legend wrapperStyle={legendStyle} />}
+        {showLegend && <Legend wrapperStyle={legendStyle} formatter={legendText} />}
         {series.map((entry, index) => (
           <Scatter
             key={entry.dataKey}
@@ -386,7 +392,8 @@ export default function ChartCanvas({
           cx={PIE_CENTER}
           cy={PIE_CENTER}
           outerRadius={PIE_OUTER_RADIUS}
-          {...(spec.donut ? { innerRadius: DONUT_INNER_RADIUS, label: shareLabel } : {})}
+          label={shareLabel}
+          {...(spec.donut ? { innerRadius: DONUT_INNER_RADIUS } : {})}
           isAnimationActive={animate}
         >
           {rows.map((row, index) => (
@@ -394,7 +401,9 @@ export default function ChartCanvas({
           ))}
         </Pie>
         <Tooltip {...tooltipStyles} />
-        {showLegend && <Legend wrapperStyle={legendStyle} itemSorter={null} />}
+        {showLegend && (
+          <Legend wrapperStyle={legendStyle} formatter={legendText} itemSorter={null} />
+        )}
       </PieChart>
     );
 

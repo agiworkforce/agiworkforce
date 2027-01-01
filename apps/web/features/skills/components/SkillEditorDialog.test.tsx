@@ -168,14 +168,19 @@ describe('SkillEditorDialog', () => {
     expect(screen.queryByLabelText('Instructions')).toBeNull();
   });
 
-  it('blocks submit and lists every validation error for an invalid draft', async () => {
+  it('blocks submit, says what is wrong under each field and moves to the first one', async () => {
     const onSubmit = vi.fn();
     render(<SkillEditorDialog open mode="create" onOpenChange={vi.fn()} onSubmit={onSubmit} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Create skill' }));
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('Name is required.')).toBeTruthy();
+    expect(await screen.findAllByRole('alert')).toHaveLength(3);
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.');
+    expect(screen.getByLabelText('Name')).toBeInvalid();
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    expect(screen.getByLabelText('Instructions')).toHaveAccessibleDescription(
+      'Skill instructions are required.',
+    );
     expect(screen.getByText('Description is required.')).toBeTruthy();
     expect(screen.getByText('Skill instructions are required.')).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();

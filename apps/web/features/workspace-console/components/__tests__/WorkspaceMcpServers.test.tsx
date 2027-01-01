@@ -90,7 +90,7 @@ describe('WorkspaceMcpServers', () => {
     renderPanel();
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText('Add a server'), 'Acme Gateway');
+    await user.type(await screen.findByLabelText('Name members will see'), 'Acme Gateway');
     await user.type(screen.getByLabelText('Server URL'), 'https://mcp.acme.test/mcp');
     await user.click(screen.getByRole('button', { name: 'Publish' }));
 
@@ -111,7 +111,7 @@ describe('WorkspaceMcpServers', () => {
     renderPanel();
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText('Add a server'), 'Acme Gateway');
+    await user.type(await screen.findByLabelText('Name members will see'), 'Acme Gateway');
     await user.type(screen.getByLabelText('Server URL'), 'http://mcp.acme.test/mcp');
 
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
@@ -163,6 +163,6 @@ describe('WorkspaceMcpServers', () => {
 
     expect(await screen.findByText('Acme Gateway')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retire' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Add a server')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add a server')).not.toBeInTheDocument();
   });
 });

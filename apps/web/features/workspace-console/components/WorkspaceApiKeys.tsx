@@ -15,6 +15,7 @@ import { PERMISSION_COPY } from './WorkspaceRoles';
 import { toUserMessage } from '@/lib/user-error-message';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { shortDateTime } from '@shared/utils/format';
+import { ConsoleField } from './ConsoleField';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -251,28 +252,29 @@ export function WorkspaceApiKeys() {
           style={{ borderColor: 'var(--settings-border)' }}
         >
           <div className="flex flex-wrap gap-2">
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Key name"
-              aria-label="Workspace API key name"
-              maxLength={120}
-              style={{ ...controlStyle, flex: '1 1 200px' }}
-            />
-            <select
-              value={expiry === null ? 'never' : String(expiry)}
-              onChange={(event) =>
-                setExpiry(event.target.value === 'never' ? null : Number(event.target.value))
-              }
-              aria-label="Workspace API key expiry"
-              style={controlStyle}
-            >
-              {EXPIRY_OPTIONS.map((option) => (
-                <option key={option.label} value={option.days === null ? 'never' : option.days}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <ConsoleField label="Key name" style={{ flex: '1 1 200px' }}>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={120}
+                style={controlStyle}
+              />
+            </ConsoleField>
+            <ConsoleField label="Expires">
+              <select
+                value={expiry === null ? 'never' : String(expiry)}
+                onChange={(event) =>
+                  setExpiry(event.target.value === 'never' ? null : Number(event.target.value))
+                }
+                style={controlStyle}
+              >
+                {EXPIRY_OPTIONS.map((option) => (
+                  <option key={option.label} value={option.days === null ? 'never' : option.days}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </ConsoleField>
           </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1 text-xs" style={{ color: 'var(--text-3)' }}>
