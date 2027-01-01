@@ -560,6 +560,7 @@ interface PendingApprovalCall {
   toolCallId: string;
   name: string;
   actionHash?: string;
+  mailHash?: string;
   deviceStep?: PhoneDeviceStep;
 }
 
@@ -715,6 +716,7 @@ function recordToolApprovalRequest(calls: PendingApprovalCall[], delta: StreamDe
     toolCallId: request.tool_call_id,
     name: request.name,
     ...(request.action_hash ? { actionHash: request.action_hash } : {}),
+    ...(request.mail?.hash ? { mailHash: request.mail.hash } : {}),
   };
   const known = calls.findIndex((entry) => entry.toolCallId === call.toolCallId);
   if (known < 0) calls.push(call);
@@ -843,6 +845,7 @@ function resumePausedTurn(
           ...(call.actionHash && isApprovingToolDecision(decision)
             ? { action_hash: call.actionHash }
             : {}),
+          ...(call.mailHash ? { mail_hash: call.mailHash } : {}),
         };
       }),
       ...(guidance ? { guidance } : {}),
@@ -4750,6 +4753,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const approving = isApprovingToolDecision(decision);
     patchToolCall({
       approvalDecision: approving ? 'approved' : 'rejected',
+      approvalRead: undefined,
       approvalScope: approving ? decision : undefined,
       approvalGuidance: trimmedGuidance || undefined,
       requiresApproval: true,
