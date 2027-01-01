@@ -1,6 +1,7 @@
 export { EntryPage, EntryCard, EntryFrame } from './EntryPage';
 export { EntryButton, EntryOutlineButton, EntryLinkButton } from './EntryButton';
 export { EntryField, EntryPasswordReveal } from './EntryField';
+export { EntryFieldGroup } from './EntryFieldGroup';
 export {
   EntryBody,
   EntryError,

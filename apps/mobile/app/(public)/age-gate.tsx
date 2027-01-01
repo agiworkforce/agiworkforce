@@ -9,6 +9,7 @@ import {
   EntryCard,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryHeading,
   EntryNote,
   EntryPage,
@@ -176,31 +177,33 @@ export default function AgeGateScreen() {
         <EntryBody testID="age-gate-subtitle" style={styles.lead}>
           {ACCOUNT_AGE_REQUIREMENT_NOTICE}
         </EntryBody>
-        <View style={styles.field}>
-          <EntryField
-            label="Your age"
-            testID="age-gate-input"
-            value={ageText}
-            onChangeText={(text) => {
-              setAgeText(ageDigits(text));
-              setError(null);
-            }}
-            keyboardType={numberKeyboard('number-pad')}
-            maxLength={3}
-            returnKeyType="done"
-            onSubmitText={(text) => handleContinue(ageDigits(text))}
-            accessibilityLabel="Enter your age in years"
-            invalid={error !== null}
+        <EntryFieldGroup>
+          <View style={styles.field}>
+            <EntryField
+              label="Your age"
+              testID="age-gate-input"
+              value={ageText}
+              onChangeText={(text) => {
+                setAgeText(ageDigits(text));
+                setError(null);
+              }}
+              keyboardType={numberKeyboard('number-pad')}
+              maxLength={3}
+              returnKeyType="done"
+              onSubmitText={(text) => handleContinue(ageDigits(text))}
+              accessibilityLabel="Enter your age in years"
+              invalid={error !== null}
+            />
+            {error ? <EntryError testID="age-gate-error">{error}</EntryError> : null}
+          </View>
+          <EntryButton
+            testID="age-gate-continue-btn"
+            label="Continue"
+            unready={!canContinue}
+            onPress={() => handleContinue(ageText)}
+            style={styles.action}
           />
-          {error ? <EntryError testID="age-gate-error">{error}</EntryError> : null}
-        </View>
-        <EntryButton
-          testID="age-gate-continue-btn"
-          label="Continue"
-          unready={!canContinue}
-          onPress={() => handleContinue(ageText)}
-          style={styles.action}
-        />
+        </EntryFieldGroup>
         <EntryNote testID="age-gate-policy-note" style={styles.note}>
           AGI saves only whether you’re old enough, not your age.
         </EntryNote>

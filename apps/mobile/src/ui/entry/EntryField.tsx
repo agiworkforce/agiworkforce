@@ -1,21 +1,22 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import {
   StyleSheet,
   TextInput,
   View,
   type TextInputInstance,
   type TextInputProps,
+  type ViewInstance,
 } from 'react-native';
 import { agiEntryRadii } from '@agiworkforce/design-tokens';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { ENTRY_CONTROL_HEIGHT } from './EntryButton';
+import { EntryRevealContext, useEntryFieldGroup } from './EntryFieldGroup';
 import { entryType } from './entryType';
 import { useEntryColors } from './useEntryColors';
 
 interface EntryFieldProps extends Omit<TextInputProps, 'style' | 'onSubmitEditing'> {
   label: string;
-  inputRef?: Ref<TextInputInstance>;
   invalid?: boolean;
   trailing?: ReactNode;
   /**
@@ -27,7 +28,6 @@ interface EntryFieldProps extends Omit<TextInputProps, 'style' | 'onSubmitEditin
 
 export function EntryField({
   label,
-  inputRef,
   invalid = false,
   trailing,
   accessibilityLabel,
@@ -38,8 +38,13 @@ export function EntryField({
 }: EntryFieldProps) {
   const colors = useEntryColors();
   const [focused, setFocused] = useState(false);
+  const reveal = useContext(EntryRevealContext);
+  const group = useEntryFieldGroup();
+  const ownRef = useRef<ViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
+  const block = group ?? ownRef;
   return (
-    <View>
+    <View ref={ownRef} collapsable={false}>
       <Text style={[entryType.label, styles.label, { color: colors.ink }]}>{label}</Text>
       <View
         testID={input.testID ? `${input.testID}-box` : undefined}
@@ -58,10 +63,12 @@ export function EntryField({
           placeholderTextColor={colors.control}
           onFocus={(event) => {
             setFocused(true);
+            reveal?.focusField(block, inputRef);
             onFocus?.(event);
           }}
           onBlur={(event) => {
             setFocused(false);
+            reveal?.blurField(block);
             onBlur?.(event);
           }}
           onSubmitEditing={

@@ -25,6 +25,7 @@ import {
   EntryCard,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryHeading,
   EntryLinkButton,
   EntryRule,
@@ -38,7 +39,6 @@ import {
 import { useHardwareBack } from '@/src/shared/hooks/useHardwareBackDismiss';
 import { numberKeyboard } from '@/src/shared/utils/numberKeyboard';
 import { AuthProviderList } from './AuthProviderList';
-import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 import { SignUpPasswordStep } from './SignUpPasswordStep';
 
 const PASSWORD_FIELD = 'password';
@@ -331,17 +331,10 @@ export function MobileSignUp({
   };
   useHardwareBack(verifying, () => void returnToEmail());
 
-  const emailReveal = useAuthEmailFieldReveal();
-
   if (openingVerification) return <LoadingIndicator />;
 
   return (
-    <EntryCard
-      testID="mobile-custom-sign-up"
-      scrollRef={emailReveal.scrollRef}
-      scrollProps={emailReveal.scrollProps}
-      notice={notice}
-    >
+    <EntryCard testID="mobile-custom-sign-up" notice={notice}>
       <EntryHeading>
         {creatingPassword
           ? 'Create a password'
@@ -364,40 +357,42 @@ export function MobileSignUp({
               ? `Couldn't send a code to ${verificationEmail}. Try again.`
               : `Enter the code sent to ${verificationEmail}.`}
           </EntryBody>
-          {codeDeliveryFailed ? null : (
-            <View style={styles.field}>
-              <EntryField
-                testID="mobile-sign-up-code"
-                label="Verification code"
-                autoFocus
-                placeholder={`${EMAIL_CODE_LENGTH}-digit code`}
-                value={code}
-                onChangeText={(value) => {
-                  const digits = normalizeEmailCode(value);
-                  setCode(digits);
-                  setError(null);
-                  if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
-                }}
-                keyboardType={numberKeyboard('number-pad')}
-                textContentType="oneTimeCode"
-                autoComplete="one-time-code"
-                autoCapitalize="none"
-                returnKeyType="go"
-                onSubmitText={(text) => void verifyEmail(normalizeEmailCode(text))}
+          <EntryFieldGroup>
+            {codeDeliveryFailed ? null : (
+              <View style={styles.field}>
+                <EntryField
+                  testID="mobile-sign-up-code"
+                  label="Verification code"
+                  autoFocus
+                  placeholder={`${EMAIL_CODE_LENGTH}-digit code`}
+                  value={code}
+                  onChangeText={(value) => {
+                    const digits = normalizeEmailCode(value);
+                    setCode(digits);
+                    setError(null);
+                    if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
+                  }}
+                  keyboardType={numberKeyboard('number-pad')}
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  autoCapitalize="none"
+                  returnKeyType="go"
+                  onSubmitText={(text) => void verifyEmail(normalizeEmailCode(text))}
+                />
+              </View>
+            )}
+            {error ? <EntryError>{error}</EntryError> : null}
+            {codeDeliveryFailed ? null : (
+              <EntryButton
+                testID="mobile-sign-up-verify"
+                label="Continue"
+                busy={busy}
+                unready={!code.trim()}
+                onPress={() => void verifyEmail()}
+                style={styles.action}
               />
-            </View>
-          )}
-          {error ? <EntryError>{error}</EntryError> : null}
-          {codeDeliveryFailed ? null : (
-            <EntryButton
-              testID="mobile-sign-up-verify"
-              label="Continue"
-              busy={busy}
-              unready={!code.trim()}
-              onPress={() => void verifyEmail()}
-              style={styles.action}
-            />
-          )}
+            )}
+          </EntryFieldGroup>
           <View style={styles.asides}>
             <EntryLinkButton
               label="Send a new code"
@@ -424,12 +419,9 @@ export function MobileSignUp({
             />
           </View>
           {hasVisibleProvider ? <EntryRule label="or" /> : null}
-          <View {...emailReveal.blockProps}>
+          <EntryFieldGroup>
             <EntryField
               label="Email address"
-              inputRef={emailReveal.inputProps.ref}
-              onFocus={emailReveal.inputProps.onFocus}
-              onBlur={emailReveal.inputProps.onBlur}
               placeholder="name@example.com"
               testID="mobile-sign-up-email"
               value={email}
@@ -455,7 +447,7 @@ export function MobileSignUp({
               onPress={() => void startEmail()}
               style={styles.action}
             />
-          </View>
+          </EntryFieldGroup>
         </>
       )}
       {accountExists && !verifying ? (

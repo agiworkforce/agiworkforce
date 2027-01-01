@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,7 +7,6 @@ import {
   View,
   useWindowDimensions,
   type ScrollViewInstance,
-  type ScrollViewProps,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { ChevronLeft, X } from 'lucide-react-native';
@@ -17,6 +16,8 @@ import { AgiMark } from '@/components/ui/AgiMark';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '@/src/shared/layout/contentColumn';
+import { useFocusedFieldReveal } from '@/src/features/settings/personalization/personalizationFieldReveal';
+import { EntryRevealContext } from './EntryFieldGroup';
 import { EntryPaper } from './EntryPaper';
 import { useEntryColors } from './useEntryColors';
 
@@ -124,16 +125,12 @@ export function EntryCard({
   testID,
   scrollTestID,
   cardTestID,
-  scrollRef,
-  scrollProps,
   notice,
   children,
 }: {
   testID?: string;
   scrollTestID?: string;
   cardTestID?: string;
-  scrollRef?: Ref<ScrollViewInstance>;
-  scrollProps?: ScrollViewProps;
   /** Something that happened before this page and belongs above its heading. */
   notice?: ReactNode;
   children: ReactNode;
@@ -141,6 +138,8 @@ export function EntryCard({
   const colors = useEntryColors();
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { reveal, scrollProps } = useFocusedFieldReveal(scrollRef);
   const roomy = width >= ROOMY_WINDOW;
   return (
     <AboveKeyboard testID={testID}>
@@ -166,7 +165,7 @@ export function EntryCard({
             },
           ]}
         >
-          {children}
+          <EntryRevealContext.Provider value={reveal}>{children}</EntryRevealContext.Provider>
         </View>
       </ScrollView>
     </AboveKeyboard>

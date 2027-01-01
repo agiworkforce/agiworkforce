@@ -12,6 +12,7 @@ import {
   EntryCard,
   EntryError,
   EntryField,
+  EntryFieldGroup,
   EntryHeading,
   EntryLinkButton,
   EntryPage,
@@ -70,7 +71,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
           {asking ? ACCOUNT_AGE_REQUIREMENT_NOTICE : storeError}
         </EntryBody>
         {asking ? (
-          <>
+          <EntryFieldGroup>
             <View style={styles.field}>
               <EntryField
                 label="Your age"
@@ -96,7 +97,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
               onPress={() => submit(ageText)}
               style={styles.action}
             />
-          </>
+          </EntryFieldGroup>
         ) : (
           <EntryButton
             testID="mobile-age-check-retry"
