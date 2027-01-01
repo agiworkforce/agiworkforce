@@ -1234,17 +1234,13 @@ export default function PrivacyPage() {
         title="Privacy policy."
         lede={
           <>
-            What we collect, what we do not, and how that changes depending on which mode you run.{' '}
+            What we collect, what we do not, and how that changes with the mode you run.{' '}
             <strong>
               AGI does not use customer conversation content to train AGI-owned models. We do not
-              sell your data. Website users can use Cloud. On the Free plan, AGI chooses the default
-              model and you may pick another model the plan includes, within a usage allowance. Paid
-              plans are opening in stages, so an upgrade needs an access code or a place on the
-              upgrade waitlist. The CLI supports Local and BYOK, including sessions started in VS
-              Code. Managed cloud is open by default, not invite-only.
+              sell your data.
             </strong>{' '}
-            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.privacy} />. Cloud is in public
-            alpha. <PolicyVersionsLink policy="privacy" />
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.privacy} />.{' '}
+            <PolicyVersionsLink policy="privacy" />
           </>
         }
       />

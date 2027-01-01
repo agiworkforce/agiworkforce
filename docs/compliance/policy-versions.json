@@ -520,6 +520,11 @@
           "date": "2027-01-01",
           "digest": "6b20a56aff91bedd",
           "note": "Substantive, the retention rows for server logs and the database, the row on the number of a deleted account, Who at AGI can see your content, and section 08, recorded 2027-01-01 before this version was published. The release goes to Vercel and Neon first (owner, 2027-01-01), so each sentence about our own server is replaced by what is true there. Limits are kept: no uptime figure, no second provider, possible loss of recent data, the founder's direct access. Evidence: docs/architecture/infrastructure.md, Where production runs today. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "5a3198cc0fc9a7f2",
+          "note": "Editorial, recorded 2027-01-01. The introduction is two sentences now. What left it was about plans and apps, not about data: which mode each app offers stands in section 00, the public alpha in the definitions and section 00, and plans, allowances and upgrades stand on the pricing page and in the terms. No practice, right or retention changed, so the date stays. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -573,6 +578,11 @@
           "date": "2026-10-08",
           "digest": "122419473680b0e1",
           "note": "Factual correction, recorded 2026-12-26. The sentence on browser control said that the Chrome extension acts only on sites a person both added to the list and separately granted. It now names all three ways in which a person approves a site: the list together with that grant, the approval for every website, and a site allowed for one task when the extension asks (apps/extension/src/features/computer-use/taskSiteGrants.ts, browserControlConsent.ts). What a user may and may not do is unchanged, so the date does not move. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-10-08",
+          "digest": "29977c16fb25a1ac",
+          "note": "Editorial, recorded 2027-01-01. The introduction is shorter. It still names what the agent can do and says that these rules and the terms of service both apply. No rule changed, so the date stays."
         }
       ]
     },
@@ -1896,6 +1906,11 @@
           "date": "2026-10-08",
           "digest": "5d790e5af8278513",
           "note": "Editorial, recorded 2026-12-29. The row on telling the user now uses the words of the report form (CopyrightNoticeForm.tsx): the copy goes out once the material is disabled, and the reporter's name, address, phone and email are part of it. The row already said that a person sends a copy of the notice and that the contact details in the notice are disclosed, so the practice and what is disclosed are unchanged and the date stays. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-10-08",
+          "digest": "9e29cbb8baae5898",
+          "note": "Editorial, recorded 2027-01-01. The introduction is shorter and says what the page is for. The route for a notice and every step after it are unchanged, so the date stays."
         }
       ]
     },
@@ -1927,6 +1942,11 @@
           "date": "2026-10-08",
           "digest": "eccaf0a8f7088a60",
           "note": "Editorial revision approved by the owner on 2026-10-16 after an external review of the public site, which found wording addressed to the page’s writers, rhetoric about the page’s own honesty and unqualified claims. The sentence saying the table is generated from the model registry the router reads ends rather than written by hand, where it ended so it cannot drift from what actually runs. No model or licence changed. No provider, recipient, retention period, right, limitation or commitment was added or removed, so the date stays."
+        },
+        {
+          "date": "2026-10-08",
+          "digest": "7edef0cf5f1f7ef4",
+          "note": "Editorial, recorded 2027-01-01. The introduction keeps the rule that the licence of the model governs the output and drops how the table is made. No licence or row changed, so the date stays."
         }
       ]
     },
@@ -2439,6 +2459,16 @@
           "date": "2027-01-01",
           "digest": "2d02dbe2afaeb2e4",
           "note": "Editorial, recorded 2027-01-01. American spelling (\"recognized\"). No right, duty or behavior changes, so the date does not move.",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ]
+        },
+        {
+          "date": "2027-01-01",
+          "digest": "b0b380eb29ebd451",
+          "note": "Editorial, recorded 2027-01-01. The introduction is shorter and still says that the page states the limits of the protections. No default or permission changed, so the date stays.",
           "copySources": [
             "packages/contracts/types/src/tool-approval-policy.ts",
             "apps/web/lib/tool-approval-view.ts",

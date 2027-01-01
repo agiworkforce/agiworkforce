@@ -87,12 +87,10 @@ export default function AgentPermissionsPage() {
         title="What the agent may do, and what it must ask."
         lede={
           <>
-            The exact default authority of the agent on each surface, the limits of the protections
-            we ship, the connector scopes requested when you connect, and every way to take access
-            back.{' '}
-            <strong>It states the limits of these protections as well as what they do.</strong> The
-            rules that govern how you use it are at <a href="/acceptable-use">/acceptable-use</a>.
-            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.agentPermissions} />.{' '}
+            What runs by default on each surface, the limits of our protections, the permissions a
+            connector asks for, and how to take access back. The rules for your use are in{' '}
+            <a href="/acceptable-use">acceptable use</a>. Last updated:{' '}
+            <RelativeDate date={POLICY_LAST_UPDATED.agentPermissions} />.{' '}
             <PolicyVersionsLink policy="agentPermissions" />
           </>
         }

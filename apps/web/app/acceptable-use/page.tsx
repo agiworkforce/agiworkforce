@@ -266,14 +266,9 @@ export default function AcceptableUsePage() {
         title="Acceptable use."
         lede={
           <>
-            AGI ships an agent that can search and fetch the web, run code in a cloud sandbox, drive
-            a browser tab, and call tools on accounts you connect.{' '}
-            <strong>
-              That capability set needs rules that name the capability, not a generic template. This
-              page is those rules.
-            </strong>{' '}
-            It sits alongside the <PageLink href="/terms">terms of service</PageLink>; where they
-            overlap, both apply. Last updated:{' '}
+            The rules for an agent that can search the web, run code, drive a browser tab and use
+            the accounts you connect. They apply together with the{' '}
+            <PageLink href="/terms">terms of service</PageLink>. Last updated:{' '}
             <RelativeDate date={POLICY_LAST_UPDATED.acceptableUse} />.{' '}
             <PolicyVersionsLink policy="acceptableUse" />
           </>

@@ -100,15 +100,12 @@ export default function ModelLicensesPage() {
         title="Model licences."
         lede={
           <>
-            This product routes to models from several vendors, some proprietary and some shipping
-            open weights.{' '}
             <strong>
-              The licence attached to the model that produced your output governs what you may do
-              with it, and that is not the same for every model in the picker.
+              The licence of the model that produced your output governs what you may do with it,
+              and it is not the same for every model.
             </strong>{' '}
-            This table is generated from the same model registry the router reads, rather than
-            written by hand. Last updated: <RelativeDate date={POLICY_LAST_UPDATED.modelLicenses} />
-            . Model list last synced: <RelativeDate date={modelRegistry.lastUpdated} />.{' '}
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.modelLicenses} />. Model list last
+            synced: <RelativeDate date={modelRegistry.lastUpdated} />.{' '}
             <PolicyVersionsLink policy="modelLicenses" />
           </>
         }

@@ -87,14 +87,8 @@ export default function CopyrightPage() {
         title="Copyright and IP complaints."
         lede={
           <>
-            You can publish a conversation or an artifact at a shareable URL, and you can upload
-            files for the agent to read.{' '}
-            <strong>
-              That means this product can host material someone else owns, so it needs a real
-              notice-and-takedown route.
-            </strong>{' '}
-            This page is that route. It sits alongside the{' '}
-            <Link href="/terms">terms of service</Link> and the{' '}
+            How to report material published here that someone else owns, and what we do then. This
+            applies together with the <Link href="/terms">terms of service</Link> and the{' '}
             <Link href="/acceptable-use">acceptable use policy</Link>. Last updated:{' '}
             <RelativeDate date={POLICY_LAST_UPDATED.copyright} />.{' '}
             <PolicyVersionsLink policy="copyright" />
