@@ -21,6 +21,7 @@ import {
 } from '@/lib/connectors/mcp-endpoint-failure';
 import { rethrowConnectorUnreachable } from '@/lib/connectors/reachable-mcp-handle';
 import { plainMcpServerText } from '@/lib/connectors/mcp-untrusted-text';
+import { getConnectorOAuthProvider } from '@/lib/connectors/oauth-registry';
 import { withheldToolAvailability } from '@/lib/connectors/tool-scope-requirements';
 import {
   connectorToolRiskTier,
@@ -106,6 +107,7 @@ async function handleGet(
     resolved.connectorId,
     server.tools,
     resolved.grantedScopes ?? [],
+    getConnectorOAuthProvider(resolved.connectorId)?.scopes ?? [],
   );
 
   return NextResponse.json(

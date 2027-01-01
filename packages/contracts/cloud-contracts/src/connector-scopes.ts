@@ -50,16 +50,13 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   gmail: [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('gmail.readonly', 'gmail.compose')],
   'google-calendar': [
     ...GOOGLE_ACCOUNT_LABEL_CEILING,
-    ...google('calendar.readonly', 'calendar.calendarlist.readonly', 'calendar.events'),
+    ...google('calendar.calendarlist.readonly', 'calendar.events'),
   ],
-  'google-drive': [
-    ...GOOGLE_ACCOUNT_LABEL_CEILING,
-    ...google('drive.file', 'drive.readonly', 'drive.metadata.readonly'),
-  ],
+  'google-drive': [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('drive.file', 'drive.readonly')],
   'google-contacts': [
     ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...GOOGLE_OWN_PROFILE_CEILING,
-    ...google('contacts.readonly', 'directory.readonly'),
+    ...google('contacts.readonly'),
   ],
   'google-sheets': [
     ...GOOGLE_ACCOUNT_LABEL_CEILING,

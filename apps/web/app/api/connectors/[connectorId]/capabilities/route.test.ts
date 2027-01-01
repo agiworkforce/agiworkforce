@@ -19,6 +19,15 @@ vi.mock('@/lib/user-connector-tools', () => ({
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: mocks.logError, debug: vi.fn() },
 }));
+const GMAIL_REQUEST = ['gmail.readonly', 'gmail.compose'].map(
+  (name) => `https://www.googleapis.com/auth/${name}`,
+);
+type RegistryModule = typeof import('@/lib/connectors/oauth-registry');
+vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
+  ...(await importOriginal<RegistryModule>()),
+  getConnectorOAuthProvider: (connectorId: string) =>
+    connectorId === 'gmail' ? { scopes: GMAIL_REQUEST } : null,
+}));
 type MetricsModule = typeof import('@/lib/observability/metrics');
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
   ...(await importOriginal<MetricsModule>()),

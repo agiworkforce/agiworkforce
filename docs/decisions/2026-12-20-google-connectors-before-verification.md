@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-20
+Last updated: 2027-01-01
 
 How the Google connectors are offered while Google has not verified the OAuth app behind them
 (known-flaws row CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01). Which connectors are released is owned
@@ -74,3 +74,15 @@ the gate itself by `apps/web/lib/connectors/google-account-gate.ts`, not by this
     `message` beside it, and that path is neither tested nor seen on those surfaces.
   - **Ends when Google verifies the app.** Setting `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` turns the
     gate off (runbook section 1, "Google account limit before verification").
+
+- **D-2027-01-01-03 We ask Google for the smaller list: `calendar.calendarlist.readonly` instead of
+  `calendar.readonly`, and no `directory.readonly` for now.**
+  - **Why.** Google's reply of 2026-12-23 wants the least permission for each feature and every one of
+    them shown in use. `calendar.events` already reads events, so only the list of calendars was
+    missing. The company directory exists only for Google Workspace accounts and was never shown.
+  - **What people lose.** Searching for a colleague in the company directory. And a person who refuses
+    "edit events" on Google's page can no longer let the assistant read the calendar: reading now comes
+    with the same permission as changing. Changes still ask first. Everything else stays.
+  - **When it changes.** `directory.readonly` comes back with its own request once a Google Workspace
+    account can show it. Nobody had connected on the live site when this was decided, because the key
+    that protects connector tokens was not set there, so no saved connection loses anything.

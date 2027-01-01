@@ -286,7 +286,7 @@ describe('applyFirstPartyTargets', () => {
       internalRecord({ id: 'gmail', description: 'Gmail.' }),
     ]);
 
-    expect(gmail?.description).toBe('Search, read, draft, and label email in Gmail.');
+    expect(gmail?.description).toBe('Search, read, draft and send email in Gmail.');
   });
 
   it('wires a hosted pre-registered provider onto its catalog record', () => {

@@ -19,7 +19,8 @@ import { legalHoldPredicate } from '@/lib/services/legal-hold-gate';
  * tool is disconnected (CONNECTOR-GOOGLE-DATA-KEPT-AFTER-DISCONNECT-01).
  *
  * Only what the server returned goes: tool results in chats, run logs, operations and approval
- * checkpoints, app views, background task results and the mail a trigger carried. The person's
+ * checkpoints, app views, background task results, the mail a trigger carried and the summary a
+ * long chat keeps of its older part. The person's
  * messages, the answers, and the arguments of a call, which hold a draft the person may have
  * edited, are theirs and stay until they delete the chat. Copies that expire within a day (trimmed
  * results, cached responses) and an unanswered routine approval are left to their own expiry.
@@ -204,6 +205,14 @@ async function clearPage(
   return { held: counted?.held ?? 0, complete: written >= open };
 }
 
+/** A message in which a tool of this connector ran. */
+const namesTheConnector = (row: string, scope: Scope, bind: (value: unknown) => string): string =>
+  `(${row}.metadata ? 'tools' or ${row}.metadata ? 'agentActivity')
+              and exists (select 1 from unnest(${bind([
+                ...scope.toolPrefixes,
+                ...scope.serverIds.map((id) => `"connectorId": ${JSON.stringify(id)}`),
+              ])}::text[]) as mention(needle) where strpos(${row}.metadata::text, mention.needle) > 0)`;
+
 function clearMessages(scope: Scope, chatIds: string[]): Promise<Progress> {
   const hold = holdOn('message', { alias: 'm' });
   const due = ({ bind }: ReturnType<typeof statementParams>) =>
@@ -211,11 +220,7 @@ function clearMessages(scope: Scope, chatIds: string[]): Promise<Progress> {
              join public.web_conversations c on c.id = m.conversation_id
             where c.user_id = $1
               and m.conversation_id = any(${bind(chatIds)}::uuid[])
-              and (m.metadata ? 'tools' or m.metadata ? 'agentActivity')
-              and exists (select 1 from unnest(${bind([
-                ...scope.toolPrefixes,
-                ...scope.serverIds.map((id) => `"connectorId": ${JSON.stringify(id)}`),
-              ])}::text[]) as mention(needle) where strpos(m.metadata::text, mention.needle) > 0)
+              and ${namesTheConnector('m', scope, bind)}
               and m.metadata is distinct from ${metadataWithoutResults('m', scope, bind)}`;
   return clearPage(scope, due, hold, () => {
     const binder = statementParams(scope);
@@ -225,6 +230,36 @@ function clearMessages(scope: Scope, chatIds: string[]): Promise<Progress> {
       `update public.web_messages stored
           set metadata = ${metadataWithoutResults('stored', scope, binder.bind)}
         where stored.id in (select m.id ${from} and not ${held} limit ${WRITE_BATCH})
+          and ${STILL_ENDED}`,
+      binder.params,
+    );
+  });
+}
+
+/**
+ * The summary is written by a model that read the results, so it can repeat them. It is a saved
+ * shortcut and is written again when the chat needs it.
+ */
+function clearSummaries(scope: Scope, chatIds: string[]): Promise<Progress> {
+  const hold = holdOn('conversation', { alias: 'c' });
+  const due = ({ bind }: ReturnType<typeof statementParams>) =>
+    `from public.web_conversations c
+            where c.user_id = $1
+              and c.id = any(${bind(chatIds)}::uuid[])
+              and c.compaction_summary is not null
+              and exists (
+                select 1 from public.web_messages m
+                 where m.conversation_id = c.id and ${namesTheConnector('m', scope, bind)})`;
+  return clearPage(scope, due, hold, () => {
+    const binder = statementParams(scope);
+    const from = due(binder);
+    const held = hold(binder.params);
+    return scope.db.execute(
+      `update public.web_conversations
+          set compaction_summary = null,
+              compaction_summary_through_message_id = null,
+              compaction_summary_digest = null
+        where id in (select c.id ${from} and not ${held} limit ${WRITE_BATCH})
           and ${STILL_ENDED}`,
       binder.params,
     );
@@ -443,7 +478,7 @@ async function removeResults(
   add(await deleteAppViews(scope));
   add(await clearCarriedMail(scope));
   for (const [parent, stores] of [
-    ['web_conversations', [clearMessages]],
+    ['web_conversations', [clearMessages, clearSummaries]],
     // Operations before events: both read the tool's name in the journal.
     ['cloud_agent_runs', [clearOperations, clearEvents, clearCheckpoints]],
   ] as const) {

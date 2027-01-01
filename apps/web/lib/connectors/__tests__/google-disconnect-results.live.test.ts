@@ -143,9 +143,13 @@ async function seed(
      values ($1, 'assistant', 'You have one invoice.', $2::jsonb) returning id`,
     [conversationId, JSON.stringify(metadata)],
   );
-  await db.execute(`update public.web_conversations set updated_at = '2026-01-01' where id = $1`, [
-    conversationId,
-  ]);
+  await db.execute(
+    `update public.web_conversations
+        set compaction_summary = $2, compaction_summary_through_message_id = $3,
+            compaction_summary_digest = repeat('a', 64), updated_at = '2026-01-01'
+      where id = $1`,
+    [conversationId, `The person has one invoice: ${SECRET}`, messageId],
+  );
   const runId = await one(
     db,
     `insert into public.cloud_agent_runs
@@ -214,6 +218,8 @@ async function everythingStored(db: DatabaseAdapter, userId: string): Promise<st
     `select concat_ws(E'\\n',
        (select string_agg(m.metadata::text || m.content, E'\\n') from public.web_messages m
           join public.web_conversations c on c.id = m.conversation_id where c.user_id = $1),
+       (select string_agg(compaction_summary, E'\\n')
+          from public.web_conversations where user_id = $1),
        (select string_agg(envelope::text, E'\\n') from public.cloud_agent_events where user_id = $1),
        (select string_agg(result::text, E'\\n')
           from public.cloud_agent_execution_operations where user_id = $1),
@@ -275,6 +281,30 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
         [conversationId],
       );
       expect(chat!.unmoved).toBe(true);
+    });
+  });
+
+  it('goes from the summary of a long chat, and a summary of other tools stays', async () => {
+    await rolledBack(async (db) => {
+      const gmail = await seed(db, userId);
+      const other = await seed(db, userId, OTHER_TOOL);
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+
+      await removeDisconnectedGoogleResults(userId, 'gmail');
+
+      const summaries = await db.query<Record<string, string | null>>(
+        `select id::text as id, compaction_summary, compaction_summary_through_message_id as through,
+                compaction_summary_digest as digest
+           from public.web_conversations where user_id = $1`,
+        [userId],
+      );
+      const of = (id: string) => summaries.find((row) => row['id'] === id);
+      expect(of(gmail.conversationId)).toMatchObject({
+        compaction_summary: null,
+        through: null,
+        digest: null,
+      });
+      expect(of(other.conversationId)?.['compaction_summary']).toContain(SECRET);
     });
   });
 
@@ -560,11 +590,18 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
       expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
       expect(await everythingStored(db, userId)).not.toContain(SECRET);
 
-      const looked = watched.statements
-        .filter(({ sql }) => sql.includes('count(*)') && sql.includes('from public.web_messages'))
-        .map(({ params }) => params[2] as string[]);
-      expect(looked).toHaveLength(3);
-      expect(new Set(looked.flat())).toEqual(new Set(own.map(({ id }) => id)));
+      const counted = watched.statements.filter(
+        ({ sql }) => sql.includes('count(*)') && sql.includes('from public.web_messages'),
+      );
+      const ofSummaries = ({ sql }: Statement) => sql.includes('compaction_summary');
+      for (const statements of [
+        counted.filter((statement) => !ofSummaries(statement)),
+        counted.filter(ofSummaries),
+      ]) {
+        const looked = statements.map(({ params }) => params[2] as string[]);
+        expect(looked).toHaveLength(3);
+        expect(new Set(looked.flat())).toEqual(new Set(own.map(({ id }) => id)));
+      }
     });
   });
 

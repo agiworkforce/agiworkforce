@@ -15,10 +15,11 @@ list exactly, and a new video that shows every scope in full use. Read on 2027-0
   client without the agent mark
   `[source: https://developers.google.com/workspace/gmail/release-notes, read 2027-01-01]`. The new video
   has to show the marked client.
-- Google's setup page for its Calendar server names `calendar.calendarlist.readonly` and
-  `calendar.events`, not `calendar.readonly`
-  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`.
-  Whether we exchange it is the founder's decision.
+- The request is smaller since 2027-01-01 (D-2027-01-01-03): `calendar.calendarlist.readonly` instead of
+  `calendar.readonly`, and no `directory.readonly`. Google's setup page for its Calendar server names the
+  two calendar scopes we now ask for
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2027-01-01]`. The
+  live descriptor and the Data Access list have to carry the same scopes before the answer goes out.
 - The Gmail tool `forward` needs `gmail.modify`, which we do not request
   `[source: https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/forward, read 2027-01-01]`,
   so it is no longer offered.
@@ -190,7 +191,8 @@ founder-action entry named.
   `[code: apps/web/lib/connectors/google-disconnect-results.ts]`: the tool results in chats and in
   their activity log, with their sources, files and errors; the same results in run logs, run
   operations and approval checkpoints; the views a connector drew; finished background task results;
-  the cached responses; and the mail or event a trigger carried, in its finished job. The call itself
+  the cached responses; the saved summary a long chat keeps of its older part (since 2027-01-01);
+  and the mail or event a trigger carried, in its finished job. The call itself
   stays, with "Removed when this connector was disconnected." in place of its result.
 - **Stays, and is named before the click and on the help page:** the person's messages, AGI's
   answers and drafts, which may quote a mail, and Drive files added to a project. Deleting the chat
