@@ -519,8 +519,8 @@ describe('ChatInput hold the field to talk', () => {
     fireEvent(node, 'layout', { nativeEvent: { layout: textFrame } });
   }
 
-  function touch(locationX: number, locationY: number) {
-    return { nativeEvent: { locationX, locationY, pageX: 0, pageY: 0, timestamp: 0 } };
+  function touch(locationX: number, locationY: number, timestamp = Date.now()) {
+    return { nativeEvent: { locationX, locationY, pageX: 0, pageY: 0, timestamp } };
   }
 
   function holdField(view: ReturnType<typeof renderInput>, ms: number) {
@@ -633,6 +633,25 @@ describe('ChatInput hold the field to talk', () => {
 
       expect(focus).toHaveBeenCalled();
       expect(mockVoiceHold).not.toHaveBeenCalled();
+      expect(mockVoiceStop).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  it('focuses the field on a short tap whose release reaches a busy app late', () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    try {
+      const view = renderInput();
+      offerHold();
+      measureTextBlock(view);
+
+      const touchedAt = Date.now();
+      holdField(view, 900);
+      fireEvent(view.getByTestId(HOLD, hidden), 'responderRelease', touch(20, 10, touchedAt + 80));
+
+      expect(focus).toHaveBeenCalled();
+      expect(mockVoiceCancel).toHaveBeenCalledTimes(1);
       expect(mockVoiceStop).not.toHaveBeenCalled();
     } finally {
       focus.mockRestore();
