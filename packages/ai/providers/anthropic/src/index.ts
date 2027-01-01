@@ -54,7 +54,11 @@ import {
   payloadHasCacheBreakpoints,
   stripAnthropicCacheBreakpoints,
 } from './cache-breakpoints';
-import { anthropicPromptCachePlan, translateChatRequest } from './translate';
+import {
+  anthropicPromptCachePlan,
+  anthropicSharedToolCount,
+  translateChatRequest,
+} from './translate';
 import { translateAnthropicStream } from './stream';
 import { buildAnthropicReplayPolicy } from './replay-policy';
 import {
@@ -205,7 +209,12 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
       });
 
       const payload = translated as unknown as Record<string, unknown>;
-      applyAnthropicPayloadPolicyToParams(payload, policy, cacheLifetimes(req));
+      applyAnthropicPayloadPolicyToParams(
+        payload,
+        policy,
+        cacheLifetimes(req),
+        anthropicSharedToolCount(req),
+      );
       finalizeAnthropicCacheBreakpoints(
         payload,
         anthropicPromptCachePlan(req, cacheOptions),
