@@ -1,6 +1,5 @@
 import {
   formatUsageRemaining,
-  formatUsageResetIn,
   getBillingPlanPricing,
   isContractPricedPlan,
   isFreeBillingPlanTier,
@@ -8,6 +7,7 @@ import {
   type ManagedUsageBucket,
   type ManagedUsageSummaryResponse,
 } from '@agiworkforce/types';
+import { usageResetNotice } from '@/lib/usage-reset-moment';
 import { readManagedUsageBuckets } from '@/lib/hooks/useManagedUsageSummary';
 
 export type ChatSlashCommandId =
@@ -96,7 +96,7 @@ export function chatStatusLines({ modelName, planTier, usage }: ChatStatusInput)
   }
   for (const reading of readManagedUsageBuckets(usage)) {
     if (!STATUS_USAGE_BUCKETS.includes(reading.bucket)) continue;
-    const reset = formatUsageResetIn(reading.resetAt);
+    const reset = usageResetNotice(reading.resetAt);
     lines.push({
       label: managedUsageBucketLabel(reading.bucket),
       value: [formatUsageRemaining(reading.percentRemaining), reset].filter(Boolean).join(', '),

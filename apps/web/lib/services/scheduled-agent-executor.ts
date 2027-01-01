@@ -4,6 +4,8 @@ import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-appro
 import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
 import { scheduleRunOverPlanAllowance } from './schedule-service-plan-allowance';
 import { buildFailoverRoutes } from '@/app/api/llm/v1/chat/completions/lib/failover-plan';
+import { eventDelivers } from '@/app/api/llm/v1/chat/completions/lib/turn-delivery';
+import { usageOfFailedCall } from '@/app/api/llm/v1/chat/completions/lib/undelivered-call';
 import { createFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
 import { UNREAD_RUN_FIRST_TOKEN_DEADLINES } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import type { ToolLoopFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
@@ -123,9 +125,11 @@ import {
 } from '@/lib/services/past-chat-context-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import { evaluateManagedComputeAccess } from '@/lib/services/managed-compute-access';
 import {
   createObservedProviderUsage,
+  failedRunSettlement,
   hasObservedProviderUsage,
   observedProviderUsageLedgerMicrousd,
   type ObservedProviderUsage,
@@ -831,6 +835,13 @@ export function unattendedToolLoopPricing(route: ScheduledRunRoute): ProviderUsa
   };
 }
 
+export interface RunProgress {
+  /** Set once the run gave something to keep, so a run that then fails is charged for it. */
+  delivered: boolean;
+  /** The step that ended the run failed on the provider's side alone. */
+  providerFault?: boolean;
+}
+
 export async function runScheduledToolLoop(input: {
   processed: ProcessedRequest;
   plan: ScheduledToolPlan;
@@ -839,6 +850,7 @@ export async function runScheduledToolLoop(input: {
   signal: AbortSignal;
   usage: ObservedProviderUsage;
   pricing: ProviderUsagePricingContext;
+  progress?: RunProgress;
   resume?: ScheduledRunResume;
   onEnvelope?: (envelope: AgentEventEnvelope) => Promise<void>;
   isCancellationRequested?: () => Promise<boolean>;
@@ -886,6 +898,9 @@ export async function runScheduledToolLoop(input: {
     ...(input.plan.connectorExecutor ? { connectorExecutor: input.plan.connectorExecutor } : {}),
     usage,
     signal: input.signal,
+    onProviderFault: (fault) => {
+      if (input.progress) input.progress.providerFault = fault;
+    },
     ...(failover ? { failover } : {}),
     ...(input.isCancellationRequested
       ? { isCancellationRequested: input.isCancellationRequested }
@@ -918,6 +933,14 @@ export async function runScheduledToolLoop(input: {
     text += publicText.push(extractAssistantTextDelta(chunk));
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
       if (envelope.event.type === 'tool-execution-start') toolsUsed.push(envelope.event.name);
+      // Without an observer the text of a run that fails is shown to nobody.
+      if (
+        input.progress &&
+        eventDelivers(envelope.event) &&
+        (envelope.event.type !== 'text-delta' || input.onEnvelope)
+      ) {
+        input.progress.delivered = true;
+      }
       if (envelope.event.type === 'error' && !reportedError) reportedError = envelope.event.message;
       await input.onEnvelope?.(envelope);
     }
@@ -986,6 +1009,37 @@ export async function runScheduledCompletion(input: {
     ),
     toolsUsed: [],
   };
+}
+
+/**
+ * What a run of one model call that gave nothing had cost where no counts came:
+ * the prompt, and what had arrived of a call that failed. A call the provider
+ * refused has cost nothing.
+ */
+export function unreportedCallMicrousd(
+  route: ScheduledRunRoute,
+  estimatedPromptTokens: number,
+  failed?: { error: unknown; signal: AbortSignal },
+): number {
+  const usage = failed
+    ? usageOfFailedCall(
+        failed.error,
+        { estimatedPromptTokens, model: route.modelKey },
+        failed.signal,
+      )
+    : { inputTokens: estimatedPromptTokens, outputTokens: 0 };
+  if (!usage) return 0;
+  return LLMCostCalculator.calculateCostMicrousd(
+    route.provider,
+    route.modelKey,
+    {
+      promptTokens: usage.inputTokens,
+      completionTokens: usage.outputTokens,
+      totalTokens: usage.inputTokens + usage.outputTokens,
+    },
+    undefined,
+    route.routeId,
+  );
 }
 
 /**
@@ -1516,6 +1570,8 @@ async function runScheduledAgent(
   });
 
   const observedUsage = createObservedProviderUsage();
+  const progress: RunProgress = { delivered: false };
+  let emptyAnswerMicrousd = 0;
   let providerCompleted = false;
   try {
     signal.throwIfAborted();
@@ -1549,11 +1605,15 @@ async function runScheduledAgent(
           signal,
           usage: observedUsage,
           pricing: unattendedToolLoopPricing(route),
+          progress,
           resume,
           route,
         })
       : await runScheduledCompletion({ messages, route, signal, reasoning });
     if (!completion.approval && !completion.text) {
+      emptyAnswerMicrousd =
+        completion.costMicrousd ||
+        (toolLoopRunnable ? 0 : unreportedCallMicrousd(route, estimatedPromptTokens));
       throw new Error('Scheduled provider response contained no text');
     }
     providerCompleted = true;
@@ -1615,16 +1675,25 @@ async function runScheduledAgent(
     };
   } catch (error) {
     if (!providerCompleted) {
-      // A tool loop can fail after several billable provider steps; settling those
-      // at zero would hand back spend the provider already charged for.
+      // A tool loop can fail after several billable provider steps whose tools did their work;
+      // settling those at zero would hand back spend the provider already charged for.
       const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
         ? observedProviderUsageLedgerMicrousd(observedUsage, unattendedToolLoopPricing(route))
-        : 0;
+        : emptyAnswerMicrousd;
+      const unreportedMicrousd =
+        toolLoopRunnable || observedCostMicrousd > 0
+          ? 0
+          : unreportedCallMicrousd(route, estimatedPromptTokens, { error, signal });
       try {
         await finalizeManagedUsageRequest({
           ...reservation,
-          outcome: observedCostMicrousd > 0 ? 'completed' : 'failed',
-          actualCostMicrousd: observedCostMicrousd,
+          ...failedRunSettlement({
+            spentMicrousd: observedCostMicrousd || unreportedMicrousd,
+            delivered: progress.delivered || (signal.aborted && unreportedMicrousd === 0),
+            neverCharged: toolLoopRunnable
+              ? progress.providerFault === true
+              : !signal.aborted && errorIsProviderFailure(error),
+          }),
           usage: {
             type: 'scheduled_agent_execution',
             taskId: task.id,

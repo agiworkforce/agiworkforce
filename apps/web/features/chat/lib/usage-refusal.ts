@@ -1,10 +1,10 @@
 import {
   USAGE_WARNING_REMAINING_PERCENT,
-  formatUsageResetIn,
   prepaidCreditsOfUsageSummary,
   resolveExhaustedUsageRecovery,
   type ManagedUsageSummaryResponse,
 } from '@agiworkforce/types';
+import { usageResetNotice } from '@/lib/usage-reset-moment';
 import { readManagedUsageBuckets } from '@/lib/hooks/useManagedUsageSummary';
 import { isAccountWideUsageBlock, type AccountUsageBlock } from '../stores/account-usage-block';
 
@@ -85,6 +85,6 @@ export function savedUsageRefusalText(
 ): string | null {
   if (!refusal.reason) return null;
   const reset =
-    refusal.showResetTime && refusal.resetAt ? formatUsageResetIn(refusal.resetAt, nowMs) : null;
+    refusal.showResetTime && refusal.resetAt ? usageResetNotice(refusal.resetAt, nowMs) : null;
   return reset ? `${refusal.reason} ${reset}.` : refusal.reason;
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type LoggerModule = typeof import('@/lib/logger');
+type KeyValueModule = typeof import('@/lib/server/key-value');
 type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
 type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
 type AccountingModule = typeof import('@/lib/services/managed-usage-accounting-service');
@@ -28,10 +29,14 @@ const mocks = vi.hoisted(() => ({
   absorbPaid: vi.fn(async (_input: unknown) => null),
   ledger: new Map<string, LedgerRow>(),
   wire: [] as Uint8Array[],
+  /** What the run journalled, as the settlement reads it back. */
+  journal: [] as unknown[],
   stop: new AbortController(),
   /** What the chat keeps, in the order it was written. */
   saved: [] as string[],
   saveQuestion: vi.fn(),
+  store: null as unknown,
+  newDay: (): void => undefined,
 }));
 
 const db = {
@@ -40,7 +45,9 @@ const db = {
       ? [{ conversation_id: null, gmail_data_quarantined: false }]
       : sql.includes('as given_up')
         ? [{ given_up: mocks.saved.includes('question') }]
-        : [],
+        : /select envelope\s+from public\.cloud_agent_events/.test(sql)
+          ? mocks.journal.map((envelope) => ({ envelope }))
+          : [],
   ),
   execute: vi.fn(async () => 0),
   transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(db)),
@@ -61,6 +68,13 @@ vi.mock('workflow', async (importOriginal) => ({
     }),
   }),
 }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => {
+  const { createMemoryKeyValueStore } = await import('@agiworkforce/key-value');
+  mocks.newDay = () => {
+    mocks.store = createMemoryKeyValueStore();
+  };
+  return { ...(await importOriginal<KeyValueModule>()), getKeyValueStore: () => mocks.store };
+});
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => db,
@@ -93,7 +107,10 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<RunServiceModule>()),
-  appendCloudAgentEvents: vi.fn(async () => ({ state: 'running' })),
+  appendCloudAgentEvents: vi.fn(async (_db: unknown, input: { envelopes: unknown[] }) => {
+    mocks.journal.push(...input.envelopes);
+    return { state: 'running' };
+  }),
   cloudAgentWorkflowStopRequested: vi.fn(async () =>
     mocks.stop.signal.aborted ? 'cancelled' : null,
   ),
@@ -172,6 +189,7 @@ import {
   coverManagedUsageStep,
   ManagedUsageRequestError,
 } from '@/lib/services/managed-usage-request-service';
+import { staysUncharged, unchargedDayMicrousd } from '@/lib/services/uncharged-day';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import type { CloudAgentWorkflowInput } from '@/lib/workflows/cloud-agent-workflow-input';
 import { executeCloudAgentWorkflowInvocation } from '@/lib/workflows/steps/execute-cloud-agent-invocation';
@@ -256,11 +274,13 @@ const PAID_HOLD = {
 
 interface ProviderStep {
   text: string;
+  /** What the model thought before it wrote. */
+  thinking?: string;
   /** Left out for a provider that closed the call without a count. */
   usage?: { inputTokens: number; outputTokens: number };
   finishReason?: string;
-  /** The connection breaks after the text, or the time of the run is over. */
-  breaks?: true | 'time';
+  /** The connection breaks after the text, the time of the run is over, or the provider fails. */
+  breaks?: true | 'time' | 'provider';
   /** The person presses Stop after the text, and the provider would write on. */
   stopped?: true;
 }
@@ -278,6 +298,7 @@ function providerWrites(...steps: ProviderStep[]): void {
     ) => {
       const step = steps[Math.min(mocks.provider.mock.calls.length, steps.length) - 1]!;
       sink.text = step.text;
+      if (step.thinking) sink.thinkingText = step.thinking;
       if (step.usage && sink.usage) accumulateObservedProviderUsage(sink.usage, step.usage);
       const frame = (delta: object, finish: string | null) =>
         new TextEncoder().encode(
@@ -295,13 +316,17 @@ function providerWrites(...steps: ProviderStep[]): void {
             controller.error(
               step.breaks === 'time'
                 ? new ProviderStreamDeadlineError(1_000)
-                : new Error('socket hang up'),
+                : step.breaks === 'provider'
+                  ? Object.assign(new Error('the provider answered'), { status: 401 })
+                  : new Error('socket hang up'),
             );
             return;
           }
           if (step.stopped) {
             signal.addEventListener('abort', () => controller.error(signal.reason));
-            setTimeout(() => mocks.stop.abort(), 10);
+            // A second call sets a second timer, which must not stop the next test.
+            const { stop } = mocks;
+            setTimeout(() => stop.abort(), 10);
             return;
           }
           if (step.finishReason) controller.enqueue(frame({}, step.finishReason));
@@ -331,8 +356,13 @@ async function inline(billing: Billing, processed = plainTurn()): Promise<string
   if ('free' in billing) processed.freeTrial = billing.free;
   else processed.managedUsage = { db, ...billing.paid } as never;
   const usage = createObservedProviderUsage();
+  let providerFault = false;
   const stream = buildManagedAgentStream({
+    providerFault: () => providerFault,
     generator: runToolLoop(processed, {
+      onProviderFault: (fault) => {
+        providerFault = fault;
+      },
       approvalMode: 'auto',
       usage,
       signal: mocks.stop.signal,
@@ -376,8 +406,10 @@ describe.each([
     mocks.absorbPaid.mockClear();
     mocks.ledger.clear();
     mocks.wire.length = 0;
+    mocks.journal.length = 0;
     mocks.stop = new AbortController();
     mocks.saved.length = 0;
+    mocks.newDay();
     mocks.saveQuestion.mockReset().mockImplementation(async () => {
       mocks.saved.push('question');
     });
@@ -413,7 +445,12 @@ describe.each([
     expect(mocks.settleFree).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         outcome: 'failed',
-        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: expect.any(Number) },
+        cost: {
+          tokenMicrousd: 0,
+          toolMicrousd: 0,
+          absorbedMicrousd: expect.any(Number),
+          oneCallMicrousd: expect.any(Number),
+        },
       }),
     );
     const [{ cost }] = mocks.settleFree.mock.calls[0] as [{ cost: { absorbedMicrousd: number } }];
@@ -693,6 +730,177 @@ describe.each([
       expect(reply).not.toContain('A long and');
       expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+      );
+    });
+  });
+
+  describe('when it was offered tools and ends with nothing to show', () => {
+    const toolTurn = (over: Partial<ProcessedRequest> = {}): ProcessedRequest => {
+      const { answersWithoutTools: _plain, ...processed } = plainTurn();
+      return { ...processed, ...over } as ProcessedRequest;
+    };
+    const SPENT = { inputTokens: 4_000, outputTokens: 600 };
+
+    it.each<[string, ProviderStep]>([
+      ['comes back empty', { text: '', usage: SPENT, finishReason: 'stop' }],
+      ['spends its room before it writes', { text: '', usage: SPENT, finishReason: 'length' }],
+      ['breaks before it writes', { text: '', usage: SPENT, breaks: true }],
+    ])('charges nothing and books our cost when the model %s', async (_how, step) => {
+      providerWrites(step);
+      await turn({ paid: PAID_HOLD }, toolTurn());
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          actualCostMicrousd: 0,
+          absorbedProviderCostMicrousd: expect.any(Number),
+        }),
+      );
+      const [booked] = mocks.finalize.mock.calls[0] as [{ absorbedProviderCostMicrousd: number }];
+      expect(booked.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+
+      mocks.provider.mockReset();
+      mocks.ledger.clear();
+      mocks.journal.length = 0;
+      providerWrites(step);
+      await turn({ free: freeHold(plainTurn()) }, toolTurn());
+
+      expect(mocks.settleFree).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          cost: {
+            tokenMicrousd: 0,
+            toolMicrousd: 0,
+            absorbedMicrousd: expect.any(Number),
+            oneCallMicrousd: expect.any(Number),
+          },
+        }),
+      );
+      const [{ cost }] = mocks.settleFree.mock.calls[0] as [{ cost: { absorbedMicrousd: number } }];
+      // A route the turn moved to after the empty one is booked too.
+      expect(cost.absorbedMicrousd).toBeGreaterThanOrEqual(priceOf(SPENT));
+    });
+
+    it('tells the settlement when the provider alone failed the turn', async () => {
+      for (const [breaks, fault] of [
+        ['provider', true],
+        [true, undefined],
+      ] as const) {
+        mocks.finalize.mockClear();
+        mocks.ledger.clear();
+        mocks.journal.length = 0;
+        providerWrites({ text: '', usage: SPENT, breaks });
+        await turn({ paid: PAID_HOLD }, toolTurn());
+        const [[settled]] = mocks.finalize.mock.calls as unknown as [
+          [{ outcome: string; neverCharged?: boolean }],
+        ];
+        expect(settled.outcome).toBe('failed');
+        expect(settled.neverCharged).toBe(fault);
+      }
+    });
+
+    it('books our estimate when an empty answer came without counts', async () => {
+      providerWrites({ text: '', finishReason: 'stop' });
+      await turn({ paid: PAID_HOLD }, toolTurn());
+      expect(mocks.absorbPaid).toHaveBeenCalledWith(
+        expect.objectContaining({ providerCostMicrousd: expect.any(Number) }),
+      );
+      const [[booked]] = mocks.absorbPaid.mock.calls as [[{ providerCostMicrousd: number }]];
+      expect(booked.providerCostMicrousd).toBeGreaterThan(0);
+
+      mocks.ledger.clear();
+      mocks.journal.length = 0;
+      await turn({ free: freeHold(plainTurn()) }, toolTurn());
+      const [[{ cost }]] = mocks.settleFree.mock.calls as unknown as [
+        [{ cost: { tokenMicrousd: number; absorbedMicrousd: number } }],
+      ];
+      expect(cost.tokenMicrousd).toBe(0);
+      expect(cost.absorbedMicrousd).toBeGreaterThan(0);
+    });
+
+    describe('because the person stopped it while the model thought', () => {
+      const thought: ProviderStep = {
+        text: '',
+        thinking: 'Let me see. '.repeat(60),
+        stopped: true,
+      };
+      const spendTheDay = () =>
+        staysUncharged({
+          userId: 'user-1',
+          turnId: 'an-earlier-turn',
+          costMicrousd: unchargedDayMicrousd('enterprise'),
+          allowanceMicrousd: 1,
+        });
+
+      it('books our estimate and charges nothing while the day allows it', async () => {
+        providerWrites(thought);
+        await turn({ paid: PAID_HOLD }, toolTurn());
+
+        expect(mocks.absorbPaid).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ reason: 'attempt_abandoned' }),
+        );
+        const [[booked]] = mocks.absorbPaid.mock.calls as [[{ providerCostMicrousd: number }]];
+        expect(booked.providerCostMicrousd).toBeGreaterThan(0);
+        expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
+        );
+      });
+
+      it('charges what it used after that', async () => {
+        await spendTheDay();
+        providerWrites(thought);
+        await turn({ paid: PAID_HOLD }, toolTurn());
+
+        expect(mocks.absorbPaid).not.toHaveBeenCalled();
+        const [[settled]] = mocks.finalize.mock.calls as unknown as [
+          [{ outcome: string; actualCostMicrousd: number }],
+        ];
+        expect(settled.outcome).toBe('completed');
+        expect(settled.actualCostMicrousd).toBeGreaterThan(0);
+      });
+
+      it('hands the whole cost of a Free turn to its settlement', async () => {
+        await spendTheDay();
+        providerWrites(thought);
+        await turn({ free: freeHold(plainTurn()) }, toolTurn());
+
+        const [[{ cost }]] = mocks.settleFree.mock.calls as unknown as [
+          [{ cost: { tokenMicrousd: number; absorbedMicrousd: number } }],
+        ];
+        expect(cost.tokenMicrousd).toBe(0);
+        expect(cost.absorbedMicrousd).toBeGreaterThan(0);
+      });
+    });
+
+    it('charges a developer API call whose answer is empty, as before', async () => {
+      providerWrites({ text: '', usage: SPENT, finishReason: 'stop' });
+      await turn({ paid: PAID_HOLD }, toolTurn({ chatSurface: 'api' }));
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'completed', usage: expect.objectContaining(SPENT) }),
+      );
+    });
+
+    it('charges half an answer that broke off, as before', async () => {
+      providerWrites({ text: PROSE, usage: SPENT, breaks: true });
+      await turn({ paid: PAID_HOLD }, toolTurn());
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'completed', usage: expect.objectContaining(SPENT) }),
+      );
+      expect(mocks.finalize).not.toHaveBeenCalledWith(
+        expect.objectContaining({ actualCostMicrousd: 0 }),
+      );
+    });
+
+    it('charges a developer API caller who left no room for an answer, as before', async () => {
+      providerWrites({ text: '', usage: SPENT, finishReason: 'length' });
+      const processed = toolTurn({ chatSurface: 'api' });
+      processed.chatRequest.max_tokens = 1;
+      await turn({ paid: PAID_HOLD }, processed);
+
+      expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'completed', usage: expect.objectContaining(SPENT) }),
       );
     });
   });

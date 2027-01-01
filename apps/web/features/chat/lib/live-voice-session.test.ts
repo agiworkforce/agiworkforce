@@ -1162,6 +1162,29 @@ describe('the monthly voice allowance refusal', () => {
     expect(isUsageLimitError(error)).toBe(true);
   });
 
+  it('names the day and hour a plan limit lifts', async () => {
+    const resetsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const error = await readLiveSessionError(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 'rolling_weekly_limit_reached',
+            message: 'Used up.',
+            resets_at: resetsAt.toISOString(),
+          },
+        }),
+        { status: 429 },
+      ),
+    );
+
+    const moment = resetsAt.toLocaleString(undefined, {
+      weekday: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    expect(error.message).toBe(`Weekly limit reached. Resets ${moment}.`);
+  });
+
   it('reads a spent workspace seat as a usage limit, in the server’s words', async () => {
     const message = 'People who left your workspace have used the usage its seats include.';
     const error = await readLiveSessionError(

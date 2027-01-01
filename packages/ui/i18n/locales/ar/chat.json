@@ -1425,7 +1425,7 @@
       "replaced": "يحل محل {{model}} الذي لم يتمكن من الإجابة.",
       "share": "{{share}} من هذا Council",
       "stopConfirm": "إيقاف الوكيل",
-      "stopDetail": "ستضيع إجابته الجارية، ويتابع Council من دونه. لا يمكن التراجع عن ذلك.",
+      "stopDetail": "ستبقى إجابته الجارية غير مكتملة، ويتابع Council من دونه. لا يمكن التراجع عن ذلك.",
       "stopTitle": "إيقاف {{agent}}؟",
       "tokens": "{{input}} رمز إدخال، {{output}} إخراج",
       "version": "الإصدار {{version}}"
@@ -1778,7 +1778,7 @@
     "stop": {
       "cancel": "المتابعة",
       "confirm": "إيقاف Council",
-      "description": "ستضيع الإجابات الجارية ولن تكون هناك إجابة نهائية. ما استُخدم حتى الآن يبقى محسوبًا.",
+      "description": "ستبقى الإجابات الجارية غير مكتملة ولن تكون هناك إجابة نهائية. ما استُخدم حتى الآن يبقى محسوبًا.",
       "title": "إيقاف هذا Council؟"
     },
     "switch": {
@@ -1899,5 +1899,22 @@
     "saving": "جارٍ الحفظ…",
     "saveChanges": "حفظ التغييرات",
     "createTask": "إنشاء المهمة"
+  },
+  "usageWarning": {
+    "extraUsage": "يتم الآن استخدام الاستخدام الإضافي، المتبقي {{credits}} من الأرصدة",
+    "freeLimitReached": "تم بلوغ حد Free.",
+    "limitReached": "تم بلوغ الحد.",
+    "nearFree": "اقتربت من حد Free حاليًا",
+    "reachedFree": "بلغت حد Free حاليًا",
+    "reachedPeriod": "تم بلوغ حد فترة الفوترة",
+    "reachedProprietary": "تم استهلاك حصة النماذج المملوكة",
+    "reachedSession": "بلغت حدك حاليًا",
+    "reachedWeek": "تم بلوغ الحد الأسبوعي",
+    "resets": "إعادة الضبط: {{moment}}",
+    "seePlans": "عرض الخطط",
+    "usedPeriod": "تم استخدام {{percent}}% في هذه الفترة",
+    "usedProprietary": "تم استخدام {{percent}}% من حصة النماذج المملوكة",
+    "usedSession": "تم استخدام {{percent}}% في هذه الجلسة",
+    "usedWeek": "تم استخدام {{percent}}% هذا الأسبوع"
   }
 }

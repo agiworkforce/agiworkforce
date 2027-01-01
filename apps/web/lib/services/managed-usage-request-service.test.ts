@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { BILLING_PERIOD_NOT_RENEWED_CODE, MICROUSD_PER_CREDIT } from '@agiworkforce/types';
@@ -7,6 +8,12 @@ import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
 vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   resolvePromotionalCaps: vi.fn(async ({ caps }: { caps: unknown }) => caps),
+}));
+
+const counters = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => counters.store,
 }));
 
 const recordSettledProviderCost = vi.hoisted(() => vi.fn());
@@ -1594,6 +1601,7 @@ describe('managed usage settlement feeds the COGS ledger', () => {
   });
 
   it('records what a failed turn still cost the company as absorbed, charging the user nothing', async () => {
+    counters.store = createMemoryKeyValueStore();
     recordSettledProviderCost.mockClear();
     const db = fakeDb([
       {
@@ -1633,6 +1641,47 @@ describe('managed usage settlement feeds the COGS ledger', () => {
         taskOutcome: 'undelivered',
         sourceRef: `absorbed_managed_usage:user_1:agi.chat.web.turn_failed:${'f'.repeat(64)}`,
         usage: expect.objectContaining({ absorbedReason: 'provider_failed_after_output' }),
+      }),
+    );
+  });
+
+  it('charges a failed turn its cost, within its hold, when the day cannot be counted', async () => {
+    counters.store = null;
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 20_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_over_day',
+      requestHash: 'f'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 2,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: 31_250,
+      absorbedReason: 'provider_failed_after_output',
+    });
+
+    const settlement = vi
+      .mocked(db.query)
+      .mock.calls.find(([sql]) => String(sql).includes('finalize_managed_usage_request'));
+    expect(settlement?.[1]?.slice(4, 6)).toEqual(['completed', 20_000]);
+    expect(recordSettledProviderCost).toHaveBeenCalledTimes(1);
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 31_250,
+        customerCanonicalMicrousd: 20_000,
+        sourceRef: `managed_usage:user_1:agi.chat.web.turn_over_day:${'f'.repeat(64)}`,
       }),
     );
   });
@@ -1908,6 +1957,7 @@ describe('resolveManagedQuotaRecovery', () => {
   });
 });
 
+type KeyValueModule = typeof import('@/lib/server/key-value');
 type ImportedModule0 = typeof import('@/lib/services/usage-limit-promotion-service');
 
 describe('modelExceedsRemainingUsageRefusal', () => {

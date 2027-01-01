@@ -68,7 +68,7 @@ const reservation = {
   estimatedCostCents: 1,
 };
 
-function lease(planTier: string) {
+function lease(planTier: string, extra: { askedFor?: boolean } = {}) {
   return reserveBackgroundUsage({
     db: DB as never,
     userId: 'user-1',
@@ -82,6 +82,7 @@ function lease(planTier: string) {
     maxOutputTokens: 40,
     leaseSeconds: 60,
     quotaFeature: 'conversation_title',
+    ...extra,
   });
 }
 
@@ -417,6 +418,8 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
     expect(mocks.finalize).toHaveBeenCalledWith(
       expect.objectContaining({
         outcome: 'failed',
+        // Nobody asked for the call, so the account's day never charges it.
+        neverCharged: true,
         actualCostCents: 0,
         absorbedProviderCostMicrousd: admissionMicrousd(),
         absorbedReason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
@@ -433,6 +436,7 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
     expect(mocks.settle).toHaveBeenCalledWith({
       reservation: { id: 'free-reservation-1' },
       outcome: 'failed',
+      neverCharged: true,
       provider: 'openai',
       model: MODEL,
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
@@ -479,6 +483,7 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
     expect(mocks.settle).toHaveBeenCalledWith({
       reservation: { id: 'free-reservation-1' },
       outcome: 'failed',
+      neverCharged: true,
       provider: 'openai',
       model: MODEL,
       usage: ZERO_USAGE,
@@ -504,6 +509,32 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
         absorbedReason: 'empty_summary',
       }),
     );
+  });
+
+  it('puts only a call the person asked for, with its use counted, under the day for uncharged turns', async () => {
+    const counted = {
+      provider: 'openai',
+      model: MODEL,
+      usage: TITLE_USAGE,
+      reason: 'reply_unusable',
+    };
+    for (const [extra, absorbed, neverCharged] of [
+      [{ askedFor: true }, counted, false],
+      [{ askedFor: true }, { ...counted, neverCharged: true }, true],
+      [{ askedFor: true }, undefined, true],
+      [{}, counted, true],
+    ] as const) {
+      for (const [plan, settle] of [
+        ['max', mocks.finalize],
+        ['free', mocks.settle],
+      ] as const) {
+        settle.mockClear();
+        const background = await lease(plan, extra);
+        await background.providerStarted();
+        await background.failed({ type: 'quick_write' }, absorbed);
+        expect(settle).toHaveBeenCalledWith(expect.objectContaining({ neverCharged }));
+      }
+    }
   });
 });
 

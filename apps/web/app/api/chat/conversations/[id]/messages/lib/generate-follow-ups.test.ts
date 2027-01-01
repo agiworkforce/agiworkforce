@@ -39,6 +39,7 @@ vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) =
 const drainToLlmResponseMock = vi.fn();
 const streamedRequests: unknown[] = [];
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: (...args: unknown[]) => drainToLlmResponseMock(...args),
 }));
 

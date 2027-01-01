@@ -57,6 +57,12 @@ import {
 } from './assistant-turn-research';
 import type { ProposedResearchPlan } from './research-loop';
 import { failureIsUncharged } from './turn-charge';
+import {
+  eventCarriesReasoning,
+  eventDelivers,
+  providerRanTool,
+  researchDeliveredNothing,
+} from './turn-delivery';
 import { isEmptyTurnOutput } from './turn-completeness';
 import { recordResearchRunSettledCost } from '@/lib/services/research-report-settlement';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -159,6 +165,8 @@ export interface ManagedAgentStreamInput {
   ) => Promise<void>;
   /** The tool loop marked this leg blocked before any text (`ToolLoopOptions.onSafetyDeclined`). */
   safetyDeclined?: () => boolean;
+  /** The step that ended the run failed on the provider's side alone (`ToolLoopOptions.onProviderFault`). */
+  providerFault?: () => boolean;
   preserveAwaitingInputOnCancel?: () => boolean;
   getServingRequest?: () => ProcessedRequest;
   /**
@@ -199,6 +207,8 @@ export function buildManagedAgentStream(
   let unbilledText = '';
   let unbilledSinceProviderCalls = input.usage.providerCalls;
   const interactiveCards = new Map<string, InteractiveCard>();
+  let deliveredSomething = false;
+  let reasoningDelivered = false;
   let turnPersisted = false;
   let lastWireFinishReason: string | null = null;
   let settledCostMicrousd: number | null = null;
@@ -445,6 +455,22 @@ export function buildManagedAgentStream(
     );
   };
 
+  const turnDeliveredNothing = (): boolean => {
+    const report = input.getResearchReport?.() ?? null;
+    if (report) return researchDeliveredNothing(report);
+    return (
+      !deliveredSomething &&
+      interactiveCards.size === 0 &&
+      !providerRanTool(input.usage) &&
+      !(
+        sourceCollector.snapshot() ||
+        sourceCollector.citationSnapshot() ||
+        sourceCollector.codeExecutionSnapshot() ||
+        sourceCollector.generatedFilesSnapshot()
+      )
+    );
+  };
+
   const settle = async (
     reason: string,
     outcome: 'completed' | 'failed' | 'cancelled',
@@ -460,7 +486,9 @@ export function buildManagedAgentStream(
       failureIsUncharged(
         input.processed,
         reportedFailure ? reportedFailureCode : lastErrorEvent?.code,
+        { deliveredNothing: turnDeliveredNothing(), reasoningDelivered },
       );
+    const neverCharged = uncharged && input.providerFault?.() === true;
     if (input.processed.managedUsage) {
       const finalization = await finalizeObservedManagedUsage({
         reservation: input.processed.managedUsage,
@@ -470,7 +498,7 @@ export function buildManagedAgentStream(
         reason,
         cancelled: outcome !== 'completed',
         stopped: outcome === 'cancelled',
-        ...(uncharged ? { uncharged } : {}),
+        ...(uncharged ? { uncharged, neverCharged } : {}),
         attempt,
         cpst: buildCpstUsageFields(serving, {
           billingOutcome: outcome === 'completed' ? 'completed' : 'failed',
@@ -491,6 +519,7 @@ export function buildManagedAgentStream(
         reservation: input.processed.freeTrial,
         outcome,
         attempt,
+        ...(neverCharged ? { neverCharged } : {}),
         provider: serving.provider,
         model: serving.chatRequest.model,
         cost: (uncharged ? absorbedTurnCost : observedTurnCost)(input.usage, {
@@ -613,9 +642,10 @@ export function buildManagedAgentStream(
           unbilledSinceProviderCalls = input.usage.providerCalls;
         }
         if (!input.processed.pageRepairAbsorbed) unbilledText += textDelta;
+        if (textDelta.trim()) deliveredSomething = true;
+        sourceCollector.ingestWireBytes(next.value);
         if (persistable) {
           assistantText += textDelta;
-          sourceCollector.ingestWireBytes(next.value);
           lastWireFinishReason = extractAssistantFinishReason(next.value) ?? lastWireFinishReason;
           for (const card of extractAssistantInteractiveCardDeltas(next.value)) {
             const current = [...interactiveCards.values()];
@@ -626,6 +656,8 @@ export function buildManagedAgentStream(
           }
         }
         for (const envelope of extractManagedAgentEventEnvelopes(next.value)) {
+          if (eventDelivers(envelope.event)) deliveredSomething = true;
+          if (eventCarriesReasoning(envelope.event)) reasoningDelivered = true;
           if (envelope.event.type === 'stop') lastStopReason = envelope.event.reason;
           if (envelope.event.type === 'error' && envelope.event.message) {
             lastErrorEvent = {

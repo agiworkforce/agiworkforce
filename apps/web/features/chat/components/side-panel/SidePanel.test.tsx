@@ -120,6 +120,14 @@ describe('one side panel with its content as tabs', () => {
     expect(useResearchPanelStore.getState().panelOpen).toBe(false);
   });
 
+  it('keeps one tab for a council that went on under a new id', () => {
+    render(<Page chat={CHAT} />);
+    act(() => useCouncilPanelStore.getState().open('run-1'));
+    act(() => useCouncilPanelStore.getState().open('run-2', 'progress', 'run-1'));
+    expect(tabNames()).toEqual(['Council']);
+    expect(useCouncilPanelStore.getState()).toMatchObject({ panelOpen: true, runId: 'run-2' });
+  });
+
   it('gives each council a tab, and leaves it with its chat', async () => {
     const { rerender } = render(<Page chat={CHAT} />);
     openFile('alpha');

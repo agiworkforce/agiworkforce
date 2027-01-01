@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-27
+Last updated: 2027-01-01
 
 One Managed Cloud chat turn, from the request to the streamed answer, the stored messages and the
 settled usage. The route is `POST /api/llm/v1/chat/completions` in `apps/web`, an
@@ -211,9 +211,12 @@ hold is released as failed (`releaseUnownedReservation`).
      tool result that joins the step makes it an ordinary one, also after a restore (`joined`). The repair itself is never charged, on either
      transport: a paid turn books it as an absorbed row, a Free turn beside its charge when it settles, and the
      operation ledger of the durable run leaves it out of the bill. `answersWithoutTools` keeps its
-     billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
-     absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
+     billing that of a plain stream: a failure of the provider is not charged within the day for uncharged turns
+     (section 4, point 6) and its cost is booked as absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
      delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
+     A turn with tools that failed is charged for what it used, unless it delivered nothing at all: no text, tool
+     event, source, card or file (`lib/turn-delivery.ts`; the durable run reads it from its journal, and is
+     charged when the journal cannot say). Research that failed with no source and no report counts the same.
      A chat answer that nobody reads ends sooner when it falls silent, because it takes one of the plan's
      answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
      reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
@@ -275,12 +278,62 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    provider opened the answer with (`openingUsage`, which the Anthropic adapter sends), or else the
    prompt estimate, and the thinking and text it had written. A stop before any answer, and a
    provider stream that throws without a client stop, settle through the same function as failed:
-   the hold is refunded in full, and what the attempt is known to have cost is recorded as absorbed
-   spend, never charged.
+   the hold is refunded in full, and what the attempt cost is recorded as absorbed spend, within the
+   day of point 6.
 5. Failures before the stream starts are refunded by `refundFailedReservation` in
    `apps/web/app/api/llm/v1/chat/completions/route.ts`: a secret block, a conversation run
    conflict, an agent run that could not be created, a failed provider-start mark, a provider error before the first byte once
    failover has no route left, a replaced turn that could not be saved, and an unsupported provider.
+   Where the provider had already worked on the call (an answer read whole before it is sent, a call we or the
+   caller left), `settleUndeliveredCall` in `lib/undelivered-call.ts` settles it as failed with what it had used.
+6. **An account's uncharged turns have a daily allowance** (`apps/web/lib/services/uncharged-day.ts`), a fixed
+   share of the plan's weekly allowance. A turn that gave the person nothing stays uncharged while what the
+   account was not charged for that UTC day, before this turn, is under it, so the first one of a day always is.
+   After that the turn is charged what it cost, never above its hold, and uses the plan's windows.
+   `finalizeManagedUsageRequest` and `settleFreeTrialRequest` ask, so every path that books absorbed spend for a
+   turn obeys it; a provider step that gave nothing inside a longer run asks by itself
+   (`ungivenStepStaysUncharged`). Each turn is counted once, however often it is settled. Without an answer from
+   the key-value store the turn is charged. A failure of the provider or of our account with it is counted and
+   never charged (`providerFailedByItself`): a status 5xx other than a gateway timeout, 401, 402 or 429, or its
+   overload event. So is a background call nobody asked for.
+   Neither is a replaced durable step, nor a council call the platform lost, moved or ended: nobody left it.
+7. Where no counts came, an uncharged call is booked at an estimate: the prompt, and the thinking and text that
+   had arrived. That holds for the plain stream, the tool loop, Deep Research, scheduled and Slack runs and the
+   calls of an artifact, in the cost ledger and on the shared Free day. A call the provider refused has cost
+   nothing and is booked nowhere.
+8. Each call of a council settles by the same points (`makeCall` in `apps/web/lib/council/model-call.ts`):
+
+   | How the call ended                                         | Who pays                                            | Booked at                                 |
+   | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
+   | It answered                                                | The account, at the list price of its counts        | Its counts                                |
+   | The person stopped it after they could read some of it     | The account, for what it used, never above its hold | Its counts, or the estimate of point 7    |
+   | The person stopped it before that                          | Nobody, within the day of point 6                   | Its counts, or the estimate               |
+   | It took too long, or its reply was no use                  | Nobody, within the day                              | Its counts, or the estimate               |
+   | The provider failed by itself                              | Nobody                                              | What had arrived                          |
+   | The provider refused the request                           | Nobody                                              | Nothing                                   |
+   | The council went to another workflow, or the run was ended | Nobody                                              | Its counts, or the estimate               |
+   | Its process went away                                      | Nobody                                              | The hold: nobody knows how far it had got |
+
+   What the person could read is what the council had saved while it still ran; a reply in the council's own
+   notation shows nothing while it is written (`readableDraft`). It is kept on the stopped task before it is
+   charged (`keepStoppedText`), and a text that cannot be kept is not charged as read. The agent shows it as
+   stopped. It is no result: no later agent, review, decision or second council reads it, because all of them go
+   by the task's status (`hasResult`). The start of a final answer is also the text of the chat message, under
+   the line that says that the council was stopped, as a stopped chat keeps its partial answer. Who ended a call comes from its heartbeat
+   (`renewTask` in `task-store.ts`): a request to stop on a run that is still open, or a stopped agent, is the
+   person. Searches and sandbox time of a call are charged as they run, whatever becomes of it. Quick Write
+   and project memory edits that are stopped or run out of time book the same estimate within the day.
+
+9. **A second try the app makes by itself is never charged when it is empty too.** After an empty answer the
+   chat page sends the same message once more, under a key of its own and with `X-AGI-Automatic-Retry`
+   (`packages/contracts/cloud-contracts/src/second-try.ts`). `processRequest` asks `admitSecondTry`
+   (`uncharged-day.ts`) before it holds anything or asks a model. With room in the day the turn runs, its hold
+   carries `secondTry`, and a turn that gives nothing stays uncharged also when the day was spent meanwhile; an
+   answer is charged like any other. Without room, or without an answer from the key-value store, the reply is
+   the end of an empty turn: no hold, no model call, no cost, nothing counted. An account has one such try under
+   way at a time, and what it cost is in the day's total before the next one is admitted, so whoever sets the
+   header can go past the allowance by one turn at most. The header does nothing for an API key or a request that
+   is not streamed. A Retry the person presses never carries it.
 
 The tool and research streams settle through `settle` in `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts`, which
 finalizes a paid hold through `finalizeObservedManagedUsage` or a Free hold through
@@ -333,7 +386,12 @@ Paths without a folder are in `apps/web/app/api/llm/v1/chat/completions/`.
 - After it, the status is already 200, so the failure travels as `x_stream_error` and the stream still
   ends with `[DONE]`. The chunk that carries it may have the finish reason `stop`. **A reader looks for
   `x_stream_error`; it never judges success from the status or the finish reason alone.**
-- A provider that ends cleanly with no text at all is reported the same way, never as an empty answer.
+- A provider that ends cleanly with no text at all is reported the same way, never as an empty answer. It is
+  settled as a failed turn too, streamed or not, on Free and paid plans: the account is not charged and our cost
+  is booked as absorbed, within the account's day for uncharged turns ("Settlement and storage", point 6). Three
+  empty turns are always charged: a block by the provider's safety layer, a stop by the reader after counts
+  arrived, and a developer API call that ended cleanly or sent its reasoning, because its caller writes the whole
+  request (`callerOwnsEmptyAnswer` in `lib/turn-charge.ts`).
 - A connection that closes without `[DONE]` is a drop, not an ending.
 
 ### Resuming

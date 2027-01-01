@@ -77,7 +77,8 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => ({
 }));
 
 const { runSlackAssistantTurn } = await import('./slack-assistant-turn');
-const { ManagedUsageRequestError } = await import('@/lib/services/managed-usage-request-service');
+const { finalizeManagedUsageRequest, ManagedUsageRequestError } =
+  await import('@/lib/services/managed-usage-request-service');
 
 const MODEL = getDefaultModelFor('premium', 'chat');
 
@@ -173,5 +174,29 @@ describe('a Slack answer the usage ledger refuses', () => {
       message: 'Weekly limit reached. Wait for the reset or ask whoever manages your plan.',
       link: { label: 'View usage', path: '/settings/usage' },
     });
+  });
+});
+
+describe('a Slack answer with nothing in it', () => {
+  it('charges nothing, and books what it cost', async () => {
+    mocks.reserve.mockResolvedValue({ userId: 'user-1', idempotencyKey: 'key-1' });
+    mocks.complete.mockResolvedValue({
+      text: '',
+      promptTokens: 4_000,
+      completionTokens: 600,
+      totalTokens: 4_600,
+      costMicrousd: 9_000,
+      toolsUsed: [],
+    });
+
+    await slackTurn().catch(() => undefined);
+
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        absorbedProviderCostMicrousd: 9_000,
+      }),
+    );
   });
 });

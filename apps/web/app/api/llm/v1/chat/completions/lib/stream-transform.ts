@@ -33,7 +33,7 @@ import {
   type StreamChunk,
 } from '@agiworkforce/types';
 import { OpenAIWireAssembler } from '@agiworkforce/provider-protocol';
-import { classifyError } from '@agiworkforce/provider-runtime';
+import { classifyError, type ClassifiedError } from '@agiworkforce/provider-runtime';
 import {
   mapClassifiedUpstreamError,
   classifyStreamErrorChunk,
@@ -45,8 +45,10 @@ import {
   isBlockedFinishReason,
   isCancelledFinishReason,
   isEmptyTurnOutput,
+  isCleanFinishReason,
   isTurnTruncated,
 } from './turn-completeness';
+import { callerOwnsEmptyAnswer } from './turn-charge';
 import type { ProcessedRequest } from './request-processor';
 import { createAgentEventStreamEmitter } from './agent-event-stream';
 
@@ -72,10 +74,12 @@ import {
   estimateMicrousdOf,
 } from '@/lib/services/managed-usage-request-service';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+import { errorIsProviderFailure, providerFailedByItself } from '@/lib/services/uncharged-day';
 import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   hostedCodeExecutionEvidence,
   priceServerToolUsage,
+  providerAttemptWasAbandoned,
 } from '@/lib/services/managed-usage-accounting-service';
 import { offersDynamicFilteringWebTool } from '@/lib/web-search/native-search-pricing';
 import { estimateTokens } from '@agiworkforce/routing';
@@ -178,7 +182,10 @@ interface StreamBillingUsage {
   speed?: 'standard' | 'fast';
 }
 
-function streamBillingUsage(usage: UsageAccumulator, streamStartedAt: number): StreamBillingUsage {
+export function streamBillingUsage(
+  usage: UsageAccumulator,
+  streamStartedAt: number,
+): StreamBillingUsage {
   return {
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
@@ -305,10 +312,12 @@ export async function settleStreamBilling(input: {
   usage: StreamBillingUsage;
   /**
    * What a failed turn's provider produced, when it differs from the reported
-   * counts. It prices only the absorbed cost-of-goods row: no allowance, Free
-   * pool or charge is computed from it.
+   * counts. It prices the cost that is booked as absorbed, or that the turn is
+   * charged once the account's day for uncharged turns is spent.
    */
   absorbedUsage?: StreamBillingUsage;
+  /** The provider failed by itself (`providerFailedByItself`), so a failed turn is never charged. */
+  providerFault?: boolean;
   outcome?: 'completed' | 'failed';
   cancelled?: boolean;
   errorClass?: string | undefined;
@@ -361,17 +370,20 @@ export async function settleStreamBilling(input: {
     dynamicFilteringWebTool: offersDynamicFilteringWebTool(processed.llmRequest.tools),
   });
 
+  const produced = billedOutcome === 'failed' ? (input.absorbedUsage ?? usage) : usage;
+  const producedTokens = produced.inputTokens + produced.outputTokens;
+
   if (processed.freeTrial) {
     const freeTokenUsage = {
-      promptTokens: usage.inputTokens,
-      completionTokens: usage.outputTokens,
-      totalTokens,
-      reasoningTokens: usage.reasoningOutputTokens,
-      cacheReadInputTokens: usage.cacheReadInputTokens,
-      cacheCreationInputTokens: usage.cacheCreationInputTokens,
-      cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
-      cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
-      speed: usage.speed,
+      promptTokens: produced.inputTokens,
+      completionTokens: produced.outputTokens,
+      totalTokens: producedTokens,
+      reasoningTokens: produced.reasoningOutputTokens,
+      cacheReadInputTokens: produced.cacheReadInputTokens,
+      cacheCreationInputTokens: produced.cacheCreationInputTokens,
+      cacheCreation1hInputTokens: produced.cacheCreation1hInputTokens,
+      cacheCreation12hInputTokens: produced.cacheCreation12hInputTokens,
+      speed: produced.speed,
     };
     await settleFreeTrialRequest({
       reservation: processed.freeTrial,
@@ -380,6 +392,7 @@ export async function settleStreamBilling(input: {
       provider,
       model,
       usage: freeTokenUsage,
+      ...(input.providerFault ? { neverCharged: true } : {}),
       cost:
         billedOutcome === 'failed'
           ? {
@@ -391,7 +404,7 @@ export async function settleStreamBilling(input: {
               // The account is not charged for a failed turn, but the provider
               // billed the tokens it produced: AGI absorbs them, and the Free
               // budget lines count them.
-              ...(totalTokens > 0
+              ...(producedTokens > 0
                 ? {
                     absorbedMicrousd:
                       LLMCostCalculator.calculateCostMicrousd(
@@ -436,8 +449,6 @@ export async function settleStreamBilling(input: {
     providerCostMicrousd = 0;
     billedCostMicrousd = 0;
     costSource = 'estimated';
-    const produced = input.absorbedUsage ?? usage;
-    const producedTokens = produced.inputTokens + produced.outputTokens;
     if (producedTokens > 0) {
       absorbedProviderCostMicrousd =
         LLMCostCalculator.calculateCostMicrousd(
@@ -521,6 +532,7 @@ export async function settleStreamBilling(input: {
       ...(absorbedProviderCostMicrousd > 0
         ? {
             absorbedProviderCostMicrousd,
+            ...(input.providerFault ? { neverCharged: true } : {}),
             absorbedReason:
               input.cancelled === true ? 'attempt_abandoned' : 'provider_failed_after_output',
           }
@@ -703,6 +715,8 @@ export async function buildAdapterStreamResponse(
   const generatedFileRefs = new Map<string, GeneratedFileRef>();
   const sourceCollector = new AssistantTurnSourceCollector();
   let toolCallsSeen = 0;
+  let reasoningDelivered = false;
+  let providerFault = false;
   // The tool loop is the only place a clarify call is executed. A turn answered
   // inline still offers the tool, so its call is turned into the card here; a
   // raw call reaches no client that runs it, and the turn would end empty.
@@ -740,8 +754,8 @@ export async function buildAdapterStreamResponse(
    * a refusal says the model declined, an output-limit stop says so, and only
    * a truly silent stream is an empty response.
    */
-  const emptyTurnFailure = (): StreamErrorFrame => {
-    const classified = classifyEmptyTurn({
+  const emptyTurnClass = (): ClassifiedError =>
+    classifyEmptyTurn({
       finishReason: lastStopReason,
       ...(assembler.lastError !== null
         ? {
@@ -752,6 +766,8 @@ export async function buildAdapterStreamResponse(
           }
         : {}),
     });
+  const emptyTurnFailure = (): StreamErrorFrame => {
+    const classified = emptyTurnClass();
     return streamErrorFrame(
       mapClassifiedUpstreamError(classified, providerUsed, {
         requestedModel: processed.requestedModel,
@@ -790,10 +806,34 @@ export async function buildAdapterStreamResponse(
       model: modelUsed,
     });
 
-  // Never charged: what a turn that is refunded had cost by then. A provider that
-  // opened its answer has billed the prompt, whether or not the reader got a word.
-  const absorbedUsage = (): UsageAccumulator =>
-    stoppedUsage(openingUsage === undefined && turnDeliveredNothing());
+  // What a turn that is refunded had cost by then. A provider that opened its answer, thought aloud
+  // or was left while it worked has billed the prompt, whether or not the reader got a word; one
+  // that refused the call has billed nothing.
+  const absorbedUsage = (abandoned: boolean): UsageAccumulator =>
+    stoppedUsage(
+      !abandoned && !reasoningDelivered && openingUsage === undefined && turnDeliveredNothing(),
+    );
+
+  /**
+   * The class a turn that reported no error failed under, when it ended with nothing to show: it is
+   * settled like a failed one. A block and a stop by the reader settle as they always have.
+   */
+  const answerlessTurnClass = (): string | undefined => {
+    if (
+      assembler.lastError !== null ||
+      safetyBlocked ||
+      isCancelledFinishReason(lastStopReason) ||
+      !turnDeliveredNothing() ||
+      callerOwnsEmptyAnswer(processed, {
+        endedCleanly: isCleanFinishReason(lastStopReason),
+        reasoningDelivered,
+      })
+    ) {
+      return undefined;
+    }
+    const { category, code } = emptyTurnClass();
+    return code ?? category;
+  };
 
   const turnTruncated = (): boolean =>
     isTurnTruncated({
@@ -930,6 +970,12 @@ export async function buildAdapterStreamResponse(
       try {
         for await (const received of chunks) {
           adToolActivity.observe(received);
+          if (
+            received.type === 'error' &&
+            providerFailedByItself(classifyStreamErrorChunk(received))
+          ) {
+            providerFault = true;
+          }
           let chunk =
             received.type === 'error'
               ? presentStreamError(received, processed, assembler.canonicalText().trim().length > 0)
@@ -992,6 +1038,7 @@ export async function buildAdapterStreamResponse(
             openingUsage = chunk.openingUsage;
           }
           if (chunk.type === 'tool-use-start') toolCallsSeen += 1;
+          if (chunk.type === 'thinking-delta' && chunk.delta) reasoningDelivered = true;
           if (chunk.type === 'stop') lastStopReason = chunk.reason;
           if (chunk.type === 'error') {
             lastErrorCode = chunk.code;
@@ -1085,7 +1132,11 @@ export async function buildAdapterStreamResponse(
             // The provider reports counts only as its stream ends, so what a
             // failed stream cost is priced on the prompt estimate and the text
             // that arrived. It is recorded as absorbed spend, never charged.
-            absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt),
+            absorbedUsage: streamBillingUsage(
+              absorbedUsage(providerAttemptWasAbandoned(streamError, request.signal)),
+              streamStartedAt,
+            ),
+            providerFault: !request.signal.aborted && errorIsProviderFailure(streamError),
             outcome: 'failed',
             errorClass: classifyError(streamError).category,
             ...(request.signal.aborted ? { cancelled: true } : {}),
@@ -1181,6 +1232,9 @@ export async function buildAdapterStreamResponse(
         );
       }
 
+      const answerlessClass = answerlessTurnClass();
+      const billingOutcome =
+        assembler.lastError === null && answerlessClass === undefined ? 'completed' : 'failed';
       try {
         await settleStreamBilling({
           processed,
@@ -1188,11 +1242,19 @@ export async function buildAdapterStreamResponse(
           provider: providerUsed,
           model: modelUsed,
           usage: streamBillingUsage(usage, streamStartedAt),
-          ...(assembler.lastError === null
+          ...(billingOutcome === 'completed'
             ? {}
-            : { absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt) }),
-          outcome: assembler.lastError === null ? 'completed' : 'failed',
-          errorClass: lastErrorCode,
+            : {
+                // A provider that closed an answerless stream without counts still
+                // billed the prompt, so the estimate stands in for it.
+                absorbedUsage: streamBillingUsage(
+                  answerlessClass === undefined ? absorbedUsage(false) : stoppedUsage(false),
+                  streamStartedAt,
+                ),
+                providerFault,
+              }),
+          outcome: billingOutcome,
+          errorClass: lastErrorCode ?? answerlessClass,
           ...(safetyBlocked ? { safetyBlocked: true } : {}),
           ...(firstTokenTimestampMs !== null ? { latencyMs: firstTokenTimestampMs } : {}),
         });
@@ -1286,9 +1348,7 @@ export async function buildAdapterStreamResponse(
               providerUsed,
               modelUsed,
               usageForTracking,
-              buildCpstUsageFields(processed, {
-                billingOutcome: assembler.lastError === null ? 'completed' : 'failed',
-              }),
+              buildCpstUsageFields(processed, { billingOutcome }),
             ),
           },
           'GenAI usage attributes recorded (streaming)',
@@ -1320,7 +1380,7 @@ export async function buildAdapterStreamResponse(
             provider: providerUsed,
             model: modelUsed,
             usage: streamBillingUsage(stoppedUsage(), streamStartedAt),
-            absorbedUsage: streamBillingUsage(absorbedUsage(), streamStartedAt),
+            absorbedUsage: streamBillingUsage(absorbedUsage(true), streamStartedAt),
             outcome: 'failed',
             cancelled: true,
           });

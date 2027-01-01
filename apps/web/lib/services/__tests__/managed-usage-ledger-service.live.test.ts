@@ -9,6 +9,7 @@ type NeonDbModule = typeof import('@/lib/server/neon-db');
 type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
 type AutoReloadServiceModule = typeof import('@/lib/services/auto-reload-service');
 type LoggerModule = typeof import('@/lib/logger');
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
 /**
  * The managed usage service against real PostgreSQL, with the failure injected
@@ -31,6 +32,11 @@ for (const url of [fullChainUrl, productionShapeUrl]) {
 
 const cogsDb = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/key-value', async (importOriginal) => {
+  const { createMemoryKeyValueStore } = await import('@agiworkforce/key-value');
+  const store = createMemoryKeyValueStore();
+  return { ...(await importOriginal<KeyValueModule>()), getKeyValueStore: () => store };
+});
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => {

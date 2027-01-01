@@ -67,6 +67,16 @@ describe('an answer a council writes', () => {
     ).toBeTruthy();
   });
 
+  it('keeps the start of an answer that was stopped, without the raw source of an open block', () => {
+    const answer = 'One page shows it.\n\n```html\n<html><body>Ledger draft';
+    const run = settledRun({ outcome: 'cancelled', answer });
+    receiveCouncilRun(run);
+    const { container } = render(bubble(run, answer, false));
+    expect(screen.getByTestId('council-activity')).toHaveTextContent('Council stopped.');
+    expect(screen.getByText('One page shows it.')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('<html>');
+  });
+
   it('reads a new answer out from its first word, and never the earlier one again', () => {
     vi.useFakeTimers();
     const earlier = settledRun({ outcome: 'partial', answer: 'Keep two ledgers until March.' });

@@ -45,6 +45,7 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   buildProtocolRouteAdapter: vi.fn(),
 }));
 vi.mock('./adapter-response', () => ({
+  partialCallOf: () => undefined,
   drainToLlmResponse: vi.fn(),
 }));
 vi.mock('@agiworkforce/provider-protocol', async (importOriginal) => {

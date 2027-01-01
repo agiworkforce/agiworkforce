@@ -192,7 +192,7 @@ describe('the council panel', () => {
     expect(actSpy).not.toHaveBeenCalled();
     const question = await screen.findByRole('alertdialog');
     expect(question).toHaveTextContent(
-      'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
+      'Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.',
     );
     await userEvent.click(within(question).getByRole('button', { name: 'Stop council' }));
     await waitFor(() => expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'cancel' }));
@@ -280,6 +280,41 @@ describe('the council panel', () => {
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'pause_agent', agentId: agentId(2) });
     await userEvent.click(within(agent).getByRole('button', { name: 'All agents' }));
     expect(screen.queryByTestId('council-agent')).not.toBeInTheDocument();
+  });
+
+  it('keeps what a stopped agent had written, marked as stopped', async () => {
+    const run = runFixture();
+    vi.spyOn(councilApi, 'agent').mockResolvedValue({
+      agent: { ...run.agents[2]!, status: 'cancelled' },
+      turns: [
+        {
+          taskId: taskId(2),
+          kind: 'respond',
+          title: 'Answer the request',
+          status: 'cancelled',
+          round: 0,
+          assignment: '',
+          output: 'One ledger is better once',
+          note: 'This was stopped.',
+          startedAt: null,
+          completedAt: null,
+        },
+      ],
+      messages: [],
+      artifacts: [],
+    });
+    run.agents[2] = {
+      ...run.agents[2]!,
+      status: 'cancelled',
+      tokens: { ...run.agents[2]!.tokens, input: 0, output: 0 },
+    };
+    showPanel(run);
+    act(() => useCouncilPanelStore.getState().openAgent(agentId(2)));
+    const agent = await screen.findByTestId('council-agent');
+    expect(await within(agent).findByText('One ledger is better once')).toBeInTheDocument();
+    expect(agent).toHaveTextContent('Stopped');
+    expect(agent).not.toHaveTextContent('This was stopped.');
+    expect(agent).not.toHaveTextContent('input tokens');
   });
 
   it('says that a working agent will pause, and lets that be taken back', async () => {

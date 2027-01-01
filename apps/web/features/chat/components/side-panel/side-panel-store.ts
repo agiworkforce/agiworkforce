@@ -56,16 +56,18 @@ export function councilTab(runId: string): SidePanelTab {
   return { id: `council:${runId}`, kind: 'council', runId };
 }
 
-/** Puts a tab on show, taking over the tab of an older version of the same file. */
+/** Puts a tab on show, taking over the tab of an older version of the same file or council. */
 export function showTab(
   view: SidePanelView,
   tab: SidePanelTab,
   sameFile: ReadonlySet<string> = new Set(),
+  continuedFrom?: string,
 ): SidePanelView {
   const index = view.tabs.findIndex(
     (entry) =>
       entry.id === tab.id ||
-      (tab.kind === 'file' && entry.kind === 'file' && sameFile.has(entry.artifactId)),
+      (tab.kind === 'file' && entry.kind === 'file' && sameFile.has(entry.artifactId)) ||
+      (tab.kind === 'council' && entry.kind === 'council' && entry.runId === continuedFrom),
   );
   if (view.open && view.activeId === tab.id && view.tabs[index]?.id === tab.id) return view;
   const tabs =

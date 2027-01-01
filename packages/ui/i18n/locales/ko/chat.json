@@ -1102,7 +1102,7 @@
       "replaced": "답변하지 못한 {{model}}을(를) 대신합니다.",
       "share": "이 Council의 {{share}}",
       "stopConfirm": "에이전트 중지",
-      "stopDetail": "작성 중인 답변은 사라지고 Council은 이 에이전트 없이 계속됩니다. 되돌릴 수 없습니다.",
+      "stopDetail": "작성 중인 답변은 미완성으로 남고 Council은 이 에이전트 없이 계속됩니다. 되돌릴 수 없습니다.",
       "stopTitle": "{{agent}}을(를) 중지할까요?",
       "tokens": "입력 토큰 {{input}}, 출력 {{output}}",
       "version": "버전 {{version}}"
@@ -1439,7 +1439,7 @@
     "stop": {
       "cancel": "계속 진행",
       "confirm": "Council 중지",
-      "description": "작성 중인 답변은 사라지고 최종 답변은 없습니다. 지금까지의 사용량은 계속 차감됩니다.",
+      "description": "작성 중인 답변은 미완성으로 남고 최종 답변은 없습니다. 지금까지의 사용량은 계속 차감됩니다.",
       "title": "이 Council을 중지할까요?"
     },
     "switch": {
@@ -1556,5 +1556,22 @@
     "saving": "저장 중…",
     "saveChanges": "변경 사항 저장",
     "createTask": "작업 만들기"
+  },
+  "usageWarning": {
+    "extraUsage": "추가 사용량 사용 중, {{credits}} 크레딧 남음",
+    "freeLimitReached": "Free 한도에 도달했습니다.",
+    "limitReached": "한도에 도달했습니다.",
+    "nearFree": "현재 Free 한도에 가까워졌습니다",
+    "reachedFree": "현재 Free 한도에 도달했습니다",
+    "reachedPeriod": "결제 기간 한도에 도달했습니다",
+    "reachedProprietary": "독점 모델 할당량을 모두 사용했습니다",
+    "reachedSession": "현재 한도에 도달했습니다",
+    "reachedWeek": "주간 한도에 도달했습니다",
+    "resets": "{{moment}}에 초기화",
+    "seePlans": "요금제 보기",
+    "usedPeriod": "이번 기간의 {{percent}}% 사용",
+    "usedProprietary": "독점 모델 할당량의 {{percent}}% 사용",
+    "usedSession": "이번 세션의 {{percent}}% 사용",
+    "usedWeek": "이번 주의 {{percent}}% 사용"
   }
 }

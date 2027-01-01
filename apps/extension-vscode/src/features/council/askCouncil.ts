@@ -334,7 +334,7 @@ async function askToStop(host: CouncilHost, runId: string): Promise<Next> {
     {
       modal: true,
       detail:
-        'Answers in progress are lost, and there is no final answer. Usage so far still counts.',
+        'Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.',
     },
     { title: STOP },
     LET_IT_RUN,

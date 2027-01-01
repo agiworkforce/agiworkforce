@@ -340,6 +340,26 @@ describe('runQuickWrite', () => {
     expect(await failure(run({}, client.signal))).toBe('cancelled');
     expect(mocks.stream).toHaveBeenCalledTimes(1);
     expect(mocks.failed).toHaveBeenCalledTimes(1);
+    // What the stopped call is estimated to have used, which the day for uncharged calls then judges.
+    const [, settled] = mocks.failed.mock.calls[0]!;
+    expect(settled).toMatchObject({ reason: 'cancelled', neverCharged: false });
+    expect(settled.usage.promptTokens).toBeGreaterThan(0);
+    expect(settled.usage.completionTokens).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['the provider failed by itself', '529', true],
+    ['the connection broke', undefined, false],
+  ])('records what had arrived when %s', async (_name, code, neverCharged) => {
+    mocks.stream.mockImplementation(async function* () {
+      yield { type: 'text-delta', delta: '<result use="insert">Hel' } as StreamChunk;
+      yield { type: 'error', ...(code ? { code } : {}), message: 'ended' } as StreamChunk;
+    });
+
+    expect(await failure(run())).toBe('provider_failed');
+    const [, settled] = mocks.failed.mock.calls[0]!;
+    expect(settled).toMatchObject({ reason: 'provider_failed', neverCharged });
+    expect(settled.usage.totalTokens).toBeGreaterThan(0);
   });
 
   it('stops at the server deadline, whichever attempt it is in', async () => {
@@ -355,6 +375,8 @@ describe('runQuickWrite', () => {
 
     expect(await failure(run())).toBe('timed_out');
     expect(spy).toHaveBeenCalledTimes(1);
+    // The first attempt answered with 110 tokens, and the prompt of the second was sent.
+    expect(mocks.failed.mock.calls[0]![1].usage.totalTokens).toBeGreaterThan(110);
     spy.mockRestore();
   });
 });

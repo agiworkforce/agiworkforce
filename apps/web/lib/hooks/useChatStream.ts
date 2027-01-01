@@ -306,6 +306,8 @@ import { readRetryAt } from '@/features/chat/lib/freeCapacityRecovery';
 import { ROUTE_LANE_HEADER, readRouteLane } from '@agiworkforce/cloud-contracts';
 import {
   WORK_MODE_DELTA_KEY,
+  SECOND_TRY,
+  SECOND_TRY_REQUEST_HEADER,
   WORK_MODE_HEADER,
   WORK_WITHHELD_DELTA_KEY,
   WORK_WITHHELD_HEADER,
@@ -5967,6 +5969,7 @@ export function useChatStream(
             'X-AGI-Surface': hostContext.surface,
             [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': requestId,
+            ...(retriedEmptyTurn ? { [SECOND_TRY_REQUEST_HEADER]: SECOND_TRY } : {}),
             ...hostContext.headers,
             ...(latencyTrace ? { traceparent: latencyTrace.traceparent } : {}),
           });

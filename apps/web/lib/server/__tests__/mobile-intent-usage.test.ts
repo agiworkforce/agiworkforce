@@ -18,6 +18,7 @@ type ScanModule14 = typeof import('@/lib/server/adult-eligibility');
 const {
   estimateTokens,
   estimateCostMicrousd,
+  calculateCostMicrousd,
   reserve,
   providerStarted,
   finalize,
@@ -30,6 +31,7 @@ const {
 } = vi.hoisted(() => ({
   estimateTokens: vi.fn(),
   estimateCostMicrousd: vi.fn(),
+  calculateCostMicrousd: vi.fn(() => 700),
   reserve: vi.fn(),
   providerStarted: vi.fn(),
   finalize: vi.fn(),
@@ -87,7 +89,7 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
   ...(await importOriginal<ScanModule9>()),
-  LLMCostCalculator: { estimateCostMicrousd },
+  LLMCostCalculator: { estimateCostMicrousd, calculateCostMicrousd },
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ScanModule10>()),
@@ -182,6 +184,30 @@ describe('Siri managed usage reservation', () => {
     expect(finalize).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'completed', actualCostMicrousd: 20_000 }),
     );
+  });
+
+  it('books what an empty answer cost, counted or estimated, and charges nothing for it', async () => {
+    for (const [costMicrousd, booked] of [
+      [20_000, 20_000],
+      [0, 700],
+    ]) {
+      finalize.mockClear();
+      complete.mockResolvedValueOnce({
+        text: '',
+        costMicrousd,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+      });
+      await expect(answerMobileIntentAsk(input)).rejects.toThrow('The model returned no answer');
+      expect(finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          actualCostMicrousd: 0,
+          absorbedProviderCostMicrousd: booked,
+        }),
+      );
+    }
   });
 
   it('keeps injected role text in the user message after the governed Siri directive', async () => {

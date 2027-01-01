@@ -456,6 +456,7 @@ jobs:
           lib/services/__tests__/workspace-deletion-notice-service.live.test.ts
           lib/services/__tests__/sub-cent-costs.live.test.ts
           lib/services/__tests__/plugin-stop.live.test.ts
+          lib/services/__tests__/uncharged-day.live.test.ts
 
       - name: Verify bought credits, their purchase limits and what a run holds (0488)
         # The money invariants of credits without a plan, on the database
@@ -489,6 +490,7 @@ jobs:
           lib/council/__tests__/council-faults.live.test.ts
           lib/council/__tests__/council-promises.live.test.ts
           lib/council/__tests__/council-rules.live.test.ts
+          lib/council/__tests__/council-unfinished-calls.live.test.ts
 
       - name: Verify the shared Free day, its holds and what billing keeps (0515 to 0517)
         # On the database migrated above, one after another: the Free file pauses and

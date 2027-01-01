@@ -17,6 +17,8 @@ const CANCELLED_FINISH_REASONS: ReadonlySet<string> = new Set(['cancelled', 'can
 const MAX_OUTPUT_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
 
 export const REASONING_BUDGET_EXHAUSTED_CODE = 'reasoning_budget_exhausted';
+export const MAX_OUTPUT_REACHED_CODE = 'max_output_tokens_exceeded';
+export const EMPTY_RESPONSE_CODE = 'empty_response';
 
 export function isBlockedFinishReason(finishReason: string | null): boolean {
   return finishReason !== null && BLOCKED_FINISH_REASONS.has(finishReason);
@@ -40,6 +42,13 @@ export function isStructuredSafetyStop(
 
 export function isCancelledFinishReason(finishReason: string | null): boolean {
   return finishReason !== null && CANCELLED_FINISH_REASONS.has(finishReason);
+}
+
+/** The provider closed the call by itself: it was not cut off, stopped or broken. */
+export function isCleanFinishReason(finishReason: string | null): boolean {
+  return (
+    finishReason !== null && finishReason !== 'error' && !isCancelledFinishReason(finishReason)
+  );
 }
 
 export function isMaxOutputFinishReason(finishReason: string | null): boolean {
@@ -146,7 +155,7 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
     }
     return {
       category: 'max_output',
-      code: 'max_output_tokens_exceeded',
+      code: MAX_OUTPUT_REACHED_CODE,
       retryable: false,
       fallbackable: true,
       message: 'The model reached its output limit before writing an answer.',
@@ -163,7 +172,7 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
   }
   return {
     category: 'empty_response',
-    code: 'empty_response',
+    code: EMPTY_RESPONSE_CODE,
     retryable: false,
     fallbackable: true,
     message: 'The model finished without returning a response.',

@@ -8,6 +8,7 @@ import {
 } from '@/lib/connectors/connector-capability';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
+import { eventDelivers } from '@/app/api/llm/v1/chat/completions/lib/turn-delivery';
 import { randomUUID } from 'node:crypto';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -63,10 +64,13 @@ import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-rout
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
 import {
   createObservedProviderUsage,
+  failedRunSettlement,
   hasObservedProviderUsage,
   observedProviderUsageLedgerMicrousd,
+  providerAttemptWasAbandoned,
   type ObservedProviderUsage,
   type ProviderUsagePricingContext,
 } from '@/lib/services/managed-usage-accounting-service';
@@ -582,6 +586,8 @@ async function runArtifactToolLoop(input: {
   estimatedCostMicrousd: number;
   estimatedPromptTokens: number;
   usage: ObservedProviderUsage;
+  /** Set once a tool of the run was at work, so a run that then fails is charged for it. */
+  progress: { delivered: boolean; providerFault: boolean };
   signal: AbortSignal;
   killSwitchSubject?: FlagSubject;
 }): Promise<ArtifactCompletion> {
@@ -650,10 +656,17 @@ async function runArtifactToolLoop(input: {
     connectorExecutor: input.plan.connectorExecutor,
     usage: input.usage,
     signal: input.signal,
+    onProviderFault: (fault) => {
+      input.progress.providerFault = fault;
+    },
   })) {
     text += publicText.push(extractAssistantTextDelta(chunk));
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
       if (envelope.event.type === 'tool-execution-start') toolCalls += 1;
+      // The app is handed the text of a finished run only, so text alone is no delivery here.
+      if (envelope.event.type !== 'text-delta' && eventDelivers(envelope.event)) {
+        input.progress.delivered = true;
+      }
       if (envelope.event.type === 'error' && !reportedError) reportedError = envelope.event.message;
     }
   }
@@ -756,16 +769,33 @@ export async function completeArtifactPrompt(input: {
   });
 
   const observedUsage = createObservedProviderUsage();
+  const loopProgress = { delivered: false, providerFault: false };
   const progress: ProviderProgress = {
     usage: createUsageAccumulator(),
     thinking: '',
     text: '',
   };
+  const consumedMicrousd = (nothingArrived: boolean): number => {
+    const consumed = stoppedTurnUsage({
+      usage: progress.usage,
+      openingUsage: progress.openingUsage,
+      deliveredNothing: nothingArrived,
+      deliveredText: progress.text,
+      deliveredThinking: progress.thinking,
+      estimatedPromptTokens,
+      model: route.modelKey,
+    });
+    return consumed.inputTokens + consumed.outputTokens > 0
+      ? artifactCallMicrousd(route, consumed)
+      : 0;
+  };
+  const toolRun =
+    plan !== null && Boolean(ADAPTER_PROVIDERS[dispatchProviderForSelectedRoute(route)]);
   let providerCompleted = false;
   try {
     await markManagedUsageProviderStarted(reservation);
     const completion =
-      plan && ADAPTER_PROVIDERS[dispatchProviderForSelectedRoute(route)]
+      toolRun && plan
         ? await runArtifactToolLoop({
             route,
             prompt: input.prompt,
@@ -777,6 +807,7 @@ export async function completeArtifactPrompt(input: {
             estimatedCostMicrousd,
             estimatedPromptTokens,
             usage: observedUsage,
+            progress: loopProgress,
             signal: input.signal,
             ...(input.killSwitchSubject ? { killSwitchSubject: input.killSwitchSubject } : {}),
           })
@@ -784,8 +815,12 @@ export async function completeArtifactPrompt(input: {
     providerCompleted = true;
     await finalizeManagedUsageRequest({
       ...reservation,
-      outcome: 'completed',
-      actualCostMicrousd: completion.costMicrousd,
+      ...(completion.text.trim()
+        ? { outcome: 'completed' as const, actualCostMicrousd: completion.costMicrousd }
+        : failedRunSettlement({
+            spentMicrousd: completion.costMicrousd || (toolRun ? 0 : consumedMicrousd(false)),
+            delivered: loopProgress.delivered,
+          })),
       usage: {
         type: 'artifact_runtime_completion',
         ...subjectIdentity(input.subject),
@@ -804,30 +839,27 @@ export async function completeArtifactPrompt(input: {
       const loopCostMicrousd = hasObservedProviderUsage(observedUsage)
         ? observedProviderUsageLedgerMicrousd(observedUsage, toolLoopPricing(route))
         : 0;
-      const consumed = stoppedTurnUsage({
-        usage: progress.usage,
-        openingUsage: progress.openingUsage,
-        deliveredNothing: !progress.text.trim(),
-        deliveredText: progress.text,
-        deliveredThinking: progress.thinking,
-        estimatedPromptTokens,
-        model: route.modelKey,
-      });
-      const callCostMicrousd =
-        consumed.inputTokens + consumed.outputTokens > 0
-          ? artifactCallMicrousd(route, consumed)
-          : 0;
-      // A viewer who leaves pays for what the model had already done, as a
-      // stopped chat turn does. A call the provider failed is ours to absorb.
-      const chargedMicrousd = loopCostMicrousd || (stopped ? callCostMicrousd : 0);
+      const counted = progress.usage.inputTokens + progress.usage.outputTokens > 0;
+      const callCostMicrousd = toolRun
+        ? 0
+        : consumedMicrousd(
+            !progress.text &&
+              !progress.thinking &&
+              progress.openingUsage === undefined &&
+              !providerAttemptWasAbandoned(error, input.signal),
+          );
+      // A viewer who leaves pays for what the model had already written, as a
+      // stopped chat turn does. A call that gave nothing is ours to absorb.
+      const charged =
+        (stopped && (loopCostMicrousd > 0 || counted || Boolean(progress.text.trim()))) ||
+        loopProgress.delivered;
+      const spentMicrousd = loopCostMicrousd || callCostMicrousd;
+      const neverCharged =
+        !stopped && (toolRun ? loopProgress.providerFault : errorIsProviderFailure(error));
       await finalizeManagedUsageRequest({
         ...reservation,
-        outcome: chargedMicrousd > 0 ? 'completed' : 'failed',
-        actualCostMicrousd: chargedMicrousd,
-        ...(stopped && chargedMicrousd > 0 ? { stopped: true } : {}),
-        ...(chargedMicrousd === 0 && callCostMicrousd > 0
-          ? { absorbedProviderCostMicrousd: callCostMicrousd }
-          : {}),
+        ...failedRunSettlement({ spentMicrousd, delivered: charged, neverCharged }),
+        ...(stopped && spentMicrousd > 0 ? { stopped: true } : {}),
         usage: {
           type: 'artifact_runtime_completion',
           ...subjectIdentity(input.subject),

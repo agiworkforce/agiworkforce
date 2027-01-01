@@ -10,13 +10,15 @@ interface CouncilPanelState {
   available: boolean;
   panelOpen: boolean;
   runId: string | null;
+  /** The council that went on as `runId`, whose page `runId` takes over. */
+  continuedFrom: string | null;
   view: CouncilPanelView;
   agentId: string | null;
 }
 
 interface CouncilPanelActions {
   setAvailable: (available: boolean) => void;
-  open: (runId: string, view?: CouncilPanelView) => void;
+  open: (runId: string, view?: CouncilPanelView, continuedFrom?: string) => void;
   setView: (view: CouncilPanelView) => void;
   openAgent: (agentId: string | null) => void;
   close: () => void;
@@ -26,11 +28,13 @@ export const useCouncilPanelStore = create<CouncilPanelState & CouncilPanelActio
   available: false,
   panelOpen: false,
   runId: null,
+  continuedFrom: null,
   view: 'progress',
   agentId: null,
   setAvailable: (available) =>
     set(available ? { available } : { available, panelOpen: false, agentId: null }),
-  open: (runId, view = 'progress') => set({ panelOpen: true, runId, view, agentId: null }),
+  open: (runId, view = 'progress', continuedFrom) =>
+    set({ panelOpen: true, runId, continuedFrom: continuedFrom ?? null, view, agentId: null }),
   setView: (view) => set({ view, agentId: null }),
   openAgent: (agentId) => set({ view: 'agents', agentId }),
   close: () => set({ panelOpen: false }),

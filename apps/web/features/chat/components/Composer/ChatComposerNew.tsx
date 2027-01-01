@@ -40,7 +40,7 @@ import {
 import { onDemand } from '@shared/components/OnDemand';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
+import { formatUsageResetMoment, usageResetNotice } from '@/lib/usage-reset-moment';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
@@ -340,7 +340,6 @@ import {
   type ImageEditRequest,
 } from '../../lib/imageGenerationOptions';
 import {
-  formatUsageResetIn,
   getVideoAspectOptionsForModel,
   getVideoDurationOptionsForModel,
   getVideoQualityOptionsForModel,
@@ -797,18 +796,20 @@ const USAGE_RESET_TICK_MS = 60_000;
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 /** Reset times this page saw while they were still ahead, until they lift. */
 const resetsSeenAhead = new Set<string>();
-const FREE_LIMIT_NOTICE = 'Free limit reached.';
-const FREE_LIMIT_LEAD = 'Limit reached. ';
 
 /**
  * When the Free limit lifts, on the reader's own clock, from the reset time the
  * refusal carried (Settings > Usage writes the same moment the same way, in
- * full). One line has to hold it beside Upgrade at 320 px, so a reset beyond
- * the coming week is the day alone, and non-breaking spaces keep the moment
- * from splitting. Null when the refusal named no usable time.
+ * full). The line is short on a phone, so a reset beyond the coming week
+ * leaves the weekday out, and non-breaking spaces keep the moment from
+ * splitting. Null when the refusal named no usable time.
  */
-function freeLimitResetMoment(resetAt: string, nowMs: number): string | null {
-  const moment = formatUsageResetMoment(resetAt, nowMs, { brief: true });
+function freeLimitResetMoment(
+  resetAt: string,
+  nowMs: number,
+  language: string | undefined,
+): string | null {
+  const moment = formatUsageResetMoment(resetAt, nowMs, { brief: true, language });
   return moment ? moment.replace(/\s/g, '\u00a0') : null;
 }
 
@@ -1064,7 +1065,7 @@ const ChatComposerNewComponent = ({
   );
   // Reset per message so each new draft gets its own warning.
   const secretWarningAcknowledgedRef = useRef(false);
-  const { t: tChat } = useTranslation('chat');
+  const { t: tChat, i18n } = useTranslation('chat');
   const activeStyleName = useActiveStyleName();
   /**
    * Mirror of `message` readable from effects without adding
@@ -5607,20 +5608,18 @@ const ChatComposerNewComponent = ({
     ? tChat('composer.collapseInput', { defaultValue: 'Collapse message input' })
     : tChat('composer.expandInput', { defaultValue: 'Expand message input' });
   const usageBlockResetLabel = usageBlockResetAt
-    ? formatUsageResetIn(usageBlockResetAt, usageBlockNowMs)
+    ? usageResetNotice(usageBlockResetAt, usageBlockNowMs)
     : null;
   const freeLimitResetAtMoment = usageBlockResetAt
-    ? freeLimitResetMoment(usageBlockResetAt, usageBlockNowMs)
+    ? freeLimitResetMoment(usageBlockResetAt, usageBlockNowMs, i18n?.resolvedLanguage)
     : null;
-  const freeLimitNotice = freeLimitResetAtMoment ? (
-    <>
-      {/* Below 22rem the lead is read aloud but not shown, so the reset stays on one line beside Upgrade. */}
-      <span className="sr-only @[22rem]:not-sr-only">{FREE_LIMIT_LEAD}</span>
-      Resets {freeLimitResetAtMoment}
-    </>
-  ) : (
-    FREE_LIMIT_NOTICE
-  );
+  const freeLimitNotice = freeLimitResetAtMoment
+    ? `${tUi('usageWarning.limitReached', 'Limit reached.')} ${tUi(
+        'usageWarning.resets',
+        'Resets {{moment}}',
+        { moment: freeLimitResetAtMoment },
+      )}`
+    : tUi('usageWarning.freeLimitReached', 'Free limit reached.');
   const [usageResetReminder, setUsageResetReminder] = useState<
     UsageResetReminderOutcome | 'pending' | null
   >(null);
@@ -5919,7 +5918,16 @@ const ChatComposerNewComponent = ({
       icon={CircleAlert}
       className="@container mb-2"
       title={freeLimitNotice}
-      actions={onUpgradeRequest ? [{ label: 'Upgrade', onChoose: () => onUpgradeRequest() }] : []}
+      actions={
+        onUpgradeRequest
+          ? [
+              {
+                label: tUi('connectorOffer.upgrade', 'Upgrade'),
+                onChoose: () => onUpgradeRequest(),
+              },
+            ]
+          : []
+      }
     />
   ) : usageBlock && !activeTaskRerun ? (
     <NoticeCard

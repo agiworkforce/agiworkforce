@@ -1102,7 +1102,7 @@
       "replaced": "回答できなかった {{model}} の代わりです。",
       "share": "この Council の {{share}}",
       "stopConfirm": "エージェントを停止",
-      "stopDetail": "作成中の回答は失われ、Council はこのエージェントなしで続きます。この操作は元に戻せません。",
+      "stopDetail": "作成中の回答は未完成のまま残り、Council はこのエージェントなしで続きます。この操作は元に戻せません。",
       "stopTitle": "{{agent}} を停止しますか？",
       "tokens": "入力 {{input}} トークン、出力 {{output}}",
       "version": "バージョン {{version}}"
@@ -1439,7 +1439,7 @@
     "stop": {
       "cancel": "続ける",
       "confirm": "Council を停止",
-      "description": "作成中の回答は失われ、最終回答はありません。ここまでの使用量はカウントされます。",
+      "description": "作成中の回答は未完成のまま残り、最終回答はありません。ここまでの使用量はカウントされます。",
       "title": "この Council を停止しますか？"
     },
     "switch": {
@@ -1556,5 +1556,22 @@
     "saving": "保存中…",
     "saveChanges": "変更を保存",
     "createTask": "タスクを作成"
+  },
+  "usageWarning": {
+    "extraUsage": "追加使用量を利用中、残り{{credits}}クレジット",
+    "freeLimitReached": "Freeの上限に達しました。",
+    "limitReached": "上限に達しました。",
+    "nearFree": "Freeの上限に近づいています",
+    "reachedFree": "Freeの上限に達しました",
+    "reachedPeriod": "請求期間の上限に達しました",
+    "reachedProprietary": "プロプライエタリモデルの割り当てを使い切りました",
+    "reachedSession": "現在の上限に達しました",
+    "reachedWeek": "週間の上限に達しました",
+    "resets": "{{moment}}にリセット",
+    "seePlans": "プランを見る",
+    "usedPeriod": "この期間の{{percent}}%を使用済み",
+    "usedProprietary": "プロプライエタリモデルの割り当ての{{percent}}%を使用済み",
+    "usedSession": "このセッションの{{percent}}%を使用済み",
+    "usedWeek": "今週の{{percent}}%を使用済み"
   }
 }

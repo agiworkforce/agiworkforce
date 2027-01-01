@@ -33,7 +33,14 @@ import { reportProviderAccountWorks } from '@/lib/server/incident/provider-accou
 import { buildServingRouteId } from './tool-loop-anthropic';
 import { routeOutcomeClassForError } from './tool-loop';
 import { canPersistAssistantTurn, persistAssistantTurn } from './assistant-turn-persistence';
-import { isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
+import {
+  classifyEmptyTurn,
+  isBlockedFinishReason,
+  isCleanFinishReason,
+  isEmptyTurnOutput,
+  isTurnTruncated,
+} from './turn-completeness';
+import { callerOwnsEmptyAnswer } from './turn-charge';
 import type { ProcessedRequest } from './request-processor';
 import {
   ManagedUsageRequestError,
@@ -41,6 +48,7 @@ import {
   markManagedUsageClientDelivered,
 } from '@/lib/services/managed-usage-request-service';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   hostedCodeExecutionEvidence,
   priceServerToolUsage,
@@ -129,7 +137,47 @@ export async function buildNonStreamResponse(
     : (LLMCostCalculator.calculateListCostMicrousd(provider, llmResponse.model, tokenUsage) ??
         tokenProviderCostMicrousd) + serverTools.chargeMicrousd;
 
-  const cpstUsage = buildCpstUsageFields(processed, { billingOutcome: 'completed' });
+  // An answer with nothing in it is settled like a failed one: what it cost is booked as absorbed
+  // while the account's day for such turns has room. A block, and the empty answer a developer API
+  // call ended with, settle like any other.
+  const finishReason = llmResponse.finishReason ?? null;
+  const deliveredNothing = isEmptyTurnOutput({
+    text: llmResponse.content ?? '',
+    toolCalls: Array.isArray(llmResponse.tool_calls) ? llmResponse.tool_calls.length : 0,
+    otherVisibleOutput: Boolean(
+      llmResponse.citations?.length || llmResponse.search_results?.length,
+    ),
+  });
+  const uncharged =
+    deliveredNothing &&
+    !isBlockedFinishReason(finishReason) &&
+    !callerOwnsEmptyAnswer(processed, {
+      endedCleanly: isCleanFinishReason(finishReason),
+      // This response carries no reasoning.
+      reasoningDelivered: false,
+    });
+  const billingOutcome = uncharged ? 'failed' : 'completed';
+  const emptyAnswer = classifyEmptyTurn({ finishReason });
+  const failedAttempt: { attempt?: GenerationAttempt } = uncharged
+    ? { attempt: { outcome: 'failed', errorClass: emptyAnswer.code ?? emptyAnswer.category } }
+    : {};
+  // A provider that closed an empty answer without counts still billed the prompt.
+  const absorbedMicrousd =
+    (llmResponse.totalTokens > 0
+      ? tokenProviderCostMicrousd
+      : LLMCostCalculator.calculateCostMicrousd(
+          provider,
+          llmResponse.model,
+          {
+            promptTokens: processed.estimatedPromptTokens,
+            completionTokens: 0,
+            totalTokens: processed.estimatedPromptTokens,
+          },
+          undefined,
+          buildServingRouteId(provider, llmResponse.model),
+        )) + serverTools.providerMicrousd;
+
+  const cpstUsage = buildCpstUsageFields(processed, { billingOutcome });
 
   if (processed.freeLane) {
     observeFreeLaneSettlement({
@@ -138,16 +186,23 @@ export async function buildNonStreamResponse(
         inputTokens: llmResponse.promptTokens,
         outputTokens: llmResponse.completionTokens,
       },
-      succeeded: true,
+      succeeded: !uncharged,
     });
   }
 
   if (processed.managedUsage) {
     await finalizeManagedUsageRequest({
       ...processed.managedUsage,
-      outcome: 'completed',
-      actualCostMicrousd: billedCostMicrousd,
-      providerCostMicrousd,
+      outcome: billingOutcome,
+      ...failedAttempt,
+      actualCostMicrousd: uncharged ? 0 : billedCostMicrousd,
+      providerCostMicrousd: uncharged ? 0 : providerCostMicrousd,
+      ...(uncharged && absorbedMicrousd > 0
+        ? {
+            absorbedProviderCostMicrousd: absorbedMicrousd,
+            absorbedReason: 'provider_failed_after_output' as const,
+          }
+        : {}),
       usage: {
         inputTokens: llmResponse.promptTokens,
         outputTokens: llmResponse.completionTokens,
@@ -239,12 +294,14 @@ export async function buildNonStreamResponse(
   if (freeTrial) {
     await settleFreeTrialRequest({
       reservation: freeTrial,
-      outcome: 'completed',
+      outcome: billingOutcome,
+      ...failedAttempt,
       provider,
       model: llmResponse.model,
       cost: {
-        tokenMicrousd: tokenProviderCostMicrousd,
-        toolMicrousd: serverTools.providerMicrousd,
+        tokenMicrousd: uncharged ? 0 : tokenProviderCostMicrousd,
+        toolMicrousd: uncharged ? 0 : serverTools.providerMicrousd,
+        ...(uncharged && absorbedMicrousd > 0 ? { absorbedMicrousd } : {}),
         ...(serverTools.providerMicrousd > 0
           ? { serverToolMicrousd: serverTools.providerMicrousd }
           : {}),
@@ -262,33 +319,36 @@ export async function buildNonStreamResponse(
     });
   }
 
-  try {
-    const routeId = buildServingRouteId(provider, llmResponse.model);
-    void recordRouteOutcome(
-      routeId,
-      { class: 'success', outputTokens: llmResponse.completionTokens },
-      Date.now(),
-    );
-    if (!servedOnIsolatedPromotionCredential(processed)) reportProviderAccountWorks(provider);
-    persistRoutingDecisionOutcome({ requestId, kind: 'served', outcome: 'succeeded' });
-    if (processed.conversationId) {
-      const routePricing = getRoutePricing(routeId);
-      void recordServedRouteAffinity({
-        conversationId: processed.conversationId,
+  // An answer with nothing in it is no success of its route, and starts no follow-on model call.
+  if (!deliveredNothing) {
+    try {
+      const routeId = buildServingRouteId(provider, llmResponse.model);
+      void recordRouteOutcome(
         routeId,
-        ttlMs: routeAffinityTtlMs(routePricing?.cacheClass),
-        ...(routePricing?.modelKey ? { modelKey: routePricing.modelKey } : {}),
-        taskType: processed.resolvedTaskType,
-      });
+        { class: 'success', outputTokens: llmResponse.completionTokens },
+        Date.now(),
+      );
+      if (!servedOnIsolatedPromotionCredential(processed)) reportProviderAccountWorks(provider);
+      persistRoutingDecisionOutcome({ requestId, kind: 'served', outcome: 'succeeded' });
+      if (processed.conversationId) {
+        const routePricing = getRoutePricing(routeId);
+        void recordServedRouteAffinity({
+          conversationId: processed.conversationId,
+          routeId,
+          ttlMs: routeAffinityTtlMs(routePricing?.cacheClass),
+          ...(routePricing?.modelKey ? { modelKey: routePricing.modelKey } : {}),
+          taskType: processed.resolvedTaskType,
+        });
+      }
+    } catch (error) {
+      logger.warn(
+        { error, userId, requestId },
+        '[response-builder] route outcome / affinity was not recorded',
+      );
     }
-  } catch (error) {
-    logger.warn(
-      { error, userId, requestId },
-      '[response-builder] route outcome / affinity was not recorded',
-    );
-  }
 
-  await onSuccessfulTurn?.();
+    await onSuccessfulTurn?.();
+  }
 
   const responseId = `chatcmpl-${Date.now()}-${secureToken(7)}`;
   const responseModel = usedFallback ? chatRequest.model : requestedModel;
@@ -351,7 +411,6 @@ export async function buildNonStreamResponse(
   }
 
   if (canPersistAssistantTurn(processed)) {
-    const toolCalls = Array.isArray(llmResponse.tool_calls) ? llmResponse.tool_calls.length : 0;
     await persistAssistantTurn({
       processed,
       userId,
@@ -365,14 +424,8 @@ export async function buildNonStreamResponse(
         finishReason: llmResponse.finishReason || 'stop',
         truncated: isTurnTruncated({
           reportedFailure: false,
-          finishReason: llmResponse.finishReason ?? null,
-          emptyOutput: isEmptyTurnOutput({
-            text: llmResponse.content ?? '',
-            toolCalls,
-            otherVisibleOutput: Boolean(
-              llmResponse.citations?.length || llmResponse.search_results?.length,
-            ),
-          }),
+          finishReason,
+          emptyOutput: deliveredNothing,
         }),
       },
     });
@@ -458,7 +511,7 @@ export async function buildNonStreamResponse(
     { headers: responseHeaders },
   );
 
-  if (processed.managedUsage) {
+  if (processed.managedUsage && !uncharged) {
     await markManagedUsageClientDelivered(processed.managedUsage).catch((error) => {
       logger.warn({ error, userId, requestId }, 'Managed usage delivery marker failed');
     });

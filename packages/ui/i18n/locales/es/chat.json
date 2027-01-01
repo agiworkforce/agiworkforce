@@ -1105,7 +1105,7 @@
       "replaced": "Sustituye a {{model}}, que no pudo responder.",
       "share": "{{share}} de este Council",
       "stopConfirm": "Detener agente",
-      "stopDetail": "Su respuesta en curso se pierde y el Council sigue sin él. No se puede deshacer.",
+      "stopDetail": "Su respuesta en curso queda sin terminar y el Council sigue sin él. No se puede deshacer.",
       "stopTitle": "¿Detener a {{agent}}?",
       "tokens": "{{input}} tokens de entrada, {{output}} de salida",
       "version": "versión {{version}}"
@@ -1442,7 +1442,7 @@
     "stop": {
       "cancel": "Seguir",
       "confirm": "Detener Council",
-      "description": "Las respuestas en curso se pierden y no hay respuesta final. El uso hasta ahora sigue contando.",
+      "description": "Las respuestas en curso quedan sin terminar y no hay respuesta final. El uso hasta ahora sigue contando.",
       "title": "¿Detener este Council?"
     },
     "switch": {
@@ -1559,5 +1559,22 @@
     "saving": "Guardando…",
     "saveChanges": "Guardar cambios",
     "createTask": "Crear tarea"
+  },
+  "usageWarning": {
+    "extraUsage": "Ahora se usa el uso adicional, quedan {{credits}} créditos",
+    "freeLimitReached": "Límite de Free alcanzado.",
+    "limitReached": "Límite alcanzado.",
+    "nearFree": "Estás cerca del límite de Free por ahora",
+    "reachedFree": "Has alcanzado el límite de Free por ahora",
+    "reachedPeriod": "Límite del periodo de facturación alcanzado",
+    "reachedProprietary": "Cuota de modelos propietarios agotada",
+    "reachedSession": "Has alcanzado tu límite por ahora",
+    "reachedWeek": "Límite semanal alcanzado",
+    "resets": "Se restablece: {{moment}}",
+    "seePlans": "Ver planes",
+    "usedPeriod": "{{percent}}% usado en este periodo",
+    "usedProprietary": "{{percent}}% de la cuota de modelos propietarios usado",
+    "usedSession": "{{percent}}% usado en esta sesión",
+    "usedWeek": "{{percent}}% usado esta semana"
   }
 }

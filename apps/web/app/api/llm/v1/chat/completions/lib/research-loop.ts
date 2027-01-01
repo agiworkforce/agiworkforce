@@ -183,12 +183,18 @@ import {
   accumulateObservedProviderUsage,
   createObservedProviderUsage,
   mergeObservedProviderUsage,
+  observedProviderCostMicrousd,
+  providerAttemptWasAbandoned,
+  recordAbandonedProviderAttempt,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
+import { errorIsProviderFailure } from '@/lib/services/uncharged-day';
+import { ungivenStepStaysUncharged } from './ungiven-step';
 import {
   ManagedUsageRequestError,
   type ManagedUsageLimitContext,
 } from '@/lib/services/managed-usage-request-service';
+import { estimateTokens } from '@agiworkforce/routing';
 import { withHostedToolLimits } from './step-hold';
 import {
   createRunHold,
@@ -198,7 +204,7 @@ import {
   usageLimitStopFrames,
   type ProviderCallToCover,
 } from './run-hold';
-import type { ProcessedRequest } from './request-processor';
+import { estimateManagedPromptTokens, type ProcessedRequest } from './request-processor';
 import {
   createAgentEventStreamEmitter,
   createPublicTextDeltaProjector,
@@ -311,6 +317,8 @@ export interface ResearchLoopOptions {
   now?: () => number;
   /** Canonical usage accumulated across every provider call in this run. */
   usage?: ObservedProviderUsage;
+  /** Whether the last model call of the run failed on the provider's side alone. */
+  onProviderFault?: (fault: boolean) => void;
   /** What the whole run spent, from the ledger of its operations; see `createRunHold`. */
   recordedUsage?: () => Promise<ObservedProviderUsage>;
   /** Durable cancellation check evaluated before provider and fetch side effects. */
@@ -2819,8 +2827,10 @@ export async function* runResearchLoop(
     } catch (error) {
       const failedUsage = usageOfFailedResearchTurn(error);
       if (failedUsage) mergeObservedProviderUsage(observedUsage, failedUsage);
+      options.onProviderFault?.(!options.signal?.aborted && errorIsProviderFailure(error));
       throw error;
     }
+    options.onProviderFault?.(false);
     if (!executed) {
       for (const added of record.sourceAdds) sources.add(added, true);
     }
@@ -2863,18 +2873,71 @@ export async function* runResearchLoop(
     callToCover: Omit<ProviderCallToCover, 'serving' | 'request'>,
   ): Promise<ResearchTurnRecord> {
     const turnUsage = createObservedProviderUsage();
+    const stepSink: ToolLoopStepSink = { thinkingBlocks: [], text: '', usage: turnUsage };
     try {
       return await streamTurn(
         stepRequest,
         forwardContent,
         emit,
+        stepSink,
         turnUsage,
         ownDeadline,
         callToCover,
       );
     } catch (error) {
+      await settleUnreportedTurn(error, stepRequest, stepSink, turnUsage, callToCover.step);
       if (typeof error === 'object' && error !== null) failedTurnUsage.set(error, turnUsage);
       throw error;
+    }
+  }
+
+  /**
+   * A turn that failed before its counts came: what it had used is estimated, and booked as
+   * absorbed while the account's day for uncharged turns has room. A call the provider refused
+   * has billed nothing.
+   */
+  async function settleUnreportedTurn(
+    error: unknown,
+    stepRequest: typeof baseRequest,
+    stepSink: ToolLoopStepSink,
+    turnUsage: ObservedProviderUsage,
+    step: number,
+  ): Promise<void> {
+    const written = (stepSink.thinkingText ?? '') + stepSink.text;
+    const answered = stepSink.openingUsage !== undefined || written.length > 0;
+    if (
+      turnUsage.providerCalls > 0 ||
+      !processed.managedUsage ||
+      (!answered && !providerAttemptWasAbandoned(error, options.signal))
+    ) {
+      return;
+    }
+    const model = servingProcessed.llmRequest.model;
+    const pricing = { provider: servingProcessed.provider, model };
+    const usage = {
+      ...(stepSink.openingUsage ?? {
+        inputTokens: estimateManagedPromptTokens({ ...stepRequest, model }),
+      }),
+      outputTokens: estimateTokens(written, model),
+      tokenSource: 'estimated' as const,
+    };
+    const estimated = createObservedProviderUsage();
+    accumulateObservedProviderUsage(estimated, usage, pricing);
+    const attemptRef = `research:${step}`;
+    const uncharged = await ungivenStepStaysUncharged(processed, {
+      attemptRef,
+      costMicrousd: observedProviderCostMicrousd(estimated, pricing),
+      neverCharged: !options.signal?.aborted && errorIsProviderFailure(error),
+    });
+    if (uncharged) {
+      await recordAbandonedProviderAttempt({
+        reservation: processed.managedUsage,
+        attemptRef,
+        usage,
+        pricing,
+      });
+    } else {
+      mergeObservedProviderUsage(turnUsage, estimated);
     }
   }
 
@@ -2882,16 +2945,12 @@ export async function* runResearchLoop(
     stepRequest: typeof baseRequest,
     forwardContent: boolean,
     emit: (chunk: Uint8Array) => void,
+    stepSink: ToolLoopStepSink,
     turnUsage: ObservedProviderUsage,
     ownDeadline: boolean,
     callToCover: Omit<ProviderCallToCover, 'serving' | 'request'>,
   ): Promise<ResearchTurnRecord> {
     const sourceAdds: ResearchSourceEntry[] = [];
-    const stepSink: ToolLoopStepSink = {
-      thinkingBlocks: [],
-      text: '',
-      usage: turnUsage,
-    };
     // Rotate to the resolver's next managed-failover candidate when the provider fails on an availability-class error, and
     // thread the client's AbortSignal into every attempt. The rotation point is
     // `startProviderStream`'s first-chunk peek inside `buildToolLoopStream`,

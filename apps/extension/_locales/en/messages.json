@@ -6390,7 +6390,7 @@
     "description": "Question before a council is stopped for good"
   },
   "spCouncilStopDetail": {
-    "message": "Answers in progress are lost, and there is no final answer. Usage so far still counts.",
+    "message": "Answers in progress stay unfinished, and there is no final answer. Usage so far still counts.",
     "description": "Consequence of stopping a council"
   },
   "spCouncilStopConfirm": {
