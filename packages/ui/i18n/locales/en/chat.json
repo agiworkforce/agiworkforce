@@ -579,7 +579,8 @@
     "copied": "Table copied",
     "copyFailed": "Copy failed, clipboard unavailable",
     "download": "Download as CSV",
-    "close": "Close expanded table"
+    "close": "Close expanded table",
+    "open": "Open this table beside the chat"
   },
   "markdown": {
     "copy": "Copy",

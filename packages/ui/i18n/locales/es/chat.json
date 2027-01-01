@@ -579,7 +579,8 @@
     "copied": "Tabla copiada",
     "copyFailed": "No se pudo copiar, el portapapeles no está disponible",
     "download": "Descargar como CSV",
-    "close": "Cerrar tabla ampliada"
+    "close": "Cerrar tabla ampliada",
+    "open": "Abrir esta tabla junto al chat"
   },
   "markdown": {
     "copy": "Copiar",

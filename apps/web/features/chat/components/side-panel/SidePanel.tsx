@@ -74,7 +74,13 @@ function useTabFaces(agentName: string | null): (tab: SidePanelTab) => TabFace {
     const file = artifacts.find((artifact) => artifact.id === tab.artifactId);
     const live = streaming?.artifactId === tab.artifactId ? streaming : null;
     return {
-      icon: <TypeIcon type={file?.type ?? live?.type ?? 'document'} className="h-4 w-4" />,
+      icon: (
+        <TypeIcon
+          type={file?.type ?? live?.type ?? 'document'}
+          language={file?.language}
+          className="h-4 w-4"
+        />
+      ),
       title: file?.title || live?.title || t('sidePanel.untitledFile', 'Untitled file'),
     };
   };

@@ -579,7 +579,8 @@
     "copied": "Tabella copiata",
     "copyFailed": "Copia non riuscita, appunti non disponibili",
     "download": "Scarica come CSV",
-    "close": "Chiudi tabella espansa"
+    "close": "Chiudi tabella espansa",
+    "open": "Apri questa tabella accanto alla chat"
   },
   "markdown": {
     "copy": "Copia",

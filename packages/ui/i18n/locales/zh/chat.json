@@ -576,7 +576,8 @@
     "copied": "已复制表格",
     "copyFailed": "复制失败，剪贴板不可用",
     "download": "下载为 CSV",
-    "close": "关闭展开的表格"
+    "close": "关闭展开的表格",
+    "open": "在聊天旁打开此表格"
   },
   "markdown": {
     "copy": "复制",

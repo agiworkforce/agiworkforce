@@ -104,6 +104,7 @@ import {
   spreadsheetSafeExport,
 } from '@agiworkforce/unified-chat';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
+import { isTabularArtifact } from '../../lib/tabular-artifact';
 import { artifactTypeDisplayLabel } from './ArtifactLabels';
 import {
   ArtifactMoreMenu,
@@ -1126,6 +1127,7 @@ export function ArtifactPreview({
       versionHistory,
     ],
   );
+  const isTabular = isTabularArtifact(artifact);
   const canEditSource =
     variant === 'panel' &&
     isStoredArtifact &&
@@ -1220,7 +1222,8 @@ export function ArtifactPreview({
     removeArtifactDraft(artifact.id);
     clearSourceDraft();
     setEditorFocusRequest(0);
-  }, [artifact.id, clearSourceDraft, currentDraft?.session, draftOwner]);
+    if (isTabular) setActiveTab('preview');
+  }, [artifact.id, clearSourceDraft, currentDraft?.session, draftOwner, isTabular]);
 
   const saveSourceEdit = useCallback(() => {
     const current = liveDraft.current;
@@ -1241,6 +1244,7 @@ export function ArtifactPreview({
       if (liveDraft.current?.session === current.session) {
         clearSourceDraft();
         setEditorFocusRequest(0);
+        if (isTabular) setActiveTab('preview');
       }
     };
     if (current.text === stored.content || !draftIsBehind(artifact.id, stored.content)) {
@@ -1261,6 +1265,7 @@ export function ArtifactPreview({
     confirmAction,
     currentDraft?.session,
     draftOwner,
+    isTabular,
     saveArtifactEdit,
   ]);
 
@@ -1962,7 +1967,6 @@ export function ArtifactPreview({
   const isMermaid = artifact.type === 'mermaid';
   const mermaidSvg = renderedMermaid?.source === activeContent ? renderedMermaid.svg : null;
 
-  const isTabular = ['spreadsheet', 'table', 'csv'].includes(artifact.type);
   const isPresentation = artifact.type === 'presentation';
   const htmlIsSource = artifact.type === 'html';
   const sourceExtension = (artifact.language || (htmlIsSource ? 'html' : 'txt')).toLowerCase();
@@ -2039,13 +2043,16 @@ export function ArtifactPreview({
       ? workbookSheets.sheets
       : undefined;
 
+  const tabularExtension = artifact.language?.toLowerCase() === 'tsv' ? 'tsv' : 'csv';
+  const downloadSheetLabel = `Download as ${tabularExtension.toUpperCase()}`;
+
   const handleDownloadCsv = () => {
-    const sheet = spreadsheetSafeExport(activeContent, 'csv');
+    const sheet = spreadsheetSafeExport(activeContent, tabularExtension);
     const blob = new Blob([sheet.body], { type: sheet.mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = appendFilenameExtension(artifact.title || 'spreadsheet', 'csv');
+    a.download = appendFilenameExtension(artifact.title || 'spreadsheet', tabularExtension);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -2385,7 +2392,8 @@ export function ArtifactPreview({
   const startDocumentEdit = useCallback(() => {
     beginSourceDraft(activeContent, 'editor');
     setEditorFocusRequest((count) => count + 1);
-  }, [activeContent, beginSourceDraft]);
+    if (isTabular) setActiveTab('code');
+  }, [activeContent, beginSourceDraft, isTabular]);
 
   const canRequestSelectionEdits =
     variant === 'panel' &&
@@ -2591,7 +2599,11 @@ export function ArtifactPreview({
           ? 'Draft kept on this device'
           : 'Draft not kept'
         : null;
-    const headerEditShown = canEditSource && isMarkdownDoc && showPreview && sourceDraft === null;
+    const headerEditShown =
+      canEditSource &&
+      (isMarkdownDoc || (isTabular && !workbookUri)) &&
+      showPreview &&
+      sourceDraft === null;
     if (
       canEditSource &&
       (!showPreview || isMarkdownDoc) &&
@@ -2666,7 +2678,7 @@ export function ArtifactPreview({
     } else {
       const downloads: Array<{ id: string; label: string; run: () => void }> = [];
       if (isTabular)
-        downloads.push({ id: 'csv', label: 'Download as CSV', run: handleDownloadCsv });
+        downloads.push({ id: 'csv', label: downloadSheetLabel, run: handleDownloadCsv });
       if (isMermaid && mermaidSvg) {
         downloads.push({ id: 'svg', label: 'Download as SVG', run: handleDownloadMermaidSvg });
       }
@@ -3046,7 +3058,7 @@ export function ArtifactPreview({
                 ref={editButtonRef}
                 onClick={startDocumentEdit}
                 className="h-7 px-2"
-                aria-label="Edit document"
+                aria-label={isTabular ? 'Edit spreadsheet' : 'Edit document'}
                 title="Edit"
                 data-testid="artifact-edit-document"
               >
@@ -3674,7 +3686,9 @@ export function ArtifactPreview({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {isTabular && (
-                  <DropdownMenuItem onClick={handleDownloadCsv}>Download as CSV</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleDownloadCsv}>
+                    {downloadSheetLabel}
+                  </DropdownMenuItem>
                 )}
                 {isMermaid && mermaidSvg && (
                   <DropdownMenuItem onClick={handleDownloadMermaidSvg}>

@@ -138,6 +138,7 @@ export function ArtifactCard({
       />
       <TypeIcon
         type={artifact.type}
+        language={artifact.language}
         className="pointer-events-none h-5 w-5 shrink-0 text-muted-foreground"
       />
       <span className="pointer-events-none flex min-w-0 flex-1 flex-col">

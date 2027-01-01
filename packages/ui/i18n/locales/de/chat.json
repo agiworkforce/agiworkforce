@@ -579,7 +579,8 @@
     "copied": "Tabelle kopiert",
     "copyFailed": "Kopieren fehlgeschlagen, Zwischenablage nicht verfügbar",
     "download": "Als CSV herunterladen",
-    "close": "Vergrößerte Tabelle schließen"
+    "close": "Vergrößerte Tabelle schließen",
+    "open": "Diese Tabelle neben dem Chat öffnen"
   },
   "markdown": {
     "copy": "Kopieren",

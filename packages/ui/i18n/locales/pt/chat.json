@@ -579,7 +579,8 @@
     "copied": "Tabela copiada",
     "copyFailed": "Falha ao copiar, área de transferência indisponível",
     "download": "Baixar como CSV",
-    "close": "Fechar tabela expandida"
+    "close": "Fechar tabela expandida",
+    "open": "Abrir esta tabela ao lado do chat"
   },
   "markdown": {
     "copy": "Copiar",
