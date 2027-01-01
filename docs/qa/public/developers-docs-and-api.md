@@ -362,7 +362,7 @@ First run: to confirm
 | 13 | Click "Ollama" | The pull command is back with the name | 3 s |
 | 14 | Click the line "agi models scan" | "Copied", then "Copy" | 3 s |
 | 15 | Scroll to "Try to switch a Local session to" | "Your key" is picked; the terminal shows "/privacy-mode your-key", "Privacy mode was not changed." and "Run /continue-with-your-key" | 5 s |
-| 16 | Click "Managed Cloud" | "/privacy-mode managed", "Local -> Managed Cloud requires an explicit reviewable handoff." and "Run /continue-with-cloud" | 3 s |
+| 16 | Click "AGI Cloud" | "/privacy-mode managed", "Local -> Managed Cloud requires an explicit reviewable handoff." and "Run /continue-with-cloud" | 3 s |
 | 17 | Click "Your key" | The first refusal again | 3 s |
 | 18 | Click the moon button ("Switch to dark mode") | The page turns dark and every line stays readable | 3 s |
 | 19 | Set up PHONE-WIDTH | At 390 wide the providers wrap, long command lines stay inside their boxes and the page does not scroll sideways | 5 s |
@@ -374,7 +374,7 @@ First run: to confirm
 | 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 21 | Loading | Reload | Words first; the examples answer once the page has finished | 60 s |
 | 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 23 | Repeated press | Rapid-click "Managed Cloud" | One refusal, not several stacked | 3 s |
+| 23 | Repeated press | Rapid-click "AGI Cloud" | One refusal, not several stacked | 3 s |
 | 24 | Session ends while idle | Look | The examples need no account | 2 s |
 | 25 | Session ends mid-action | Look | A typed model name stays in the page only | 2 s |
 | 26 | Input limits | Clear "Your model’s name" | The commands show "<model>" again | 3 s |
@@ -386,7 +386,7 @@ First run: to confirm
 | 32 | Error | Reload | The page loads as usual: the examples ask the server for nothing | 20 s |
 | 33 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 34 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
-| 35 | Offline | Click "Managed Cloud" | The refusal changes offline too | 3 s |
+| 35 | Offline | Click "AGI Cloud" | The refusal changes offline too | 3 s |
 | 36 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
 | 37 | Refresh | Reload | "Ollama" and "Your key" are picked, the field is empty and the switch is "On" | 15 s |
 
