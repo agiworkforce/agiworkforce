@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { MeOwnSubscription } from '@agiworkforce/cloud-contracts';
-import { COMPANY_SITE_NAME, getBillingPlanPricing } from '@agiworkforce/types';
+import {
+  COMPANY_SITE_NAME,
+  getBillingPlanPricing,
+  getPlanCreditAllowance,
+} from '@agiworkforce/types';
 
 const billingMocks = vi.hoisted(() => ({
   openBillingPortal: vi.fn(),
@@ -172,12 +176,15 @@ describe('BillingSection', () => {
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
-  it('names no usage multiple and no private ledger values on Premium', async () => {
+  it('names what Premium gives over Free and no private ledger values', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
 
     render(<BillingSection />);
 
-    expect(screen.queryByText(/more usage than/)).toBeNull();
+    const multiple =
+      getPlanCreditAllowance('premium').monthly / getPlanCreditAllowance('free').monthly;
+    expect(multiple).toBeGreaterThan(1);
+    expect(screen.getByText(new RegExp(`${multiple}x more usage than`))).toBeInTheDocument();
     expect(screen.queryByText('Credit balance')).toBeNull();
     expect(screen.queryByText("Today's usage")).toBeNull();
     expect(screen.queryByText('$12.00')).toBeNull();

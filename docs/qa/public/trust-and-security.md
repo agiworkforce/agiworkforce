@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2027-01-01
 
 The pages that state what the company does with data and what is and is not in place. The claim search and the header check are worked in `public/company-and-organisations.md`; this file reads the pages.
 
@@ -99,7 +99,7 @@ First run: to confirm
 | 3 | Look | Rows named "CCPA / CPRA: access and deletion", "Subprocessor transparency", "DPDP (India): notice under s.5", "DPDP (India): consent under s.6", "DPDP (India): data principal rights (ss.11–14)", "DPDP (India): grievance redressal under s.13", "DPDP (India): verifiable parental consent under s.9", "DPDP (India): notice languages under s.6(4)", "DPDP (India): Significant Data Fiduciary obligations", "DPDP (India): data residency", "Local mode isolation", "Desktop credential storage", each with a status and a date | 10 s |
 | 4 | Look | Rows named "CLI provider-key storage", "Transport security", "Content Security Policy", "Artifact sandboxing", "Database row-level isolation", "Authentication and CSRF", "Rate limiting", "Egress and SSRF controls", "Security event logging", "Account erasure", "Release signing", "Cloud maturity", each with a status and a date | 10 s |
 | 5 | Look | Rows named "Production access governance", "Business continuity evidence", each with a status and a date | 10 s |
-| 6 | Look | Dates shown in the rows and history are among "2026-12-25", "2026-12-19", "2026-11-21", "2026-11-13", "2026-10-18", "2026-10-08", "2026-09-28", "2026-09-27", "2026-09-23", "2026-09-21", "2026-09-20", "2026-09-18", "2026-09-17", "2026-09-12", "2026-09-14", "2026-09-08", "2026-09-06", "2026-09-05", "2026-09-03", "2026-09-02", "2026-08-14", "2026-08-05", "2026-07" | 5 s |
+| 6 | Look | Dates shown in the rows and history are among "2027-01-01", "2026-12-30", "2026-12-19", "2026-11-21", "2026-11-13", "2026-10-18", "2026-10-08", "2026-09-28", "2026-09-27", "2026-09-23", "2026-09-21", "2026-09-20", "2026-09-18", "2026-09-17", "2026-09-12", "2026-09-14", "2026-09-08", "2026-09-06", "2026-09-05", "2026-09-03", "2026-09-02", "2026-08-14", "2026-08-05", "2026-07" | 5 s |
 | 7 | Look | A link "Every earlier change, back to " and a date, and "/security" in the text | 5 s |
 | 8 | Click "Read the mechanisms" | The security page | 10 s |
 | 9 | Go back | The trust page | 10 s |
