@@ -218,6 +218,18 @@ describe('who a reply goes to', () => {
     });
   });
 
+  it('is never an address with a character nobody can see', async () => {
+    gmailHolds({ message: { ...MESSAGE, sender: 'ada@exam\u200bple.test' } });
+    expect((await read('reply', args)).mail.to).toBeNull();
+  });
+
+  it('is asked about even when the text is nested without end', async () => {
+    call.mockResolvedValue({ kind: 'unreachable' });
+    const htmlBody = `<p>start</p>${'<div>'.repeat(5_000)}`;
+    const { mail } = await read('reply', { messageId: 'message-7', htmlBody });
+    expect(mail).toMatchObject({ to: null, text: 'start', cut: true });
+  });
+
   it('still shows the text when Gmail does not answer', async () => {
     call.mockResolvedValue({ kind: 'unreachable' });
     const shown = await read('reply', args);

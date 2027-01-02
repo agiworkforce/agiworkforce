@@ -1,44 +1,158 @@
-import { fromHtml } from 'hast-util-from-html';
+import { defaultTreeAdapter, parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 
-type Parsed = ReturnType<typeof fromHtml>;
-type Node = Parsed | Parsed['children'][number];
+type Node = DefaultTreeAdapterMap['node'];
+type Parent = DefaultTreeAdapterMap['parentNode'];
+type Element = DefaultTreeAdapterMap['element'];
+/** Where a link began in what is said so far, by pieces and by length. */
+interface Link {
+  target: string;
+  from: number;
+  length: number;
+}
+type Step = { node: Node } | { after: string; link?: Link };
 
-const UNSEEN = new Set(['script', 'style', 'title', 'template']);
+const MAX_HTML_CHARS = 262_144;
+/** What one email may cost to read: no real one comes near, and past it the text is cut. */
+const MAX_PARSED_CHARS = 2 * MAX_HTML_CHARS;
+const MAX_ELEMENTS = 20_000;
+const MAX_DEPTH = 256;
+
+const UNSEEN = new Set(['script', 'style', 'title']);
 const BLOCKS = new Set(
   'address article aside blockquote center dd div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header li main nav ol pre section table tr ul'.split(
     ' ',
   ),
 );
+const ADDRESSES = new Set(['href', 'action', 'formaction']);
+/** Outlook shows what such a comment holds. */
+const CONDITIONAL_COMMENT = /^\s*\[if[^\]]*\]>/i;
 /** Stands between two blocks; taken out of every text before it is used here. */
 const EDGE = '\uE000';
-const MAX_HTML_CHARS = 262_144;
 
-const oneLine = (text: string) => text.replace(/[\s\uE000]+/g, ' ').trim();
+const spaced = (text: string) => text.replace(/[\s\uE000]+/g, ' ');
+const oneLine = (text: string) => spaced(text).trim();
+/** An address with characters nobody can see is not the address it looks like. */
+const addressText = (text: string) => oneLine(text).replace(/\p{Cf}/gu, '\uFFFD');
 
-function textOf(node: Node): string {
-  if (node.type === 'text') return node.value.replace(/[\s\uE000]+/g, ' ');
-  if (node.type === 'root') return node.children.map(textOf).join('');
-  if (node.type !== 'element' || UNSEEN.has(node.tagName)) return '';
-  const { tagName, properties } = node;
-  if (tagName === 'br' || tagName === 'hr') return '\n';
-  if (tagName === 'img') {
-    const alt = oneLine(String(properties['alt'] ?? ''));
-    return alt ? ` [image: ${alt}] ` : ' [image] ';
+class Budget {
+  cut = false;
+  private chars = MAX_PARSED_CHARS;
+  private elements = MAX_ELEMENTS;
+
+  /** The tree of one piece of HTML, as far as it may be read. */
+  parse(html: string): Node | null {
+    this.chars -= html.length;
+    if (this.cut || this.chars < 0) {
+      this.cut = true;
+      return null;
+    }
+    const depths = new WeakMap<object, number>();
+    const under = (parent: Parent, child: object) => {
+      const depth = (depths.get(parent) ?? 0) + 1;
+      if (depth > MAX_DEPTH) throw new RangeError('The HTML is nested too deeply.');
+      depths.set(child, depth);
+    };
+    let whole: Element | null = null;
+    try {
+      return parseFragment(html, {
+        treeAdapter: {
+          ...defaultTreeAdapter,
+          createElement: (...made) => {
+            if (this.elements-- <= 0) throw new RangeError('The HTML has too many elements.');
+            const element = defaultTreeAdapter.createElement(...made);
+            if (element.tagName === 'documentmock') whole = element;
+            return element;
+          },
+          appendChild: (parent, child) => {
+            under(parent, child);
+            defaultTreeAdapter.appendChild(parent, child);
+          },
+          insertBefore: (parent, child, next) => {
+            under(parent, child);
+            defaultTreeAdapter.insertBefore(parent, child, next);
+          },
+          setTemplateContent: (template, content) => {
+            under(template, content);
+            defaultTreeAdapter.setTemplateContent(template, content);
+          },
+        },
+      });
+    } catch {
+      this.cut = true;
+      return whole;
+    }
   }
-  let text = node.children.map(textOf).join('');
-  const target = oneLine(String(properties['href'] ?? properties['xLinkHref'] ?? ''));
-  if (target && oneLine(text) !== target) text = `${text.trimEnd()} (${target})`;
-  if (tagName === 'p') return `${EDGE}\n${text}${EDGE}`;
-  return BLOCKS.has(tagName) ? `${EDGE}${text}${EDGE}` : text;
+}
+
+/** What an element says before and after its content, apart from the address of its one link. */
+function elementWords({ tagName, attrs }: Element) {
+  const named = (name: string) => oneLine(attrs.find((attr) => attr.name === name)?.value ?? '');
+  const words = [named('placeholder'), named('label')];
+  if (tagName === 'img') words.push(named('alt') ? `[image: ${named('alt')}]` : '[image]');
+  if (tagName === 'input') words.push(named('value'), named('alt'));
+  const said = words.filter(Boolean).join(' ');
+  const paragraph = tagName === 'p';
+  const edge = paragraph || BLOCKS.has(tagName) ? EDGE : '';
+  const lineBreak = paragraph || tagName === 'br' || tagName === 'hr' ? '\n' : '';
+  const targets = attrs.flatMap(({ name, value }) =>
+    ADDRESSES.has(name) && oneLine(value) ? [addressText(value)] : [],
+  );
+  return {
+    before: `${edge}${lineBreak}${said ? ` ${said} ` : ''}`,
+    after: `${targets
+      .slice(1)
+      .map((target) => ` (${target})`)
+      .join('')}${edge}`,
+    target: targets[0],
+  };
+}
+
+function textOf(root: Node, budget: Budget): string {
+  const out: string[] = [];
+  let length = 0;
+  const say = (text: string) => {
+    if (text) out.push(text);
+    length += text.length;
+  };
+  // A link that holds much more than an address is not compared, so nested links stay cheap.
+  const showsItself = (link: Link) =>
+    length - link.length <= 2 * link.target.length + 16 &&
+    oneLine(out.slice(link.from).join('')) === link.target;
+  const steps: Step[] = [{ node: root }];
+  for (let step = steps.pop(); step; step = steps.pop()) {
+    if ('after' in step) {
+      if (step.link && !showsItself(step.link)) say(` (${step.link.target})`);
+      say(step.after);
+      continue;
+    }
+    const { node } = step;
+    if ('value' in node) say(spaced(node.value));
+    if ('data' in node && CONDITIONAL_COMMENT.test(node.data)) {
+      const held = budget.parse(node.data.replace(CONDITIONAL_COMMENT, ''));
+      if (held) steps.push({ after: EDGE }, { node: held });
+    }
+    if (!('childNodes' in node)) continue;
+    if ('tagName' in node) {
+      if (UNSEEN.has(node.tagName)) continue;
+      const { before, after, target } = elementWords(node);
+      say(before);
+      steps.push({ after, ...(target ? { link: { target, from: out.length, length } } : {}) });
+    }
+    if ('content' in node) steps.push({ node: node.content });
+    for (const child of [...node.childNodes].reverse()) steps.push({ node: child });
+  }
+  return out.join('');
 }
 
 /** All an HTML email says, read by an HTML parser, with where each link goes and each image. */
 export function mailHtmlText(html: string): { text: string; cut: boolean } {
-  const text = textOf(fromHtml(html.slice(0, MAX_HTML_CHARS)))
-    .replace(/ *\uE000[ \uE000]*/g, '\n')
-    .replace(/ {2,}/g, ' ')
+  const budget = new Budget();
+  const root = budget.parse(html.slice(0, MAX_HTML_CHARS));
+  const text = (root ? textOf(root, budget) : '')
+    .replace(/ +/g, ' ')
+    .replace(/ ?\uE000[ \uE000]*/g, '\n')
     .replace(/ ?\n ?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return { text, cut: html.length > MAX_HTML_CHARS };
+  return { text, cut: budget.cut || html.length > MAX_HTML_CHARS };
 }
