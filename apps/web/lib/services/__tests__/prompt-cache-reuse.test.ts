@@ -111,6 +111,8 @@ describe('reading how often a turn’s cached prefixes were needed afresh', () =
     expect(personal[0]).toContain('m.deleted_at is null');
     expect(personal[0]).toContain("m.role = 'assistant'");
     expect(personal[0]).toContain('m.model = $5');
+    // The visit being served has no stored reply yet and counts as one.
+    expect(personal[0]).toContain('extract(epoch from now()) / $2::numeric');
     expect(personal[1]).toEqual([
       'user-e',
       expect.any(Number),

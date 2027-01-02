@@ -18,7 +18,10 @@ import { getNeonDb } from '@/lib/server/neon-db';
 const READING_REUSE_MS = 5 * 60 * 1000;
 const MAX_CACHED_READINGS = 5_000;
 
-const PERSONAL_BUCKETS_SQL = `select distinct floor(extract(epoch from m.created_at) / $2::numeric)::bigint as bucket
+// The visit being served counts as one: no reply of it is stored yet.
+const PERSONAL_BUCKETS_SQL = `select floor(extract(epoch from now()) / $2::numeric)::bigint as bucket
+  union
+ select distinct floor(extract(epoch from m.created_at) / $2::numeric)::bigint as bucket
    from public.web_conversations c
    join public.web_messages m on m.conversation_id = c.id
   where c.user_id = $1
