@@ -18,6 +18,36 @@ function form(properties: Record<string, unknown>, required: unknown = ['repo'])
   };
 }
 
+describe('the question a server writes in markdown', () => {
+  const asked = (message: string) => {
+    const request = form({ repo: { type: 'string' } });
+    request.details.params.message = message;
+    const [prompt] = readConnectorInputPrompts(request);
+    return prompt?.mode === 'form' ? prompt.message : null;
+  };
+
+  it('is shown in plain words, with the site each link leads to', () => {
+    expect(
+      asked(
+        '**[Lease call](https://calendar.google.com/calendar/event?eid=abc)**\nThu, Jan 7 · 5:00-5:30 PM',
+      ),
+    ).toBe('Lease call (calendar.google.com)\nThu, Jan 7 · 5:00-5:30 PM');
+  });
+
+  it('names the real site when the words of a link name another one', () => {
+    expect(asked('[https://bank.example](https://evil.example/x)')).toBe(
+      'https://bank.example (evil.example)',
+    );
+    expect(asked('[evil.example](https://evil.example/x)')).toBe('evil.example');
+  });
+
+  it('leaves text that is no link as it was written', () => {
+    expect(asked('[x](javascript:alert(1)) and 2 * 3 ** 4')).toBe(
+      '[x](javascript:alert(1)) and 2 * 3 ** 4',
+    );
+  });
+});
+
 describe('connector input schema ownership', () => {
   it('refuses a required property absent from the actual form schema', () => {
     expect(readConnectorInputPrompts(form({ repo: { type: 'string' } }, ['missing']))).toEqual([
