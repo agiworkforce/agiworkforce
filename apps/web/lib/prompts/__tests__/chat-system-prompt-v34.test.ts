@@ -282,7 +282,7 @@ describe('when the product facts attach', () => {
     'Add Datadog to my Express server',
     'How do I send events to Datadog?',
     'Use Cloudflare for DNS',
-    'Design a logo in Airtable',
+    'Design a logo in Canva',
     'Explain how to use Airtable for project management',
     'How do I connect to a Postgres database?',
     'How do I change a flat tire on my bike?',
