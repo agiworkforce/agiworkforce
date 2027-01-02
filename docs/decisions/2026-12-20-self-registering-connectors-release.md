@@ -107,4 +107,7 @@ this record.
   Airtable, Canva, Cloudflare, Datadog, Linear and monday, each connected end to end on a local server
   before. Notion, Sentry and Todoist leave `SELECTIVELY_RELEASED_CONNECTOR_IDS`, because nobody finished
   a sign-in at the vendor for them; each returns after one recorded run. The token key is set in
-  production with that deployment. This ends the "thirteen" of D-2026-12-20-02.
+  production with that deployment. The key would also have opened AGI in Slack, whose other settings
+  were already there, so that has its own release state now and stays closed
+  (`SLACK_APP_RELEASE_STATE` in `apps/web/lib/slack/slack-config.ts`). This ends the "thirteen" of
+  D-2026-12-20-02.
