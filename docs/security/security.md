@@ -496,12 +496,13 @@ person only: its text reaches neither the model nor the checkpoint. The
 checkpoint keeps a hash of the whole email, which the `action_hash` covers too.
 An approval counts only when it returns that hash as `mail_hash`, which a surface
 has only if it was given the email. The web chat and the mobile chat return it.
-Without it, or after a failed read, nothing is sent and the person is told to ask
-again in the chat on the web; that covers scheduled runs, Slack, Tasks, Chrome,
-VS Code, the CLI and the desktop app's internal build. Live voice refuses these
-calls before asking. They are offered a single Allow, never one for the chat, the
-task or always; a choice saved in Settings still lets them run without a
-question, and then nothing is compared.
+Without it, or after a failed read, nothing is sent and the answer says why; that
+covers scheduled runs, Slack, Tasks, Chrome, VS Code, the CLI and the desktop
+app's internal build. Schedules, Slack and Tasks say it in the question already,
+and live voice refuses these calls before asking. No standing permission covers
+such a send, not one saved in Settings either: each is asked about, with a single
+Allow, and the executor refuses one that arrives without its hash
+(`gmail-mail-by-id.ts`).
 
 Before the send the executor reads the email again and sends nothing when it
 differs or cannot be read, and a reply goes to the addresses that were shown. A
@@ -540,9 +541,11 @@ other parameter untruncated, with the agent, and with why the call asks when
 the reason is about this action. The card also says when the request expires,
 once less than an hour of its 24 is left (`APPROVAL_CHECKPOINT_TTL_HOURS`), and
 an expired request offers no decision. The mobile card still shortens long values,
-except in an email read for the question. An HTML email is shown as text, with the
-address of every link and a mark for every image. The phone drops that email once
-the call is decided and never stores it.
+except in an email read for the question. An HTML email is read in bounded work and
+shown as text, with the address of every link and form, a mark for every image and
+what only some mail apps show; past the bound the card says that the text is
+longer. Characters nobody can see are marked. The phone drops that email once the
+server took the answer and never stores it.
 
 **Still open.** The "Allow for this agent" scope (spec Phase 2), the wider class
 of actions spec section 5.5 adds to the critical tier, and hash binding on the
