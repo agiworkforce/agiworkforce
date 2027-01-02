@@ -20,13 +20,13 @@ function connection(connectorId: string, name: string, directoryId?: string): Co
 describe('connectorSearchRows', () => {
   it('leaves out a connector that is not released yet', () => {
     const rows = connectorSearchRows({
-      listings: [listing('slack', 'Slack'), listing('canva', 'Canva')],
+      listings: [listing('slack', 'Slack'), listing('cloudflare', 'Cloudflare')],
       connections: [],
       term: 'a',
       bankLinking: false,
     });
     expect(rows).toEqual([
-      expect.objectContaining({ routeId: 'canva', description: 'About Canva' }),
+      expect.objectContaining({ routeId: 'cloudflare', description: 'About Cloudflare' }),
     ]);
   });
 
@@ -47,12 +47,12 @@ describe('connectorSearchRows', () => {
 
   it('opens a connected connector through its connection id', () => {
     const rows = connectorSearchRows({
-      listings: [listing('canva', 'Canva')],
-      connections: [connection('canva-work', 'Canva', 'canva')],
-      term: 'canva',
+      listings: [listing('cloudflare', 'Cloudflare')],
+      connections: [connection('cloudflare-work', 'Cloudflare', 'cloudflare')],
+      term: 'cloudflare',
       bankLinking: false,
     });
-    expect(rows).toEqual([expect.objectContaining({ routeId: 'canva-work' })]);
+    expect(rows).toEqual([expect.objectContaining({ routeId: 'cloudflare-work' })]);
   });
 
   it('adds a connected connector the directory does not list when its name matches', () => {

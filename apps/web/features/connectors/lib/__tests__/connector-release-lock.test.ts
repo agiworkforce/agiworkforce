@@ -7,10 +7,10 @@ import {
 } from '../connector-release-lock';
 
 const DETAILS: Record<string, DirectoryDetail> = {
-  canva: {
+  cloudflare: {
     kind: 'connector',
-    id: 'canva',
-    name: 'Canva',
+    id: 'cloudflare',
+    name: 'Cloudflare',
     summary: 'Documents',
     connectableMode: 'connect',
     related: [{ id: 'box', name: 'Box', description: 'Chat', connectableMode: 'connect' }],
@@ -62,9 +62,9 @@ const DETAILS: Record<string, DirectoryDetail> = {
     description: 'Needs one released and one unreleased connector, and ships a server',
     examplePrompts: [],
     connectors: [
-      { id: 'canva', name: 'Canva', connected: false, status: 'not-added' },
+      { id: 'cloudflare', name: 'Cloudflare', connected: false, status: 'not-added' },
       { id: 'box', name: 'Box', connected: false, status: 'not-added' },
-      { id: 'bundled:canva', name: 'canva', connected: false, bundled: true },
+      { id: 'bundled:cloudflare', name: 'cloudflare', connected: false, bundled: true },
     ],
   },
 };
@@ -84,8 +84,8 @@ function adapter(): DirectoryAdapter {
           installNotice: 'Grants read access',
         },
         {
-          id: 'canva',
-          name: 'Canva',
+          id: 'cloudflare',
+          name: 'Cloudflare',
           description: 'Documents',
           connectableMode: 'connect',
           installNotice: 'Grants read access',
@@ -108,8 +108,8 @@ describe('lockConnectorDirectory', () => {
     expect(locked.connectors?.entries).toEqual([
       { id: 'box', name: 'Box', description: 'Chat', connectableMode: 'coming-soon' },
       {
-        id: 'canva',
-        name: 'Canva',
+        id: 'cloudflare',
+        name: 'Cloudflare',
         description: 'Documents',
         connectableMode: 'connect',
         installNotice: 'Grants read access',
@@ -172,9 +172,9 @@ describe('lockConnectorDirectory', () => {
     expect(detail).not.toHaveProperty('connectorsLocked');
     expect(detail).toMatchObject({
       connectors: [
-        { id: 'canva', status: 'not-added' },
+        { id: 'cloudflare', status: 'not-added' },
         { id: 'box', lockedLabel: 'Coming soon' },
-        { id: 'bundled:canva', lockedLabel: 'Coming soon' },
+        { id: 'bundled:cloudflare', lockedLabel: 'Coming soon' },
       ],
     });
     expect(detail).not.toHaveProperty('connectors.0.lockedLabel');
@@ -206,15 +206,15 @@ describe('selective connector directory actions', () => {
   it('delegates only exact released installs and retains the native connection path', async () => {
     const source = adapter();
     const locked = lockConnectorDirectory(source);
-    await locked.install?.('connectors', 'canva');
-    expect(source.install).toHaveBeenCalledExactlyOnceWith('connectors', 'canva');
-    await expect(locked.loadDetail?.('connectors', 'canva')).resolves.toMatchObject({
+    await locked.install?.('connectors', 'cloudflare');
+    expect(source.install).toHaveBeenCalledExactlyOnceWith('connectors', 'cloudflare');
+    await expect(locked.loadDetail?.('connectors', 'cloudflare')).resolves.toMatchObject({
       kind: 'connector',
-      id: 'canva',
+      id: 'cloudflare',
       connectableMode: 'connect',
       related: [{ id: 'box', connectableMode: 'coming-soon' }],
     });
-    locked.requestCredentials?.('connectors', 'canva');
+    locked.requestCredentials?.('connectors', 'cloudflare');
     locked.createEntry?.('connectors');
     expect(source.requestCredentials).not.toHaveBeenCalled();
     expect(source.createEntry).not.toHaveBeenCalled();
@@ -223,12 +223,12 @@ describe('selective connector directory actions', () => {
   it.each([
     'huggingface',
     'paypal',
-    'io.canva/mcp',
-    'dir-canva',
-    'custom-canva',
+    'io.cloudflare/mcp',
+    'dir-cloudflare',
+    'custom-cloudflare',
     'orgmcp-abc123def0',
-    'Canva',
-    ' canva',
+    'Cloudflare',
+    ' cloudflare',
   ])('refuses %s instead of accepting an alias or unknown entry', async (connectorId) => {
     const source = adapter();
     await expect(lockConnectorDirectory(source).install?.('connectors', connectorId)).resolves.toBe(

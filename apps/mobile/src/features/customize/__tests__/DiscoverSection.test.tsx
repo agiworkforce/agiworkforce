@@ -47,7 +47,7 @@ import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { DiscoverSection } from '../DiscoverSection';
 
-const RELEASED = ['canva', 'linear', 'jira', 'airtable', 'canva', 'clickup', 'monday'];
+const RELEASED = ['cloudflare', 'linear', 'jira', 'airtable', 'gmail', 'clickup', 'monday'];
 
 function listing(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -114,7 +114,7 @@ describe('discover section', () => {
 
   it('shows the heading, the muted line and both groups with their rows', async () => {
     serve({
-      listings: [listing('canva', { featured: true }), listing('linear')],
+      listings: [listing('cloudflare', { featured: true }), listing('linear')],
       skills: [skill('writer', 4)],
     });
     const screen = render(<DiscoverSection />);
@@ -122,16 +122,16 @@ describe('discover section', () => {
     expect(screen.getByText('Customize your chats')).toBeTruthy();
     expect(screen.getByText('Add tools and skills that fit how you work')).toBeTruthy();
     expect(screen.getByText('Business essentials')).toBeTruthy();
-    expect(screen.getByText('canva app')).toBeTruthy();
-    expect(screen.getByText('Works with canva')).toBeTruthy();
+    expect(screen.getByText('cloudflare app')).toBeTruthy();
+    expect(screen.getByText('Works with cloudflare')).toBeTruthy();
     expect(screen.getByText('writer')).toBeTruthy();
     expect(screen.getByText('linear app')).toBeTruthy();
   });
 
   it('truncates a long description to one line', async () => {
-    serve({ listings: [listing('canva', { featured: true })] });
+    serve({ listings: [listing('cloudflare', { featured: true })] });
     const screen = render(<DiscoverSection />);
-    const description = await screen.findByText('Works with canva');
+    const description = await screen.findByText('Works with cloudflare');
     expect(description.props.numberOfLines).toBe(1);
     expect(description.props.ellipsizeMode).toBe('tail');
   });
@@ -146,7 +146,7 @@ describe('discover section', () => {
   });
 
   it('hides a group that has no rows', async () => {
-    serve({ listings: [listing('canva', { featured: true })] });
+    serve({ listings: [listing('cloudflare', { featured: true })] });
     const screen = render(<DiscoverSection />);
     await screen.findByText('Everyday tools');
     expect(screen.queryByText('Business essentials')).toBeNull();
@@ -165,9 +165,9 @@ describe('discover section', () => {
     const screen = render(<DiscoverSection />);
     expect(await screen.findByText('Could not load suggestions')).toBeTruthy();
 
-    serve({ listings: [listing('canva', { featured: true })] });
+    serve({ listings: [listing('cloudflare', { featured: true })] });
     fireEvent.press(screen.getByText('Retry'));
-    expect(await screen.findByText('canva app')).toBeTruthy();
+    expect(await screen.findByText('cloudflare app')).toBeTruthy();
     expect(screen.queryByText('Could not load suggestions')).toBeNull();
   });
 
@@ -181,10 +181,10 @@ describe('discover section', () => {
   });
 
   it('keeps the connectors when the skills catalog fails', async () => {
-    serve({ listings: [listing('canva', { featured: true })] });
+    serve({ listings: [listing('cloudflare', { featured: true })] });
     mockCatalog.mockRejectedValue(new Error('offline'));
     const screen = render(<DiscoverSection />);
-    expect(await screen.findByText('canva app')).toBeTruthy();
+    expect(await screen.findByText('cloudflare app')).toBeTruthy();
   });
 
   it('shows no more than five rows in a group', async () => {
@@ -196,7 +196,7 @@ describe('discover section', () => {
 
   it('opens the connectors page from both headings', async () => {
     serve({
-      listings: [listing('canva', { featured: true }), listing('linear')],
+      listings: [listing('cloudflare', { featured: true }), listing('linear')],
     });
     const screen = render(<DiscoverSection />);
     fireEvent.press(await screen.findByLabelText('Everyday tools'));
@@ -211,7 +211,7 @@ describe('discover section', () => {
   it('opens Business essentials on the work category of its first row, not on a category it does not list', async () => {
     serve({
       listings: [
-        listing('canva', { featured: true }),
+        listing('cloudflare', { featured: true }),
         listing('linear', { categories: ['Code', 'Data'] }),
         listing('jira', { categories: ['Productivity'] }),
       ],
@@ -313,26 +313,26 @@ describe('discover section', () => {
 
   describe('adding a connector', () => {
     it('opens the connect page from the plus', async () => {
-      serve({ listings: [listing('canva', { featured: true })] });
+      serve({ listings: [listing('cloudflare', { featured: true })] });
       const screen = render(<DiscoverSection />);
-      fireEvent.press(await screen.findByLabelText('Connect canva app'));
+      fireEvent.press(await screen.findByLabelText('Connect cloudflare app'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/(app)/connectors/[id]',
-        params: { id: 'canva' },
+        params: { id: 'cloudflare' },
       });
     });
 
     it('shows a check for a connected connector that opens its page', async () => {
       serve({
-        listings: [listing('canva', { featured: true })],
-        connections: [{ id: 'c1', connectorId: 'canva', source: 'managed' }],
+        listings: [listing('cloudflare', { featured: true })],
+        connections: [{ id: 'c1', connectorId: 'cloudflare', source: 'managed' }],
       });
       const screen = render(<DiscoverSection />);
-      fireEvent.press(await screen.findByLabelText('canva app, connected'));
-      expect(screen.queryByLabelText('Connect canva app')).toBeNull();
+      fireEvent.press(await screen.findByLabelText('cloudflare app, connected'));
+      expect(screen.queryByLabelText('Connect cloudflare app')).toBeNull();
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/(app)/connectors/[id]',
-        params: { id: 'canva' },
+        params: { id: 'cloudflare' },
       });
     });
 
@@ -363,11 +363,11 @@ describe('discover section', () => {
 
     it('switches to Cloud from the card and then loads the suggestions', async () => {
       signIn('local');
-      serve({ listings: [listing('canva', { featured: true })] });
+      serve({ listings: [listing('cloudflare', { featured: true })] });
       const screen = render(<DiscoverSection />);
       fireEvent.press(screen.getByText('Switch to AGI Cloud'));
       expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-      expect(await screen.findByText('canva app')).toBeTruthy();
+      expect(await screen.findByText('cloudflare app')).toBeTruthy();
     });
 
     it('asks a signed out person to sign in', () => {

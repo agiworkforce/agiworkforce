@@ -126,7 +126,7 @@ function listing(id: string, name: string, categories: string[]) {
   };
 }
 
-const CANVA = listing('canva', 'Canva', ['Productivity']);
+const CLOUDFLARE = listing('cloudflare', 'Cloudflare', ['Productivity']);
 const DATADOG = listing('datadog', 'Datadog', ['Code']);
 const SLACK = listing('slack', 'Slack', ['Health']);
 const SERVER_CATEGORIES = ['Code', 'Health', 'Life sciences', 'Productivity'];
@@ -154,7 +154,7 @@ describe('Connector directory category chips', () => {
   });
 
   it('shows a chip only for a category that has a listed connector', async () => {
-    mockBrowseListings.mockResolvedValue(page([CANVA, DATADOG]));
+    mockBrowseListings.mockResolvedValue(page([CLOUDFLARE, DATADOG]));
     const { findByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
 
     expect(await findByLabelText('Productivity connectors')).toBeTruthy();
@@ -165,7 +165,7 @@ describe('Connector directory category chips', () => {
 
   it('keeps the other chips, and still hides the empty ones, inside a category', async () => {
     mockBrowseListings.mockImplementation(async (filter: { category: string | null }) =>
-      filter.category === 'Code' ? page([DATADOG]) : page([CANVA, DATADOG]),
+      filter.category === 'Code' ? page([DATADOG]) : page([CLOUDFLARE, DATADOG]),
     );
     const { findByLabelText, queryByLabelText, getByLabelText } = render(<CloudConnectorsScreen />);
 
@@ -189,7 +189,7 @@ describe('Connector directory category chips', () => {
     mockBrowseListings.mockImplementation(
       async (filter: { search: string; category: string | null }) => {
         if (filter.search) return page([DATADOG]);
-        return filter.category === 'Code' ? page([DATADOG]) : page([CANVA, DATADOG]);
+        return filter.category === 'Code' ? page([DATADOG]) : page([CLOUDFLARE, DATADOG]);
       },
     );
     const { findByLabelText, findByPlaceholderText, getByLabelText, queryByLabelText } = render(
@@ -227,7 +227,7 @@ describe('Connector directory category chips', () => {
       async (filter: { search: string; category: string | null }) =>
         filter.category === 'Code'
           ? { entries: filter.search ? [] : [DATADOG], nextCursor: null, categories: withoutCode }
-          : page([CANVA, DATADOG]),
+          : page([CLOUDFLARE, DATADOG]),
     );
     const { findByLabelText, findByPlaceholderText, getByLabelText } = render(
       <CloudConnectorsScreen />,
@@ -262,7 +262,7 @@ describe('Connector directory category chips', () => {
 
   it('adds a chip only once a loaded page lists a connector in that category', async () => {
     mockBrowseListings.mockImplementation(async (filter: { cursor: string | null }) =>
-      filter.cursor === '1' ? page([DATADOG]) : page([CANVA], '1'),
+      filter.cursor === '1' ? page([DATADOG]) : page([CLOUDFLARE], '1'),
     );
     const { findByLabelText, getByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
 
@@ -277,7 +277,7 @@ describe('Connector directory category chips', () => {
   });
 
   it('shows no chip for a category whose only connectors are not released', async () => {
-    mockBrowseListings.mockResolvedValue(page([CANVA, SLACK]));
+    mockBrowseListings.mockResolvedValue(page([CLOUDFLARE, SLACK]));
     const { findByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
 
     expect(await findByLabelText('Productivity connectors')).toBeTruthy();
@@ -313,7 +313,7 @@ describe('Connectors opened on a category', () => {
     });
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockImplementation(async (filter: { category: string | null }) =>
-      filter.category === 'Code' ? page([DATADOG]) : page([CANVA, DATADOG]),
+      filter.category === 'Code' ? page([DATADOG]) : page([CLOUDFLARE, DATADOG]),
     );
   });
 
@@ -349,7 +349,7 @@ describe('Connectors opened on a category', () => {
       mockParams.category = value;
       const { findByLabelText } = render(<CloudConnectorsScreen />);
 
-      expect(await findByLabelText(/^Canva, Canva Labs\./)).toBeTruthy();
+      expect(await findByLabelText(/^Cloudflare, Cloudflare Labs\./)).toBeTruthy();
       expect(mockBrowseListings.mock.calls[0]?.[0]).toEqual({
         search: '',
         category: null,
@@ -364,7 +364,7 @@ describe('Connectors opened on a category', () => {
   it('lists everything when no category is given', async () => {
     const { findByLabelText } = render(<CloudConnectorsScreen />);
 
-    expect(await findByLabelText(/^Canva, Canva Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Cloudflare, Cloudflare Labs\./)).toBeTruthy();
     expect(mockBrowseListings.mock.calls[0]?.[0]).toEqual({
       search: '',
       category: null,
@@ -374,7 +374,7 @@ describe('Connectors opened on a category', () => {
 
   it('applies a category that arrives on an already mounted screen', async () => {
     const { findByLabelText, rerender } = render(<CloudConnectorsScreen />);
-    expect(await findByLabelText(/^Canva, Canva Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Cloudflare, Cloudflare Labs\./)).toBeTruthy();
 
     mockParams.category = 'Code';
     rerender(<CloudConnectorsScreen />);

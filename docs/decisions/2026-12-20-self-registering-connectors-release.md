@@ -102,10 +102,12 @@ this record.
     on the production host; the first production connect of each shows that. Setting the key
     before the proof releases the thirteen at the level above.
 
-- **D-2027-01-02-01 Ten connectors open in production; Notion, Sentry and Todoist wait.** Decided by the
+- **D-2027-01-02-01 Nine connectors open in production; Notion, Sentry and Todoist wait.** Decided by the
   founder on 2027-01-02. Open on every plan: Gmail, Google Calendar, Google Contacts, Google Drive,
-  Airtable, Canva, Cloudflare, Datadog, Linear and monday, each connected end to end on a local server
-  before. Notion, Sentry and Todoist leave `SELECTIVELY_RELEASED_CONNECTOR_IDS`, because nobody finished
+  Airtable, Cloudflare, Datadog, Linear and monday, each connected end to end on a local server
+  before. The founder's yes named ten, with Canva. Its first live start the same day ended at Canva with
+  "Invalid redirect URI": it takes local addresses from everybody and a public one only after it was
+  approved there. So Canva left the list the same day and returns once it accepts production's callback. Notion, Sentry and Todoist leave `SELECTIVELY_RELEASED_CONNECTOR_IDS`, because nobody finished
   a sign-in at the vendor for them; each returns after one recorded run. The token key is set in
   production with that deployment. The key would also have opened three
   other things whose secrets it seals: AGI in Slack, webhooks for developers and audit streaming for

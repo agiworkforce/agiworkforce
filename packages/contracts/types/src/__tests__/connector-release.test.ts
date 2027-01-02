@@ -15,8 +15,8 @@ describe('selective connector release', () => {
     expect(CONNECTOR_RELEASE_STATE).toBe('coming_soon');
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(10);
-    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(10);
+    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(9);
+    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(9);
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
   });
 
@@ -38,9 +38,11 @@ describe('selective connector release', () => {
   // Built and tested but never connected end to end, so a deployment that holds their
   // credentials must not offer them yet. ClickUp, Confluence, Jira and PostHog came off
   // the release list on 2026-12-20: skipped, or failed a read in the proving session.
-  // Notion, Sentry and Todoist came off on 2027-01-01: that session did not finish them.
+  // Notion, Sentry and Todoist came off on 2027-01-01: that session did not finish them. Canva came
+  // off on 2027-01-02: it answers production's callback address with "Invalid redirect URI".
   it.each([
     'asana',
+    'canva',
     'clickup',
     'confluence',
     'jira',

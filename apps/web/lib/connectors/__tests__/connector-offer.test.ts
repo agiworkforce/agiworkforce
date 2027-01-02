@@ -70,7 +70,7 @@ function turn(overrides: Partial<ConnectorOfferTurn> = {}): ConnectorOfferTurn {
     userId: 'user-1',
     db: {} as ConnectorOfferTurn['db'],
     conversationId: 'conv-1',
-    userText: 'use my Canva workspace to find the launch plan',
+    userText: 'use my Airtable workspace to find the launch plan',
     planTier: 'premium',
     organizationId: null,
     surface: 'web',
@@ -85,7 +85,7 @@ function deps(overrides: Partial<ConnectorOfferDeps> = {}): ConnectorOfferDeps {
     killSwitchOpen: async () => true,
     workspaceAllows: async () => () => true,
     connectedIds: async () => new Set<string>(),
-    availableIds: () => new Set(['canva', 'linear', 'jira']),
+    availableIds: () => new Set(['airtable', 'linear', 'jira']),
     googleConnectionsOpen: async () => true,
     ...overrides,
   };
@@ -93,12 +93,12 @@ function deps(overrides: Partial<ConnectorOfferDeps> = {}): ConnectorOfferDeps {
 
 describe('connectorsNamedIn', () => {
   it.each([
-    ['use my Canva workspace to find the launch plan', ['canva']],
+    ['use my Airtable workspace to find the launch plan', ['airtable']],
     ['what are my open Jira tickets', ['jira']],
     ['connect Linear', ['linear']],
     ["what's in our Linear board", ['linear']],
     ['summarize the Confluence pages about onboarding', ['confluence']],
-    ['how do I connect Canva', ['canva']],
+    ['how do I connect Airtable', ['airtable']],
     ['summarize our Linear issues and our Slack channels', ['linear', 'slack']],
     ['summarize our Linear issues and post them to Slack', ['linear']],
     ['update my monday board', ['monday']],
@@ -112,8 +112,8 @@ describe('connectorsNamedIn', () => {
     'zoom in on the chart',
     'cut me some slack',
     'what is the outlook for 2027',
-    'I have a canva that this is wrong',
-    'how do I share a page in Canva',
+    'I have a airtable that this is wrong',
+    'how do I share a page in Airtable',
     'open a terminal and run ls',
     'predict prices using linear regression',
     'use square brackets',
@@ -142,19 +142,19 @@ describe('connectorsNamedIn', () => {
 describe('connectorOfferForTurn', () => {
   it('offers Connect for a released, available app on a plan with connectors', async () => {
     await expect(connectorOfferForTurn(turn(), deps())).resolves.toEqual([
-      { id: 'canva', state: 'connect' },
+      { id: 'airtable', state: 'connect' },
     ]);
   });
 
   it('offers Connect on the Free plan too, as connectors are on every plan (D-2026-12-07-04)', async () => {
     await expect(connectorOfferForTurn(turn({ planTier: 'free' }), deps())).resolves.toEqual([
-      { id: 'canva', state: 'connect' },
+      { id: 'airtable', state: 'connect' },
     ]);
   });
 
   it('offers Upgrade for the same app when the plan cannot be read, the only plan without connectors', async () => {
     await expect(connectorOfferForTurn(turn({ planTier: 'not-a-plan' }), deps())).resolves.toEqual([
-      { id: 'canva', state: 'upgrade' },
+      { id: 'airtable', state: 'upgrade' },
     ]);
   });
 
@@ -169,7 +169,7 @@ describe('connectorOfferForTurn', () => {
 
   it('leaves out an app already connected, and draws no card when none is left', async () => {
     await expect(
-      connectorOfferForTurn(turn(), deps({ connectedIds: async () => new Set(['canva']) })),
+      connectorOfferForTurn(turn(), deps({ connectedIds: async () => new Set(['airtable']) })),
     ).resolves.toBeNull();
   });
 
@@ -182,10 +182,13 @@ describe('connectorOfferForTurn', () => {
   it('leaves out an app the workspace policy denies, and withholds all when unreadable', async () => {
     const orgTurn = turn({
       organizationId: 'org-1',
-      userText: 'use our Canva workspace and our Linear issues',
+      userText: 'use our Airtable workspace and our Linear issues',
     });
     await expect(
-      connectorOfferForTurn(orgTurn, deps({ workspaceAllows: async () => (id) => id !== 'canva' })),
+      connectorOfferForTurn(
+        orgTurn,
+        deps({ workspaceAllows: async () => (id) => id !== 'airtable' }),
+      ),
     ).resolves.toEqual([{ id: 'linear', state: 'connect' }]);
     await expect(
       connectorOfferForTurn(orgTurn, deps({ workspaceAllows: async () => false })),
@@ -237,7 +240,7 @@ describe('connectorOfferForTurn', () => {
   });
 
   it('by default asks the managed-cloud owner about this user’s own conversation', async () => {
-    vi.mocked(offeredConnectorIds).mockReturnValue(['canva']);
+    vi.mocked(offeredConnectorIds).mockReturnValue(['airtable']);
     vi.mocked(conversationIsManagedCloud).mockResolvedValue(false);
     await expect(connectorOfferForTurn(turn({ organizationId: 'org-1' }))).resolves.toBeNull();
     expect(conversationIsManagedCloud).toHaveBeenCalledWith({
@@ -282,8 +285,8 @@ describe('connectorOfferForTurn', () => {
 });
 
 describe("Google's limit on users of the unverified app", () => {
-  const mailTurn = turn({ userText: 'summarize my Gmail inbox and my Canva pages' });
-  const available = () => new Set(['gmail', 'canva']);
+  const mailTurn = turn({ userText: 'summarize my Gmail inbox and my Airtable pages' });
+  const available = () => new Set(['gmail', 'airtable']);
 
   it('withholds a Google connector the start route would refuse, and keeps the rest', async () => {
     const gate = vi.fn(async () => false);
@@ -291,7 +294,7 @@ describe("Google's limit on users of the unverified app", () => {
       mailTurn,
       deps({ availableIds: available, googleConnectionsOpen: gate }),
     );
-    expect(offer).toEqual([{ id: 'canva', state: 'connect' }]);
+    expect(offer).toEqual([{ id: 'airtable', state: 'connect' }]);
     expect(gate).toHaveBeenCalledWith('user-1', false);
   });
 
@@ -305,7 +308,7 @@ describe("Google's limit on users of the unverified app", () => {
         googleConnectionsOpen: gate,
       }),
     );
-    expect(offer?.map((entry) => entry.id)).toEqual(['gmail', 'canva']);
+    expect(offer?.map((entry) => entry.id)).toEqual(['gmail', 'airtable']);
     expect(gate).toHaveBeenCalledWith('user-1', true);
   });
 

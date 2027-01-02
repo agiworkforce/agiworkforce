@@ -54,20 +54,20 @@ function sources(overrides: Partial<DiscoverSources> = {}): DiscoverSources {
   };
 }
 
-const RELEASED = ['canva', 'linear', 'monday', 'airtable', 'canva', 'cloudflare', 'datadog'];
+const RELEASED = ['cloudflare', 'linear', 'monday', 'airtable', 'gmail', 'google-drive', 'datadog'];
 
 describe('discover groups', () => {
   it('lists featured and personal connectors under Everyday tools', () => {
     const groups = buildDiscoverGroups(
       sources({
         listings: [
-          listing('canva', { featured: true }),
+          listing('cloudflare', { featured: true }),
           listing('linear', { personalSources: ['calendar'] }),
           listing('monday'),
         ],
       }),
     );
-    expect(groups.everyday.map((row) => row.routeId)).toEqual(['canva', 'linear']);
+    expect(groups.everyday.map((row) => row.routeId)).toEqual(['cloudflare', 'linear']);
     expect(groups.business.map((row) => row.routeId)).toEqual(['monday']);
   });
 
@@ -82,7 +82,9 @@ describe('discover groups', () => {
 
   it('keeps out a connector that cannot be connected from the phone', () => {
     const groups = buildDiscoverGroups(
-      sources({ listings: [listing('canva', { featured: true, connectable: 'needs-setup' })] }),
+      sources({
+        listings: [listing('cloudflare', { featured: true, connectable: 'needs-setup' })],
+      }),
     );
     expect(groups.everyday).toEqual([]);
   });
@@ -91,7 +93,7 @@ describe('discover groups', () => {
     const groups = buildDiscoverGroups(
       sources({
         listings: [
-          listing('canva', { categories: ['Design'] }),
+          listing('cloudflare', { categories: ['Design'] }),
           listing('linear', { categories: ['Data'] }),
         ],
       }),
@@ -118,7 +120,7 @@ describe('discover groups', () => {
       }),
     );
     expect(groups.everyday.map((row) => row.key)).toEqual([
-      'connector:canva',
+      'connector:cloudflare',
       'connector:linear',
       'connector:monday',
       'skill:b',
@@ -163,14 +165,14 @@ describe('discover groups', () => {
   it('marks an installed skill and a connected connector as added', () => {
     const groups = buildDiscoverGroups(
       sources({
-        listings: [listing('canva', { featured: true })],
-        connections: [connection('canva')],
+        listings: [listing('cloudflare', { featured: true })],
+        connections: [connection('cloudflare')],
         skills: [skill('writer', { installs: 5 }), skill('coder')],
         installed: new Set(['writer']),
       }),
     );
     expect(groups.everyday.map((row) => [row.key, row.state])).toEqual([
-      ['connector:canva', 'added'],
+      ['connector:cloudflare', 'added'],
       ['skill:writer', 'added'],
       ['skill:coder', 'add'],
     ]);
@@ -179,8 +181,8 @@ describe('discover groups', () => {
   it('offers the plus again for a connection that needs to be authorized again', () => {
     const groups = buildDiscoverGroups(
       sources({
-        listings: [listing('canva', { featured: true })],
-        connections: [connection('canva', { needsReauthorization: true })],
+        listings: [listing('cloudflare', { featured: true })],
+        connections: [connection('cloudflare', { needsReauthorization: true })],
       }),
     );
     expect(groups.everyday[0]?.state).toBe('add');
@@ -195,7 +197,7 @@ describe('discover groups', () => {
 
   it('shows no connector row when the connections could not be read', () => {
     const groups = buildDiscoverGroups(
-      sources({ listings: [listing('canva', { featured: true })], connections: null }),
+      sources({ listings: [listing('cloudflare', { featured: true })], connections: null }),
     );
     expect(groups.everyday).toEqual([]);
   });

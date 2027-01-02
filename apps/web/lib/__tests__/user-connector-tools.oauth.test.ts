@@ -804,7 +804,7 @@ describe('selective OAuth connector discovery', () => {
   });
 
   it('discovers the canonical released IDs while withholding all other grants before refresh', async () => {
-    const blocked = ['box', 'huggingface', 'paypal', 'io.canva/mcp'];
+    const blocked = ['box', 'huggingface', 'paypal', 'io.cloudflare/mcp'];
     const ids = [...SELECTIVELY_RELEASED_CONNECTOR_IDS, ...blocked];
     mockConfiguredIds.mockReturnValue(new Set(ids));
     mockGrantSummaries.mockResolvedValue(ids.map((connectorId) => ({ connectorId })));

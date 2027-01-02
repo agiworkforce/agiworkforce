@@ -58,7 +58,7 @@ afterEach(() => {
 describe('a released connector that signs in through a provider app', () => {
   it('is not offered, and reads as coming soon, where that app is not set up', () => {
     expect(offeredConnectorIds()).not.toContain('gmail');
-    expect(offeredConnectorIds()).toContain('canva');
+    expect(offeredConnectorIds()).toContain('cloudflare');
     expect(facts().connectorsComingSoon?.split(', ')).toContain('Gmail');
     expect(facts().connectorsConnectable?.split(', ')).not.toContain('Gmail');
   });

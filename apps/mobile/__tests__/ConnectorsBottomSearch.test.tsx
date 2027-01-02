@@ -144,7 +144,7 @@ describe('Connectors directory bottom-anchored search', () => {
       lastRefreshedAt: '2026-07-26T00:00:00.000Z',
     });
     mockFetchDirectory.mockResolvedValue({
-      connectors: [connection('canva', 'Canva'), connection('slack', 'Slack')],
+      connectors: [connection('airtable', 'Airtable'), connection('slack', 'Slack')],
       available: [],
       entries: [],
       policy: null,
@@ -202,7 +202,7 @@ describe('Connectors directory bottom-anchored search', () => {
   it('filters connected rows at once and sends the trimmed search to the registry after the debounce', async () => {
     const screen = render(<CloudConnectorsScreen />);
     await waitFor(() => expect(screen.getByText('Linear')).toBeTruthy());
-    expect(screen.getByText('Canva')).toBeTruthy();
+    expect(screen.getByText('Airtable')).toBeTruthy();
     expect(screen.getByText('Slack')).toBeTruthy();
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
     expect(mockBrowseListings).toHaveBeenLastCalledWith({
@@ -214,7 +214,7 @@ describe('Connectors directory bottom-anchored search', () => {
     fireEvent.changeText(screen.getByLabelText('Search connectors'), '  Slack ');
 
     expect(screen.getByText('Slack')).toBeTruthy();
-    expect(screen.queryByText('Canva')).toBeNull();
+    expect(screen.queryByText('Airtable')).toBeNull();
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
 
     await waitFor(() =>
@@ -226,7 +226,7 @@ describe('Connectors directory bottom-anchored search', () => {
     );
     await waitFor(() => expect(screen.getByText('Slack Standups')).toBeTruthy());
     expect(screen.queryByText('Linear')).toBeNull();
-    expect(screen.queryByText('Canva')).toBeNull();
+    expect(screen.queryByText('Airtable')).toBeNull();
     expect(screen.getByText('Slack')).toBeTruthy();
   });
 
@@ -240,10 +240,10 @@ describe('Connectors directory bottom-anchored search', () => {
       params: { id: 'linear' },
     });
 
-    fireEvent.press(screen.getByRole('button', { name: /^Canva\. Connected / }));
+    fireEvent.press(screen.getByRole('button', { name: /^Airtable\. Connected / }));
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'canva' },
+      params: { id: 'airtable' },
     });
   });
 

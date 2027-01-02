@@ -86,7 +86,7 @@ jest.mock('@/services/preferences', () => ({
 jest.mock('@/services/connectors', () => ({
   fetchConnectorDirectory: jest.fn(async () => ({
     connectors: [{ connectorId: 'gmail', toolConnectorId: 'gmail' }],
-    available: ['gmail', 'canva', 'slack'],
+    available: ['gmail', 'cloudflare', 'slack'],
   })),
 }));
 jest.mock('@/src/features/skills/service', () => ({
@@ -726,25 +726,25 @@ describe('mobile plugins', () => {
         entry({
           id: 'mail',
           name: 'Mail helper',
-          requiredConnectors: ['gmail', 'canva', 'box'],
+          requiredConnectors: ['gmail', 'cloudflare', 'box'],
         }),
       );
       const { findByText, getByText, queryByText, queryByLabelText, getByLabelText } = render(
         <PluginDetailScreen />,
       );
       expect(await findByText('Security scan')).toBeTruthy();
-      expect(getByText('Canva')).toBeTruthy();
-      expect(getByLabelText('Connect Canva')).toBeTruthy();
+      expect(getByText('Cloudflare')).toBeTruthy();
+      expect(getByLabelText('Connect Cloudflare')).toBeTruthy();
       expect(getByText('Gmail')).toBeTruthy();
       expect(getByText('Connected')).toBeTruthy();
       expect(queryByLabelText('Connect Gmail')).toBeNull();
       expect(queryByText(/Slack/)).toBeNull();
       expect(queryByText(/coming soon/i)).toBeNull();
 
-      fireEvent.press(getByLabelText('Connect Canva'));
+      fireEvent.press(getByLabelText('Connect Cloudflare'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/(app)/connectors/[id]',
-        params: { id: 'canva' },
+        params: { id: 'cloudflare' },
       });
     });
 
@@ -767,17 +767,17 @@ describe('mobile plugins', () => {
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
       connectors: [],
-      available: ['canva'],
+      available: ['cloudflare'],
     }));
     mockParams.id = 'mail';
     mockPlugin.mockResolvedValue(
-      entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['canva', 'linear'] }),
+      entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['cloudflare', 'linear'] }),
     );
     const { findByText, getByLabelText, queryByText, queryByLabelText } = render(
       <PluginDetailScreen />,
     );
     expect(await findByText('Security scan')).toBeTruthy();
-    expect(getByLabelText('Connect Canva')).toBeTruthy();
+    expect(getByLabelText('Connect Cloudflare')).toBeTruthy();
     expect(queryByText(/Linear/)).toBeNull();
     expect(queryByLabelText('Connect Linear')).toBeNull();
   });
