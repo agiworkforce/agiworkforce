@@ -100,6 +100,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   createToolCallAccumulator,
+  dropApprovalReads,
   seedToolCallAccumulator,
   accumulateToolCallDelta,
   toolCallList,
@@ -4753,7 +4754,6 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const approving = isApprovingToolDecision(decision);
     patchToolCall({
       approvalDecision: approving ? 'approved' : 'rejected',
-      approvalRead: undefined,
       approvalScope: approving ? decision : undefined,
       approvalGuidance: trimmedGuidance || undefined,
       requiresApproval: true,
@@ -4930,6 +4930,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       agentActivity?.lastSequence ?? -1,
     );
     let unacknowledgedPublicText = '';
+    // Until the server answers, the question may come back and must still show its email.
+    const letGoOfShownMail = () => {
+      for (const call of turn.calls) delete call.mailHash;
+      dropApprovalReads(toolAcc, new Set(turn.calls.map((call) => call.toolCallId)));
+    };
 
     try {
       await resumePausedTurn(
@@ -4938,6 +4943,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           onReconnecting: () => markReconnecting(set, assistantMessageId, true),
           onDelta: (delta: StreamDelta) => {
             if (controller.signal.aborted || !isApprovalAccountCurrent()) return;
+            letGoOfShownMail();
             markReconnecting(set, assistantMessageId, false);
             lastDeltaTimes.set(conversationId, Date.now());
 
@@ -5041,6 +5047,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
           onDone: () => {
             if (!isApprovalAccountCurrent()) return;
+            letGoOfShownMail();
             const finalToolCalls = toolCallList(toolAcc);
             const finalCitations = turnSourcesWithActivity(
               finalToolCalls,

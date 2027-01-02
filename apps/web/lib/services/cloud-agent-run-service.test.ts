@@ -458,6 +458,24 @@ describe('cloud agent run service', () => {
       });
     });
 
+    it('says that an email Tasks cannot show is sent only from the chat', async () => {
+      const call = {
+        id: 'call-1',
+        qualifiedName: 'mcp__gmail__reply',
+        args: { messageId: 'm1', body: 'Yes.' },
+      };
+      vi.mocked(db.query).mockResolvedValueOnce([
+        { ...PENDING_ROW, pending_approval_tool_calls: [call] },
+      ]);
+      const result = await listCloudAgentRuns(db, {
+        userId: 'user-1',
+        states: ['awaiting_input'],
+      });
+      expect(result.runs[0]?.pendingApproval?.toolCalls[0]?.argsPreview).toMatch(
+        /only be sent from the chat.*sends nothing/,
+      );
+    });
+
     it('names each pending call by the hash the approval route accepts', async () => {
       const pause = { sessionId: 'session-1', turnId: 'turn-1', completedSteps: 2 };
       vi.mocked(db.query).mockResolvedValueOnce([

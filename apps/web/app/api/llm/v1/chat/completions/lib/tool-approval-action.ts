@@ -2,11 +2,13 @@ import { createHash } from 'node:crypto';
 
 import {
   isApprovingToolDecision,
+  parseQualifiedMcpToolName,
   type ToolApprovalDecisionWire,
   type ToolApprovalRequestReason,
 } from '@agiworkforce/cloud-contracts';
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
 import { isBrowserCommand } from '@agiworkforce/types';
+import { sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ToolCallGateReason } from './tool-call-gate';
 import { toolPersistsModelText, type ToolRiskTier } from './tool-metadata';
@@ -71,16 +73,23 @@ export function toolApprovalActionHash(
  * showed an id alone leaves the call without a hash, and the tool loop does not send it.
  */
 export function shownContentHashesFor(
-  pending: readonly { id: string; shownContentHash?: string | undefined }[],
+  pending: readonly ToolApprovalActionCall[],
   decisions: readonly Pick<ToolApprovalDecisionWire, 'tool_call_id' | 'mail_hash'>[],
-): { shownContentHashes?: Record<string, string> } {
-  return contentHashes(
-    pending.filter(({ id, shownContentHash }) =>
-      decisions.some(
-        (decision) => decision.tool_call_id === id && decision.mail_hash === shownContentHash,
+): { shownContentHashes?: Record<string, string>; unreadMail?: string[] } {
+  const unread = pending.flatMap(({ id, qualifiedName, args, shownContentHash }) => {
+    const tool = shownContentHash ? null : parseQualifiedMcpToolName(qualifiedName);
+    return tool && sendsMailById(tool.serverId, tool.toolName, args) ? [id] : [];
+  });
+  return {
+    ...contentHashes(
+      pending.filter(({ id, shownContentHash }) =>
+        decisions.some(
+          (decision) => decision.tool_call_id === id && decision.mail_hash === shownContentHash,
+        ),
       ),
     ),
-  );
+    ...(unread.length > 0 ? { unreadMail: unread } : {}),
+  };
 }
 
 /** The emails of calls that were approved before the connector's server asked its own question. */

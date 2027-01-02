@@ -19,7 +19,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal
   },
 }));
 
-const { runScheduledToolLoop } = await import('./scheduled-agent-executor');
+const { approvalToolCalls, runScheduledToolLoop } = await import('./scheduled-agent-executor');
 
 function checkpoint() {
   return {
@@ -75,6 +75,19 @@ describe('a schedule or Slack approval of a cloud computer step', () => {
       ],
       cloudComputerActions: { call_click: 'send' },
     });
+  });
+
+  it('says in the question that an email it cannot show is sent only from the chat', () => {
+    const asked = (qualifiedName: string, args: Record<string, unknown>) =>
+      approvalToolCalls({
+        ...checkpoint(),
+        events: [],
+        pendingToolCalls: [{ id: 'call-1', qualifiedName, args }],
+      } as never)[0]?.summary;
+    expect(asked('mcp__gmail__send_draft', { draft_id: 'r1' })).toMatch(
+      /only be sent from the chat.*sends nothing/,
+    );
+    expect(asked('mcp__gmail__send_message', { to: ['a@example.test'] })).not.toMatch(/chat/);
   });
 
   it('carries no class for a denial', async () => {

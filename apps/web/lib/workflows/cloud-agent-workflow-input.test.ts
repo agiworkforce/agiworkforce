@@ -530,6 +530,7 @@ describe('cloud agent workflow input', () => {
       cloudComputerActions: { 'call-1': 'send' },
       cloudComputerSites: { 'call-1': 'https://forms.example.com' },
       shownContentHashes: { 'call-1': 'a'.repeat(64) },
+      unreadMail: ['call-2'],
       inputResponses: [
         {
           toolCallId: 'call-2',

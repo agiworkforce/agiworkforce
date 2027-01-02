@@ -277,7 +277,7 @@ describe('the question before a draft is sent', () => {
     for (const mailHash of [undefined, 'f'.repeat(64)]) {
       const { connectorExecutor, output } = await answer(saved, mailHash);
       expect(connectorExecutor).not.toHaveBeenCalled();
-      expect(output).toContain('Ask to send it again in the chat on the web');
+      expect(output).toContain('the email was not shown first');
     }
   });
 
@@ -286,7 +286,7 @@ describe('the question before a draft is sent', () => {
     const unread = await ask();
     const refused = await answer(unread.saved, undefined);
     expect(refused.connectorExecutor).not.toHaveBeenCalled();
-    expect(refused.output).toContain('Nothing was sent');
+    expect(refused.output).toContain('Gmail could not be read. Try again.');
 
     const again = await ask();
     const sent = await answer(again.saved, (again.request['mail'] as { hash: string }).hash);

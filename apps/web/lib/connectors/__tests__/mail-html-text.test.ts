@@ -61,6 +61,7 @@ describe('what an HTML email says', () => {
     ['blocks', '<div>'.repeat(5_000)],
     ['drawing links', '<svg>' + '<a href="https://a.example">'.repeat(9_000)],
     ['formatting', Array.from({ length: 30_000 }, (_, at) => `<font size="${at}">`).join('')],
+    ['blocks after an element named like the document', `<documentmock>${'<div>'.repeat(5_000)}`],
     ['line breaks', '<br>'.repeat(30_000)],
     ['held comments', '<!--[if mso]>'.repeat(20_000)],
   ])('stops in time at endless %s and says so', (_case, html) => {

@@ -352,7 +352,7 @@ describe('the action an answer names', () => {
     });
   });
 
-  it('names the email that was shown, whose text the phone then lets go', async () => {
+  it('names the email that was shown, whose text the phone lets go once the server took the answer', async () => {
     const mail: ToolApprovalMail = {
       service: 'Gmail',
       kind: 'draft',
@@ -366,6 +366,9 @@ describe('the action an answer names', () => {
       hash: 'd'.repeat(64),
     };
     const assistantId = await pauseOnCodeApproval(1, HASH, mail);
+    mockStreamResume.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(new Error('The network connection was lost.'));
+    });
     const call = () => lastAssistantMessage()!.toolCalls!.find((t) => t.toolCallId === 'call_0');
     expect(call()?.approvalRead?.mail).toEqual(mail);
     await useChatExecutionStore
@@ -374,6 +377,18 @@ describe('the action an answer names', () => {
 
     expect(mockStreamResume.mock.calls[0]![0]).toMatchObject({
       tool_approvals: [{ action_hash: HASH, mail_hash: mail.hash }],
+    });
+    expect(call()).toMatchObject({ status: 'awaiting-approval', approvalRead: { mail } });
+
+    mockStreamResume.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onDelta({ content: 'Sent.' });
+      callbacks.onDone();
+    });
+    await useChatExecutionStore
+      .getState()
+      .resolveToolApproval(CONV_ID, assistantId, 'call_0', 'approved');
+    expect(mockStreamResume.mock.calls[1]![0]).toMatchObject({
+      tool_approvals: [{ mail_hash: mail.hash }],
     });
     expect(call()?.approvalRead).toBeUndefined();
   });
