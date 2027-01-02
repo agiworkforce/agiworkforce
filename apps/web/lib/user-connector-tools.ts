@@ -141,7 +141,11 @@ import {
   isGmailActionTool,
 } from '@/lib/connectors/gmail-actions';
 import { approvedGmailCall } from '@/lib/connectors/gmail-approval-mail';
-import { gmailMailById } from '@/lib/connectors/gmail-mail-by-id';
+import {
+  MAIL_NOT_SHOWN_MESSAGE,
+  gmailMailById,
+  sendsMailById,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { resolveToolMetadata } from '@/app/api/llm/v1/chat/completions/lib/tool-metadata';
 import {
   CUSTOM_SERVER_PREFIX,
@@ -274,8 +278,8 @@ export interface ConnectorExecOptions {
    */
   refuseRedactedContent?: boolean;
   /**
-   * The email the person approved (`GmailApprovalMail.contentHash`): the call runs only while it
-   * still sends that one.
+   * The email the person approved (`GmailApprovalMail.contentHash`). A send that only names its
+   * email by id never runs without it, and runs only while it still sends that one.
    */
   approvedContentHash?: string;
 }
@@ -3147,7 +3151,10 @@ export function makeUserConnectorExecutor(
         return { handled: true, content: CONFIRMED_CONTENT_REDACTED_MESSAGE, isError: true };
       }
       try {
-        if (serverId === GMAIL_CONNECTOR_ID && options?.approvedContentHash) {
+        if (sendsMailById(serverId, toolName, verdict.value)) {
+          if (!options?.approvedContentHash) {
+            return meter({ handled: true, content: MAIL_NOT_SHOWN_MESSAGE, isError: true });
+          }
           const approved = await approvedGmailCall(
             toolName,
             verdict.value,

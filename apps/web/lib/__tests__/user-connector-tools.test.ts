@@ -568,6 +568,11 @@ describe('makeUserConnectorExecutor', () => {
     approvedGmailCall.mockResolvedValue({ ok: false, result: refused });
     const exec = makeUserConnectorExecutor('user-1', null);
     const options = { approvedContentHash: 'a'.repeat(64) };
+    expect(await exec('gmail', 'send_draft', { draft_id: 'r1' })).toMatchObject({
+      isError: true,
+      content: expect.stringContaining('Nothing was sent'),
+    });
+    expect(approvedGmailCall).not.toHaveBeenCalled();
     expect(await exec('gmail', 'send_draft', { draft_id: 'r1' }, options)).toEqual({
       handled: true,
       ...refused,
