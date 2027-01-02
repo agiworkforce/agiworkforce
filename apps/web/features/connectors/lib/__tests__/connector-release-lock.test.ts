@@ -7,10 +7,10 @@ import {
 } from '../connector-release-lock';
 
 const DETAILS: Record<string, DirectoryDetail> = {
-  notion: {
+  canva: {
     kind: 'connector',
-    id: 'notion',
-    name: 'Notion',
+    id: 'canva',
+    name: 'Canva',
     summary: 'Documents',
     connectableMode: 'connect',
     related: [{ id: 'box', name: 'Box', description: 'Chat', connectableMode: 'connect' }],
@@ -62,9 +62,9 @@ const DETAILS: Record<string, DirectoryDetail> = {
     description: 'Needs one released and one unreleased connector, and ships a server',
     examplePrompts: [],
     connectors: [
-      { id: 'notion', name: 'Notion', connected: false, status: 'not-added' },
+      { id: 'canva', name: 'Canva', connected: false, status: 'not-added' },
       { id: 'box', name: 'Box', connected: false, status: 'not-added' },
-      { id: 'bundled:notion', name: 'notion', connected: false, bundled: true },
+      { id: 'bundled:canva', name: 'canva', connected: false, bundled: true },
     ],
   },
 };
@@ -84,8 +84,8 @@ function adapter(): DirectoryAdapter {
           installNotice: 'Grants read access',
         },
         {
-          id: 'notion',
-          name: 'Notion',
+          id: 'canva',
+          name: 'Canva',
           description: 'Documents',
           connectableMode: 'connect',
           installNotice: 'Grants read access',
@@ -108,8 +108,8 @@ describe('lockConnectorDirectory', () => {
     expect(locked.connectors?.entries).toEqual([
       { id: 'box', name: 'Box', description: 'Chat', connectableMode: 'coming-soon' },
       {
-        id: 'notion',
-        name: 'Notion',
+        id: 'canva',
+        name: 'Canva',
         description: 'Documents',
         connectableMode: 'connect',
         installNotice: 'Grants read access',
@@ -172,9 +172,9 @@ describe('lockConnectorDirectory', () => {
     expect(detail).not.toHaveProperty('connectorsLocked');
     expect(detail).toMatchObject({
       connectors: [
-        { id: 'notion', status: 'not-added' },
+        { id: 'canva', status: 'not-added' },
         { id: 'box', lockedLabel: 'Coming soon' },
-        { id: 'bundled:notion', lockedLabel: 'Coming soon' },
+        { id: 'bundled:canva', lockedLabel: 'Coming soon' },
       ],
     });
     expect(detail).not.toHaveProperty('connectors.0.lockedLabel');
@@ -206,15 +206,15 @@ describe('selective connector directory actions', () => {
   it('delegates only exact released installs and retains the native connection path', async () => {
     const source = adapter();
     const locked = lockConnectorDirectory(source);
-    await locked.install?.('connectors', 'notion');
-    expect(source.install).toHaveBeenCalledExactlyOnceWith('connectors', 'notion');
-    await expect(locked.loadDetail?.('connectors', 'notion')).resolves.toMatchObject({
+    await locked.install?.('connectors', 'canva');
+    expect(source.install).toHaveBeenCalledExactlyOnceWith('connectors', 'canva');
+    await expect(locked.loadDetail?.('connectors', 'canva')).resolves.toMatchObject({
       kind: 'connector',
-      id: 'notion',
+      id: 'canva',
       connectableMode: 'connect',
       related: [{ id: 'box', connectableMode: 'coming-soon' }],
     });
-    locked.requestCredentials?.('connectors', 'notion');
+    locked.requestCredentials?.('connectors', 'canva');
     locked.createEntry?.('connectors');
     expect(source.requestCredentials).not.toHaveBeenCalled();
     expect(source.createEntry).not.toHaveBeenCalled();
@@ -223,12 +223,12 @@ describe('selective connector directory actions', () => {
   it.each([
     'huggingface',
     'paypal',
-    'io.notion/mcp',
-    'dir-notion',
-    'custom-notion',
+    'io.canva/mcp',
+    'dir-canva',
+    'custom-canva',
     'orgmcp-abc123def0',
-    'Notion',
-    ' notion',
+    'Canva',
+    ' canva',
   ])('refuses %s instead of accepting an alias or unknown entry', async (connectorId) => {
     const source = adapter();
     await expect(lockConnectorDirectory(source).install?.('connectors', connectorId)).resolves.toBe(

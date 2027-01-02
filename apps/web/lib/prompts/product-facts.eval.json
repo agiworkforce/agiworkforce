@@ -3,8 +3,8 @@
   "productsComingSoon": "AGI Desktop, AGI Mobile",
   "settingsSections": "Account and billing: Account (holds Security), Billing (holds Referrals), Usage; Settings: General (holds Appearance, Keyboard), Personalization, Capabilities (holds Voice), Notifications, Privacy (holds Safety), Wellbeing (holds Time and focus, Reflect); Workspace and add-ons: Workspace, Plugins (holds Connectors, Skills), Slack app",
   "connectorsPane": "Settings, under Plugins",
-  "connectorsConnectable": "Airtable, Canva, Cloudflare, Datadog, Linear, Monday.com, Notion, Sentry, Todoist",
-  "connectorsComingSoon": "Asana, Box, ClickUp, Confluence, Docusign, Figma, GitHub MCP, Gmail, Google Calendar, Google Contacts, Google Drive, HubSpot, Intercom, Jira, Microsoft 365, Neon, Netlify, PayPal, Plaid, Slack, Square, Stripe, Supabase, Vercel, Zapier",
+  "connectorsConnectable": "Airtable, Canva, Cloudflare, Datadog, Linear, Monday.com",
+  "connectorsComingSoon": "Asana, Box, ClickUp, Confluence, Docusign, Figma, GitHub MCP, Gmail, Google Calendar, Google Contacts, Google Drive, HubSpot, Intercom, Jira, Microsoft 365, Neon, Netlify, Notion, PayPal, Plaid, Sentry, Slack, Square, Stripe, Supabase, Todoist, Vercel, Zapier",
   "connectorNames": [
     "Airtable",
     "Asana",

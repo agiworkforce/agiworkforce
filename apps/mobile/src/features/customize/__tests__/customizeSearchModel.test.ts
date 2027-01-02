@@ -20,13 +20,13 @@ function connection(connectorId: string, name: string, directoryId?: string): Co
 describe('connectorSearchRows', () => {
   it('leaves out a connector that is not released yet', () => {
     const rows = connectorSearchRows({
-      listings: [listing('slack', 'Slack'), listing('notion', 'Notion')],
+      listings: [listing('slack', 'Slack'), listing('canva', 'Canva')],
       connections: [],
       term: 'a',
       bankLinking: false,
     });
     expect(rows).toEqual([
-      expect.objectContaining({ routeId: 'notion', description: 'About Notion' }),
+      expect.objectContaining({ routeId: 'canva', description: 'About Canva' }),
     ]);
   });
 
@@ -47,12 +47,12 @@ describe('connectorSearchRows', () => {
 
   it('opens a connected connector through its connection id', () => {
     const rows = connectorSearchRows({
-      listings: [listing('notion', 'Notion')],
-      connections: [connection('notion-work', 'Notion', 'notion')],
-      term: 'notion',
+      listings: [listing('canva', 'Canva')],
+      connections: [connection('canva-work', 'Canva', 'canva')],
+      term: 'canva',
       bankLinking: false,
     });
-    expect(rows).toEqual([expect.objectContaining({ routeId: 'notion-work' })]);
+    expect(rows).toEqual([expect.objectContaining({ routeId: 'canva-work' })]);
   });
 
   it('adds a connected connector the directory does not list when its name matches', () => {

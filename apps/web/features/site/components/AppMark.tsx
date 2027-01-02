@@ -6,9 +6,6 @@ import {
   siGooglecalendar,
   siGoogledrive,
   siLinear,
-  siNotion,
-  siSentry,
-  siTodoist,
   type SimpleIcon,
 } from 'simple-icons';
 import { SELECTIVELY_RELEASED_CONNECTOR_IDS } from '@agiworkforce/types';
@@ -24,9 +21,6 @@ const MARKS: Partial<Record<ReleasedApp, SimpleIcon>> = {
   'google-calendar': siGooglecalendar,
   'google-drive': siGoogledrive,
   linear: siLinear,
-  notion: siNotion,
-  sentry: siSentry,
-  todoist: siTodoist,
 };
 
 /** Apps that connect today and have an official mark to show, with the server that answers for them. */

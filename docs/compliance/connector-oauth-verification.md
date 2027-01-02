@@ -14,7 +14,7 @@ list exactly, and a new video that shows every scope in full use. Read on 2027-0
 - N2 comes first. Google's Gmail release notes say that since 2026-11-11 its Workspace servers refuse a
   client without the agent mark
   `[source: https://developers.google.com/workspace/gmail/release-notes, read 2027-01-01]`. The new video
-  has to show the marked client.
+  has to show the marked client. It does, and it is on YouTube since 2027-01-02.
 - The request is smaller since 2027-01-01 (D-2027-01-01-03): `calendar.calendarlist.readonly` instead of
   `calendar.readonly`, and no `directory.readonly`. Google's setup page for its Calendar server names the
   two calendar scopes we now ask for
@@ -100,6 +100,11 @@ founder-action entry named.
   mark only that client as agentic" (release notes, entry of 2026-10-12).
 
 ### N2. The Google OAuth client in use is not marked as an agent client (before submission)
+
+**Done on 2027-01-02.** Production uses the new client "AGIWORKFORCE assistant", created on 2027-01-01
+with the agent mark; the new video shows it, and all four connectors completed consent and every tool
+in the video through it on a local server, `users.messages.attachments.get` included. The rest of this
+section is the record of how it was found.
 
 - **Today.** Established on 2026-12-20: the client in use is not marked as an agent client. The
   Google Auth Platform, Clients page of the project "AGI Workforce Connectors", read without

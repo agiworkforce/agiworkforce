@@ -106,7 +106,7 @@ function seedCloud() {
     agent('22222222-2222-4222-8222-222222222222', 'Editor', 'Edits drafts'),
   ]);
   mockBrowse.mockResolvedValue({
-    entries: [listing('notion', 'Notion Calendar', 'Calendar inside Notion')],
+    entries: [listing('canva', 'Canva Calendar', 'Calendar inside Canva')],
     nextCursor: null,
     categories: [],
   });
@@ -167,7 +167,7 @@ describe('customize search', () => {
     const headings = utils.getAllByRole('header').map((node) => node.props.children);
     expect(headings).toEqual(['Skills', 'Connectors', 'Agents', 'Plugins']);
     expect(utils.getByText('calendar-planner')).toBeTruthy();
-    expect(utils.getByText('Notion Calendar')).toBeTruthy();
+    expect(utils.getByText('Canva Calendar')).toBeTruthy();
     expect(utils.getByText('Scheduler')).toBeTruthy();
     expect(utils.queryByText('budget-review')).toBeNull();
     expect(utils.queryByText('Editor')).toBeNull();
@@ -198,10 +198,10 @@ describe('customize search', () => {
       pathname: '/(app)/skills/[name]',
       params: { name: 'calendar-planner' },
     });
-    fireEvent.press(utils.getByLabelText('Notion Calendar. Calendar inside Notion'));
+    fireEvent.press(utils.getByLabelText('Canva Calendar. Calendar inside Canva'));
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'notion' },
+      params: { id: 'canva' },
     });
     fireEvent.press(utils.getByLabelText('Scheduler. Keeps your calendar clear'));
     expect(mockPush).toHaveBeenLastCalledWith({
@@ -260,18 +260,18 @@ describe('customize search', () => {
     const field = await openSearch(utils);
     fireEvent.changeText(field, 'calendar');
     expect(await utils.findByText('Team Calendar')).toBeTruthy();
-    expect(utils.getByText('Notion Calendar')).toBeTruthy();
+    expect(utils.getByText('Canva Calendar')).toBeTruthy();
 
     mockBrowse.mockReturnValue(new Promise(() => undefined));
     mockPluginDirectory.mockReturnValue(new Promise(() => undefined));
     fireEvent.changeText(field, 'zzzz');
     expect(utils.queryByText('Team Calendar')).toBeNull();
-    expect(utils.queryByText('Notion Calendar')).toBeNull();
+    expect(utils.queryByText('Canva Calendar')).toBeNull();
 
     await waitFor(() => expect(mockPluginDirectory).toHaveBeenCalledTimes(2));
     await act(async () => {});
     expect(utils.queryByText('Team Calendar')).toBeNull();
-    expect(utils.queryByText('Notion Calendar')).toBeNull();
+    expect(utils.queryByText('Canva Calendar')).toBeNull();
     expect(utils.queryByText(/^Nothing matches/)).toBeNull();
   });
 

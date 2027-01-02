@@ -126,14 +126,14 @@ describe('useConnectors, OAuth grants', () => {
               needsReauthorization: false,
             },
             {
-              connectorId: 'notion',
+              connectorId: 'canva',
               connectedAt: '2026-07-01T00:00:00.000Z',
               source: 'oauth',
               scopes: ['read_content'],
               needsReauthorization: true,
             },
           ],
-          available: ['linear', 'notion'],
+          available: ['linear', 'canva'],
         }),
       ),
     );
@@ -144,7 +144,7 @@ describe('useConnectors, OAuth grants', () => {
     expect(result.current.sources['linear']).toBe('oauth');
     expect(result.current.grantedScopes['linear']).toEqual(['read', 'write:issue']);
     expect(result.current.needsReauthorizationIds.has('linear')).toBe(false);
-    expect(result.current.needsReauthorizationIds.has('notion')).toBe(true);
+    expect(result.current.needsReauthorizationIds.has('canva')).toBe(true);
     expect(result.current.availableIds.has('linear')).toBe(true);
   });
 
@@ -176,10 +176,10 @@ describe('useConnectors, OAuth grants', () => {
           connectors: [
             { connectorId: 'linear', source: 'oauth' },
             {
-              connectorId: 'io.sentry/mcp',
+              connectorId: 'io.datadog/mcp',
               toolConnectorId: 'custom-abc123def0',
               source: 'custom',
-              name: 'Sentry',
+              name: 'Datadog',
             },
             {
               connectorId: 'ch.cowork24/booking',
@@ -197,7 +197,7 @@ describe('useConnectors, OAuth grants', () => {
 
     expect(result.current.toolConnectorIds).toEqual({
       linear: 'linear',
-      'io.sentry/mcp': 'custom-abc123def0',
+      'io.datadog/mcp': 'custom-abc123def0',
       'ch.cowork24/booking': 'dir-0123456789ab',
     });
   });
@@ -792,19 +792,19 @@ describe('useBrokerOutcome', () => {
   });
 
   it.each([
-    ['connected', 'success', 'Notion is connected.'],
-    ['denied', 'error', 'Authorization for Notion was declined. Nothing was connected.'],
-    ['failed', 'error', 'Notion did not finish authorizing. Try connecting it again.'],
+    ['connected', 'success', 'Canva is connected.'],
+    ['denied', 'error', 'Authorization for Canva was declined. Nothing was connected.'],
+    ['failed', 'error', 'Canva did not finish authorizing. Try connecting it again.'],
     [
       'invalid_state',
       'error',
-      'The authorization for Notion expired before it completed. Start the connection again.',
+      'The authorization for Canva expired before it completed. Start the connection again.',
     ],
-    ['unavailable', 'error', 'Notion cannot be connected right now. Try again later.'],
-    ['error', 'error', 'Something went wrong connecting Notion. Try again.'],
-    ['open', 'info', 'Notion needs no authorization and is ready to use.'],
+    ['unavailable', 'error', 'Canva cannot be connected right now. Try again later.'],
+    ['error', 'error', 'Something went wrong connecting Canva. Try again.'],
+    ['open', 'info', 'Canva needs no authorization and is ready to use.'],
   ])('announces %s', (status, tone, message) => {
-    stubLocation(`https://app.example.com/chat?connector=notion&status=${status}`);
+    stubLocation(`https://app.example.com/chat?connector=canva&status=${status}`);
     const onConnected = vi.fn();
 
     renderHook(() => useBrokerOutcome(onConnected));
@@ -825,7 +825,7 @@ describe('useBrokerOutcome', () => {
   });
 
   it('clears the outcome params so a reload does not replay the toast', () => {
-    stubLocation('https://app.example.com/chat?connector=notion&status=denied&tab=all');
+    stubLocation('https://app.example.com/chat?connector=canva&status=denied&tab=all');
 
     renderHook(() => useBrokerOutcome(vi.fn()));
 
@@ -843,7 +843,7 @@ describe('useBrokerOutcome', () => {
   });
 
   it('clears an unknown status without announcing anything', () => {
-    stubLocation('https://app.example.com/chat?connector=notion&status=weird');
+    stubLocation('https://app.example.com/chat?connector=canva&status=weird');
 
     renderHook(() => useBrokerOutcome(vi.fn()));
 
@@ -871,7 +871,7 @@ describe('useConnectors, deployment setup requirements', () => {
       vi.fn().mockResolvedValue(
         jsonResponse(200, {
           connectors: [],
-          available: ['notion'],
+          available: ['canva'],
           setup: {
             gmail: {
               kind: 'oauth-client-pair',
@@ -889,7 +889,7 @@ describe('useConnectors, deployment setup requirements', () => {
     expect(result.current.setupRequirements['gmail']?.message).toBe(
       'Connecting Gmail needs setup by the operator of this deployment.',
     );
-    expect(result.current.setupRequirements['notion']).toBeUndefined();
+    expect(result.current.setupRequirements['canva']).toBeUndefined();
   });
 });
 
@@ -943,13 +943,13 @@ describe('useBrokerOutcome for a directory record', () => {
     ['unknown', 'the approvals you saved for it were cleared'],
   ])('says what became of a replaced account (%s)', (previous, sentence) => {
     stubLocation(
-      `https://app.example.com/chat?connector=notion&status=connected&previous=${previous}`,
+      `https://app.example.com/chat?connector=canva&status=connected&previous=${previous}`,
     );
     const onConnected = vi.fn();
 
     renderHook(() => useBrokerOutcome(onConnected));
 
-    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Notion is connected. '));
+    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Canva is connected. '));
     expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining(sentence));
     expect(onConnected).toHaveBeenCalledTimes(1);
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
@@ -958,16 +958,16 @@ describe('useBrokerOutcome for a directory record', () => {
   it.each(['constructor', 'toString'])(
     'takes no built-in name from the address for an outcome or an account state (%s)',
     (name) => {
-      stubLocation(`https://app.example.com/chat?connector=notion&status=${name}`);
+      stubLocation(`https://app.example.com/chat?connector=canva&status=${name}`);
       renderHook(() => useBrokerOutcome(vi.fn()));
       expect(toastSuccess).not.toHaveBeenCalled();
       expect(toastError).not.toHaveBeenCalled();
 
       stubLocation(
-        `https://app.example.com/chat?connector=notion&status=connected&previous=${name}`,
+        `https://app.example.com/chat?connector=canva&status=connected&previous=${name}`,
       );
       renderHook(() => useBrokerOutcome(vi.fn()));
-      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Notion is connected.');
+      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Canva is connected.');
     },
   );
 
@@ -1038,7 +1038,7 @@ describe('a connector sign-in the server refused before it began', () => {
   }
 
   it('names the plan as the reason and offers Upgrade', () => {
-    stubLocation('https://app.example.com/chat?connector=notion&status=policy_blocked');
+    stubLocation('https://app.example.com/chat?connector=canva&status=policy_blocked');
     const wrapper = ({ children }: { children: ReactNode }) => (
       <CapabilityProvider
         platform="web"
@@ -1055,7 +1055,7 @@ describe('a connector sign-in the server refused before it began', () => {
     renderHook(() => useBrokerOutcome(vi.fn()), { wrapper });
 
     const refusal = lastRefusal();
-    expect(refusal.message).toContain('Notion was not connected.');
+    expect(refusal.message).toContain('Canva was not connected.');
     expect(refusal.message).toContain('Your current plan does not include this.');
     expect(refusal.action.label).toBe('Upgrade');
   });
@@ -1088,7 +1088,7 @@ describe('a connector sign-in the server refused before it began', () => {
 
   it('points to the connector page for a workspace rule or an unconfirmed email', () => {
     const location = stubLocation(
-      'https://app.example.com/chat?connector=notion&status=policy_blocked',
+      'https://app.example.com/chat?connector=canva&status=policy_blocked',
     );
 
     renderHook(() => useBrokerOutcome(vi.fn()));
@@ -1100,7 +1100,7 @@ describe('a connector sign-in the server refused before it began', () => {
     expect(refusal.action.label).toBe('See why');
     refusal.action.onClick();
     expect((window.location as unknown as { hash: string }).hash).toBe(
-      '#settings/customize-connectors/browse/notion',
+      '#settings/customize-connectors/browse/canva',
     );
     expect(location).toBeDefined();
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');

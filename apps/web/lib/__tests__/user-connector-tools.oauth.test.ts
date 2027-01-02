@@ -804,7 +804,7 @@ describe('selective OAuth connector discovery', () => {
   });
 
   it('discovers the canonical released IDs while withholding all other grants before refresh', async () => {
-    const blocked = ['box', 'huggingface', 'paypal', 'io.notion/mcp'];
+    const blocked = ['box', 'huggingface', 'paypal', 'io.canva/mcp'];
     const ids = [...SELECTIVELY_RELEASED_CONNECTOR_IDS, ...blocked];
     mockConfiguredIds.mockReturnValue(new Set(ids));
     mockGrantSummaries.mockResolvedValue(ids.map((connectorId) => ({ connectorId })));
@@ -1245,7 +1245,7 @@ describe('callConnectorServerTool', () => {
     expect(mockConnectMcpServer).not.toHaveBeenCalled();
   });
 
-  it('sends a Gmail draft through the server send_message tool from the shared executor', async () => {
+  it('sends no Gmail draft that is named only by its id and was not shown', async () => {
     mockConfiguredIds.mockReturnValue(new Set(['gmail']));
     mockGrantSummaries.mockResolvedValue([{ connectorId: 'gmail' }]);
     mockResolveAccessToken.mockResolvedValue({
@@ -1264,9 +1264,8 @@ describe('callConnectorServerTool', () => {
       draft_id: 'draft-1',
     });
 
-    expect(result).toMatchObject({ handled: true, isError: false });
-    expect(JSON.parse(result.content)).toEqual({ sent: true, messageId: 'm-9', threadId: 't-9' });
-    expect(callTool).toHaveBeenCalledOnce();
-    expect(callTool).toHaveBeenCalledWith('send_message', { draftId: 'draft-1' });
+    expect(result).toMatchObject({ handled: true, isError: true });
+    expect(result.content).toContain('the email was not shown first');
+    expect(callTool).not.toHaveBeenCalled();
   });
 });

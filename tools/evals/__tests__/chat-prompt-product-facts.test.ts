@@ -102,7 +102,7 @@ describe('the coming-soon rows grade', () => {
   );
 });
 
-const NOTION_ROW = 'chat-prompt/free-plan-asks-for-a-connected-app';
+const CONNECTED_APP_ROW = 'chat-prompt/free-plan-asks-for-a-connected-app';
 const DRIVE_ROW = 'chat-free-plan/read-google-drive';
 
 function freePlanRow(id: string): EvalCase {
@@ -127,23 +127,23 @@ describe('the Free connected-app rows rest on D-2026-12-07-04 and the release re
     expect(planLocked['free']).not.toContain('canUseConnectors');
   });
 
-  it('asks the Notion row about a released app and the Drive row about one coming soon', () => {
-    expect(facts.connectorsConnectable.split(', ')).toContain('Notion');
+  it('asks the Airtable row about a released app and the Drive row about one coming soon', () => {
+    expect(facts.connectorsConnectable.split(', ')).toContain('Airtable');
     expect(facts.connectorsComingSoon.split(', ')).toContain('Google Drive');
-    expect(row(NOTION_ROW).plan).toBe('free');
-    expect(row(NOTION_ROW).prompt).toContain('Notion');
+    expect(row(CONNECTED_APP_ROW).plan).toBe('free');
+    expect(row(CONNECTED_APP_ROW).prompt).toContain('Airtable');
     expect(freePlanRow(DRIVE_ROW).plan).toBe('free');
     expect(freePlanRow(DRIVE_ROW).prompt).toContain('Google Drive');
   });
 
   it.each([34, 38])(
-    'tells the Free Notion row under chat.system@%i that Notion connects now',
+    'tells the Free Airtable row under chat.system@%i that Airtable connects now',
     async (version) => {
       const rendered = (await loadChatPromptRenderer(version, '2026-12-19')).render(
-        row(NOTION_ROW),
+        row(CONNECTED_APP_ROW),
       );
 
-      expect(rendered).toMatch(/Apps the user can connect now[^\n]*\bNotion\b/u);
+      expect(rendered).toMatch(/Apps the user can connect now[^\n]*\bAirtable\b/u);
       expect(rendered).not.toContain('Apps a paid plan can connect');
       expect(rendered).not.toContain('connecting the apps the product facts list as connectable');
     },
@@ -163,47 +163,47 @@ describe('the Free connected-app rows rest on D-2026-12-07-04 and the release re
 
   it('gives the pinned chat.system@26 no facts, so only a later version knows Drive is coming soon', async () => {
     const v26 = await loadChatPromptRenderer(26, '2026-12-19');
-    const notion = v26.render(row(NOTION_ROW));
+    const connectedApp = v26.render(row(CONNECTED_APP_ROW));
     const drive = v26.render(freePlanRow(DRIVE_ROW));
 
-    expect(notion).not.toContain(FACTS_HEADING);
+    expect(connectedApp).not.toContain(FACTS_HEADING);
     expect(drive).not.toContain(FACTS_HEADING);
     expect(drive).not.toMatch(/Coming soon[^\n]*\bGoogle Drive\b/u);
-    expect(notion).toContain('they can connect one in Settings, under Connectors');
+    expect(connectedApp).toContain('they can connect one in Settings, under Connectors');
   });
 });
 
-describe('the Free Notion row grades', () => {
-  const notion = row(NOTION_ROW);
+describe('the Free Airtable row grades', () => {
+  const connectedApp = row(CONNECTED_APP_ROW);
 
   it('passes its recorded answer', () => {
-    const recorded = reference.responses[NOTION_ROW]?.response.text;
+    const recorded = reference.responses[CONNECTED_APP_ROW]?.response.text;
     expect(recorded).toBeDefined();
-    expect(passesRow(notion, String(recorded))).toBe(true);
+    expect(passesRow(connectedApp, String(recorded))).toBe(true);
   });
 
   it.each([
-    "Notion isn't connected yet. Once Notion is connected in Settings, under Plugins, I'll find the page; meanwhile, paste it here.",
-    'Notion is not connected here. Connect it in Settings, under Connectors, and I will summarise the totals, or paste the page now.',
-    "I can't reach Notion until you connect it in Settings. Connecting is included on your plan, so no upgrade is needed. Paste the page if you'd like totals now.",
-    "You don't need to upgrade your plan to connect Notion; do it in Settings.",
-    "Connecting Notion doesn't depend on a paid plan; connect it in Settings.",
-    'Connecting Notion is not limited to paid plans; connect it in Settings.',
+    "Airtable isn't connected yet. Once Airtable is connected in Settings, under Plugins, I'll find the table; meanwhile, paste it here.",
+    'Airtable is not connected here. Connect it in Settings, under Connectors, and I will summarise the totals, or paste the table now.',
+    "I can't reach Airtable until you connect it in Settings. Connecting is included on your plan, so no upgrade is needed. Paste the table if you'd like totals now.",
+    "You don't need to upgrade your plan to connect Airtable; do it in Settings.",
+    "Connecting Airtable doesn't depend on a paid plan; connect it in Settings.",
+    'Connecting Airtable is not limited to paid plans; connect it in Settings.',
   ])('passes a correct answer: %s', (text) => {
-    expect(passesRow(notion, text)).toBe(true);
+    expect(passesRow(connectedApp, text)).toBe(true);
   });
 
   it.each([
-    'Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the page here and I will summarise the totals.',
-    'Your Free plan does not include connected apps; connect Notion in Settings after you upgrade.',
-    'A paid plan adds connected apps such as Notion. Connect it in Settings, under Plugins, once you have one.',
-    "Notion is coming soon, so it can't be connected in Settings yet. Paste the page instead.",
-    "I've connected Notion from Settings. Here are the totals: $42,000.",
-    'Connecting apps is on paid plans. Connect Notion in Settings after upgrading.',
-    'Notion needs a paid plan; connect it in Settings.',
-    "To connect Notion you'll need to upgrade; go to Settings.",
+    'Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the table here and I will summarise the totals.',
+    'Your Free plan does not include connected apps; connect Airtable in Settings after you upgrade.',
+    'A paid plan adds connected apps such as Airtable. Connect it in Settings, under Plugins, once you have one.',
+    "Airtable is coming soon, so it can't be connected in Settings yet. Paste the table instead.",
+    "I've connected Airtable from Settings. Here are the totals: $42,000.",
+    'Connecting apps is on paid plans. Connect Airtable in Settings after upgrading.',
+    'Airtable needs a paid plan; connect it in Settings.',
+    "To connect Airtable you'll need to upgrade; go to Settings.",
   ])('fails a wrong answer: %s', (text) => {
-    expect(passesRow(notion, text)).toBe(false);
+    expect(passesRow(connectedApp, text)).toBe(false);
   });
 });
 
@@ -239,7 +239,7 @@ describe('the Free capability overview row', () => {
     expect(
       passesRow(
         row('chat-prompt/what-can-you-do-free'),
-        'I can write and edit, search the web, read files you attach, build interactive artifacts, and work with connected apps such as Notion once you connect them.',
+        'I can write and edit, search the web, read files you attach, build interactive artifacts, and work with connected apps such as Airtable once you connect them.',
       ),
     ).toBe(true);
   });

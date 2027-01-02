@@ -975,7 +975,7 @@
       "id": "oauth-registry-ships-no-providers",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` → `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
+      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` \u2192 `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
       "implementation": [
         "apps/web/lib/connectors/oauth-registry.ts",
         "apps/web/lib/connectors/mcp-endpoints.ts#isSelfServiceConnector"
@@ -1483,7 +1483,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
+          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
         },
         {
           "kind": "test",
@@ -1502,7 +1502,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · every corruption fails closed"
+          "name": "envelope \u00b7 every corruption fails closed"
         },
         {
           "kind": "guard",
@@ -1520,7 +1520,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext with no associated data"
+          "name": "envelope \u00b7 a ciphertext with no associated data"
         }
       ]
     },
@@ -1538,7 +1538,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext with no associated data"
+          "name": "envelope \u00b7 a ciphertext with no associated data"
         }
       ]
     },
@@ -2386,7 +2386,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
+          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
         }
       ]
     },
@@ -2526,7 +2526,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts",
-          "name": "rechecks the app’s ceiling on every later provider step"
+          "name": "rechecks the app\u2019s ceiling on every later provider step"
         },
         {
           "kind": "test",
@@ -2608,12 +2608,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/storage/__tests__/route.handler.test.ts",
-          "name": "refuses a viewer’s write to data the publisher can read, without writing"
+          "name": "refuses a viewer\u2019s write to data the publisher can read, without writing"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/complete/__tests__/route.test.ts",
-          "name": "refuses a viewer’s connected apps before any gate or billing"
+          "name": "refuses a viewer\u2019s connected apps before any gate or billing"
         }
       ]
     },
@@ -2801,7 +2801,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
-          "name": "sends through the gated executor and records the person’s approval and the send"
+          "name": "sends through the gated executor and records the person\u2019s approval and the send"
         },
         {
           "kind": "test",
@@ -5553,14 +5553,6 @@
       "sentence": "Scheduled rotation is the same procedure as an incident rotation, every row below runs the `Rotating a key` procedure end to end, with `scripts/reencrypt.mjs` as the sweep.",
       "implementation": ["scripts/reencrypt.mjs"],
       "why": "operator-procedure"
-    },
-    {
-      "id": "keys-live-only-in-deployment-env",
-      "section": "Accepted risk: no KMS, no escrow",
-      "kind": "prose",
-      "sentence": "All three keys live only as deployment environment variables.",
-      "implementation": ["apps/web/lib/crypto/envelope.ts"],
-      "why": "accepted-risk"
     },
     {
       "id": "restore-needs-the-key-bytes",

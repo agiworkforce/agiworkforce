@@ -1452,10 +1452,9 @@ Accepted by: Platform lead
 Reviewed: 2026-08-17
 Next review: with the 2027-08-17 rotation
 
-All three keys live only as deployment environment variables. One of them,
-`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, is recorded as absent from production so far
-(`docs/runbooks/connector-oauth-apps.md`). There is no KMS,
-no hardware-backed custody, and no escrow copy outside the deployment provider.
+All three keys live as deployment environment variables. There is no KMS, no hardware-backed
+custody, and no escrow copy outside the deployment provider, except that the founder keeps a copy
+of `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, which production has had since 2027-01-02.
 This describes production today, on Vercel. The planned move to our own machine
 puts the same variables in `/etc/agi-host` inside that machine
 (`docs/runbooks/self-host.md`), so this acceptance needs a new review before the

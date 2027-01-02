@@ -78,9 +78,9 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
         description: 'email search, reading, sending, and drafts',
       },
       {
-        id: 'notion',
-        label: 'Notion',
-        name: 'Notion',
+        id: 'canva',
+        label: 'Canva',
+        name: 'Canva',
         iconBg: 'from-neutral-500 to-neutral-600',
         iconText: 'N',
         description: 'page and database reads and writes',
@@ -683,9 +683,9 @@ describe('ComposerPlusMenu with selective release', () => {
       description: 'message posting and channel reads',
     },
     {
-      id: 'notion',
-      label: 'Notion',
-      name: 'Notion',
+      id: 'canva',
+      label: 'Canva',
+      name: 'Canva',
       iconBg: 'from-neutral-500 to-neutral-600',
       iconText: 'N',
       description: 'page and database reads and writes',
@@ -694,8 +694,8 @@ describe('ComposerPlusMenu with selective release', () => {
   it('offers only the released connector while keeping custom setup locked', () => {
     const { props } = renderMenu({ connectorsSubmenuOpen: true, connectors: withUnreleased });
     expect(screen.queryByRole('menuitemcheckbox', { name: 'Box' })).toBeNull();
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Notion' }));
-    expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('notion', false);
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Canva' }));
+    expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('canva', false);
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
   });

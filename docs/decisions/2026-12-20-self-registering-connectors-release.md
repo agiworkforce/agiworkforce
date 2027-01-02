@@ -101,3 +101,10 @@ this record.
     local proof leaves unseen is production's own registration with each vendor and the callback
     on the production host; the first production connect of each shows that. Setting the key
     before the proof releases the thirteen at the level above.
+
+- **D-2027-01-02-01 Ten connectors open in production; Notion, Sentry and Todoist wait.** Decided by the
+  founder on 2027-01-02. Open on every plan: Gmail, Google Calendar, Google Contacts, Google Drive,
+  Airtable, Canva, Cloudflare, Datadog, Linear and monday, each connected end to end on a local server
+  before. Notion, Sentry and Todoist leave `SELECTIVELY_RELEASED_CONNECTOR_IDS`, because nobody finished
+  a sign-in at the vendor for them; each returns after one recorded run. The token key is set in
+  production with that deployment. This ends the "thirteen" of D-2026-12-20-02.

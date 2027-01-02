@@ -79,7 +79,7 @@ describe('chat.system@33', () => {
 
     expect(prompt).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
     expect(prompt).toContain('never put it down to their plan or offer an upgrade for it');
-    expect(prompt).toMatch(/Apps a paid plan can connect, in Settings, under [^:]+: [^\n]*Notion/u);
+    expect(prompt).toMatch(/Apps a paid plan can connect, in Settings, under [^:]+: [^\n]*Canva/u);
     expect(prompt).not.toContain('No app can be connected');
   });
 

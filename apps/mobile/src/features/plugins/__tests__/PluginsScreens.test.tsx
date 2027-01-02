@@ -86,7 +86,7 @@ jest.mock('@/services/preferences', () => ({
 jest.mock('@/services/connectors', () => ({
   fetchConnectorDirectory: jest.fn(async () => ({
     connectors: [{ connectorId: 'gmail', toolConnectorId: 'gmail' }],
-    available: ['gmail', 'notion', 'slack'],
+    available: ['gmail', 'canva', 'slack'],
   })),
 }));
 jest.mock('@/src/features/skills/service', () => ({
@@ -726,25 +726,25 @@ describe('mobile plugins', () => {
         entry({
           id: 'mail',
           name: 'Mail helper',
-          requiredConnectors: ['gmail', 'notion', 'box'],
+          requiredConnectors: ['gmail', 'canva', 'box'],
         }),
       );
       const { findByText, getByText, queryByText, queryByLabelText, getByLabelText } = render(
         <PluginDetailScreen />,
       );
       expect(await findByText('Security scan')).toBeTruthy();
-      expect(getByText('Notion')).toBeTruthy();
-      expect(getByLabelText('Connect Notion')).toBeTruthy();
+      expect(getByText('Canva')).toBeTruthy();
+      expect(getByLabelText('Connect Canva')).toBeTruthy();
       expect(getByText('Gmail')).toBeTruthy();
       expect(getByText('Connected')).toBeTruthy();
       expect(queryByLabelText('Connect Gmail')).toBeNull();
       expect(queryByText(/Slack/)).toBeNull();
       expect(queryByText(/coming soon/i)).toBeNull();
 
-      fireEvent.press(getByLabelText('Connect Notion'));
+      fireEvent.press(getByLabelText('Connect Canva'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/(app)/connectors/[id]',
-        params: { id: 'notion' },
+        params: { id: 'canva' },
       });
     });
 
@@ -767,17 +767,17 @@ describe('mobile plugins', () => {
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
       connectors: [],
-      available: ['notion'],
+      available: ['canva'],
     }));
     mockParams.id = 'mail';
     mockPlugin.mockResolvedValue(
-      entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['notion', 'linear'] }),
+      entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['canva', 'linear'] }),
     );
     const { findByText, getByLabelText, queryByText, queryByLabelText } = render(
       <PluginDetailScreen />,
     );
     expect(await findByText('Security scan')).toBeTruthy();
-    expect(getByLabelText('Connect Notion')).toBeTruthy();
+    expect(getByLabelText('Connect Canva')).toBeTruthy();
     expect(queryByText(/Linear/)).toBeNull();
     expect(queryByLabelText('Connect Linear')).toBeNull();
   });

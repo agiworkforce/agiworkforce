@@ -93,9 +93,9 @@ describe('selected connector eligibility', () => {
     'figma',
     'huggingface',
     'paypal',
-    'dir-notion',
-    'custom-notion',
-    'org-notion',
+    'dir-canva',
+    'custom-canva',
+    'org-canva',
     null,
   ])('refuses %j admission before reading the kill switch', async (connectorId) => {
     await expect(
@@ -123,13 +123,13 @@ describe('selected connector eligibility', () => {
         organizationId: null,
         planTier: 'free',
         surface: 'web',
-        connectorId: 'notion',
+        connectorId: 'canva',
       }),
     ).resolves.toBe(true);
     expect(readKillSwitchGate).toHaveBeenCalledWith(expect.objectContaining({ plan: 'free' }));
   });
 
-  it.each(['slack', 'custom-notion', null])(
+  it.each(['slack', 'custom-canva', null])(
     'still refuses a Free account %j while it is not released',
     async (connectorId) => {
       await expect(
@@ -160,7 +160,7 @@ describe('selected connector eligibility', () => {
           userId: USER,
           organizationId: null,
           planTier,
-          connectorId: 'notion',
+          connectorId: 'canva',
         }),
       ).resolves.toBe(false);
       expect(readKillSwitchGate).not.toHaveBeenCalled();
