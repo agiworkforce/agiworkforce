@@ -82,6 +82,20 @@ describe('an email the call only names by id', () => {
     expect(view.content[0]?.text).toBe('<b>Hi</b> \ufffdgnp.exe');
   });
 
+  it('marks characters nobody can see, and leaves the ones a script is written with', () => {
+    const mail = {
+      ...DRAFT_MAIL,
+      to: ['ada@exam\u200bple.com'],
+      subject: 'Le\u200dase',
+      text: '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 👩\u200d🔧',
+      files: ['terms\u2060.pdf'],
+    };
+    const view = toolApprovalActionView({ draft_id: 'r1' }, { mail });
+    expect(view.recipients[0]?.value).toBe('ada@exam\ufffdple.com');
+    expect(view.content.map(({ text }) => text)).toEqual(['Le\ufffdase', mail.text]);
+    expect(view.otherRows[0]?.value).toBe('terms\ufffd.pdf');
+  });
+
   it('reads the mail from the request and drops one that is malformed', () => {
     expect(readToolApprovalRequestContext({ mail: DRAFT_MAIL }).mail).toEqual(DRAFT_MAIL);
     expect(readToolApprovalRequestContext({ mail: { ...DRAFT_MAIL, to: 'ada' } }).mail).toBe(
