@@ -197,7 +197,7 @@ function messageTexts(message: TurnMessage): string[] {
 // from the person's own text, as `https://<host>/` and, where they wrote a path
 // or query after it, as that address too. `collectContextUrls` trims its end.
 const BARE_ADDRESS =
-  /(?<![\w@./:-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(?![\w-]|\.[a-z0-9])([/?][^\s<>"'`]*)?/gi;
+  /(?<![\p{L}\p{N}_@./:-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])([/?][^\s<>"'`]*)?/gu;
 
 function bareAddressUrls(text: string): string[] {
   return [...text.matchAll(BARE_ADDRESS)].flatMap(([, host, rest]) => {

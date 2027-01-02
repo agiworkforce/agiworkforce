@@ -90,6 +90,13 @@ describe('the URLs the person showed the run (S-F122)', () => {
     }
   });
 
+  it.each(['bücher.de/angebote', 'example.com\u00fc/x', 'shop.bücher.de'])(
+    'never makes another site out of a part of %s',
+    (written) => {
+      expect(capturePersonShownUrls([{ role: 'user', content: `Open ${written}` }])).toEqual([]);
+    },
+  );
+
   it('reads the text parts of a message that also carries an attachment', () => {
     const message: Message = {
       role: 'user',
