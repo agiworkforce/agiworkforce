@@ -3214,6 +3214,62 @@
       ]
     },
     {
+      "id": "page-fetch-beside-connectors-keeps-the-provider-rule",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "There it keeps the provider's rule (`fetchStandsInForProvider`): an address the person wrote or a search returned opens, any other asks, and an unattended run that cannot pause refuses it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts",
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#capturePersonShownUrls"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.connector-step.test.ts",
+          "name": "opens at an address the person wrote"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.connector-step.test.ts",
+          "name": "opens at an address a search of the provider returned"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.connector-step.test.ts",
+          "name": "does not open at any other address without a person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.connector-step.test.ts",
+          "name": "follows the usual rule again once a connector result is in the chat"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.test.ts",
+          "name": "never makes another site out of a part of %s"
+        }
+      ]
+    },
+    {
+      "id": "mail-card-sends-only-what-it-shows",
+      "section": "1.1c Person-initiated email send",
+      "kind": "prose",
+      "sentence": "A card that stands for a Gmail draft updates it, reads it back whole and sends it only when its recipients, subject and text are the card's and it holds no file, since the card shows none.",
+      "implementation": ["apps/web/lib/connectors/gmail-actions.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/gmail-send-composed-email.test.ts",
+          "name": "does not send a draft that after the update %s"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/gmail-send-composed-email.test.ts",
+          "name": "does not send a draft that holds %s the card does not show"
+        }
+      ]
+    },
+    {
       "id": "mail-by-id-is-read-for-the-question",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
