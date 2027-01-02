@@ -309,8 +309,12 @@ function lastSummary(
   return undefined;
 }
 
+/** What a run that failed says of itself: a step that only waits for a permission is not why. */
 function finalSummary(activity: AgentActivityState): string | undefined {
-  return lastSummary(activity, () => true);
+  return lastSummary(
+    activity,
+    (entry) => entry.kind !== 'tool' || permissionRequestFor(entry) === null,
+  );
 }
 
 function labelForActivity(

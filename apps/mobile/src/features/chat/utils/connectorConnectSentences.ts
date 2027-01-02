@@ -4,6 +4,7 @@ import {
   connectorNeedsPermission,
 } from '@agiworkforce/cloud-contracts';
 import { readConnectorConnectRequest, type ConnectorConnectRequest } from '@agiworkforce/types';
+import { sayInChat } from '@/src/i18n/chatWords';
 import type { ToolCall } from '@/types/chat';
 
 function connectRequestIn(
@@ -28,7 +29,7 @@ export function connectorStepFailureSentence(params: {
 }): string | null {
   if (!params.failed) return null;
   const request = connectRequestIn(params.toolName, params.texts);
-  return request ? connectorConnectExplanation(request) : null;
+  return request ? connectorConnectExplanation(request, sayInChat) : null;
 }
 
 /** The line of a step that waits for a permission the person has not given; it did not fail. */
@@ -36,6 +37,6 @@ export function missingPermissionSentence(tool: ToolCall): string | null {
   if (tool.status !== 'failed') return null;
   const request = connectRequestIn(tool.name, [tool.output]);
   return request && asksForMorePermission(request)
-    ? connectorNeedsPermission(request.connectorName)
+    ? connectorNeedsPermission(request.connectorName, sayInChat)
     : null;
 }

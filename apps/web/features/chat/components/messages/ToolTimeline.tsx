@@ -201,6 +201,20 @@ interface EntryGroup {
   entries: ToolEntry[];
 }
 
+/** The steps whose app an earlier step already asks the person to connect. */
+function stepsAskedForAbove(tools: readonly ToolEntry[]): ReadonlySet<ToolEntry> {
+  const asked = new Set<string>();
+  return new Set(
+    tools.filter((tool) => {
+      const connectorId = findConnectRequest(tool)?.connectorId;
+      if (connectorId === undefined) return false;
+      if (asked.has(connectorId)) return true;
+      asked.add(connectorId);
+      return false;
+    }),
+  );
+}
+
 // A denied call carries `failed` so the model is told it did not happen.
 // Counting it as a failure tells the user their own decision broke something.
 function isDeniedToolEntry(tool: ToolEntry): boolean {
@@ -413,12 +427,15 @@ function TimelineStepRow({
   renderApprovalRequest,
   codeRunConversationId,
   lineAbove,
+  askedForAbove,
 }: {
   tool: ToolEntry;
   toolCall: ToolCall;
   showParameters: boolean;
   /** The line over the steps; a step that would only repeat it shows its card alone. */
   lineAbove: string;
+  /** An earlier step shows the card that connects this step's app. */
+  askedForAbove: boolean;
   searchSources?: ResearchSource[];
   onApprove?: (toolCallId: string) => void;
   onReject?: (toolCallId: string) => void;
@@ -464,6 +481,8 @@ function TimelineStepRow({
       ? renderApprovalRequest?.(tool.toolCallId)
       : null;
 
+  if (missingPermission !== null && askedForAbove) return null;
+
   return (
     <div className="flex flex-col gap-0.5">
       {missingPermission !== null && missingPermission === lineAbove ? null : (
@@ -504,7 +523,7 @@ function TimelineStepRow({
           </span>
         </div>
       )}
-      {connectRequest && (
+      {connectRequest && !askedForAbove && (
         <div className="ps-7 mt-1.5">
           <ConnectorConnectCard
             request={connectRequest}
@@ -642,6 +661,7 @@ function ToolTimeline({
   const isOpen = userForcedClosed ? false : askedHere || hasConnectRequest || isExpanded;
 
   const groups = useMemo(() => groupTools(tools), [tools]);
+  const askedForAbove = useMemo(() => stepsAskedForAbove(tools), [tools]);
   const summary = useMemo(
     () =>
       waitingStep
@@ -812,6 +832,7 @@ function ToolTimeline({
                                 renderApprovalRequest={renderApprovalRequest}
                                 codeRunConversationId={codeRunConversationId}
                                 lineAbove={summary}
+                                askedForAbove={askedForAbove.has(tool)}
                               />
                             );
                           })}
@@ -865,6 +886,7 @@ function ToolTimeline({
                           renderApprovalRequest={renderApprovalRequest}
                           codeRunConversationId={codeRunConversationId}
                           lineAbove={summary}
+                          askedForAbove={askedForAbove.has(tool)}
                         />
                       );
                     });

@@ -475,6 +475,17 @@ describe('a permission the person refused', () => {
     expect(screen.getAllByTestId('connector-connect-card')).toHaveLength(1);
   });
 
+  it('still reads as failed when the run broke off after the permission step', () => {
+    const { container } = render(
+      <AgentActivityTimeline
+        activity={{ ...run([calendarStep('agi_reconnect')], 'failed'), stopReason: 'error' }}
+      />,
+    );
+    expect(container.querySelector('.text-danger-text')?.textContent).toBe('Failed');
+    expect(rowLabels(container)).toEqual([NEEDS_PERMISSION]);
+    expect(container.querySelector('[data-status="error"]')).toBeNull();
+  });
+
   it('still reads as failed when another step really failed', () => {
     const { container } = render(
       <AgentActivityTimeline

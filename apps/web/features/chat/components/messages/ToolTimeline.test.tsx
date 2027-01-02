@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { ToolTimeline } from './ToolTimeline';
 
 type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
@@ -546,6 +546,12 @@ describe('ToolTimeline · connector authorization required', () => {
     expect(screen.getByTestId('connector-connect-card')).toBeInTheDocument();
   });
 
+  it('keeps the line of each step but shows one card for two steps of one app', () => {
+    render(<ToolTimeline tools={[connectTool, { ...connectTool, id: 'entry-again' }]} />);
+    expect(screen.getAllByText('Search Issues in Linear')).toHaveLength(2);
+    expect(screen.getAllByTestId('connector-connect-card')).toHaveLength(1);
+  });
+
   it('wires Retry to onRetryTurn', () => {
     const onRetryTurn = vi.fn();
     render(<ToolTimeline tools={[connectTool]} onRetryTurn={onRetryTurn} />);
@@ -600,6 +606,19 @@ describe('ToolTimeline · connector authorization required', () => {
     expect(screen.getAllByText('Google Calendar needs more permission')).toHaveLength(2);
     expect(within(card).getByText('Google Calendar needs more permission')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/agi.?reconnect|failed|completed/i);
+
+    cleanup();
+    render(
+      <ToolTimeline
+        tools={[
+          { id: 'read', name: 'read_file', status: 'completed' as const },
+          tool,
+          { ...tool, id: 'entry-refused-again' },
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId('connector-connect-card')).toHaveLength(1);
+    expect(screen.getAllByText('Google Calendar needs more permission')).toHaveLength(2);
   });
 
   it('offers no Connect button when the deployment has no OAuth app for the connector', () => {

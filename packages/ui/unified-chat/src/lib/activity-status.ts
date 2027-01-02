@@ -3,7 +3,10 @@ import type {
   AgentActivityState,
   AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
-import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
+import {
+  agentActivityStatusForTaskState,
+  isAgentActivityTerminal,
+} from '@agiworkforce/client-runtime';
 import {
   asksForMorePermission,
   connectorNeedsPermission,
@@ -71,6 +74,13 @@ function waitsForDevice(activity: Pick<AgentActivityState, 'entries' | 'status'>
   );
 }
 
+/** The run itself broke off, whatever its steps say: an error, or a task that stopped short. */
+function runBrokeOff(activity: Pick<AgentActivityState, 'stopReason' | 'taskState'>): boolean {
+  if (activity.stopReason === 'error') return true;
+  const task = activity.taskState && agentActivityStatusForTaskState(activity.taskState);
+  return task === 'failed' || task === 'partial';
+}
+
 /** The run failed at nothing: every step that did not finish waits for a permission from the person. */
 function onlyPermissionIsMissing(activity: Pick<AgentActivityState, 'entries'>): boolean {
   let missing = false;
@@ -87,13 +97,14 @@ function onlyPermissionIsMissing(activity: Pick<AgentActivityState, 'entries'>):
 
 // An undecided approval reads as awaiting one whatever task-state-changed wrote later; a partial run whose last step succeeded reads as completed.
 export function settledActivityStatus(
-  activity: Pick<AgentActivityState, 'entries' | 'status'>,
+  activity: Pick<AgentActivityState, 'entries' | 'status' | 'stopReason' | 'taskState'>,
 ): AgentActivityState['status'] {
   if (hasOpenApprovalDecision(activity)) return 'awaiting-approval';
   if (waitsForDevice(activity)) return 'awaiting-device';
   if (activity.status === 'partial' && !lastStepFailed(activity)) return 'completed';
   if (
     (activity.status === 'partial' || activity.status === 'failed') &&
+    !runBrokeOff(activity) &&
     onlyPermissionIsMissing(activity)
   ) {
     return 'completed';

@@ -109,6 +109,7 @@ import {
 } from './CodeExecutionPlots';
 import { ChatToolGrantControl } from './ChatToolGrantControl';
 import { isChatGrantableTool } from '../services/chatToolGrants';
+import { sayInChat } from '@/src/i18n/chatWords';
 import { translatePlural } from '@/src/i18n/plural';
 import { isInAppBrowsableUrl, openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import {
@@ -207,7 +208,7 @@ function latestActiveSummary(
             )
           : undefined;
       if (asked) return declinedToolLabel(asked);
-      return connectorSentence(entry) ?? entry.summary;
+      return connectorSentence(entry, sayInChat) ?? entry.summary;
     }
   }
   return undefined;
@@ -275,7 +276,7 @@ export function buildAgentActivitySummary(
   if (status === 'partial') return `Finished with errors after ${elapsed}`;
   if (status === 'cancelled') return `Stopped after ${elapsed}`;
   if (status === 'completed') {
-    const missingPermission = missingPermissionSummary(activity);
+    const missingPermission = missingPermissionSummary(activity, sayInChat);
     if (missingPermission) return missingPermission;
     const completed = completedSummary(activity);
     return `Worked for ${elapsed}${completed ? ` · ${completed}` : ''}`;
@@ -401,7 +402,7 @@ function ToolRow({
   const title =
     declined || requestName !== entry.name
       ? declinedToolLabel(requestName)
-      : (connectorSentence(entry) ?? entry.summary);
+      : (connectorSentence(entry, sayInChat) ?? entry.summary);
   const toolArgs = parseToolArguments(requestInput);
   const requestDiff = code ? null : detectFileDiff(toolArgs);
   const resultDiff = detectResultDiff(output, toolArgs);
@@ -1106,7 +1107,8 @@ export function AgentActivityTimeline({
                 status={settledStatus}
                 declined={endedByDecline}
                 needsPermission={
-                  settledStatus === 'completed' && missingPermissionSummary(activity) !== undefined
+                  settledStatus === 'completed' &&
+                  missingPermissionSummary(activity, sayInChat) !== undefined
                 }
               />
             )}
