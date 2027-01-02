@@ -262,12 +262,11 @@ export default function IndiaDpdpNoticePage() {
       <PaperHead
         id="agi-india-title"
         anchor="hero"
-        eyebrow="India · Digital Personal Data Protection Act, 2023"
         title="Notice to Data Principals in India."
         lede={
           <>
-            This is the itemised notice the DPDP Act requires us to give you before we process your
-            personal data. It sits alongside the{' '}
+            This is the itemised notice the Digital Personal Data Protection Act, 2023 (DPDP Act)
+            requires us to give you before we process your personal data. It sits alongside the{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>main privacy policy</PageLink>, which
             describes the same processing in more detail;{' '}
             <strong>where the two differ on your rights in India, this page governs.</strong> Last

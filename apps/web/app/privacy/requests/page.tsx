@@ -69,7 +69,6 @@ export default async function DataRightsPage() {
     <Paper>
       <PaperHead
         id="agi-data-rights-title"
-        eyebrow="Your data, rights and consent"
         title="Exercise your rights."
         lede={
           <>

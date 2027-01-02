@@ -1,3 +1,5 @@
+import { CONNECTOR_RECONNECT_TOOL_NAME } from '@agiworkforce/types';
+
 import { catalogConnectorName } from './connector-trust-copy';
 import { sayToolApprovalInEnglish, type ToolApprovalSay } from './tool-approval-presentation';
 
@@ -30,7 +32,10 @@ export interface McpToolDescription {
 
 export const CUSTOM_CONNECTOR_LABEL = 'Custom connector';
 
+const RECONNECT_LABEL = 'Reconnect';
+
 function humanizeMcpToolLabel(toolName: string): string {
+  if (toolName === CONNECTOR_RECONNECT_TOOL_NAME) return RECONNECT_LABEL;
   return toolName
     .replace(/[_-]+/g, ' ')
     .trim()
@@ -48,7 +53,11 @@ export function describeMcpTool(name: string): McpToolDescription | null {
   const { serverId, toolName } = parsed;
   const serverLabel = mcpServerLabel(serverId);
   const toolLabel = humanizeMcpToolLabel(toolName);
-  return { serverId, toolName, serverLabel, toolLabel, label: `${toolLabel} in ${serverLabel}` };
+  const label =
+    toolName === CONNECTOR_RECONNECT_TOOL_NAME
+      ? `${RECONNECT_LABEL} ${serverLabel}`
+      : `${toolLabel} in ${serverLabel}`;
+  return { serverId, toolName, serverLabel, toolLabel, label };
 }
 
 const VERBS_THAT_LEAVE = new Set(['send', 'reply', 'forward']);
@@ -106,6 +115,9 @@ const TRANSLATED_THINGS: ReadonlyMap<string, string> = new Map([
   ['comment', 'comment'],
 ]);
 
+/** "draft with attachments" is one draft. */
+const THING_ENDS_BEFORE = /\s(?:with|from|to|in|into|for|of|on|by|as)\s/;
+
 function toolWords(toolName: string): string[] {
   return toolName
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -124,7 +136,8 @@ function englishToolQuestion(words: readonly string[], serverLabel: string): str
   if (!VERBS_WITH_ONE_OBJECT.has(verb) || /^(to|a|an|the|all|from|with)\b/.test(object)) {
     return `${said} ${object} ${place}?`;
   }
-  const several = /[^s]s$/.test(object) && !/(status|canvas|alias)$/.test(object);
+  const thing = object.split(THING_ENDS_BEFORE)[0] ?? object;
+  const several = /[^s]s$/.test(thing) && !/(status|canvas|alias)$/.test(thing);
   return `${said} ${several ? 'these' : 'this'} ${object} ${place}?`;
 }
 
@@ -134,12 +147,15 @@ function englishToolQuestion(words: readonly string[], serverLabel: string): str
  * tool and the service for every other one; English takes the question built here.
  */
 export function mcpToolQuestion(
-  { toolName, serverLabel, toolLabel }: McpToolDescription,
+  { toolName, serverLabel, toolLabel, label }: McpToolDescription,
   say: ToolApprovalSay = sayToolApprovalInEnglish,
 ): string {
   const words = toolWords(toolName);
   const values = {
-    question: englishToolQuestion(words, serverLabel),
+    question:
+      toolName === CONNECTOR_RECONNECT_TOOL_NAME
+        ? `${label}?`
+        : englishToolQuestion(words, serverLabel),
     service: serverLabel,
     tool: toolLabel,
   };

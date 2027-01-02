@@ -254,8 +254,8 @@ Text in quotation marks is spoken, or shown as a caption.
 #### 14. Connect Google Contacts, and `contacts.readonly` (70 seconds)
 
 - **Do and hold:** As in shot 3.
-- **Say:** "Contacts asks for one permission, and it is read only. See and download your contacts is
-  contacts.readonly."
+- **Say:** "Contacts asks for two permissions, and both are read only. See and download your contacts is
+  contacts.readonly. See your personal info is userinfo.profile."
 - **Type:** `What is Dana Demo's email address?`
 - **Show:** The search step and the answer.
 - **Say:** "The person names someone and the app finds the address. No narrower scope reads the contacts a

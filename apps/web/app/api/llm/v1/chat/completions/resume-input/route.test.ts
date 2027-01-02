@@ -452,6 +452,25 @@ describe('POST /api/llm/v1/chat/completions/resume-input, durable MRTR boundary'
     });
   });
 
+  it('keeps the email a paused send was approved for', async () => {
+    const [call] = claimedCheckpoint.checkpoint.pendingToolCalls;
+    checkpointMocks.claim.mockResolvedValue({
+      ...claimedCheckpoint,
+      checkpoint: {
+        ...claimedCheckpoint.checkpoint,
+        pendingToolCalls: [{ ...call, shownContentHash: 'c'.repeat(64) }],
+      },
+    });
+    await (await POST(makeRequest(resumeBody()))).text();
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        continuation: expect.objectContaining({
+          resume: expect.objectContaining({ shownContentHashes: { call_1: 'c'.repeat(64) } }),
+        }),
+      }),
+    );
+  });
+
   it('rebuilds validation from trusted state and threads the collected responses into the continuation', async () => {
     const response = await POST(makeRequest(resumeBody()));
     await response.text();

@@ -151,7 +151,7 @@ function approvalCallParameters(argsPreview: string): Record<string, unknown> | 
 function PendingApprovalCallRows({ call }: { call: PendingApprovalCall }) {
   const colors = useThemeColors();
   const parameters = approvalCallParameters(call.argsPreview);
-  const rows = parameters ? toolApprovalParameterRows(parameters) : [];
+  const rows = parameters ? toolApprovalParameterRows(parameters, { toolName: call.name }) : [];
 
   return (
     <View testID={`cloud-run-approval-call-${call.toolCallId}`} style={{ gap: 4 }}>

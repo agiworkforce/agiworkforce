@@ -41,16 +41,13 @@ export default async function CopyrightReportPage({
     <Paper>
       <PaperHead
         id="agi-copyright-report-title"
-        eyebrow="Copyright, trademark and impersonation"
         title="Report infringing or impersonating content."
         lede={
           <>
-            This form is for material published here at a public URL: a shared conversation under
-            /share, or a published artifact under /shared-artifact, that infringes a copyright or
-            trademark or impersonates a person or organisation. It records the report, gives you a
-            reference, and forwards it to the contact who can disable the link. The policy behind
-            it, including counter-notices and repeat infringers, is on{' '}
-            <Link href="/copyright">/copyright</Link>. You can also send the same notice by email to{' '}
+            For a shared conversation or a published artifact that infringes a copyright or
+            trademark, or impersonates a person or organisation. You get a reference, and the report
+            goes to the contact who can disable the link. Read the{' '}
+            <Link href="/copyright">policy</Link>, or send the same notice to{' '}
             <a href={contactMailto(CONTACT_SUBJECTS.ipComplaint)}>our contact mailbox</a>.
           </>
         }

@@ -91,9 +91,8 @@ function servedFreeModelsBesidesTheDefault(): ServedFreeModel[] {
 
 describe('/privacy, the Free plan models', () => {
   it('says AGI chooses only the default model and the person may pick another, with no size for the allowance', () => {
-    expect(privacy).toContain(
-      'On the Free plan, AGI chooses the default model and you may pick another model the plan includes, within a usage allowance.',
-    );
+    expect(privacy).toContain('On the Free plan’s default model, AGI chooses the provider');
+    expect(privacy).toContain('A Free account may also pick a model from');
     expect(privacy).not.toMatch(
       /runs on a model AGI chooses|small usage allowance|paid plans with more capacity/u,
     );

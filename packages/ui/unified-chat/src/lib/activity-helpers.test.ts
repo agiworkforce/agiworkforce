@@ -53,6 +53,29 @@ describe('activity status', () => {
     );
   });
 
+  it('reads a run that only misses a permission as completed, unless the run broke off', () => {
+    const envelope = JSON.stringify({
+      agi_connector_authorization_required: true,
+      connectorId: 'github',
+      connectorName: 'GitHub',
+      toolName: 'search_issues',
+      reason: 'insufficient_scope',
+      connectUrl: '/api/connectors/oauth/start?connectorId=github',
+      scopes: [],
+    });
+    const held = toolEntry({ status: 'failed', output: envelope, error: envelope });
+    for (const status of ['failed', 'partial'] as const) {
+      const run = activity(status, [held]);
+      expect(settledActivityStatus({ ...run, stopReason: 'end-turn' })).toBe('completed');
+      expect(settledActivityStatus({ ...run, taskState: 'ready_for_review' })).toBe('completed');
+      expect(settledActivityStatus({ ...run, stopReason: 'error' })).toBe(status);
+      expect(settledActivityStatus({ ...run, taskState: 'failed' })).toBe(status);
+      expect(
+        settledActivityStatus({ ...run, stopReason: 'max-tokens', taskState: 'partial' }),
+      ).toBe(status);
+    }
+  });
+
   it('writes a connector step as a sentence and leaves other tools alone', () => {
     expect(connectorSentence(toolEntry())).toMatch(/^Searching /);
     expect(connectorSentence(toolEntry({ status: 'completed' }))).toMatch(/^Searched /);

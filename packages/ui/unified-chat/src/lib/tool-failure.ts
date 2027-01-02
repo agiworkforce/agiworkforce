@@ -103,10 +103,9 @@ export function toolFailureReason(kind: ToolFailureKind): string | undefined {
 }
 
 export const CONNECTOR_AUTHORIZATION_REASONS: Readonly<
-  Record<ConnectorAuthorizationReason, string>
+  Record<Exclude<ConnectorAuthorizationReason, 'insufficient_scope'>, string>
 > = {
   not_connected: 'It is not connected.',
   authorization_expired: 'Its authorization expired or was revoked.',
-  insufficient_scope: 'It needs more permission.',
   authorization_unavailable: 'The saved authorization was rejected.',
 };

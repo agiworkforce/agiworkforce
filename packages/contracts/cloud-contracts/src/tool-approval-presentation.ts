@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/types';
 import {
   ToolApprovalRequestContextWireSchema,
+  type ToolApprovalMail,
   type ToolApprovalRequestContext,
   type ToolApprovalRequestReason,
   type ToolApprovalReview,
@@ -110,9 +111,21 @@ const LINE_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/gu;
 const READS_AS_STRUCTURE = /^$|^\s|\s$|^(?:\[\]|\{\})$|[,;·"]|:\s/u;
 /** They turn the reading direction of everything after them, so a row could read backwards. */
 const DIRECTION_OVERRIDES = /[\u202a-\u202e\u2066-\u2069]/gu;
+/** They take no room, so two different texts would look the same. */
+const UNSEEN_CHARACTERS =
+  /[\u00ad\u061c\u115f\u1160\u200b-\u200f\u2060-\u2065\u206a-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]|\u034f|\u17b4|\u17b5|\u180b|\u180c|\u180d|\u180e/gu;
+/** Between letters of such a script or parts of an emoji, these four are how the text is written. */
+const WRITTEN_BETWEEN = /[\u200c-\u200f]/u;
+const beyondLatin = (character: string | undefined) => (character ?? '') > '\u02ff';
 
-function withoutOverrides(text: string): string {
-  return text.replace(DIRECTION_OVERRIDES, '�');
+function withoutHiddenCharacters(text: string): string {
+  return text
+    .replace(DIRECTION_OVERRIDES, '�')
+    .replace(UNSEEN_CHARACTERS, (character, at: number) =>
+      WRITTEN_BETWEEN.test(character) && beyondLatin(text[at - 1]) && beyondLatin(text[at + 1])
+        ? character
+        : '�',
+    );
 }
 
 /** One entry on one line, in quotes where its own text could pass for another entry. */
@@ -151,7 +164,7 @@ const NESTED_DEPTH = 4;
 
 /** The whole value in words a person can check: one line for each entry of a list of records. */
 function readableValue(value: unknown): string {
-  return withoutOverrides(valueText(value));
+  return withoutHiddenCharacters(valueText(value));
 }
 
 function valueText(value: unknown): string {
@@ -171,12 +184,150 @@ export function toolApprovalParameterValue(value: unknown): string {
     : text;
 }
 
+/** What the server read for the question, beside the call's own arguments. */
+export type ToolApprovalRead = Pick<ToolApprovalRequestContext, 'mail' | 'fileNames'>;
+
+/** How the surface that asks shows a call: what the server read, whose call it is, and for whom. */
+export interface ToolApprovalShowing extends ToolApprovalRead {
+  toolName?: string | undefined;
+  /** The language and format of dates; the device's own without one. */
+  locale?: string | undefined;
+}
+
+const CALENDAR_EVENT_TOOL = /^mcp__google-calendar__\w+_event$/;
+const CALENDAR_EVENT_FIELDS: ReadonlyMap<string, string> = new Map([
+  ['summary', 'title'],
+  ['startTime', 'starts'],
+  ['endTime', 'ends'],
+]);
+
+const DATE_TIME = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(:\d\d)?(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?$/;
+
+/**
+ * A date-time in the person's words, or null for any other value. One without a time zone is
+ * shown as it is written; one with a time zone is shown in the person's own, which is named.
+ */
+function dateTimeText(value: unknown, locale: string | undefined): string | null {
+  const match = typeof value === 'string' ? DATE_TIME.exec(value) : null;
+  if (!match) return null;
+  const [, day, minute, second = ':00', zone] = match;
+  const written = new Date(`${day}T${minute}${second}Z`);
+  if (Number.isNaN(written.getTime()) || !written.toISOString().startsWith(`${day}T${minute}`)) {
+    return null;
+  }
+  const at = zone ? new Date(`${day}T${minute}${second}${zone}`) : written;
+  if (Number.isNaN(at.getTime())) return null;
+  const where: Intl.DateTimeFormatOptions = zone ? {} : { timeZone: 'UTC' };
+  const date = at.toLocaleDateString(locale, { ...where, dateStyle: 'full' });
+  const time = at.toLocaleTimeString(locale, {
+    ...where,
+    timeStyle: second === ':00' ? 'short' : 'medium',
+  });
+  const zoneName = zone
+    ? new Intl.DateTimeFormat(locale, { timeZoneName: 'short' })
+        .formatToParts(at)
+        .find((part) => part.type === 'timeZoneName')?.value
+    : undefined;
+  return `${date}, ${time}${zoneName ? ` ${zoneName}` : ''}`;
+}
+
+const ID_FIELD = /(?:^|_)ids?$|[a-z0-9]Ids?$/;
+/** Arguments the mail the server read stands for, or that say how to address it. */
+const MAIL_FIELDS = new Set([
+  'to',
+  'cc',
+  'bcc',
+  'subject',
+  'body',
+  'htmlbody',
+  'attachments',
+  'replyall',
+]);
+
+function withFileNames(value: unknown, names: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((entry) => withFileNames(entry, names));
+  return typeof value === 'string' ? (names.get(value) ?? value) : value;
+}
+
+/**
+ * The call as a person reads it: the email or the files the server looked up stand where the call
+ * only names them by id. The arguments themselves stay whole in `toolApprovalRawParameters`.
+ */
+export function toolApprovalShownParameters(
+  parameters: Record<string, unknown> | undefined,
+  { mail, fileNames, toolName }: ToolApprovalShowing = {},
+): Record<string, unknown> {
+  const names = new Map(Object.entries(fileNames ?? {}));
+  const event = CALENDAR_EVENT_TOOL.test(toolName ?? '');
+  const named = Object.fromEntries(
+    Object.entries(parameters ?? {}).map(([key, value]) => {
+      const field = event ? CALENDAR_EVENT_FIELDS.get(key) : undefined;
+      const shownAs = field && !Object.keys(parameters ?? {}).includes(field) ? field : key;
+      return [shownAs, withFileNames(value, names)];
+    }),
+  );
+  if (!mail) return named;
+  return {
+    ...(mail.to ? { to: mail.to } : {}),
+    ...(mail.cc?.length ? { cc: mail.cc } : {}),
+    ...(mail.bcc?.length ? { bcc: mail.bcc } : {}),
+    ...(mail.subject !== null ? { subject: mail.subject } : {}),
+    ...(mail.text !== null ? { body: mail.text } : {}),
+    ...(mail.files?.length ? { files: mail.files } : {}),
+    ...Object.fromEntries(
+      Object.entries(named).filter(
+        ([key]) => !ID_FIELD.test(key) && !MAIL_FIELDS.has(key.toLowerCase()),
+      ),
+    ),
+  };
+}
+
+/** What the person must know about the email shown: each part that is missing from it. */
+export function toolApprovalMailNotices(
+  mail: ToolApprovalMail | undefined,
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
+): string[] {
+  if (!mail) return [];
+  const service = { service: mail.service };
+  const notices: string[] = [];
+  if (mail.to === null || mail.cc === null || mail.bcc === null || mail.subject === null) {
+    notices.push(
+      mail.kind === 'draft'
+        ? say(
+            'approval.mail.draftUnread',
+            'The recipients, subject and text could not be read from {{service}}, so nothing will be sent.',
+            service,
+          )
+        : say(
+            'approval.mail.replyUnread',
+            'The recipients and subject could not be read from {{service}}, so nothing will be sent.',
+            service,
+          ),
+    );
+  } else if (mail.files === null) {
+    notices.push(
+      say(
+        'approval.mail.filesUnread',
+        'The attached files could not be read from {{service}}.',
+        service,
+      ),
+    );
+  }
+  if (mail.cut) {
+    notices.push(say('approval.mail.cut', 'The text is longer than what is shown here.'));
+  }
+  return notices;
+}
+
 export function toolApprovalParameterRows(
   parameters: Record<string, unknown> | undefined,
+  read: ToolApprovalShowing = {},
 ): ToolApprovalParameterRow[] {
-  return Object.entries(parameters ?? {}).map(([key, value]) => ({
+  return Object.entries(toolApprovalShownParameters(parameters, read)).map(([key, value]) => ({
     key,
-    value: toolApprovalParameterValue(value),
+    value:
+      dateTimeText(value, read.locale) ??
+      (read.mail ? readableValue(value) : toolApprovalParameterValue(value)),
   }));
 }
 
@@ -245,6 +396,8 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
   const agent = shape.agent.safeParse(record['agent']);
   const computer = shape.cloud_computer.safeParse(record['cloud_computer']);
   const taskScope = shape.task_scope.safeParse(record['task_scope']);
+  const mail = shape.mail.safeParse(record['mail']);
+  const fileNames = shape.file_names.safeParse(record['file_names']);
   return {
     ...(actionHash.success && actionHash.data ? { actionHash: actionHash.data } : {}),
     ...(reason.success && reason.data ? { reason: reason.data } : {}),
@@ -261,6 +414,8 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
         }
       : {}),
     ...(taskScope.success && taskScope.data ? { taskScope: true as const } : {}),
+    ...(mail.success && mail.data ? { mail: mail.data } : {}),
+    ...(fileNames.success && fileNames.data ? { fileNames: fileNames.data } : {}),
   };
 }
 
@@ -440,7 +595,7 @@ function recipientText(value: unknown): string {
       const recipient = nameKey ? `${String(value[nameKey])} <${address}>` : address;
       const rest = Object.entries(value).filter(([key]) => key !== addressKey && key !== nameKey);
       const details = rest.length > 0 ? ` (${fullValue(Object.fromEntries(rest))})` : '';
-      return `${withoutOverrides(recipient)}${details}`;
+      return `${withoutHiddenCharacters(recipient)}${details}`;
     }
   }
   return fullValue(value);
@@ -451,7 +606,7 @@ function recipientValues(value: unknown): string[] {
   if (typeof value === 'string') {
     const parts = value
       .split(/[,;]/)
-      .map((part) => withoutOverrides(part.trim()))
+      .map((part) => withoutHiddenCharacters(part.trim()))
       .filter((part) => part.length > 0);
     return parts.length > 0 ? parts : ['""'];
   }
@@ -465,9 +620,10 @@ function recipientValues(value: unknown): string[] {
  */
 export function toolApprovalActionView(
   parameters: Record<string, unknown> | undefined,
+  read: ToolApprovalShowing = {},
 ): ToolApprovalActionView {
   const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
-  const entries = Object.entries(parameters ?? {});
+  const entries = Object.entries(toolApprovalShownParameters(parameters, read));
   const currency = entries.find(
     ([key, value]) => key.toLowerCase() === CURRENCY_FIELD && typeof value === 'string' && value,
   );
@@ -479,14 +635,14 @@ export function toolApprovalActionView(
         view.recipients.push({ field: key, value: recipient });
       }
     } else if (CONTENT_FIELDS.has(field) && typeof value === 'string') {
-      view.content.push({ field: key, text: withoutOverrides(value) });
+      view.content.push({ field: key, text: withoutHiddenCharacters(value) });
     } else if (AMOUNT_FIELDS.has(field)) {
       view.amounts.push({
         field: key,
         value: currency ? `${fullValue(value)} ${fullValue(currency[1])}` : fullValue(value),
       });
     } else if (!(hasAmount && key === currency?.[0])) {
-      view.otherRows.push({ key, value: fullValue(value) });
+      view.otherRows.push({ key, value: dateTimeText(value, read.locale) ?? fullValue(value) });
     }
   }
   return view;

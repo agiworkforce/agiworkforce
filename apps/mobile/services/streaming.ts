@@ -91,6 +91,7 @@ import {
   parseToolResultDelta,
   parseToolApprovalRequestDelta,
   readToolApprovalRequestContext,
+  type ToolApprovalMail,
   ToolApprovalReviewWireSchema,
   type ToolApprovalDecisionValue,
   type ToolApprovalReviewWire,
@@ -170,6 +171,8 @@ export interface StreamToolApprovalRequest extends Partial<ToolApprovalReviewWir
   args?: unknown;
   /** Names this exact call; an approval of an agent's step sends it back. */
   action_hash?: string;
+  mail?: ToolApprovalMail;
+  file_names?: Record<string, string>;
 }
 
 export interface StreamToolInputRequest {
@@ -396,7 +399,7 @@ function sanitizeToolEventFields(delta: StreamDelta): void {
     const raw = delta.x_tool_approval_request;
     const request = parseToolApprovalRequestDelta(raw);
     const review = ToolApprovalReviewWireSchema.safeParse(raw);
-    const { actionHash } = readToolApprovalRequestContext(raw);
+    const { actionHash, mail, fileNames } = readToolApprovalRequestContext(raw);
     delta.x_tool_approval_request = request
       ? {
           tool_call_id: request.tool_call_id,
@@ -404,6 +407,8 @@ function sanitizeToolEventFields(delta: StreamDelta): void {
           args: request.args,
           ...(review.success ? review.data : {}),
           ...(actionHash ? { action_hash: actionHash } : {}),
+          ...(mail ? { mail } : {}),
+          ...(fileNames ? { file_names: fileNames } : {}),
         }
       : raw;
   }

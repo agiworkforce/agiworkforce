@@ -159,7 +159,6 @@ export default function LegalPage() {
     <Paper>
       <PaperHead
         id="agi-legal-title"
-        eyebrow="Legal"
         title="Legal."
         lede="The full set of legal and trust documents for AGI. We claim only what we have completed. Anything else is on the roadmap with no date until there's a date."
       />

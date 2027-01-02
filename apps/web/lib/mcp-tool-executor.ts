@@ -220,7 +220,7 @@ export interface WebMcpToolDef {
   googleUserData?: true;
 }
 
-export const CONNECTOR_RECONNECT_TOOL_NAME = 'agi_reconnect';
+export { CONNECTOR_RECONNECT_TOOL_NAME } from '@agiworkforce/types';
 
 export function catalogToToolDefs(catalog: McpToolCatalog): WebMcpToolDef[] {
   return catalog.tools.map((t) => ({

@@ -256,12 +256,26 @@ export function readConnectorInputLink(raw: string): ConnectorInputLink | null {
   };
 }
 
+const MESSAGE_LINK = /\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)\)/gu;
+const MESSAGE_BOLD = /\*\*([^*\n]{1,600})\*\*/gu;
+
+/** A server writes its question in markdown; the forms show plain text, so a link names its site. */
+function plainMessage(message: string): string {
+  return message
+    .replace(MESSAGE_LINK, (whole, text: string, address: string) => {
+      const host = readConnectorInputLink(address)?.host;
+      if (!host) return whole;
+      return text.trim() === host ? host : `${text.trim()} (${host})`;
+    })
+    .replace(MESSAGE_BOLD, '$1');
+}
+
 function readPrompt(key: string, raw: unknown): ConnectorInputPrompt {
   const unsupported: ConnectorInputPrompt = { key, mode: 'unsupported' };
   const request = asRecord(raw);
   const params = asRecord(request?.['params']);
   if (!request || request['method'] !== ELICITATION_METHOD || !params) return unsupported;
-  const message = typeof params['message'] === 'string' ? params['message'] : '';
+  const message = typeof params['message'] === 'string' ? plainMessage(params['message']) : '';
   const mode = params['mode'] ?? 'form';
 
   if (mode === 'url') {

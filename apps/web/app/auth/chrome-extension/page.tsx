@@ -25,16 +25,13 @@ export default function ChromeExtensionAuthCompletePage() {
         state={isLoaded && isSignedIn ? 'joined' : 'waiting'}
         labelledBy="chrome-auth-title"
       >
-        <div>
-          <p className={styles['kicker']}>Extension</p>
-          <h1 className="s-h2" id="chrome-auth-title">
-            {!isLoaded
-              ? 'Checking your account.'
-              : isSignedIn
-                ? 'Signed in to AGI Cloud.'
-                : 'Sign in to continue.'}
-          </h1>
-        </div>
+        <h1 className="s-h2" id="chrome-auth-title">
+          {!isLoaded
+            ? 'Checking your account.'
+            : isSignedIn
+              ? 'Signed in to AGI Cloud.'
+              : 'Sign in to continue.'}
+        </h1>
         {!isLoaded ? (
           <p className="s-copy" role="status">
             Checking your Cloud session…

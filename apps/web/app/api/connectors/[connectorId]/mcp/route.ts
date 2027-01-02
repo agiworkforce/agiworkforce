@@ -19,6 +19,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { MAIL_NOT_SHOWN_MESSAGE, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { withReachableMcpHandle } from '@/lib/connectors/reachable-mcp-handle';
 import { bindMcpTask, isMcpTaskBound } from '@/lib/connectors/mcp-state-store';
 import { connectorToolRiskTier } from '@/app/api/llm/v1/chat/completions/lib/tool-metadata';
@@ -61,6 +62,9 @@ async function handlePost(
       }
       switch (body.operation) {
         case 'callTool': {
+          if (sendsMailById(connection.connectorId, body.name, body.arguments ?? {})) {
+            throw createError.forbidden(MAIL_NOT_SHOWN_MESSAGE).asUserSafe();
+          }
           const level = permissions.levelForConnectorTool(connection.connectorId, body.name);
           if (level === 'deny') throw createError.forbidden('This connector tool is denied');
           const critical =

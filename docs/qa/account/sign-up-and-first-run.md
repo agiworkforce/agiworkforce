@@ -221,7 +221,7 @@ First run: to confirm
 
 - Start: a new private window at `http://localhost:3000/r/welcome`, window 1280 by 800, gate on Normal.
 - State: no invite cookie yet: the window is new and private.
-- Anchors: the small word "Invitation", a heading, "Referral terms", and the section "What the invite includes.".
+- Anchors: a heading, "Referral terms", and the section "What the invite includes.".
 
 ### Steps
 

@@ -1,3 +1,5 @@
+import { CONNECTOR_RECONNECT_TOOL_NAME } from '@agiworkforce/types';
+
 export type ConnectorStepPhase =
   'running' | 'waiting' | 'finished' | 'failed' | 'declined' | 'stopped';
 
@@ -148,7 +150,8 @@ export function connectorStepSentence({
     ? undefined
     : VERB_FORMS.get(tokens[0] ?? '');
   const [running, finished, plain] = known ?? GENERIC_FORMS;
-  const toolLabel = known ? '' : boundedToolLabel(tokens);
+  const toolLabel =
+    known || parsed.toolName === CONNECTOR_RECONNECT_TOOL_NAME ? '' : boundedToolLabel(tokens);
   const object = toolLabel ? `${connector}: ${toolLabel}` : connector;
   switch (sentencePhase) {
     case 'running':

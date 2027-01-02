@@ -52,6 +52,8 @@ import {
   connectRequestFor,
   connectorFailureReason,
   connectorSentence,
+  missingPermissionSummary,
+  permissionRequestFor,
   settledActivityStatus,
 } from '@agiworkforce/unified-chat/activity-status';
 import { humanizeToolErrorText } from '@agiworkforce/unified-chat/tool-failure';
@@ -107,6 +109,7 @@ import {
 } from './CodeExecutionPlots';
 import { ChatToolGrantControl } from './ChatToolGrantControl';
 import { isChatGrantableTool } from '../services/chatToolGrants';
+import { sayInChat } from '@/src/i18n/chatWords';
 import { translatePlural } from '@/src/i18n/plural';
 import { isInAppBrowsableUrl, openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import {
@@ -205,7 +208,7 @@ function latestActiveSummary(
             )
           : undefined;
       if (asked) return declinedToolLabel(asked);
-      return connectorSentence(entry) ?? entry.summary;
+      return connectorSentence(entry, sayInChat) ?? entry.summary;
     }
   }
   return undefined;
@@ -273,6 +276,8 @@ export function buildAgentActivitySummary(
   if (status === 'partial') return `Finished with errors after ${elapsed}`;
   if (status === 'cancelled') return `Stopped after ${elapsed}`;
   if (status === 'completed') {
+    const missingPermission = missingPermissionSummary(activity, sayInChat);
+    if (missingPermission) return missingPermission;
     const completed = completedSummary(activity);
     return `Worked for ${elapsed}${completed ? ` · ${completed}` : ''}`;
   }
@@ -367,6 +372,7 @@ function ToolRow({
   const rawInput = asDisplayText(requestInput);
   const input = rawInput === undefined ? undefined : formatToolDetailText(rawInput);
   const rawOutput = declined || awaitingDecision ? undefined : asDisplayText(entry.output);
+  const needsPermission = !declined && permissionRequestFor(entry) !== null;
   const connectorFailure = declined
     ? null
     : connectorStepFailureSentence({
@@ -378,7 +384,8 @@ function ToolRow({
     connectorFailure || rawOutput === undefined ? undefined : formatToolDetailText(rawOutput);
   const code = executedToolCode(requestName, requestInput);
   const shownError = code || !entry.error ? entry.error : humanizeToolErrorText(entry.error);
-  const error = declined || awaitingDecision ? undefined : (connectorFailure ?? shownError);
+  const error =
+    declined || awaitingDecision || needsPermission ? undefined : (connectorFailure ?? shownError);
   const failureReason =
     declined || connectorFailure
       ? undefined
@@ -386,15 +393,16 @@ function ToolRow({
   const hasDetails = Boolean(input || output || error || entry.sources?.length || plots.length > 0);
   const awaitingDevice = entry.status === 'awaiting-device';
   const toolStatus = normalizeToolStatus(entry.status);
-  const statusColor = declined
-    ? colors.textMuted
-    : awaitingDevice
-      ? colors.agentWarning
-      : toolStatusColor(toolStatus, colors);
+  const statusColor =
+    declined || needsPermission
+      ? colors.textMuted
+      : awaitingDevice
+        ? colors.agentWarning
+        : toolStatusColor(toolStatus, colors);
   const title =
     declined || requestName !== entry.name
       ? declinedToolLabel(requestName)
-      : (connectorSentence(entry) ?? entry.summary);
+      : (connectorSentence(entry, sayInChat) ?? entry.summary);
   const toolArgs = parseToolArguments(requestInput);
   const requestDiff = code ? null : detectFileDiff(toolArgs);
   const resultDiff = detectResultDiff(output, toolArgs);
@@ -427,7 +435,7 @@ function ToolRow({
         onPress={hasDetails ? onToggle : undefined}
         disabled={!hasDetails}
         accessibilityRole={hasDetails ? 'button' : undefined}
-        accessibilityLabel={`${title}, ${statusLabel}`}
+        accessibilityLabel={needsPermission ? title : `${title}, ${statusLabel}`}
         accessibilityHint={
           hasDetails ? `${expanded ? 'Hides' : 'Shows'} the details of this step` : undefined
         }
@@ -453,12 +461,14 @@ function ToolRow({
               >
                 {title}
               </Text>
-              <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
-                {statusLabel}
-                {entry.elapsedMs !== undefined && !declined
-                  ? ` · ${formatDuration(entry.elapsedMs)}`
-                  : ''}
-              </Text>
+              {needsPermission ? null : (
+                <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
+                  {statusLabel}
+                  {entry.elapsedMs !== undefined && !declined
+                    ? ` · ${formatDuration(entry.elapsedMs)}`
+                    : ''}
+                </Text>
+              )}
               {screenAction ? (
                 <View
                   testID="agent-activity.screen-step"
@@ -542,6 +552,7 @@ function ToolRow({
               args={toolArgs}
               riskLevel={entry.approval?.riskLevel ?? approvalTool?.approvalRiskLevel}
               review={approvalTool ? toolCallApprovalReview(approvalTool) : undefined}
+              read={approvalTool?.approvalRead}
               decision={approvalDecision}
               approvalScope={approvalScope}
               guidance={approvalTool?.approvalGuidance}
@@ -960,11 +971,14 @@ function StaticRow({
 function RunStatusIcon({
   status,
   declined,
+  needsPermission,
 }: {
   status: AgentActivityState['status'];
   declined: boolean;
+  needsPermission: boolean;
 }) {
   const colors = useThemeColors();
+  if (needsPermission) return <Plug size={16} color={colors.textMuted} />;
   if (declined) return <Ban size={16} color={colors.textMuted} />;
   if (status === 'running') return <AgiMark size={16} spinning />;
   if (status === 'paused') return <PauseCircle size={16} color={colors.textMuted} />;
@@ -1089,7 +1103,14 @@ export function AgentActivityTimeline({
             {runningWithoutStatus ? (
               <CircleHelp size={16} color={colors.textMuted} />
             ) : (
-              <RunStatusIcon status={settledStatus} declined={endedByDecline} />
+              <RunStatusIcon
+                status={settledStatus}
+                declined={endedByDecline}
+                needsPermission={
+                  settledStatus === 'completed' &&
+                  missingPermissionSummary(activity, sayInChat) !== undefined
+                }
+              />
             )}
             {runningWithoutStatus ? (
               <Text

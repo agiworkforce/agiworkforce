@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import i18next from 'i18next';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { approvalField } from './approval-words';
@@ -8,6 +9,7 @@ import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
   TOOL_APPROVAL_NO_PARAMETERS,
   toolApprovalActionView,
+  toolApprovalMailNotices,
   toolApprovalReasonText,
   type ToolApprovalRequestContext,
 } from '@agiworkforce/cloud-contracts';
@@ -41,6 +43,11 @@ export function ToolApprovalFacts({
       ) : null}
     </>
   );
+}
+
+/** The chosen language, in the format of the browser when that speaks the same one. */
+function readerLocale(language = 'en'): string {
+  return navigator.languages.find((own) => own.split('-')[0] === language) ?? language;
 }
 
 const SHORT_CONTENT_CHARS = 120;
@@ -93,12 +100,21 @@ function FieldRow({ field, value }: { field: string; value: string }) {
  * the question at the message box and the approvals inbox so both show the same thing.
  */
 export function ToolApprovalActionDetails({
+  toolName,
   parameters,
+  request,
 }: {
+  toolName?: string | undefined;
   parameters?: Record<string, unknown> | undefined;
+  request?: ToolApprovalRequestContext | undefined;
 }) {
   const { t } = useUiTranslation('chat');
-  const view = useMemo(() => toolApprovalActionView(parameters), [parameters]);
+  const locale = readerLocale(i18next.resolvedLanguage);
+  const view = useMemo(
+    () => toolApprovalActionView(parameters, { ...request, toolName, locale }),
+    [parameters, request, toolName, locale],
+  );
+  const notices = toolApprovalMailNotices(request?.mail, t);
   const rows = [
     ...view.amounts.map(({ field, value }) => ({ key: field, value })),
     ...view.otherRows,
@@ -106,7 +122,7 @@ export function ToolApprovalActionDetails({
   const shortContent = view.content.filter(({ text }) => isShortContent(text));
   const longContent = view.content.filter(({ text }) => !isShortContent(text));
 
-  if (view.recipients.length + view.content.length + rows.length === 0) {
+  if (view.recipients.length + view.content.length + rows.length + notices.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
         {t('approval.noDetails', TOOL_APPROVAL_NO_PARAMETERS)}
@@ -116,6 +132,12 @@ export function ToolApprovalActionDetails({
 
   return (
     <div className="space-y-1 text-sm">
+      {notices.map((notice) => (
+        <p key={notice} className="text-foreground">
+          {notice}
+        </p>
+      ))}
+
       {view.recipients.length > 0 ? (
         <ul
           aria-label={t('approval.recipients', 'Recipients and destinations')}

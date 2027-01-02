@@ -84,7 +84,6 @@ export default function ReferralTermsPage() {
     <Paper>
       <PaperHead
         id="agi-referral-terms-title"
-        eyebrow="Legal"
         title="Referral program terms."
         lede={
           <>

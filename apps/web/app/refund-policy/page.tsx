@@ -125,7 +125,6 @@ export default async function RefundPolicyPage() {
     <Paper>
       <PaperHead
         id="agi-refund-title"
-        eyebrow="Legal"
         title="Refunds."
         lede={
           <>

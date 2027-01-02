@@ -18,7 +18,6 @@ pub struct ConnectorReconnect {
     pub tool_call_id: String,
     pub connector_id: String,
     pub connector_name: String,
-    pub tool_name: String,
     #[serde(default)]
     pub connect_url: Option<String>,
 }
@@ -27,12 +26,12 @@ impl ConnectorReconnect {
     pub fn notice(&self) -> String {
         match &self.connect_url {
             Some(url) => format!(
-                "{} needs reconnecting before {} can run. Open {url} to reconnect it, then ask again and the task continues from there.",
-                self.connector_name, self.tool_name
+                "{} needs reconnecting before this can run. Open {url} to reconnect it, then ask again and the task continues from there.",
+                self.connector_name
             ),
             None => format!(
-                "{} cannot be connected from this deployment, so {} did not run.",
-                self.connector_name, self.tool_name
+                "{} cannot be connected from this deployment, so this did not run.",
+                self.connector_name
             ),
         }
     }
@@ -268,6 +267,25 @@ mod tests {
             receipt.message("notion"),
             "Disconnected notion from your account."
         );
+    }
+
+    #[test]
+    fn a_reconnect_notice_names_the_app_and_no_internal_tool() {
+        let content = serde_json::json!({
+            AUTHORIZATION_REQUIRED_KEY: true,
+            "connectorId": "google-calendar",
+            "connectorName": "Google Calendar",
+            "toolName": "agi_reconnect",
+            "connectUrl": "https://agiworkforce.com/connect",
+        })
+        .to_string();
+        let reconnect =
+            reconnect_from_tool_result(&serde_json::json!({ "content": content })).unwrap();
+
+        let notice = reconnect.notice();
+
+        assert!(notice.starts_with("Google Calendar needs reconnecting before this can run."));
+        assert!(!notice.contains("agi_reconnect"), "{notice}");
     }
 
     #[test]

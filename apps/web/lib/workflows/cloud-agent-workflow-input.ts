@@ -10,6 +10,7 @@ import {
   CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
+  ToolApprovalActionHashSchema,
 } from '@agiworkforce/cloud-contracts';
 import { MAX_DEVICE_STEP_RESULT_LENGTH } from '@agiworkforce/local-runtime-contract';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
@@ -431,6 +432,10 @@ const ResumeApprovalSchema = z
       .optional(),
     cloudComputerSites: z
       .record(z.string().min(1).max(256), z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH))
+      .optional(),
+    unreadMail: z.array(z.string().min(1).max(256)).min(1).max(32).optional(),
+    shownContentHashes: z
+      .record(z.string().min(1).max(256), ToolApprovalActionHashSchema)
       .optional(),
     inputResponses: z.array(ResumeInputResponseSchema).min(1).max(32).optional(),
     deviceResults: z.array(ResumeDeviceResultSchema).min(1).max(8).optional(),

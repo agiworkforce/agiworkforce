@@ -723,6 +723,22 @@
     "continuesWhenConnected": "This reply continues once {{app}} is connected, unless it already made a change.",
     "retryAfterConnect": "After connecting, run this turn again."
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} can’t be connected here",
+    "connect": "Connect {{app}}",
+    "reconnect": "Reconnect {{app}}",
+    "needsPermission": "{{app}} needs more permission",
+    "notSetUp": "Sign-in to {{app}} is not set up here.",
+    "notConnected": "This needs your {{app}} account, which isn’t connected yet.",
+    "expired": "Your {{app}} sign-in expired or was revoked.",
+    "missingPermission": "{{app}} is connected, but without a permission this needs.",
+    "rejected": "{{app}} no longer accepts the saved sign-in.",
+    "willRequest": "This will request",
+    "wouldRequest": "Would request",
+    "requestedPermissions": "Requested permissions",
+    "morePermissions": "+{{number}} more",
+    "retryTurn": "Retry this turn"
+  },
   "homeStarters": {
     "label": "Suggestions",
     "image": {
@@ -1039,7 +1055,18 @@
       "path": "path",
       "query": "query",
       "description": "description",
-      "body": "body"
+      "body": "body",
+      "cc": "cc",
+      "bcc": "bcc",
+      "files": "files",
+      "starts": "starts",
+      "ends": "ends"
+    },
+    "mail": {
+      "draftUnread": "The recipients, subject and text could not be read from {{service}}, so nothing will be sent.",
+      "replyUnread": "The recipients and subject could not be read from {{service}}, so nothing will be sent.",
+      "filesUnread": "The attached files could not be read from {{service}}.",
+      "cut": "The text is longer than what is shown here."
     }
   },
   "approvalMode": {

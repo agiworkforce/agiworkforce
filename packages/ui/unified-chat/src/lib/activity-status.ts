@@ -3,7 +3,15 @@ import type {
   AgentActivityState,
   AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
-import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
+import {
+  agentActivityStatusForTaskState,
+  isAgentActivityTerminal,
+} from '@agiworkforce/client-runtime';
+import {
+  asksForMorePermission,
+  connectorNeedsPermission,
+  type ToolApprovalSay,
+} from '@agiworkforce/cloud-contracts';
 import { isAgiWorkPlanOverviewEntry } from './agi-work-progress';
 import {
   readConnectorConnectRequest,
@@ -66,13 +74,41 @@ function waitsForDevice(activity: Pick<AgentActivityState, 'entries' | 'status'>
   );
 }
 
+/** The run itself broke off, whatever its steps say: an error, or a task that stopped short. */
+function runBrokeOff(activity: Pick<AgentActivityState, 'stopReason' | 'taskState'>): boolean {
+  if (activity.stopReason === 'error') return true;
+  const task = activity.taskState && agentActivityStatusForTaskState(activity.taskState);
+  return task === 'failed' || task === 'partial';
+}
+
+/** The run failed at nothing: every step that did not finish waits for a permission from the person. */
+function onlyPermissionIsMissing(activity: Pick<AgentActivityState, 'entries'>): boolean {
+  let missing = false;
+  for (const entry of activity.entries) {
+    if (entry.kind === 'error') return false;
+    if (entry.kind !== 'tool' && entry.kind !== 'progress') continue;
+    if (entry.status !== 'failed') continue;
+    if (entry.kind === 'tool' && entry.approval?.decision === 'denied') continue;
+    if (entry.kind !== 'tool' || !permissionRequestFor(entry)) return false;
+    missing = true;
+  }
+  return missing;
+}
+
 // An undecided approval reads as awaiting one whatever task-state-changed wrote later; a partial run whose last step succeeded reads as completed.
 export function settledActivityStatus(
-  activity: Pick<AgentActivityState, 'entries' | 'status'>,
+  activity: Pick<AgentActivityState, 'entries' | 'status' | 'stopReason' | 'taskState'>,
 ): AgentActivityState['status'] {
   if (hasOpenApprovalDecision(activity)) return 'awaiting-approval';
   if (waitsForDevice(activity)) return 'awaiting-device';
   if (activity.status === 'partial' && !lastStepFailed(activity)) return 'completed';
+  if (
+    (activity.status === 'partial' || activity.status === 'failed') &&
+    !runBrokeOff(activity) &&
+    onlyPermissionIsMissing(activity)
+  ) {
+    return 'completed';
+  }
   return activity.status;
 }
 
@@ -105,8 +141,37 @@ export function connectRequestFor(entry: AgentActivityToolEntry): ConnectorConne
   });
 }
 
-export function connectorSentence(entry: AgentActivityEntry): string | undefined {
+/** The request of a step that could not run because the person's connection lacks a permission. */
+export function permissionRequestFor(
+  entry: AgentActivityToolEntry,
+): ConnectorConnectRequest | null {
+  const request = connectRequestFor(entry);
+  return request && asksForMorePermission(request) ? request : null;
+}
+
+/** What a settled run says of itself when a missing permission kept it from doing anything. */
+export function missingPermissionSummary(
+  activity: Pick<AgentActivityState, 'entries'>,
+  say?: ToolApprovalSay,
+): string | undefined {
+  const tools = activity.entries.filter(
+    (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
+  );
+  if (tools.some((entry) => entry.status === 'completed')) return undefined;
+  const request = tools
+    .map(permissionRequestFor)
+    .reverse()
+    .find((found) => found !== null);
+  return request ? connectorNeedsPermission(request.connectorName, say) : undefined;
+}
+
+export function connectorSentence(
+  entry: AgentActivityEntry,
+  say?: ToolApprovalSay,
+): string | undefined {
   if (!isConnectorStep(entry) || entry.unavailable) return undefined;
+  const permissionRequest = permissionRequestFor(entry);
+  if (permissionRequest) return connectorNeedsPermission(permissionRequest.connectorName, say);
   const verifiedConnectorName = connectRequestFor(entry)?.connectorName;
   return connectorStepSentence({
     name: entry.name,
@@ -121,6 +186,10 @@ export function connectorFailureReason(
   connectRequest: ConnectorConnectRequest | null,
 ): string | undefined {
   if (!isConnectorStep(entry) || connectorStepPhase(entry) !== 'failed') return undefined;
-  if (connectRequest) return CONNECTOR_AUTHORIZATION_REASONS[connectRequest.reason];
+  if (connectRequest) {
+    return connectRequest.reason === 'insufficient_scope'
+      ? undefined
+      : CONNECTOR_AUTHORIZATION_REASONS[connectRequest.reason];
+  }
   return toolFailureReason(classifyToolFailure(entry.error));
 }

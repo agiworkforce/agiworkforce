@@ -3,6 +3,7 @@ import {
   mcpToolQuestion,
   type ToolApprovalSay,
 } from '@agiworkforce/cloud-contracts';
+import { toolApprovalFieldLabel } from '@agiworkforce/types';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 
 const TRANSLATED_TOOLS: ReadonlySet<string> = new Set([
@@ -20,6 +21,9 @@ const TRANSLATED_TOOLS: ReadonlySet<string> = new Set([
 
 const TRANSLATED_FIELDS: ReadonlySet<string> = new Set([
   'to',
+  'cc',
+  'bcc',
+  'files',
   'subject',
   'body',
   'title',
@@ -28,9 +32,12 @@ const TRANSLATED_FIELDS: ReadonlySet<string> = new Set([
   'path',
   'query',
   'description',
+  'starts',
+  'ends',
 ]);
 
 export interface ApprovalWords {
+  toolName: string;
   /** The action by name, for the buttons and the confirmations. */
   label: string;
   /** What the person is asked. */
@@ -43,6 +50,7 @@ export function approvalWords(toolName: string, say: ToolApprovalSay): ApprovalW
   const described = describeMcpTool(toolName);
   if (described) {
     return {
+      toolName,
       label: described.label,
       question: mcpToolQuestion(described, say),
       connectorName: described.serverLabel,
@@ -53,9 +61,15 @@ export function approvalWords(toolName: string, say: ToolApprovalSay): ApprovalW
   const key = TRANSLATED_TOOLS.has(toolName)
     ? `approval.tool.${toolName}`
     : 'approval.question.tool';
-  return { label, question: say(key, '{{question}}', { question: `${label}?`, tool: label }) };
+  return {
+    toolName,
+    label,
+    question: say(key, '{{question}}', { question: `${label}?`, tool: label }),
+  };
 }
 
 export function approvalField(field: string, say: ToolApprovalSay): string {
-  return TRANSLATED_FIELDS.has(field) ? say(`approval.field.${field}`, field) : field;
+  return TRANSLATED_FIELDS.has(field)
+    ? say(`approval.field.${field}`, field)
+    : toolApprovalFieldLabel(field);
 }

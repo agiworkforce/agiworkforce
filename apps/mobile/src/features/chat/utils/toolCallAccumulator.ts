@@ -50,6 +50,13 @@ export function seedToolCallAccumulator(existing: ToolCall[]): ToolCallAccumulat
   return acc;
 }
 
+/** An email read for a question is for that question only. */
+export function dropApprovalReads(acc: ToolCallAccumulator, toolCallIds: ReadonlySet<string>) {
+  for (const tool of acc.byKey.values()) {
+    if (tool.toolCallId && toolCallIds.has(tool.toolCallId)) delete tool.approvalRead;
+  }
+}
+
 function ensure(acc: ToolCallAccumulator, key: string, defaults: Partial<ToolCall>): ToolCall {
   let t = acc.byKey.get(key);
   if (!t) {
@@ -202,6 +209,7 @@ export function accumulateToolCallDelta(acc: ToolCallAccumulator, delta: StreamD
       delete t.approvalGuidance;
       delete t.approvalReview;
       delete t.approvalActionHash;
+      delete t.approvalRead;
       delete t.output;
       delete t.stderr;
       delete t.exitCode;

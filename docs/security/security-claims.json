@@ -3214,6 +3214,170 @@
       ]
     },
     {
+      "id": "mail-by-id-is-read-for-the-question",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**What an id stands for.** A Gmail draft sent by id and a reply name no recipient in their arguments, so the loop reads the email when it asks (`connector-approval-read.ts`) and the request carries it as `mail`, for the person only: its text reaches neither the model nor the checkpoint.",
+      "implementation": [
+        "apps/web/lib/connectors/connector-approval-read.ts",
+        "apps/web/lib/connectors/gmail-approval-mail.ts#readGmailApprovalMail"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "carries the email Gmail holds, and its hash covers that email"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "keeps the text of the email out of the model context and the saved run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/gmail-approval-mail.test.ts",
+          "name": "is read with every recipient, the subject, the text and the files"
+        }
+      ]
+    },
+    {
+      "id": "mail-by-id-needs-its-hash",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "An approval counts only when it returns that hash as `mail_hash`, which a surface has only if it was given the email.",
+      "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "sends nothing when an approval comes from a surface that did not show the email"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "hands the executor the email that was shown and approved"
+        }
+      ]
+    },
+    {
+      "id": "mail-by-id-outside-the-chat",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Schedules, Slack and Tasks say it in the question already, and live voice refuses these calls before asking.",
+      "implementation": [
+        "apps/web/lib/services/scheduled-agent-executor.ts",
+        "apps/web/lib/services/cloud-agent-run-service.ts",
+        "apps/web/lib/voice/live-voice-tool-runner.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/scheduled-agent-executor.cloud-computer.test.ts",
+          "name": "says in the question that an email it cannot show is sent only from the chat"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/cloud-agent-run-service.test.ts",
+          "name": "says that an email Tasks cannot show is sent only from the chat"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/voice/__tests__/live-voice-tool-runner.approval-parity.test.ts",
+          "name": "never sends an email it cannot show, answered %s"
+        }
+      ]
+    },
+    {
+      "id": "mail-by-id-has-no-standing-permission",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "No standing permission covers such a send, not one saved in Settings either: each is asked about, with a single Allow, and the executor refuses one that arrives without its hash (`gmail-mail-by-id.ts`).",
+      "implementation": [
+        "apps/web/lib/connectors/gmail-mail-by-id.ts#sendsMailById",
+        "apps/web/lib/user-connector-tools.ts",
+        "apps/web/app/api/connectors/[connectorId]/mcp/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "is asked for %s whatever was allowed before"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mail-approval.test.ts",
+          "name": "offers a single Allow, so no later send goes out unseen"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/__tests__/user-connector-tools.test.ts",
+          "name": "runs no Gmail call whose email is not the approved one"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/connectors/[connectorId]/mcp/route.critical-tools.test.ts",
+          "name": "never sends an email %s only names by id"
+        }
+      ]
+    },
+    {
+      "id": "mail-by-id-is-read-again-before-the-send",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Before the send the executor reads the email again and sends nothing when it differs or cannot be read, and a reply goes to the addresses that were shown.",
+      "implementation": ["apps/web/lib/connectors/gmail-approval-mail.ts#approvedGmailCall"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/gmail-approval-mail.test.ts",
+          "name": "sends nothing when the draft has %s by then"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/gmail-approval-mail.test.ts",
+          "name": "is passed on the call, so Gmail cannot choose someone else"
+        }
+      ]
+    },
+    {
+      "id": "mail-html-is-shown-as-text",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "An HTML email is read in bounded work and shown as text, with the address of every link and form, a mark for every image and what only some mail apps show; past the bound the card says that the text is longer.",
+      "implementation": ["apps/web/lib/connectors/mail-html-text.ts#mailHtmlText"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/mail-html-text.test.ts",
+          "name": "shows %s"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/mail-html-text.test.ts",
+          "name": "stops in time at endless %s and says so"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/connectors/__tests__/mail-html-text.test.ts",
+          "name": "says when it was too long to read whole"
+        }
+      ]
+    },
+    {
+      "id": "mail-by-id-is-not-kept-on-the-phone",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The phone drops that email once the server took the answer and never stores it.",
+      "implementation": ["apps/mobile/stores/chat/storableMessage.ts#storableMessage"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/stores/chat/__tests__/storableMessage.test.ts",
+          "name": "never stores the email a question was asked with"
+        }
+      ]
+    },
+    {
       "id": "cloud-computer-ranks-decide-every-device-step",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
@@ -5663,6 +5827,14 @@
       "kind": "prose",
       "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which was seen to hold in Chromium on 2026-12-29 and has not been run in another engine.",
       "implementation": ["infrastructure/sandbox/index.html"],
+      "why": "external-fact"
+    },
+    {
+      "id": "mail-change-between-read-and-send",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The read and the send are two calls, so a change between them is not seen.",
+      "implementation": ["apps/web/lib/connectors/gmail-approval-mail.ts#approvedGmailCall"],
       "why": "external-fact"
     }
   ]

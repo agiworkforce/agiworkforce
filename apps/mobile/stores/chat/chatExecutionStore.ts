@@ -100,6 +100,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   createToolCallAccumulator,
+  dropApprovalReads,
   seedToolCallAccumulator,
   accumulateToolCallDelta,
   toolCallList,
@@ -560,6 +561,7 @@ interface PendingApprovalCall {
   toolCallId: string;
   name: string;
   actionHash?: string;
+  mailHash?: string;
   deviceStep?: PhoneDeviceStep;
 }
 
@@ -715,6 +717,7 @@ function recordToolApprovalRequest(calls: PendingApprovalCall[], delta: StreamDe
     toolCallId: request.tool_call_id,
     name: request.name,
     ...(request.action_hash ? { actionHash: request.action_hash } : {}),
+    ...(request.mail?.hash ? { mailHash: request.mail.hash } : {}),
   };
   const known = calls.findIndex((entry) => entry.toolCallId === call.toolCallId);
   if (known < 0) calls.push(call);
@@ -843,6 +846,7 @@ function resumePausedTurn(
           ...(call.actionHash && isApprovingToolDecision(decision)
             ? { action_hash: call.actionHash }
             : {}),
+          ...(call.mailHash ? { mail_hash: call.mailHash } : {}),
         };
       }),
       ...(guidance ? { guidance } : {}),
@@ -4926,6 +4930,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       agentActivity?.lastSequence ?? -1,
     );
     let unacknowledgedPublicText = '';
+    // Until the server answers, the question may come back and must still show its email.
+    const letGoOfShownMail = () => {
+      for (const call of turn.calls) delete call.mailHash;
+      dropApprovalReads(toolAcc, new Set(turn.calls.map((call) => call.toolCallId)));
+    };
 
     try {
       await resumePausedTurn(
@@ -4934,6 +4943,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           onReconnecting: () => markReconnecting(set, assistantMessageId, true),
           onDelta: (delta: StreamDelta) => {
             if (controller.signal.aborted || !isApprovalAccountCurrent()) return;
+            letGoOfShownMail();
             markReconnecting(set, assistantMessageId, false);
             lastDeltaTimes.set(conversationId, Date.now());
 
@@ -5037,6 +5047,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
           onDone: () => {
             if (!isApprovalAccountCurrent()) return;
+            letGoOfShownMail();
             const finalToolCalls = toolCallList(toolAcc);
             const finalCitations = turnSourcesWithActivity(
               finalToolCalls,

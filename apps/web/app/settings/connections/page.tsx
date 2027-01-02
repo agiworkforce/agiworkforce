@@ -15,7 +15,6 @@ export default function ConnectionsSettingsPage() {
 
   return (
     <SignedOutSurface
-      eyebrow="Connectors"
       heading="Your connections live in settings"
       redirectTo="/settings/connections"
       signInLabel="Sign in to see your connections"

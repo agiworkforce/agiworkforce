@@ -1,4 +1,5 @@
 import {
+  CONNECTOR_SIGN_IN_SCOPES,
   canonicalConnectorScope,
   connectorToolsWithScopeRequirements,
   getConnectorToolScopeRequirement,
@@ -50,6 +51,21 @@ export function scopesToRequestForConnectorTool(
     toRequest.push(asked);
   }
   return toRequest;
+}
+
+/**
+ * Whether the request asks for access to data that the grant lacks, so a reconnect can add it. A
+ * grant that reports no scopes is not judged, as above.
+ */
+export function reconnectWouldAddScope(
+  grantedScopes: readonly string[],
+  requestedScopes: readonly string[],
+): boolean {
+  if (grantedScopes.length === 0) return false;
+  const granted = canonicalSet(grantedScopes);
+  return requestedScopes
+    .map(canonicalConnectorScope)
+    .some((scope) => !granted.has(scope) && !CONNECTOR_SIGN_IN_SCOPES.includes(scope));
 }
 
 /** Every scope reconnecting could add for this connector's known tools that the grant lacks. */
