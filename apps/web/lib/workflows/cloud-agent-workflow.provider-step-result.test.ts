@@ -218,6 +218,14 @@ describe('parseCloudAgentToolResult', () => {
       fullToolResult().retainedReference,
     );
   });
+  it.each(['no_results', 'results_left_out', 'allowance_spent'] as const)(
+    'accepts a search that ended with %s',
+    (searchOutcome) => {
+      expect(parseCloudAgentToolResult({ ...fullToolResult(), searchOutcome }).searchOutcome).toBe(
+        searchOutcome,
+      );
+    },
+  );
 
   it('refuses a negative Free tool spend carried across an invocation', () => {
     expect(() =>
