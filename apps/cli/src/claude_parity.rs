@@ -2755,7 +2755,7 @@ pub mod connectors {
 
     pub fn availability(privacy: PrivacyMode) -> String {
         match privacy {
-            PrivacyMode::Managed => "Your account's connectors\n  Connectors you connected at https://agiworkforce.com/connectors, such as Google Drive, Slack and Notion, are offered to this session's turns. Each call asks first unless you allowed that tool there.".to_string(),
+            PrivacyMode::Managed => "Your account's connectors\n  Connectors you connected at https://agiworkforce.com/connectors, such as Gmail, Google Drive and Linear, are offered to this session's turns. Each call asks first unless you allowed that tool there.".to_string(),
             PrivacyMode::Byok | PrivacyMode::Local => format!(
                 "Your account's connectors\n  This {} session keeps your data out of AGI Cloud, so the connectors on your account are not offered to it. Use them from an AGI Cloud session, or add an MCP server here with agi mcp add.",
                 privacy.label()

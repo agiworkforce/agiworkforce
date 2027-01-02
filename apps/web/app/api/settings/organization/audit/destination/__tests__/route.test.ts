@@ -13,6 +13,8 @@ vi.mock('@/lib/services/organization-permission-service', async () =>
   ).organizationPermissionServiceMock(permissionRole),
 );
 
+type HeldFeaturesModule = typeof import('@/lib/server/held-features');
+
 const mocks = vi.hoisted(() => ({
   capturedOrganizationId: '11111111-1111-4111-8111-111111111111' as string | null,
   resolveActiveOrganizationId: vi.fn(),
@@ -29,11 +31,16 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(async (_event: unknown) => undefined),
   requireTeamAdminAccess: vi.fn(async () => ({ plan: 'enterprise', canManageTeam: true })),
   assertResolvedPublicHostname: vi.fn(async (_url: string) => undefined),
+  assertFeatureOpen: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', async () => ({
   ...(await vi.importActual<RateLimitModule>('@/lib/rate-limit')),
   withRateLimit: mocks.withRateLimit,
+}));
+vi.mock('@/lib/server/held-features', async (importOriginal) => ({
+  ...(await importOriginal<HeldFeaturesModule>()),
+  assertFeatureOpen: mocks.assertFeatureOpen,
 }));
 vi.mock('@/lib/csrf', async () => ({
   ...(await vi.importActual<CsrfModule>('@/lib/csrf')),
@@ -351,6 +358,15 @@ describe('/api/settings/organization/audit/destination', () => {
       }),
     );
     expect(JSON.stringify(mocks.recordAuditEvent.mock.calls)).not.toContain(body.signingSecret);
+  });
+
+  it('saves no destination while audit streaming is held back', async () => {
+    const actual = await vi.importActual<HeldFeaturesModule>('@/lib/server/held-features');
+    mocks.assertFeatureOpen.mockImplementationOnce(actual.assertFeatureOpen);
+    const res = await PUT(req('PUT', { endpointUrl: ENDPOINT }));
+    expect(res.status).toBe(503);
+    expect(JSON.stringify(await res.json())).toContain('Audit streaming is not available yet.');
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('refuses a plaintext http endpoint before touching the database', async () => {

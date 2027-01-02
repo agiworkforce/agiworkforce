@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     postSlackMessage: vi.fn(),
     readSlackUser: vi.fn(),
     revokeSlackToken: vi.fn(),
+    isSlackAppConfigured: vi.fn(),
     slackAppOrigin: vi.fn(),
     slackAppCredentials: vi.fn(),
     saveSlackInstallation: vi.fn(),
@@ -95,6 +96,7 @@ vi.mock('@/lib/slack/slack-api', () => ({
 }));
 vi.mock('@/lib/slack/slack-config', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
+  isSlackAppConfigured: mocks.isSlackAppConfigured,
   slackAppOrigin: mocks.slackAppOrigin,
   slackAppCredentials: mocks.slackAppCredentials,
 }));
@@ -176,6 +178,7 @@ describe('GET /api/slack/oauth/callback', () => {
       organizationId: ORG,
     });
     mocks.isAuthGateRefusal.mockReturnValue(false);
+    mocks.isSlackAppConfigured.mockReturnValue(true);
     mocks.slackAppOrigin.mockReturnValue(ORIGIN);
     mocks.slackAppCredentials.mockReturnValue(credentials);
     mocks.cookieGet.mockReturnValue({ value: `${STATE}.user-1` });
@@ -191,6 +194,14 @@ describe('GET /api/slack/oauth/callback', () => {
     mocks.readSlackUser.mockResolvedValue({ displayName: 'Ada' });
     mocks.linkSlackAccount.mockResolvedValue('link-1');
     mocks.postSlackMessage.mockResolvedValue(undefined);
+  });
+
+  it('installs nothing while AGI in Slack is closed, whatever the browser brings', async () => {
+    mocks.isSlackAppConfigured.mockReturnValue(false);
+    const response = await GET(request());
+    expect(statusOf(response)).toBe('unavailable');
+    expect(mocks.exchangeSlackOAuthCode).not.toHaveBeenCalled();
+    expect(mocks.saveSlackInstallation).not.toHaveBeenCalled();
   });
 
   it('redirects a signed out browser to login', async () => {

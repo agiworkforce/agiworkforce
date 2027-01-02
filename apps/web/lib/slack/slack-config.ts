@@ -1,9 +1,8 @@
 import 'server-only';
 
-import { connectorsReleased, type ConnectorReleaseState } from '@agiworkforce/types';
-
 import { SETTINGS_DEEP_LINK_QUERY_KEY } from '@/features/settings/lib/web-settings-sections';
 import { isConnectorTokenStorageAvailable } from '@/lib/custom-connector-crypto';
+import { isFeatureHeld } from '@/lib/server/held-features';
 import { SLACK_SIGNING_SECRET_ENV } from '@/lib/triggers/trigger-signatures';
 
 import {
@@ -80,17 +79,9 @@ export function slackAppOrigin(): string | null {
   return url.protocol === 'http:' && LOCAL_DEV_HOSTNAMES.has(url.hostname) ? url.origin : null;
 }
 
-/**
- * The keys alone do not open AGI in Slack: no installation is on record. It becomes `released` in
- * the change that records the first installation, account link and answer.
- */
-const SLACK_APP_RELEASE_STATE: ConnectorReleaseState = 'coming_soon';
-
-export function isSlackAppConfigured(
-  release: ConnectorReleaseState = SLACK_APP_RELEASE_STATE,
-): boolean {
-  if (!connectorsReleased(release)) return false;
+export function isSlackAppConfigured(): boolean {
   return Boolean(
+    !isFeatureHeld('agi-in-slack') &&
     process.env[SLACK_SIGNING_SECRET_ENV]?.trim() &&
     slackAppCredentials() &&
     slackAppOrigin() &&
