@@ -24,7 +24,7 @@ jest.mock('@/services/connectors', () => ({
 
 import { NewChatConnectorSuggestions } from '../src/features/chat/components/NewChatConnectorSuggestions';
 
-const RELEASED = ['canva', 'linear', 'monday', 'datadog'];
+const RELEASED = ['cloudflare', 'linear', 'monday', 'datadog'];
 const UNRELEASED = ['box', 'figma', 'jira'];
 
 function listing(id: string, featured = false) {
@@ -44,7 +44,7 @@ describe('new chat connector suggestions', () => {
   it('suggests only released connectors the server says are available', async () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [{ connectorId: 'monday' }],
-      available: ['box', 'figma', 'canva', 'linear', 'monday'],
+      available: ['box', 'figma', 'cloudflare', 'linear', 'monday'],
     });
     mockBrowseListings.mockResolvedValue({
       entries: [
@@ -52,7 +52,7 @@ describe('new chat connector suggestions', () => {
         listing('figma', true),
         listing('monday', true),
         listing('linear'),
-        listing('canva'),
+        listing('cloudflare'),
         listing('datadog'),
       ],
     });
@@ -60,7 +60,7 @@ describe('new chat connector suggestions', () => {
     const screen = render(<NewChatConnectorSuggestions />);
 
     expect(await screen.findByText('LINEAR')).toBeTruthy();
-    expect(screen.getByText('CANVA')).toBeTruthy();
+    expect(screen.getByText('CLOUDFLARE')).toBeTruthy();
     expect(screen.queryByText('SLACK')).toBeNull();
     expect(screen.queryByText('OUTLOOK')).toBeNull();
     expect(screen.queryByText('MONDAY')).toBeNull();
@@ -72,25 +72,25 @@ describe('new chat connector suggestions', () => {
       connectors: [
         { connectorId: 'monday', health: 'needs-reauthorization' },
         { connectorId: 'linear', needsReauthorization: true },
-        { connectorId: 'canva' },
+        { connectorId: 'cloudflare' },
       ],
-      available: ['canva', 'linear', 'monday'],
+      available: ['cloudflare', 'linear', 'monday'],
     });
     mockBrowseListings.mockResolvedValue({
-      entries: [listing('monday', true), listing('linear'), listing('canva')],
+      entries: [listing('monday', true), listing('linear'), listing('cloudflare')],
     });
 
     const screen = render(<NewChatConnectorSuggestions />);
 
     expect(await screen.findByText('MONDAY')).toBeTruthy();
     expect(screen.getByText('LINEAR')).toBeTruthy();
-    expect(screen.queryByText('CANVA')).toBeNull();
+    expect(screen.queryByText('CLOUDFLARE')).toBeNull();
   });
 
   it('suggests nothing when the server lists no available connector', async () => {
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockResolvedValue({
-      entries: [listing('canva', true), listing('box', true)],
+      entries: [listing('cloudflare', true), listing('box', true)],
     });
 
     const screen = render(<NewChatConnectorSuggestions />);
@@ -100,7 +100,7 @@ describe('new chat connector suggestions', () => {
 
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('new-chat-connector-suggestions')).toBeNull();
-    expect(screen.queryByText('CANVA')).toBeNull();
+    expect(screen.queryByText('CLOUDFLARE')).toBeNull();
     expect(screen.queryByText('SLACK')).toBeNull();
   });
 });

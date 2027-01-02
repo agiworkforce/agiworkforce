@@ -244,22 +244,25 @@ price in live mode.
   `AGI_ARTIFACT_AI_ENABLED=1` (0380 and 0391 are applied in production). Counsel approves the consent line saying the
   app may save output where its publisher can read it.
 
-## [Connectors] First live connect of each of the ten open apps (decided 2027-01-02)
+## [Connectors] Ask Canva to accept our address, and make the first live connects (2027-01-02)
 
-The founder decided on 2027-01-02: the ten apps that were tested end to end open in production, on
-every plan, and Notion, Sentry and Todoist leave the release list until each is proven
-(D-2027-01-02-01 in `docs/decisions/2026-12-20-self-registering-connectors-release.md`). The token key
-is set with the deployment of that change.
+Nine apps are open in production since 2027-01-02, on every plan (D-2027-01-02-01 in
+`docs/decisions/2026-12-20-self-registering-connectors-release.md`). Seen on the live site that day:
+Google Calendar connected and disconnected; Gmail up to our own page; Airtable, Cloudflare, Datadog,
+Linear and monday up to the vendor's sign-in page.
 
-**What remains** One connect in production for each: Gmail, Google Calendar, Google Contacts, Google
-Drive, Airtable, Canva, Cloudflare, Datadog, Linear and monday. A local proof does not show
-production's own registration with the vendor or the callback on the production host.
+**Canva** It answers "Invalid redirect URI" to production's callback and accepts only local addresses
+without approval. Ask Canva to accept `https://agiworkforce.com/api/connectors/oauth/callback` for the
+client `https://agiworkforce.com/.well-known/oauth-client-metadata`. Then it goes back on the release
+list with one recorded run.
+**What remains for the others** One connect in production for each app except Google Calendar, with your
+own sign-in at the vendor.
 **How to stop** The connectors kill switch in the admin console (Kill switches panel,
-`capability.can_use_connectors`) closes all ten for everyone. Never remove or replace
+`capability.can_use_connectors`) closes all nine for everyone. Never remove or replace
 `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`: stored connections could no longer be read. The move to
 another server takes the same key along.
 **Impact** NON-BLOCKING
-**Status** FOUNDER ACTION REQUIRED (the sign-ins at the vendors)
+**Status** FOUNDER ACTION REQUIRED (the request to Canva and the sign-ins)
 
 ## [Connectors] Release switch (decision 16)
 

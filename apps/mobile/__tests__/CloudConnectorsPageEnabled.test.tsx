@@ -131,7 +131,7 @@ function listing(id: string, name: string, publisher: string, overrides = {}) {
   };
 }
 
-const CANVA = listing('canva', 'Canva', 'Canva Labs');
+const CLOUDFLARE = listing('cloudflare', 'Cloudflare', 'Cloudflare Labs');
 const SLACK = listing('slack', 'Slack', 'Slack Technologies');
 const LINEAR = listing('linear', 'Linear', 'Linear Orbit');
 
@@ -165,13 +165,15 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       lastRefreshedAt: '2026-07-26T00:00:00.000Z',
     });
     mockFetchDirectory.mockResolvedValue({ connectors: [CUSTOM_CONNECTION], available: [] });
-    mockBrowseListings.mockResolvedValue(page([CANVA, SLACK]));
+    mockBrowseListings.mockResolvedValue(page([CLOUDFLARE, SLACK]));
   });
 
   it('renders registry listings from the connector directory, with no placeholder', async () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
+    );
     expect(queryByText('Connectors, AGI Cloud')).toBeNull();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
     expect(mockBrowseListings).toHaveBeenCalledWith({ search: '', category: null, cursor: null });
@@ -291,7 +293,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     screen.rerender(<CloudConnectorsScreen />);
     await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy(),
+      expect(screen.getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
     );
 
     await act(async () => {
@@ -312,7 +314,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy();
+    expect(screen.getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy();
     expect(screen.queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
     expect(screen.queryByText('Account A Slack')).toBeNull();
   });
@@ -326,11 +328,13 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       ],
       available: ['bank-accounts'],
     });
-    mockBrowseListings.mockResolvedValue(page([CANVA, bankListing]));
+    mockBrowseListings.mockResolvedValue(page([CLOUDFLARE, bankListing]));
 
     const { getByLabelText, queryByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
+    );
     expect(queryByText('Link a bank account')).toBeNull();
     expect(queryByText('Bank accounts')).toBeNull();
     expect(queryByLabelText(/Bank accounts/)).toBeNull();
@@ -338,11 +342,17 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
 
   it('draws connector rows with a generic icon instead of fetching brand logos', async () => {
     mockBrowseListings.mockResolvedValue(
-      page([listing('canva', 'Canva', 'Canva', { iconUrl: 'https://www.canva.com/icon.png' })]),
+      page([
+        listing('cloudflare', 'Cloudflare', 'Cloudflare', {
+          iconUrl: 'https://www.cloudflare.com/icon.png',
+        }),
+      ]),
     );
     const screen = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(screen.getByLabelText('Canva, Canva. Not connected')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Cloudflare, Cloudflare. Not connected')).toBeTruthy(),
+    );
     expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
   });
 
@@ -359,8 +369,8 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [
         {
-          id: 'oauth-canva',
-          connectorId: 'canva',
+          id: 'oauth-cloudflare',
+          connectorId: 'cloudflare',
           authType: 'oauth',
           connectedAt: '2026-07-26T10:00:00.000Z',
           updatedAt: '2026-07-26T10:00:00.000Z',
@@ -373,9 +383,11 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
 
     const { getAllByLabelText, getByLabelText, getByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not responding')).toBeTruthy());
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not responding')).toBeTruthy(),
+    );
     expect(getByText('Not responding')).toBeTruthy();
-    expect(getAllByLabelText(/^Canva, Canva Labs\./)).toHaveLength(1);
+    expect(getAllByLabelText(/^Cloudflare, Cloudflare Labs\./)).toHaveLength(1);
   });
 
   it('leaves out an unreleased connector and keeps the released one connectable', async () => {
@@ -383,8 +395,10 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       <CloudConnectorsScreen />,
     );
 
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
-    expect(getByText('Canva for your team.')).toBeTruthy();
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
+    );
+    expect(getByText('Cloudflare for your team.')).toBeTruthy();
     expect(queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
     expect(queryByText('Slack for your team.')).toBeNull();
     expect(queryByText(/coming soon/i)).toBeNull();
@@ -465,13 +479,13 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [
         {
-          id: 'quiet-canva',
-          connectorId: 'canva',
+          id: 'quiet-cloudflare',
+          connectorId: 'cloudflare',
           authType: 'oauth',
           connectedAt: '2026-07-26T10:00:00.000Z',
           updatedAt: '2026-07-26T10:00:00.000Z',
           source: 'oauth',
-          name: 'Canva',
+          name: 'Cloudflare',
           health: 'not-responding',
         },
       ],
@@ -479,25 +493,25 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     });
     const view = render(<CloudConnectorsScreen />);
 
-    expect(await view.findByText('Canva could not answer')).toBeTruthy();
-    expect(view.queryByLabelText('Reconnect Canva')).toBeNull();
-    fireEvent.press(view.getByLabelText('Dismiss the notice about Canva'));
+    expect(await view.findByText('Cloudflare could not answer')).toBeTruthy();
+    expect(view.queryByLabelText('Reconnect Cloudflare')).toBeNull();
+    fireEvent.press(view.getByLabelText('Dismiss the notice about Cloudflare'));
     expect(view.queryByTestId('connector-health-notice')).toBeNull();
     expect(mockStartOAuth).not.toHaveBeenCalled();
   });
 
   it('words the health notices as web does and Try again checks the connection again', async () => {
     const { connectorOutcomeNotice } = require('@agiworkforce/cloud-contracts');
-    const quietCanva = (health: 'not-responding' | 'connected') => ({
+    const quietCloudflare = (health: 'not-responding' | 'connected') => ({
       connectors: [
         {
-          id: 'retry-canva',
-          connectorId: 'canva',
+          id: 'retry-cloudflare',
+          connectorId: 'cloudflare',
           authType: 'oauth',
           connectedAt: '2026-07-26T10:00:00.000Z',
           updatedAt: '2026-07-26T10:00:00.000Z',
           source: 'oauth',
-          name: 'Canva',
+          name: 'Cloudflare',
           health,
         },
         {
@@ -513,12 +527,12 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       ],
       available: [],
     });
-    mockFetchDirectory.mockResolvedValueOnce(quietCanva('not-responding'));
+    mockFetchDirectory.mockResolvedValueOnce(quietCloudflare('not-responding'));
     const view = render(<CloudConnectorsScreen />);
 
     const unavailable = connectorOutcomeNotice({
-      connectorId: 'canva',
-      connectorLabel: 'Canva',
+      connectorId: 'cloudflare',
+      connectorLabel: 'Cloudflare',
       toolName: 'its last request',
       failure: 'unavailable',
     });
@@ -537,16 +551,16 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     expect(view.queryByText(/is not responding/)).toBeNull();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
 
-    mockFetchDirectory.mockResolvedValueOnce(quietCanva('not-responding'));
+    mockFetchDirectory.mockResolvedValueOnce(quietCloudflare('not-responding'));
     await act(async () => {
-      fireEvent.press(view.getByLabelText('Try again Canva'));
+      fireEvent.press(view.getByLabelText('Try again Cloudflare'));
     });
     await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(2));
     expect(await view.findByText(unavailable.title)).toBeTruthy();
 
-    mockFetchDirectory.mockResolvedValueOnce(quietCanva('connected'));
+    mockFetchDirectory.mockResolvedValueOnce(quietCloudflare('connected'));
     await act(async () => {
-      fireEvent.press(view.getByLabelText('Try again Canva'));
+      fireEvent.press(view.getByLabelText('Try again Cloudflare'));
     });
     await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(view.queryByText(unavailable.title)).toBeNull());
@@ -557,13 +571,15 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
   it('opens the detail route for a registry listing instead of connecting from the list', async () => {
     const { getByLabelText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
-    fireEvent.press(getByLabelText('Canva, Canva Labs. Not connected'));
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
+    );
+    fireEvent.press(getByLabelText('Cloudflare, Cloudflare Labs. Not connected'));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'canva' },
+      params: { id: 'cloudflare' },
     });
   });
 
@@ -586,9 +602,9 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       connectors: [
         {
           ...CUSTOM_CONNECTION,
-          connectorId: 'custom-canva-9f',
-          directoryId: 'canva',
-          name: 'Canva',
+          connectorId: 'custom-cloudflare-9f',
+          directoryId: 'cloudflare',
+          name: 'Cloudflare',
         },
       ],
       available: [],
@@ -597,20 +613,24 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getAllByLabelText, getByLabelText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() =>
-      expect(getByLabelText(`Canva, Canva Labs. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
+      expect(
+        getByLabelText(`Cloudflare, Cloudflare Labs. Connected ${CONNECTED_AGO}`),
+      ).toBeTruthy(),
     );
-    expect(getAllByLabelText(/^Canva, Canva Labs\./)).toHaveLength(1);
-    fireEvent.press(getByLabelText(`Canva, Canva Labs. Connected ${CONNECTED_AGO}`));
+    expect(getAllByLabelText(/^Cloudflare, Cloudflare Labs\./)).toHaveLength(1);
+    fireEvent.press(getByLabelText(`Cloudflare, Cloudflare Labs. Connected ${CONNECTED_AGO}`));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'custom-canva-9f' },
+      params: { id: 'custom-cloudflare-9f' },
     });
   });
 
   it('sends the search to the connector directory after the debounce', async () => {
     const { getByLabelText } = render(<CloudConnectorsScreen />);
-    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
+    await waitFor(() =>
+      expect(getByLabelText('Cloudflare, Cloudflare Labs. Not connected')).toBeTruthy(),
+    );
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
     mockBrowseListings.mockResolvedValue(page([LINEAR]));
 
@@ -660,7 +680,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
     expect(getByLabelText('Sign in to AGI Cloud')).toBeTruthy();
-    expect(queryByText('Canva')).toBeNull();
+    expect(queryByText('Cloudflare')).toBeNull();
     expect(mockFetchDirectory).not.toHaveBeenCalled();
     expect(mockBrowseListings).not.toHaveBeenCalled();
     fireEvent.press(getByLabelText('Sign in to AGI Cloud'));

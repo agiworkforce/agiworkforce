@@ -126,14 +126,14 @@ describe('useConnectors, OAuth grants', () => {
               needsReauthorization: false,
             },
             {
-              connectorId: 'canva',
+              connectorId: 'cloudflare',
               connectedAt: '2026-07-01T00:00:00.000Z',
               source: 'oauth',
               scopes: ['read_content'],
               needsReauthorization: true,
             },
           ],
-          available: ['linear', 'canva'],
+          available: ['linear', 'cloudflare'],
         }),
       ),
     );
@@ -144,7 +144,7 @@ describe('useConnectors, OAuth grants', () => {
     expect(result.current.sources['linear']).toBe('oauth');
     expect(result.current.grantedScopes['linear']).toEqual(['read', 'write:issue']);
     expect(result.current.needsReauthorizationIds.has('linear')).toBe(false);
-    expect(result.current.needsReauthorizationIds.has('canva')).toBe(true);
+    expect(result.current.needsReauthorizationIds.has('cloudflare')).toBe(true);
     expect(result.current.availableIds.has('linear')).toBe(true);
   });
 
@@ -792,19 +792,19 @@ describe('useBrokerOutcome', () => {
   });
 
   it.each([
-    ['connected', 'success', 'Canva is connected.'],
-    ['denied', 'error', 'Authorization for Canva was declined. Nothing was connected.'],
-    ['failed', 'error', 'Canva did not finish authorizing. Try connecting it again.'],
+    ['connected', 'success', 'Cloudflare is connected.'],
+    ['denied', 'error', 'Authorization for Cloudflare was declined. Nothing was connected.'],
+    ['failed', 'error', 'Cloudflare did not finish authorizing. Try connecting it again.'],
     [
       'invalid_state',
       'error',
-      'The authorization for Canva expired before it completed. Start the connection again.',
+      'The authorization for Cloudflare expired before it completed. Start the connection again.',
     ],
-    ['unavailable', 'error', 'Canva cannot be connected right now. Try again later.'],
-    ['error', 'error', 'Something went wrong connecting Canva. Try again.'],
-    ['open', 'info', 'Canva needs no authorization and is ready to use.'],
+    ['unavailable', 'error', 'Cloudflare cannot be connected right now. Try again later.'],
+    ['error', 'error', 'Something went wrong connecting Cloudflare. Try again.'],
+    ['open', 'info', 'Cloudflare needs no authorization and is ready to use.'],
   ])('announces %s', (status, tone, message) => {
-    stubLocation(`https://app.example.com/chat?connector=canva&status=${status}`);
+    stubLocation(`https://app.example.com/chat?connector=cloudflare&status=${status}`);
     const onConnected = vi.fn();
 
     renderHook(() => useBrokerOutcome(onConnected));
@@ -825,7 +825,7 @@ describe('useBrokerOutcome', () => {
   });
 
   it('clears the outcome params so a reload does not replay the toast', () => {
-    stubLocation('https://app.example.com/chat?connector=canva&status=denied&tab=all');
+    stubLocation('https://app.example.com/chat?connector=cloudflare&status=denied&tab=all');
 
     renderHook(() => useBrokerOutcome(vi.fn()));
 
@@ -843,7 +843,7 @@ describe('useBrokerOutcome', () => {
   });
 
   it('clears an unknown status without announcing anything', () => {
-    stubLocation('https://app.example.com/chat?connector=canva&status=weird');
+    stubLocation('https://app.example.com/chat?connector=cloudflare&status=weird');
 
     renderHook(() => useBrokerOutcome(vi.fn()));
 
@@ -871,7 +871,7 @@ describe('useConnectors, deployment setup requirements', () => {
       vi.fn().mockResolvedValue(
         jsonResponse(200, {
           connectors: [],
-          available: ['canva'],
+          available: ['cloudflare'],
           setup: {
             gmail: {
               kind: 'oauth-client-pair',
@@ -889,7 +889,7 @@ describe('useConnectors, deployment setup requirements', () => {
     expect(result.current.setupRequirements['gmail']?.message).toBe(
       'Connecting Gmail needs setup by the operator of this deployment.',
     );
-    expect(result.current.setupRequirements['canva']).toBeUndefined();
+    expect(result.current.setupRequirements['cloudflare']).toBeUndefined();
   });
 });
 
@@ -943,13 +943,13 @@ describe('useBrokerOutcome for a directory record', () => {
     ['unknown', 'the approvals you saved for it were cleared'],
   ])('says what became of a replaced account (%s)', (previous, sentence) => {
     stubLocation(
-      `https://app.example.com/chat?connector=canva&status=connected&previous=${previous}`,
+      `https://app.example.com/chat?connector=cloudflare&status=connected&previous=${previous}`,
     );
     const onConnected = vi.fn();
 
     renderHook(() => useBrokerOutcome(onConnected));
 
-    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Canva is connected. '));
+    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Cloudflare is connected. '));
     expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining(sentence));
     expect(onConnected).toHaveBeenCalledTimes(1);
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
@@ -958,16 +958,16 @@ describe('useBrokerOutcome for a directory record', () => {
   it.each(['constructor', 'toString'])(
     'takes no built-in name from the address for an outcome or an account state (%s)',
     (name) => {
-      stubLocation(`https://app.example.com/chat?connector=canva&status=${name}`);
+      stubLocation(`https://app.example.com/chat?connector=cloudflare&status=${name}`);
       renderHook(() => useBrokerOutcome(vi.fn()));
       expect(toastSuccess).not.toHaveBeenCalled();
       expect(toastError).not.toHaveBeenCalled();
 
       stubLocation(
-        `https://app.example.com/chat?connector=canva&status=connected&previous=${name}`,
+        `https://app.example.com/chat?connector=cloudflare&status=connected&previous=${name}`,
       );
       renderHook(() => useBrokerOutcome(vi.fn()));
-      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Canva is connected.');
+      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Cloudflare is connected.');
     },
   );
 
@@ -1038,7 +1038,7 @@ describe('a connector sign-in the server refused before it began', () => {
   }
 
   it('names the plan as the reason and offers Upgrade', () => {
-    stubLocation('https://app.example.com/chat?connector=canva&status=policy_blocked');
+    stubLocation('https://app.example.com/chat?connector=cloudflare&status=policy_blocked');
     const wrapper = ({ children }: { children: ReactNode }) => (
       <CapabilityProvider
         platform="web"
@@ -1055,7 +1055,7 @@ describe('a connector sign-in the server refused before it began', () => {
     renderHook(() => useBrokerOutcome(vi.fn()), { wrapper });
 
     const refusal = lastRefusal();
-    expect(refusal.message).toContain('Canva was not connected.');
+    expect(refusal.message).toContain('Cloudflare was not connected.');
     expect(refusal.message).toContain('Your current plan does not include this.');
     expect(refusal.action.label).toBe('Upgrade');
   });
@@ -1088,7 +1088,7 @@ describe('a connector sign-in the server refused before it began', () => {
 
   it('points to the connector page for a workspace rule or an unconfirmed email', () => {
     const location = stubLocation(
-      'https://app.example.com/chat?connector=canva&status=policy_blocked',
+      'https://app.example.com/chat?connector=cloudflare&status=policy_blocked',
     );
 
     renderHook(() => useBrokerOutcome(vi.fn()));
@@ -1100,7 +1100,7 @@ describe('a connector sign-in the server refused before it began', () => {
     expect(refusal.action.label).toBe('See why');
     refusal.action.onClick();
     expect((window.location as unknown as { hash: string }).hash).toBe(
-      '#settings/customize-connectors/browse/canva',
+      '#settings/customize-connectors/browse/cloudflare',
     );
     expect(location).toBeDefined();
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');

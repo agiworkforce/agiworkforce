@@ -21,7 +21,6 @@ export const CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon';
  */
 export const SELECTIVELY_RELEASED_CONNECTOR_IDS = Object.freeze([
   'airtable',
-  'canva',
   'cloudflare',
   'datadog',
   'gmail',
