@@ -1618,6 +1618,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | Prop | Type | Default |
 | --- | --- | --- |
 | `toolCallId` | `string` | required |
+| `toolName` | `string` |  |
 | `label` | `string` | required |
 | `question` | `string` |  |
 | `connectorName` | `string` |  |
@@ -1647,6 +1648,7 @@ Built from: `FieldRow`; the hook `useUiTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
+| `toolName` | `string \| undefined` |  |
 | `parameters` | `Record<string, unknown> \| undefined` |  |
 | `request` | `ToolApprovalRequestContext \| undefined` |  |
 
@@ -1698,6 +1700,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | Prop | Type | Default |
 | --- | --- | --- |
 | `toolCallId` | `string` | required |
+| `toolName` | `string` |  |
 | `label` | `string` | required |
 | `question` | `string` | `` `${label}?` `` |
 | `connectorName` | `string` |  |
