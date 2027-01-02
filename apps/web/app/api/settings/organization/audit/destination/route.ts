@@ -11,6 +11,7 @@ import { createError } from '@/lib/errors';
 import { readJsonBody } from '@/lib/read-json-body';
 import { EgressPolicyError } from '@/lib/egress-policy';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { assertFeatureOpen } from '@/lib/server/held-features';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
@@ -101,6 +102,7 @@ async function handlePut(request: NextRequest): Promise<NextResponse | Response>
   if (rateLimitResponse) return rateLimitResponse;
 
   const { userId, membership } = await requireAdmin(request);
+  assertFeatureOpen('audit-streaming');
 
   const parsed = SaveDestinationSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {

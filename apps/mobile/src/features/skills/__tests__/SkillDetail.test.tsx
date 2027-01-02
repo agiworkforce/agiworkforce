@@ -64,7 +64,7 @@ jest.mock('@/services/authSession', () => ({
 jest.mock('@/services/connectors', () => ({
   fetchConnectorDirectory: jest.fn(async () => ({
     connectors: [],
-    available: ['google-drive', 'huggingface', 'notion'],
+    available: ['google-drive', 'huggingface', 'canva'],
   })),
 }));
 jest.mock('../service', () => ({
@@ -256,22 +256,22 @@ describe('mobile skill selective connector availability', () => {
     mockParams.name = BUNDLED.name;
     mockConnectorsReleased.mockReturnValue(false);
     mockCatalog.mockResolvedValue([
-      { ...BUNDLED, requiredConnectors: ['notion', 'slack', 'huggingface'] },
+      { ...BUNDLED, requiredConnectors: ['canva', 'slack', 'huggingface'] },
     ]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
     mockFiles.mockResolvedValue([]);
     const screen = render(<SkillDetailScreen />);
 
-    await screen.findByLabelText('Connect Notion');
+    await screen.findByLabelText('Connect Canva');
     expect(screen.getByText('Not connected')).toBeTruthy();
     expect(screen.queryByText(/Slack/)).toBeNull();
     expect(screen.queryByText(/Huggingface/)).toBeNull();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
-    fireEvent.press(screen.getByLabelText('Connect Notion'));
+    fireEvent.press(screen.getByLabelText('Connect Canva'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'notion' },
+      params: { id: 'canva' },
     });
   });
 
@@ -328,15 +328,15 @@ describe('mobile skill selective connector availability', () => {
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
       connectors: [],
-      available: ['notion'],
+      available: ['canva'],
     }));
-    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['notion', 'linear'] }]);
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['canva', 'linear'] }]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
     mockFiles.mockResolvedValue([]);
     const screen = render(<SkillDetailScreen />);
 
-    expect(await screen.findByLabelText('Connect Notion')).toBeTruthy();
+    expect(await screen.findByLabelText('Connect Canva')).toBeTruthy();
     expect(screen.queryByText(/Linear/)).toBeNull();
     expect(screen.queryByLabelText('Connect Linear')).toBeNull();
   });
@@ -352,7 +352,7 @@ describe('mobile skill selective connector availability', () => {
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => {
       throw new Error('offline');
     });
-    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['notion'] }]);
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['canva'] }]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
     mockFiles.mockResolvedValue([]);
@@ -360,7 +360,7 @@ describe('mobile skill selective connector availability', () => {
 
     expect(await screen.findByText('Make your own')).toBeTruthy();
     expect(screen.queryByText('Needs')).toBeNull();
-    expect(screen.queryByLabelText('Connect Notion')).toBeNull();
+    expect(screen.queryByLabelText('Connect Canva')).toBeNull();
   });
 });
 

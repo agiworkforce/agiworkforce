@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('server-only', () => ({}));
 
+type HeldFeaturesModule = typeof import('@/lib/server/held-features');
+
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
   requireCsrfToken: vi.fn(),
@@ -10,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(),
   listWebhookEndpoints: vi.fn(),
   createWebhookEndpoint: vi.fn(),
+  assertFeatureOpen: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
@@ -64,6 +67,10 @@ vi.mock('@/lib/security-audit', () => ({
   logSuspiciousActivity: vi.fn(),
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
+}));
+vi.mock('@/lib/server/held-features', async (importOriginal) => ({
+  ...(await importOriginal<HeldFeaturesModule>()),
+  assertFeatureOpen: mocks.assertFeatureOpen,
 }));
 vi.mock('@/lib/services/developer-webhook-service', () => ({
   DEVELOPER_WEBHOOK_DELIVERY_PAGE: 50,
@@ -151,6 +158,17 @@ describe('/api/developers/webhooks', () => {
       }),
     );
     expect(response.status).toBe(400);
+    expect(mocks.createWebhookEndpoint).not.toHaveBeenCalled();
+  });
+
+  it('creates nothing while webhooks are held back', async () => {
+    const actual = await vi.importActual<HeldFeaturesModule>('@/lib/server/held-features');
+    mocks.assertFeatureOpen.mockImplementationOnce(actual.assertFeatureOpen);
+    const response = await POST(
+      request('POST', { url: 'https://hooks.example.com/a', eventTypes: ['api_key.created'] }),
+    );
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).toContain('Webhooks are not available yet.');
     expect(mocks.createWebhookEndpoint).not.toHaveBeenCalled();
   });
 

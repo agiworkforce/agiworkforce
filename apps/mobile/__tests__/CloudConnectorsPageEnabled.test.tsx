@@ -131,7 +131,7 @@ function listing(id: string, name: string, publisher: string, overrides = {}) {
   };
 }
 
-const NOTION = listing('notion', 'Notion', 'Notion Labs');
+const CANVA = listing('canva', 'Canva', 'Canva Labs');
 const SLACK = listing('slack', 'Slack', 'Slack Technologies');
 const LINEAR = listing('linear', 'Linear', 'Linear Orbit');
 
@@ -165,13 +165,13 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       lastRefreshedAt: '2026-07-26T00:00:00.000Z',
     });
     mockFetchDirectory.mockResolvedValue({ connectors: [CUSTOM_CONNECTION], available: [] });
-    mockBrowseListings.mockResolvedValue(page([NOTION, SLACK]));
+    mockBrowseListings.mockResolvedValue(page([CANVA, SLACK]));
   });
 
   it('renders registry listings from the connector directory, with no placeholder', async () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
     expect(queryByText('Connectors, AGI Cloud')).toBeNull();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
     expect(mockBrowseListings).toHaveBeenCalledWith({ search: '', category: null, cursor: null });
@@ -291,7 +291,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     screen.rerender(<CloudConnectorsScreen />);
     await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy(),
+      expect(screen.getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy(),
     );
 
     await act(async () => {
@@ -312,7 +312,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy();
+    expect(screen.getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy();
     expect(screen.queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
     expect(screen.queryByText('Account A Slack')).toBeNull();
   });
@@ -326,11 +326,11 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       ],
       available: ['bank-accounts'],
     });
-    mockBrowseListings.mockResolvedValue(page([NOTION, bankListing]));
+    mockBrowseListings.mockResolvedValue(page([CANVA, bankListing]));
 
     const { getByLabelText, queryByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
     expect(queryByText('Link a bank account')).toBeNull();
     expect(queryByText('Bank accounts')).toBeNull();
     expect(queryByLabelText(/Bank accounts/)).toBeNull();
@@ -359,8 +359,8 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [
         {
-          id: 'oauth-notion',
-          connectorId: 'notion',
+          id: 'oauth-canva',
+          connectorId: 'canva',
           authType: 'oauth',
           connectedAt: '2026-07-26T10:00:00.000Z',
           updatedAt: '2026-07-26T10:00:00.000Z',
@@ -373,9 +373,9 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
 
     const { getAllByLabelText, getByLabelText, getByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not responding')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not responding')).toBeTruthy());
     expect(getByText('Not responding')).toBeTruthy();
-    expect(getAllByLabelText(/^Notion, Notion Labs\./)).toHaveLength(1);
+    expect(getAllByLabelText(/^Canva, Canva Labs\./)).toHaveLength(1);
   });
 
   it('leaves out an unreleased connector and keeps the released one connectable', async () => {
@@ -383,8 +383,8 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       <CloudConnectorsScreen />,
     );
 
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
-    expect(getByText('Notion for your team.')).toBeTruthy();
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
+    expect(getByText('Canva for your team.')).toBeTruthy();
     expect(queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
     expect(queryByText('Slack for your team.')).toBeNull();
     expect(queryByText(/coming soon/i)).toBeNull();
@@ -557,13 +557,13 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
   it('opens the detail route for a registry listing instead of connecting from the list', async () => {
     const { getByLabelText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
-    fireEvent.press(getByLabelText('Notion, Notion Labs. Not connected'));
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
+    fireEvent.press(getByLabelText('Canva, Canva Labs. Not connected'));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'notion' },
+      params: { id: 'canva' },
     });
   });
 
@@ -586,9 +586,9 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       connectors: [
         {
           ...CUSTOM_CONNECTION,
-          connectorId: 'custom-notion-9f',
-          directoryId: 'notion',
-          name: 'Notion',
+          connectorId: 'custom-canva-9f',
+          directoryId: 'canva',
+          name: 'Canva',
         },
       ],
       available: [],
@@ -597,20 +597,20 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getAllByLabelText, getByLabelText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() =>
-      expect(getByLabelText(`Notion, Notion Labs. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
+      expect(getByLabelText(`Canva, Canva Labs. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
     );
-    expect(getAllByLabelText(/^Notion, Notion Labs\./)).toHaveLength(1);
-    fireEvent.press(getByLabelText(`Notion, Notion Labs. Connected ${CONNECTED_AGO}`));
+    expect(getAllByLabelText(/^Canva, Canva Labs\./)).toHaveLength(1);
+    fireEvent.press(getByLabelText(`Canva, Canva Labs. Connected ${CONNECTED_AGO}`));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
-      params: { id: 'custom-notion-9f' },
+      params: { id: 'custom-canva-9f' },
     });
   });
 
   it('sends the search to the connector directory after the debounce', async () => {
     const { getByLabelText } = render(<CloudConnectorsScreen />);
-    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Canva, Canva Labs. Not connected')).toBeTruthy());
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
     mockBrowseListings.mockResolvedValue(page([LINEAR]));
 
@@ -660,7 +660,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
     expect(getByLabelText('Sign in to AGI Cloud')).toBeTruthy();
-    expect(queryByText('Notion')).toBeNull();
+    expect(queryByText('Canva')).toBeNull();
     expect(mockFetchDirectory).not.toHaveBeenCalled();
     expect(mockBrowseListings).not.toHaveBeenCalled();
     fireEvent.press(getByLabelText('Sign in to AGI Cloud'));

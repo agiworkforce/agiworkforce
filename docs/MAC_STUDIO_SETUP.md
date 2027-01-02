@@ -536,9 +536,8 @@ values behind. Fill in the others in this order, account by account:
 
 **`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is also a release switch.** With it set and the public address known, every
 connector in `SELECTIVELY_RELEASED_CONNECTOR_IDS` (`packages/contracts/types/src/connector-release.ts`) can be connected, on every
-plan; the four Google ones also need their client settings (`apps/web/lib/connectors/oauth-setup.ts`). Leave it empty until you
-have decided "[Connectors] Set the token key in production" in `audit/decisions/founder-actions.md`. If the live product has the key by
-then, carry the same one over.
+plan; the four Google ones also need their client settings (`apps/web/lib/connectors/oauth-setup.ts`). The live product has
+had this key since 2027-01-02 (D-2027-01-02-01), so carry the same one over and never make up a new one.
 
 **Never make up a new value for a key the live product already has.** The three `..._ENCRYPTION_KEY` names open what is stored in the
 database. With a new value every connection and second factor is lost. If Vercel shows one as empty and nobody kept it, stop and ask.

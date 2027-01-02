@@ -127,8 +127,8 @@ describe('product facts come from the registries', () => {
       return;
     }
     expect(facts.connectorsComingSoon?.split(', ')).toContain('Gmail');
-    expect(facts.connectorsConnectable?.split(', ')).toContain('Notion');
-    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toContain('notion');
+    expect(facts.connectorsConnectable?.split(', ')).toContain('Canva');
+    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toContain('canva');
   });
 
   it('moves a connector to available when it is released', () => {

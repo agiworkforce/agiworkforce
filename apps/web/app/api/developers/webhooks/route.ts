@@ -11,6 +11,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { assertFeatureOpen } from '@/lib/server/held-features';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   createWebhookEndpoint,
@@ -33,6 +34,7 @@ async function handleCreate(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse;
 
   const { db, userId } = await getUserScopedDb(request);
+  assertFeatureOpen('developer-webhooks');
   const body = await readValidatedJsonBody(request, CreateWebhookSchema, WEBHOOK_BODY_MESSAGE);
   const { endpoint, secret } = await createWebhookEndpoint(db, userId, {
     url: body.url,

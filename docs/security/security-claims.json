@@ -5555,14 +5555,6 @@
       "why": "operator-procedure"
     },
     {
-      "id": "keys-live-only-in-deployment-env",
-      "section": "Accepted risk: no KMS, no escrow",
-      "kind": "prose",
-      "sentence": "All three keys live only as deployment environment variables.",
-      "implementation": ["apps/web/lib/crypto/envelope.ts"],
-      "why": "accepted-risk"
-    },
-    {
       "id": "restore-needs-the-key-bytes",
       "section": "Accepted risk: no KMS, no escrow",
       "kind": "prose",

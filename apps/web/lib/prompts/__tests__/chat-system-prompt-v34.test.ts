@@ -88,13 +88,13 @@ describe('chat.system@34', () => {
   });
 
   it('tells a plan-locked phone account that a released app can be connected, naming no plan', () => {
-    const prompt = rendered(v34, 'Can you connect my Notion?', {
+    const prompt = rendered(v34, 'Can you connect my Canva?', {
       ...FREE_WEB,
       guidance: 'mobile',
     });
 
     expect(prompt).toMatch(
-      /Apps that can be connected, though their plan does not include connecting apps: [^\n]*\bNotion\b/u,
+      /Apps that can be connected, though their plan does not include connecting apps: [^\n]*\bCanva\b/u,
     );
     expect(prompt).not.toContain('Apps a paid plan can connect');
     expect(prompt).not.toMatch(/^- Plans:/mu);
@@ -102,7 +102,7 @@ describe('chat.system@34', () => {
 
   it('names no paid plan in the phone setup line for a plan-locked account', () => {
     const setupTurn = (guidance: SettingsGuidance): ChatTurnState => ({
-      ...turn('Can you connect my Notion?', { ...FREE_WEB, guidance }),
+      ...turn('Can you connect my Canva?', { ...FREE_WEB, guidance }),
       setup: {
         chat: {
           savedChat: true,
@@ -132,16 +132,16 @@ describe('chat.system@34', () => {
 
   it('keeps the phone without a connect line on the versions before it', () => {
     for (const sections of [v32, v33]) {
-      const prompt = rendered(sections, 'Can you connect my Notion?', {
+      const prompt = rendered(sections, 'Can you connect my Canva?', {
         ...FREE_WEB,
         guidance: 'mobile',
       });
-      expect(prompt).not.toMatch(/^- Apps [^\n]*\bNotion\b/mu);
+      expect(prompt).not.toMatch(/^- Apps [^\n]*\bCanva\b/mu);
     }
   });
 
   it('tells an agent turn that connecting apps is not available here, not on this account', () => {
-    const prompt = rendered(v34, 'How do I connect Notion?', {
+    const prompt = rendered(v34, 'How do I connect Canva?', {
       capabilities: ['canUseImages'],
       access: 'unavailable',
     });
@@ -222,7 +222,7 @@ describe('when the product facts attach', () => {
     'Can you add Slack?',
     'Can you use Gmail?',
     'Can you integrate with Gmail?',
-    'integrate Notion with my workspace',
+    'integrate Canva with my workspace',
     'Is Gmail supported?',
     'Search Gmail for the invoice',
     'Find the invoice in Gmail',
@@ -239,7 +239,7 @@ describe('when the product facts attach', () => {
     'Where do I change my settings?',
     'What does this app cost?',
     'add Gmail',
-    'integrate Notion',
+    'integrate Canva',
     'Can you add Google Drive so you can find my budget spreadsheet?',
     'What can you connect to?',
     'Can you connect to other services?',
@@ -279,11 +279,11 @@ describe('when the product facts attach', () => {
     'Switch to linear.',
     'How do I add Stripe to my React app?',
     'How do I deploy to Vercel?',
-    'Add Sentry to my Express server',
+    'Add Datadog to my Express server',
     'How do I send events to Datadog?',
     'Use Cloudflare for DNS',
     'Design a logo in Canva',
-    'Explain how to use Notion for project management',
+    'Explain how to use Canva for project management',
     'How do I connect to a Postgres database?',
     'How do I change a flat tire on my bike?',
     'What settings should I use for night photos?',

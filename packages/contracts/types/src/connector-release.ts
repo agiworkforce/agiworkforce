@@ -30,9 +30,6 @@ export const SELECTIVELY_RELEASED_CONNECTOR_IDS = Object.freeze([
   'google-drive',
   'linear',
   'monday',
-  'notion',
-  'sentry',
-  'todoist',
 ] as const);
 
 const selectivelyReleasedConnectorIds: ReadonlySet<string> = new Set(

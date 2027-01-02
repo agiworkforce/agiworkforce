@@ -25,12 +25,12 @@ IDs are owned by `SELECTIVELY_RELEASED_CONNECTOR_IDS` in
 `packages/contracts/types/src/connector-release.ts`; `connectorReleased(id)`
 enforces that exact selection. Coarse availability enables discovery UI only.
 It does not authorize another connector, a directory alias or a custom server.
-On 2026-12-26 the list held thirteen IDs: the four Google connectors (Gmail, Google Calendar, Google
-Contacts, Google Drive) and nine that register themselves with the vendor (Airtable, Canva,
-Cloudflare, Datadog, Linear, monday, Notion, Sentry, Todoist). ClickUp, Confluence, Jira and PostHog
-came off it on 2026-12-20 under D-2026-12-20-02. Notion, Sentry and Todoist are on it but have never
-been connected end to end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). None can be connected in
-production until `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is set there.
+Since 2027-01-02 the list holds ten IDs (D-2027-01-02-01): the four Google connectors (Gmail, Google
+Calendar, Google Contacts, Google Drive) and six that register themselves with the vendor (Airtable,
+Canva, Cloudflare, Datadog, Linear, monday). ClickUp, Confluence, Jira and PostHog came off it on
+2026-12-20, and Notion, Sentry and Todoist on 2027-01-02, because none of them was connected end to
+end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` opens the ten
+in production.
 
 Thirteen other connectors, which sign in through an app you register, are built and tested
 but have never been connected end to end, so they are not on that list: Slack,

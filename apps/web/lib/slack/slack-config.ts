@@ -2,6 +2,7 @@ import 'server-only';
 
 import { SETTINGS_DEEP_LINK_QUERY_KEY } from '@/features/settings/lib/web-settings-sections';
 import { isConnectorTokenStorageAvailable } from '@/lib/custom-connector-crypto';
+import { isFeatureHeld } from '@/lib/server/held-features';
 import { SLACK_SIGNING_SECRET_ENV } from '@/lib/triggers/trigger-signatures';
 
 import {
@@ -80,6 +81,7 @@ export function slackAppOrigin(): string | null {
 
 export function isSlackAppConfigured(): boolean {
   return Boolean(
+    !isFeatureHeld('agi-in-slack') &&
     process.env[SLACK_SIGNING_SECRET_ENV]?.trim() &&
     slackAppCredentials() &&
     slackAppOrigin() &&

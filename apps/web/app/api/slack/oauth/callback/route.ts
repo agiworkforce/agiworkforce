@@ -22,6 +22,7 @@ import {
 import {
   SLACK_INSTALL_STATE_COOKIE,
   SLACK_OAUTH_CALLBACK_PATH,
+  isSlackAppConfigured,
   slackAppCredentials,
   slackAppOrigin,
   slackOAuthRedirectUri,
@@ -70,6 +71,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
   if (!origin || !credentials) {
     return NextResponse.redirect(new URL('/chat', publicOrigin(request)));
   }
+  if (!isSlackAppConfigured()) return finish(origin, 'unavailable');
 
   const params = new URL(request.url).searchParams;
   if (params.get('error')) return finish(origin, 'denied');

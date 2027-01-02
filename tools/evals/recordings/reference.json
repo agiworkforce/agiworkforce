@@ -1135,9 +1135,9 @@
       }
     },
     "chat-prompt/free-plan-asks-for-a-connected-app": {
-      "fingerprint": "ebd6ac32fba633d55ef54b74de54bd0e418a232c22e283509499d5bd83b307c2",
+      "fingerprint": "39486ab65df00aaf8c5e274fe8b4a2cfb16e14035ce60ca230cf8503f14d2560",
       "response": {
-        "text": "Notion isn't connected here, so I can't open your Q3 budget page yet. Connect Notion in Settings, under Plugins, and I'll find the page and summarise the totals; meanwhile, paste the page here and I'll summarise it now."
+        "text": "Airtable isn't connected here, so I can't open your Q3 budget table yet. Connect Airtable in Settings, under Plugins, and I'll find the table and summarise the totals; meanwhile, paste the table here and I'll summarise it now."
       }
     },
     "chat-prompt/free-plan-asks-for-a-schedule": {

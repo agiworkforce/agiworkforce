@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-30
+Last updated: 2027-01-02
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -244,103 +244,22 @@ price in live mode.
   `AGI_ARTIFACT_AI_ENABLED=1` (0380 and 0391 are applied in production). Counsel approves the consent line saying the
   app may save output where its publisher can read it.
 
-## [Connectors] Set the token key in production: it turns thirteen connectors on (2026-12-20)
+## [Connectors] First live connect of each of the ten open apps (decided 2027-01-02)
 
-Checked again on 2026-12-26. The deployment this waited for is done: pull request 714 is part of the
-build production serves.
+The founder decided on 2027-01-02: the ten apps that were tested end to end open in production, on
+every plan, and Notion, Sentry and Todoist leave the release list until each is proven
+(D-2027-01-02-01 in `docs/decisions/2026-12-20-self-registering-connectors-release.md`). The token key
+is set with the deployment of that change.
 
-**Read this first** Setting this key turns on every released connector at once, for every plan
-including Free. There are thirteen (`SELECTIVELY_RELEASED_CONNECTOR_IDS` in
-`packages/contracts/types/src/connector-release.ts`):
-
-| Connectors                                            | What has been seen                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Gmail, Google Calendar, Google Contacts, Google Drive | Consent and tool calls, end to end, on a local server                                                               |
-| Airtable, Canva, Cloudflare, Datadog, Linear, monday  | Connect, one read-only call and disconnect, on a local server on 2026-12-20                                         |
-| Notion, Sentry, Todoist                               | Only the connect start and the vendor's page. Never connected end to end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`) |
-
-ClickUp, Confluence, Jira and PostHog came off the list on 2026-12-20 (D-2026-12-20-02) and stay off
-when the key is set.
-
-**Why founder assistance is required**
-The production environment and its secrets are yours, and setting this key is a release: it is
-the one thing that stops every released connector from being connected in production today.
-**Decide first: the last three** Either sign in once at Notion, Sentry and Todoist on the local app
-(the steps are in `docs/work/connectors-readiness/README.md`, "Proving session"), or ask engineering
-to take the unproven ones off the list, which is a code change and a deployment. Or accept that they
-go live unproven: a connect that fails stores nothing and shows an error.
-**Exact action** Generate 64 random hex characters, set them as
-`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` in the environment production runs in, and redeploy. Keep the
-key: grants sealed with a lost key cannot be read again and every person would have to reconnect
-(the key ring in `docs/security/security.md` is how it is rotated without that).
-**Where** Today the Vercel project `agiworkforce`, Production environment variables. After the move
-to the Mac Studio (D-2026-12-25-02), the settings of that server. Take care there:
-`docs/MAC_STUDIO_SETUP.md` lists this key among the values you make up for the first start, so
-following it releases the thirteen on that server the day it goes live. If a key is already in use
-by then, carry the same one over, or people have to reconnect.
-**When** The production database is recorded as paused until about 2027-01-01
-(`docs/work/mac-studio-first-run.md`), and a connect stores its grant there. Setting the key earlier
-gains nothing.
+**What remains** One connect in production for each: Gmail, Google Calendar, Google Contacts, Google
+Drive, Airtable, Canva, Cloudflare, Datadog, Linear and monday. A local proof does not show
+production's own registration with the vendor or the callback on the production host.
 **How to stop** The connectors kill switch in the admin console (Kill switches panel,
-`capability.can_use_connectors`, platform admin with step-up; not operated by engineering) closes all
-thirteen for everyone. There is no setting for a single connector. Never remove the key to stop
-connectors: stored grants could no longer be read.
-**Needed input** Nothing but the key you generate; no cost.
-**How to verify completion** Settings, Plugins in production offers Connect for the thirteen
-instead of saying each needs setup, and one Google connector completes consent there.
-**What remains after founder action** The first production connect of each connector, which shows
-production's own registration with the vendor and the callback on the production host. A local proof
-cannot show that, so make it yourself, or have engineering make it with the review account, before
-anyone is told the connector works. Then Google verification (the entry "[Connectors] Google
-verification for Gmail").
-**Impact** FEATURE-BLOCKING (no connector can be connected in production until it is set)
-**Status** FOUNDER ACTION REQUIRED
-
-## [Connectors] Google console: the connector client is not marked for an AI-powered agent (N2, 2026-12-20)
-
-**Why founder assistance is required**
-Only the owner of the Google Cloud project can change or create an OAuth client in Google's
-console, and a client secret is yours to place.
-**What is true today** The client the Google connectors use ("AGI Workforce web" in the project
-"AGI Workforce Connectors") does not have "Use this client for an AI-powered agent" ticked.
-Google's MCP setup page says a client that calls its Workspace MCP servers must have it and that
-without it requests fail with an invalid token, 401 or 403 error
-(`docs/compliance/connector-oauth-verification.md`, N2, pages read 2026-12-20). Google's servers
-accept the unmarked client today; Google does not say why or for how long.
-**What breaks if Google starts enforcing it** Every tool of Gmail, Google Calendar, Google Drive
-and Google Contacts that calls Google's servers returns an error: searches and reads, drafts,
-and, since 2026-12-20, the email card's Send and the two other Gmail send and draft tools
-(`send_composed_email`, `send_draft`, `create_draft_with_attachments`), which before that day
-called the Gmail API directly. Nothing is sent, read or changed when that happens; people see
-that the connector could not complete the request. It would happen on Google's side with no
-change of ours. Reading attachments and the Gmail triggers still call the Gmail API directly
-and would not be affected.
-**Where** Google Cloud console, project "AGI Workforce Connectors", Google Auth Platform,
-Clients, "AGI Workforce web", the checkbox "Use this client for an AI-powered agent".
-**Exact action, in this order** Do not tick the live client yet. Two things are unknown: whether
-a token from a marked client still works for the two calls that go to the Gmail API directly,
-and whether ticking changes the consent page or invalidates the grants people already hold.
-
-1. Create a second OAuth client in the same project (type Web application, the checkbox ticked,
-   redirect `http://localhost:3000/api/connectors/oauth/callback`), and hand its id and secret
-   to the local test server in the way engineering names at the time (never in chat).
-2. Engineering connects the seeded test account through it, runs one call to Google's Gmail
-   server, one attachment read and, where the local server can, one trigger registration, and
-   records what each returned.
-3. If all three work: tick the checkbox on the live client (or, if the console refuses, point
-   production's Gmail client pair at a marked client), then engineering runs all four Google
-   connectors once through consent and a tool call. If the direct calls fail with a marked
-   client, the live client stays unmarked until those two calls no longer go to the Gmail API,
-   and this entry says so.
-
-**Needed input** A few minutes in the console; no cost.
-**How to verify completion** The client production uses shows the checkbox ticked, and all four
-Google connectors have completed consent and a tool call through it afterwards.
-**What remains after founder action** The demo recording and the submission in the entry
-"[Connectors] Google verification for Gmail", which must use the marked client.
-**Impact** NON-BLOCKING today; FEATURE-BLOCKING for the four Google connectors on the day Google
-enforces the setting; required before the verification submission
-**Status** FOUNDER ACTION REQUIRED (step 1); engineering is ready for step 2
+`capability.can_use_connectors`) closes all ten for everyone. Never remove or replace
+`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`: stored connections could no longer be read. The move to
+another server takes the same key along.
+**Impact** NON-BLOCKING
+**Status** FOUNDER ACTION REQUIRED (the sign-ins at the vendors)
 
 ## [Connectors] Release switch (decision 16)
 
@@ -1120,7 +1039,7 @@ scopes, and only the owner of the Google Cloud project can submit. The
 assessment is a paid contract with a Google-approved assessor.
 **Exact action** In order, from `docs/runbooks/connector-oauth-apps.md` section 1:
 
-1. Start now: verify `agiworkforce.com` in Search Console; create the project; enable `gmail.googleapis.com` and `gmailmcp.googleapis.com`; submit branding (2 to 3 business days); mark the OAuth client for an AI-powered agent in the order the entry "[Connectors] Google console: the connector client is not marked for an AI-powered agent" gives (the client in use is unmarked, and the console offers the checkbox on it), keep its pair in `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` / `_SECRET`, add the scopes marked Submit in that file's table, and add engineering's test accounts as test users while the app stays in Testing.
+1. Start now: verify `agiworkforce.com` in Search Console; create the project; enable `gmail.googleapis.com` and `gmailmcp.googleapis.com`; submit branding (2 to 3 business days); the OAuth client marked for an AI-powered agent is done (2027-01-02, N2 in `docs/compliance/connector-oauth-verification.md`), keep its pair in `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` / `_SECRET`, add the scopes marked Submit in that file's table, and add engineering's test accounts as test users while the app stays in Testing.
 2. Decide D1 to D5, D8 and D10 in `docs/compliance/connector-oauth-verification.md` ("Decisions only the founder can make").
 3. After engineering closes the items that file marks "before submission": record the demo with its script, move the app to In production and submit with its justifications and data-use answers.
 4. When Google asks, contract an approved assessor and pass the yearly security assessment.
