@@ -72,6 +72,24 @@ describe('the URLs the person showed the run (S-F122)', () => {
     ).toEqual(['https://docs.example.org/a.b', 'https://example.com/']);
   });
 
+  it.each([
+    ['example.com/pricing', 'https://example.com/pricing'],
+    ['example.com/Plans/Team?year=2027', 'https://example.com/Plans/Team?year=2027'],
+    ['example.com?tab=2', 'https://example.com/?tab=2'],
+    ['https://example.com/pricing', 'https://example.com/pricing'],
+  ])('reads the whole address the person wrote: %s', (written, address) => {
+    for (const text of [
+      `Summarize ${written}`,
+      `Summarize ${written}.`,
+      `Open ${written}, then go on.`,
+      `The prices (${written}) changed.`,
+      `The prices (see ${written}).`,
+    ]) {
+      const shown = capturePersonShownUrls([{ role: 'user', content: text }]);
+      expect(shown.filter((url) => url !== 'https://example.com/')).toEqual([address]);
+    }
+  });
+
   it('reads the text parts of a message that also carries an attachment', () => {
     const message: Message = {
       role: 'user',
@@ -219,6 +237,25 @@ describe('outside content beyond the pages a run opened', () => {
 });
 
 describe('the saved snapshot', () => {
+  it('keeps whether only opened pages brought outside content in', () => {
+    const opened = createTurnTrust(processedWith([{ role: 'user', content: 'hello' }]), [], {
+      continuesTurn: false,
+      replacesProviderFetch: true,
+    });
+    opened.noteToolResult('url_fetch', { isError: false });
+    const resumedWith = (saved: unknown) => {
+      const processed = processedWith([]);
+      storeTurnTrust(processed, parseTurnTrustSnapshot(JSON.parse(JSON.stringify(saved)))!);
+      return createTurnTrust(processed, [], { continuesTurn: true });
+    };
+    expect(resumedWith(opened.snapshot()).untrusted).toBe(true);
+    expect(resumedWith(opened.snapshot()).untrustedBeyondPages).toBe(false);
+
+    opened.noteToolResult('mcp__gmail__search_threads', { isError: false });
+    expect(resumedWith(opened.snapshot()).untrustedBeyondPages).toBe(true);
+    expect(resumedWith({ untrusted: true, shownUrls: [] }).untrustedBeyondPages).toBe(true);
+  });
+
   it('round-trips and normalizes its URLs', () => {
     expect(parseTurnTrustSnapshot({ untrusted: true, shownUrls: ['https://Example.com'] })).toEqual(
       { untrusted: true, shownUrls: ['https://example.com/'] },

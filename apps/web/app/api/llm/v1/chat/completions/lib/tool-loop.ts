@@ -5383,8 +5383,11 @@ export async function* runToolLoop(
       : DEFAULT_TOOL_ACCESS_MODE;
   const connectorToolsDeferrable =
     schemaTools.length > 0 && loadsDeferredTools(processed.provider, processed.llmRequest.model);
+  // A resumed turn that read a page is rebuilt with the gated fetch; its snapshot still says so.
   const replacesProviderFetch =
-    connectorToolsDeferrable && (processed.llmRequest.tools ?? []).some(isProviderWebFetchTool);
+    connectorToolsDeferrable &&
+    (processed.turnTrust?.untrustedBeyondPages === false ||
+      (processed.llmRequest.tools ?? []).some(isProviderWebFetchTool));
   const defersToolSchemas = connectorToolsDeferrable && toolAccessMode !== 'always';
   const toolSchemaSelection = selectToolSchemas({
     tools: schemaTools,
@@ -5699,6 +5702,7 @@ export async function* runToolLoop(
       options.resume !== undefined ||
       options.resumedFromPause !== undefined ||
       options.invocationContinuation === true,
+    replacesProviderFetch,
   });
   // What the cloud computer's safety plane read for each call of the step
   // being gated, by call id; refreshed before every gate pass.

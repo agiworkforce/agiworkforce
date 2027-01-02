@@ -163,13 +163,19 @@ function restoreTurnContext(processed: ProcessedRequest, request: Record<string,
  */
 function restoreTurnTrust(processed: ProcessedRequest, request: Record<string, unknown>): void {
   const snapshot = parseTurnTrustSnapshot(request[CHECKPOINT_TURN_TRUST_KEY]);
+  const holdsFiles =
+    (processed.turnAttachments ?? []).length > 0 || processed.largeFileTurn !== undefined;
   const untrusted =
     snapshot?.untrusted === true ||
     request[CHECKPOINT_UNTRUSTED_CONTEXT_KEY] === true ||
-    (processed.turnAttachments ?? []).length > 0 ||
-    processed.largeFileTurn !== undefined;
+    holdsFiles;
   if (untrusted) processed.untrustedContextPresent = true;
-  storeTurnTrust(processed, { ...snapshot, untrusted, shownUrls: snapshot?.shownUrls ?? [] });
+  storeTurnTrust(processed, {
+    ...snapshot,
+    untrusted,
+    shownUrls: snapshot?.shownUrls ?? [],
+    ...(holdsFiles ? { untrustedBeyondPages: true } : {}),
+  });
 }
 
 /**

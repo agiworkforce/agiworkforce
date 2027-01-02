@@ -50,9 +50,13 @@ vi.mock('./run-hold', async (importOriginal) => {
 
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
+import {
+  buildApprovalCheckpointRequest,
+  restoreCheckpointedTurn,
+} from './approval-checkpoint-request';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 import type { ProcessedRequest } from './request-processor';
-import { runToolLoop, type ToolLoopOptions } from './tool-loop';
+import { runToolLoop, type ToolLoopApprovalCheckpoint, type ToolLoopOptions } from './tool-loop';
 import { TOOL_DIRECTORY_TOOL_NAME } from './tool-schema-state';
 
 const CLAUDE = listCanonicalModels().find(
@@ -216,6 +220,58 @@ describe.each([
     const refused = 'unattended' in options && !('unattendedEscalationPauses' in options);
     expect(output.includes('x_tool_approval_request')).toBe(!refused);
   });
+});
+
+it('opens an address the person wrote after a resume, and still asks for others', async () => {
+  let checkpoint: ToolLoopApprovalCheckpoint | undefined;
+  const question = `Compare ${WRITTEN} with docs.example.com/prices.`;
+  const pause = async (saved: ToolLoopApprovalCheckpoint) => {
+    checkpoint = saved;
+  };
+  await run(question, [openPage(WRITTEN), openPage(BUILT, 'open-2')], {
+    onApprovalCheckpoint: pause,
+  });
+  expect(opened()).toEqual([WRITTEN]);
+
+  const resumed = turn(question);
+  const saved = JSON.parse(
+    JSON.stringify({
+      request: buildApprovalCheckpointRequest(
+        resumed.chatRequest,
+        {},
+        [],
+        undefined,
+        undefined,
+        checkpoint!.toolSchemaState,
+        undefined,
+        undefined,
+        checkpoint!.turnTrust,
+      ),
+      messages: checkpoint!.messages,
+    }),
+  ) as Parameters<typeof restoreCheckpointedTurn>[1];
+  restoreCheckpointedTurn(resumed, saved);
+  for (const events of [
+    openPage('https://docs.example.com/prices', 'open-3'),
+    openPage(`${BUILT}&page=2`, 'open-4'),
+  ]) {
+    provider.stream.mockResolvedValueOnce(stream(events));
+  }
+  checkpoint = undefined;
+  const decoder = new TextDecoder();
+  let output = '';
+  for await (const chunk of runToolLoop(resumed, {
+    approvalMode: 'manual',
+    toolApprovalPolicy: 'auto_approve_read_only',
+    mcpTools: CONNECTED,
+    onApprovalCheckpoint: pause,
+    resume: { approvals: [{ toolCallId: 'open-2', decision: 'approved' }] },
+  })) {
+    output += decoder.decode(chunk);
+  }
+  expect(opened()).toEqual([WRITTEN, BUILT, 'https://docs.example.com/prices']);
+  expect(output).toContain('x_tool_approval_request');
+  expect(checkpoint!.pendingToolCalls.map((pending) => pending.id)).toEqual(['open-4']);
 });
 
 it('follows the usual rule again once a connector result is in the chat', async () => {
