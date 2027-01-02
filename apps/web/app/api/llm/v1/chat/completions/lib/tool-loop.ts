@@ -6111,7 +6111,7 @@ export async function* runToolLoop(
       // provider opened with, or else our own estimate, and everything it wrote, thinking included.
       const unreportedUsage = () => ({
         ...(stepSink.openingUsage ?? {
-          inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+          inputTokens: collectManagedPromptMaterials(withLoadedTools(attemptRequest)).reduce(
             (sum, material) => sum + estimateTokens(material, attemptRequest.model),
             0,
           ),
@@ -10149,7 +10149,7 @@ export async function* runToolLoop(
         }
         runHold.noteAnswered(
           servingProcessed,
-          { ...stepRequest, model: servingProcessed.llmRequest.model },
+          withLoadedTools({ ...stepRequest, model: servingProcessed.llmRequest.model }),
           providerStep.usage,
         );
         if (agiWorkPlan.length > 0) {
