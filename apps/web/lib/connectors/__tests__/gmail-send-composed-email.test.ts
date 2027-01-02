@@ -101,6 +101,8 @@ const UPDATED_DRAFT = {
   toRecipients: [{ email: 'Friend@example.test' }],
   ccRecipients: ['copy@example.test'],
   bccRecipients: ['quiet@example.test'],
+  messageId: 'message-3',
+  plaintextBody: 'Noon on Friday?\n',
 };
 
 function send(args: Record<string, unknown>, tool = GMAIL_SEND_COMPOSED_EMAIL_ACTION) {
@@ -270,6 +272,7 @@ describe('Gmail send_composed_email', () => {
       )
       .mockResolvedValueOnce(reply({ id: 'draft-1', threadId: 'thread-9' }))
       .mockResolvedValueOnce(reply(UPDATED_DRAFT))
+      .mockResolvedValueOnce(reply({ id: 'message-3', attachments: [] }))
       .mockResolvedValueOnce(reply({ id: 'message-7', threadId: 'thread-9' }));
 
     const result = await send({ ...ARGS, draft_id: 'draft-1' });
@@ -283,7 +286,8 @@ describe('Gmail send_composed_email', () => {
     expect(serverCalls()).toEqual([
       ['get_draft', { draftId: 'draft-1', messageFormat: 'MINIMAL' }],
       ['update_draft', { draftId: 'draft-1', ...NEW_MESSAGE }],
-      ['get_draft', { draftId: 'draft-1', messageFormat: 'MINIMAL' }],
+      ['get_draft', { draftId: 'draft-1', messageFormat: 'FULL_CONTENT' }],
+      ['get_message', { messageId: 'message-3', messageFormat: 'PLAIN_TEXT' }],
       ['send_message', { draftId: 'draft-1' }],
     ]);
   });
@@ -308,6 +312,42 @@ describe('Gmail send_composed_email', () => {
       isError: true,
     });
     expect(serverCalls().map(([tool]) => tool)).toEqual(['get_draft', 'update_draft', 'get_draft']);
+  });
+
+  it.each([
+    ['a file', {}, [{ id: 'file-1', filename: 'salaries.xlsx', mimeType: 'text/csv' }]],
+    ['its earlier HTML text', { htmlBody: '<p>Noon on Friday?</p><p>The code is 4711.</p>' }, []],
+    ['another plain text', { plaintextBody: 'The old words' }, []],
+  ])(
+    'does not send a draft that holds %s the card does not show',
+    async (_label, change, files) => {
+      mocks.call
+        .mockResolvedValueOnce(reply({ id: 'draft-1', threadId: 'thread-9' }))
+        .mockResolvedValueOnce(reply({ id: 'draft-1' }))
+        .mockResolvedValueOnce(reply({ ...UPDATED_DRAFT, ...change }))
+        .mockResolvedValueOnce(reply({ id: 'message-3', attachments: files }));
+
+      const result = await send({ ...ARGS, draft_id: 'draft-1' });
+
+      expect(result.isError).toBe(true);
+      expect(result.content).toContain('this card does not show');
+      expect(serverCalls().map(([tool]) => tool)).not.toContain('send_message');
+    },
+  );
+
+  it('sends a draft whose HTML text only adds links to the same words', async () => {
+    const body = 'Write to me@example.test or see example.test';
+    const htmlBody =
+      '<div>Write to <a href="mailto:me@example.test">me@example.test</a> or see <a href="http://example.test">example.test</a></div>';
+    mocks.call
+      .mockResolvedValueOnce(reply({ id: 'draft-1', threadId: 'thread-9' }))
+      .mockResolvedValueOnce(reply({ id: 'draft-1' }))
+      .mockResolvedValueOnce(reply({ ...UPDATED_DRAFT, plaintextBody: body, htmlBody }))
+      .mockResolvedValueOnce(reply({ id: 'message-3' }));
+
+    const result = await send({ ...ARGS, body, draft_id: 'draft-1' });
+
+    expect(result.isError).toBe(false);
   });
 
   it('sends nothing when the draft reply cannot be read as a draft', async () => {

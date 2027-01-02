@@ -72,6 +72,31 @@ describe('the URLs the person showed the run (S-F122)', () => {
     ).toEqual(['https://docs.example.org/a.b', 'https://example.com/']);
   });
 
+  it.each([
+    ['example.com/pricing', 'https://example.com/pricing'],
+    ['example.com/Plans/Team?year=2027', 'https://example.com/Plans/Team?year=2027'],
+    ['example.com?tab=2', 'https://example.com/?tab=2'],
+    ['https://example.com/pricing', 'https://example.com/pricing'],
+  ])('reads the whole address the person wrote: %s', (written, address) => {
+    for (const text of [
+      `Summarize ${written}`,
+      `Summarize ${written}.`,
+      `Open ${written}, then go on.`,
+      `The prices (${written}) changed.`,
+      `The prices (see ${written}).`,
+    ]) {
+      const shown = capturePersonShownUrls([{ role: 'user', content: text }]);
+      expect(shown.filter((url) => url !== 'https://example.com/')).toEqual([address]);
+    }
+  });
+
+  it.each(['bücher.de/angebote', 'example.com\u00fc/x', 'shop.bücher.de'])(
+    'never makes another site out of a part of %s',
+    (written) => {
+      expect(capturePersonShownUrls([{ role: 'user', content: `Open ${written}` }])).toEqual([]);
+    },
+  );
+
   it('reads the text parts of a message that also carries an attachment', () => {
     const message: Message = {
       role: 'user',
@@ -186,7 +211,58 @@ describe('the live trust state of one run', () => {
   });
 });
 
+describe('outside content beyond the pages a run opened', () => {
+  const fresh = () =>
+    createTurnTrust(processedWith([{ role: 'user', content: 'hello' }]), [], {
+      continuesTurn: false,
+    });
+
+  it('is not there after a page or a search the provider ran', () => {
+    const trust = fresh();
+    trust.noteToolResult('url_fetch', { isError: false });
+    trust.noteProviderLine({ searchActivity: true });
+    expect(trust.untrusted).toBe(true);
+    expect(trust.untrustedBeyondPages).toBe(false);
+  });
+
+  it('is there after a connector result or what a caller observed', () => {
+    const connector = fresh();
+    connector.noteToolResult('mcp__gmail__search_threads', { isError: false });
+    expect(connector.untrustedBeyondPages).toBe(true);
+    const observed = fresh();
+    observed.noteCallerObservation();
+    expect(observed.untrustedBeyondPages).toBe(true);
+  });
+
+  it('is there from the start when the run began with outside content', () => {
+    const processed = processedWith([{ role: 'user', content: 'hello' }]);
+    processed.untrustedContextPresent = true;
+    expect(createTurnTrust(processed, [], { continuesTurn: false }).untrustedBeyondPages).toBe(
+      true,
+    );
+  });
+});
+
 describe('the saved snapshot', () => {
+  it('keeps whether only opened pages brought outside content in', () => {
+    const opened = createTurnTrust(processedWith([{ role: 'user', content: 'hello' }]), [], {
+      continuesTurn: false,
+      replacesProviderFetch: true,
+    });
+    opened.noteToolResult('url_fetch', { isError: false });
+    const resumedWith = (saved: unknown) => {
+      const processed = processedWith([]);
+      storeTurnTrust(processed, parseTurnTrustSnapshot(JSON.parse(JSON.stringify(saved)))!);
+      return createTurnTrust(processed, [], { continuesTurn: true });
+    };
+    expect(resumedWith(opened.snapshot()).untrusted).toBe(true);
+    expect(resumedWith(opened.snapshot()).untrustedBeyondPages).toBe(false);
+
+    opened.noteToolResult('mcp__gmail__search_threads', { isError: false });
+    expect(resumedWith(opened.snapshot()).untrustedBeyondPages).toBe(true);
+    expect(resumedWith({ untrusted: true, shownUrls: [] }).untrustedBeyondPages).toBe(true);
+  });
+
   it('round-trips and normalizes its URLs', () => {
     expect(parseTurnTrustSnapshot({ untrusted: true, shownUrls: ['https://Example.com'] })).toEqual(
       { untrusted: true, shownUrls: ['https://example.com/'] },

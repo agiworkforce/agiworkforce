@@ -322,6 +322,14 @@ Expected loss: from 2027-01-06 cloud read aloud fails on those builds, live or r
 to, because OpenAI shuts down the model they use
 ([OpenAI](https://developers.openai.com/api/docs/deprecations), read 2026-12-26).
 
+### Right after a rollback to a build from before the deferred connector tools
+
+Builds without `apps/web/app/api/llm/v1/chat/completions/lib/deferred-tools.ts` do not accept a
+running or paused workflow run whose saved messages carry `__preloadedTools` or
+`__toolReferences`. Only Claude turns with connected tools write them. Such a run can fail when
+it goes on, and the person then has to ask again. Chats that are finished, and new ones, are not
+affected. If many runs wait for an approval, prefer a fix forward, or go back once they ended.
+
 ### What the rollback does not do
 
 - It does not bring back the extra-usage switch by itself for a build from before 0488

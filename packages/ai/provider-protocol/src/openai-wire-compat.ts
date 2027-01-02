@@ -87,6 +87,8 @@ export interface OpenAIWireMessage {
   __effort?: Effort;
   /** Turn context the server puts after this message's own content. */
   __turnContext?: string;
+  /** Deferred tools this tool result loads; never sent on the wire itself. */
+  __toolReferences?: string[];
 }
 
 export interface OpenAIWireToolDefinition {
@@ -97,6 +99,10 @@ export interface OpenAIWireToolDefinition {
     parameters?: Record<string, unknown>;
     strict?: boolean;
   };
+  /** One account's own tool; see `ToolDef.accountScoped`. */
+  __accountScoped?: boolean;
+  /** Declared, not loaded; see `ToolDef.deferLoading`. */
+  __deferLoading?: boolean;
 }
 
 export type OpenAIWireToolChoice =
@@ -327,6 +333,7 @@ export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): Cha
         type: 'tool_result',
         toolUseId: msg.tool_call_id ?? '',
         content: wireContentToText(msg.content),
+        ...(msg.__toolReferences?.length ? { toolReferences: msg.__toolReferences } : {}),
       };
       messages.push({ role: 'user', content: [block] });
       continue;
@@ -368,6 +375,8 @@ export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): Cha
       inputSchema: tool.function.parameters ?? {},
     };
     if (tool.function.strict !== undefined) def.strict = tool.function.strict;
+    if (tool.__accountScoped) def.accountScoped = true;
+    if (tool.__deferLoading) def.deferLoading = true;
     return def;
   });
 

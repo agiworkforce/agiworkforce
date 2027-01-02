@@ -18,7 +18,7 @@ import {
   type GmailActionResult,
 } from '@/lib/connectors/gmail-actions';
 import { gmailArguments, gmailMailById } from '@/lib/connectors/gmail-mail-by-id';
-import { mailHtmlText } from '@/lib/connectors/mail-html-text';
+import { mailBodyText } from '@/lib/connectors/mail-html-text';
 import type { ConnectorServerToolCall } from '@/lib/user-connector-tools';
 
 const GMAIL_LABEL = 'Gmail';
@@ -82,17 +82,6 @@ interface WholeMail {
   subject: string;
   text: string;
   cut: boolean;
-}
-
-const sameWords = (left: string, right: string) =>
-  left.replace(/\s+/g, '') === right.replace(/\s+/g, '');
-
-/** What the receiver reads: the HTML version, whenever it says anything the plain one does not. */
-function bodyText(plain: unknown, html: unknown): { text: string; cut: boolean } {
-  const plainText = typeof plain === 'string' ? plain : '';
-  if (typeof html !== 'string' || !html.trim()) return { text: plainText, cut: false };
-  const rich = mailHtmlText(html);
-  return !rich.cut && sameWords(rich.text, plainText) ? { text: plainText, cut: false } : rich;
 }
 
 function shown(
@@ -161,7 +150,7 @@ async function readDraft(
       cc,
       bcc,
       subject,
-      ...bodyText(draft['plaintextBody'], draft['htmlBody']),
+      ...mailBodyText(draft['plaintextBody'], draft['htmlBody']),
     },
     // Gmail gives a draft a new message id whenever it is saved, so a changed file shows here too.
     contentHash: hashOf([
@@ -194,7 +183,7 @@ async function draftFiles(
 }
 
 function replyText(args: Record<string, unknown>) {
-  return bodyText(args['body'], args['htmlBody']);
+  return mailBodyText(args['body'], args['htmlBody']);
 }
 
 function replyFiles(args: Record<string, unknown>): string[] {

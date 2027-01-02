@@ -202,7 +202,7 @@ each dialect's two lifetimes (Anthropic 5 minutes and 1 hour, OpenAI 30 minutes
 and 12 hours). `chooseCacheLifetime` picks per layer: the layer every user is
 sent (tools, shared system text) gets the long lifetime only when traffic is too
 thin to keep a short entry warm, and one user's stable prefix gets it when that
-user came back often enough for `longCacheLifetimePays`. A zero-retention,
+user came back to the same model often enough for `longCacheLifetimePays`. A zero-retention,
 Temporary Chat or single-use request never gets the long lifetime.
 
 **Registry.** Every route in `model-routes.json` carries a `cacheClass`:
@@ -228,6 +228,18 @@ bounded premium for it only when the route's class keeps a cache
 | xAI                                              | Automatic; a cache key improves hits                                                                                                                                                                                                                                                                                  | The tenant-scoped `prompt_cache_key`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | OpenRouter                                       | Passes `cache_control` to the upstream unchanged                                                                                                                                                                                                                                                                      | Markers for routes whose class needs them, with the conversation entry on the last person text; the hour-long lifetime only for Anthropic upstreams. `packages/ai/providers/openrouter/src/cache-control.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Vercel AI Gateway                                | Caches marker-only upstreams only when asked                                                                                                                                                                                                                                                                          | `caching: 'auto'` for routes whose class needs markers, unless the plan refuses caching or the request is single-use. `packages/ai/providers/vercel-gateway/src/provider-options.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+**Connected tools on Claude.** Tools render ahead of everything Anthropic caches, so a connector
+schema picked for one question, or loaded halfway through a turn, would rewrite the whole prefix.
+Where a model's `cachePolicy.deferredTools` is set, the tool loop keeps the list the same for every
+chat, step and resume: the tools everyone is sent, then the account's own directory of connected
+tools, then every connector schema declared with `defer_loading`, which Anthropic leaves out of the
+prompt. The shared marker then sits on the last tool everyone is sent, since no other account reads
+past the directory. A schema is loaded where a tool result names it: after the question for the
+tools its words plainly need, and after a directory call for the rest. A question that names no
+connected tool loads none. Such a turn starts on the gated page fetch, because the provider-run one
+has to leave at the first outside result. Any other provider, and a failover to one, is sent the
+loaded schemas as ordinary tools (`apps/web/app/api/llm/v1/chat/completions/lib/deferred-tools.ts`).
 
 **Hosts for open-weight models.** OpenRouter is the first route for them (founder, 2026-12-22). Each
 route names its approved hosts cheapest first, with the gateway's fallbacks off. OpenRouter's own

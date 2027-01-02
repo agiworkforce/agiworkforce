@@ -94,11 +94,15 @@ export function isProviderWebFetchTool(tool: unknown): boolean {
  */
 export function withGatedPageFetch<T>(tools: readonly T[] | undefined): T[] | undefined {
   if (!tools?.some(isProviderWebFetchTool)) return tools as T[] | undefined;
-  const kept = tools.filter((tool) => !isProviderWebFetchTool(tool));
-  const hasGated = kept.some(
+  const hasGated = tools.some(
     (tool) => (tool as { function?: { name?: unknown } }).function?.name === URL_FETCH_TOOL,
   );
-  return hasGated ? kept : [...kept, urlFetchToolDef() as T];
+  // In place, where a request that starts with the gated fetch offers it: the
+  // order of the tools is part of the cached prefix.
+  return tools.flatMap((tool) => {
+    if (!isProviderWebFetchTool(tool)) return [tool];
+    return hasGated ? [] : [urlFetchToolDef() as T];
+  });
 }
 
 const NAMED_ENTITIES: Record<string, string> = {

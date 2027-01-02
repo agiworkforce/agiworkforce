@@ -177,6 +177,7 @@ describe('parseCloudAgentToolResult', () => {
       content: 'done',
       isError: false,
       retainedReference: '0190a000-0000-4000-8000-000000000009',
+      loadedTools: ['mcp__calendar__list_events'],
       searchOutcome: 'no_results',
       unavailable: false,
       unavailableFamily: 'execution',
@@ -217,6 +218,14 @@ describe('parseCloudAgentToolResult', () => {
       fullToolResult().retainedReference,
     );
   });
+  it.each(['no_results', 'results_left_out', 'allowance_spent'] as const)(
+    'accepts a search that ended with %s',
+    (searchOutcome) => {
+      expect(parseCloudAgentToolResult({ ...fullToolResult(), searchOutcome }).searchOutcome).toBe(
+        searchOutcome,
+      );
+    },
+  );
 
   it('refuses a negative Free tool spend carried across an invocation', () => {
     expect(() =>

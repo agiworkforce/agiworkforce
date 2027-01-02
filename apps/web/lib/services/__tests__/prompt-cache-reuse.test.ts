@@ -93,7 +93,7 @@ describe('reading how often a turn’s cached prefixes were needed afresh', () =
     ).resolves.toBeUndefined();
   });
 
-  it('counts only the live messages the user has in this workspace', async () => {
+  it('counts only the replies this model gave in this workspace', async () => {
     const { db, query } = fakeDb([1], [1]);
     await readPromptCacheReuse(
       {
@@ -109,11 +109,30 @@ describe('reading how often a turn’s cached prefixes were needed afresh', () =
     const personal = query.mock.calls.find(([sql]) => String(sql).includes('web_messages'))!;
     expect(personal[0]).toContain('c.organization_id is not distinct from $4::uuid');
     expect(personal[0]).toContain('m.deleted_at is null');
+    expect(personal[0]).toContain("m.role = 'assistant'");
+    expect(personal[0]).toContain('m.model = $5');
+    // The visit being served has no stored reply yet and counts as one.
+    expect(personal[0]).toContain('extract(epoch from now()) / $2::numeric');
     expect(personal[1]).toEqual([
       'user-e',
       expect.any(Number),
       expect.any(Number),
       '6f1c2d3e-4a5b-4c6d-8e7f-001122334455',
+      'model-e',
     ]);
+  });
+
+  it('keeps one reading per model, since a cache belongs to one', async () => {
+    const { db, query } = fakeDb([1, 4], [1]);
+    const input = {
+      userId: 'user-f',
+      organizationId: null,
+      dialect: 'anthropic' as const,
+      privacyClass: 'standard' as const,
+    };
+    await readPromptCacheReuse({ ...input, model: 'model-f' }, db, 1_000);
+    await readPromptCacheReuse({ ...input, model: 'model-g' }, db, 1_000);
+    const read = query.mock.calls.filter(([sql]) => String(sql).includes('web_messages'));
+    expect(read.map(([, params]) => (params as unknown[]).at(-1))).toEqual(['model-f', 'model-g']);
   });
 });

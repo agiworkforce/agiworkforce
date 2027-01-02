@@ -94,7 +94,10 @@ type AnthropicContentBlock =
   | {
       type: 'tool_result';
       tool_use_id: string;
-      content: string | Array<{ type: 'text'; text: string }>;
+      content:
+        | string
+        | Array<{ type: 'text'; text: string }>
+        | Array<{ type: 'tool_reference'; tool_name: string }>;
       is_error?: boolean;
     }
   | { type: 'thinking'; thinking: string; signature?: string }
@@ -110,6 +113,7 @@ interface AnthropicToolParam {
   name: string;
   description: string;
   input_schema: Record<string, unknown>;
+  defer_loading?: true;
 }
 
 type AnthropicToolChoiceParam =
@@ -207,8 +211,12 @@ function translateContentBlock(block: ContentBlock): AnthropicContentBlock {
         input: canonicalToolInput(block.input),
       };
     case 'tool_result': {
-      const content =
-        typeof block.content === 'string'
+      const content = block.toolReferences?.length
+        ? block.toolReferences.map((name) => ({
+            type: 'tool_reference' as const,
+            tool_name: name,
+          }))
+        : typeof block.content === 'string'
           ? block.content
           : block.content.map((b) => ({ type: 'text' as const, text: b.text }));
       return {
@@ -409,7 +417,38 @@ function translateTool(tool: ToolDef): AnthropicToolParam {
     name: tool.name,
     description: tool.description,
     input_schema: anthropicInputSchema(tool.inputSchema),
+    ...(tool.deferLoading ? { defer_loading: true as const } : {}),
   };
+}
+
+/**
+ * The tools in the order they are cached: what every account is sent, then the
+ * account's own, then the deferred ones, which the API leaves out of the prompt
+ * until a `tool_reference` names them.
+ */
+function translateTools(req: ChatRequest): AnthropicToolParam[] {
+  const tools = req.tools ?? [];
+  const loaded = tools.filter((tool) => !tool.deferLoading);
+  return [
+    ...loaded.filter((tool) => !tool.accountScoped).map(translateTool),
+    // Copies, so a breakpoint placed on the wire never lands on the caller's object.
+    ...((req.rawVendorTools ?? []) as AnthropicToolParam[]).map((tool) => ({ ...tool })),
+    ...loaded.filter((tool) => tool.accountScoped).map(translateTool),
+    ...tools.filter((tool) => tool.deferLoading).map(translateTool),
+  ];
+}
+
+/**
+ * How many of the leading tools every account is sent, when an account's own
+ * follow them. Absent, the whole list is the same for everyone.
+ */
+export function anthropicSharedToolCount(req: ChatRequest): number | undefined {
+  const tools = req.tools ?? [];
+  if (!tools.some((tool) => tool.accountScoped || tool.deferLoading)) return undefined;
+  return (
+    tools.filter((tool) => !tool.accountScoped && !tool.deferLoading).length +
+    (req.rawVendorTools?.length ?? 0)
+  );
 }
 
 function translateToolChoice(choice: ToolChoice | undefined): AnthropicToolChoiceParam | undefined {
@@ -513,12 +552,7 @@ export function translateChatRequest(
   }
 
   const system = translateSystem(req.messages, req.system);
-  const translatedTools = req.tools?.map(translateTool) ?? [];
-  // Copies, so a breakpoint placed on the wire never lands on the caller's object.
-  const tools = [
-    ...translatedTools,
-    ...((req.rawVendorTools ?? []) as AnthropicToolParam[]).map((tool) => ({ ...tool })),
-  ];
+  const tools = translateTools(req);
   const toolChoice = translateToolChoice(req.toolChoice);
 
   const requestedThinking =
@@ -570,7 +604,7 @@ export function translateChatRequest(
     model: req.model,
     messages,
     ...(system !== undefined ? { system } : {}),
-    ...(tools && tools.length > 0 ? { tools } : {}),
+    ...(tools.length > 0 ? { tools } : {}),
     ...(toolChoice ? { tool_choice: toolChoice } : {}),
     max_tokens: resolveMaxOutputTokens(req.maxOutputTokens, metadata?.maxOutputTokens),
     ...(!rejectsSamplingParameters && req.temperature !== undefined

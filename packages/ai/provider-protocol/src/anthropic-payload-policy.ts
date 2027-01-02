@@ -333,10 +333,11 @@ function applyAnthropicCacheControlToMessages(
 function applyAnthropicCacheControlToTools(
   tools: unknown,
   cacheControl: AnthropicEphemeralCacheControl,
+  sharedToolCount: number | undefined,
 ): void {
   if (!Array.isArray(tools) || tools.length === 0) return;
   if (tools.some((tool) => (tool as Record<string, unknown> | null)?.['cache_control'])) return;
-  const last: unknown = tools[tools.length - 1];
+  const last: unknown = tools[(sharedToolCount ?? tools.length) - 1];
   if (!last || typeof last !== 'object') return;
   (last as Record<string, unknown>)['cache_control'] = cacheControl;
 }
@@ -374,6 +375,8 @@ export function applyAnthropicPayloadPolicyToParams(
   payloadObj: Record<string, unknown>,
   policy: AnthropicPayloadPolicy,
   lifetimes?: AnthropicCacheLifetimes,
+  /** How many leading tools every account is sent, when one account's own follow them. */
+  sharedToolCount?: number,
 ): void {
   if (
     policy.allowsServiceTier &&
@@ -400,16 +403,18 @@ export function applyAnthropicPayloadPolicyToParams(
     : planned;
   // The shared marker sits at the end of the system text every user is sent,
   // which covers the toolset too; without that point the toolset is the
-  // widest prefix every user shares.
+  // widest prefix every user shares. An account's own tools render ahead of the
+  // system text, so with them on the turn no other account reads past the
+  // tools everyone is sent, and the marker goes on the last of those.
   const sharedPlaced = plan.system
     ? applyAnthropicCacheControlToSystem(
         payloadObj['system'],
         plan.system,
-        plan.tools ?? plan.system,
+        sharedToolCount === undefined ? (plan.tools ?? plan.system) : undefined,
       )
     : false;
   if (plan.tools && !sharedPlaced && payloadHasTools(payloadObj)) {
-    applyAnthropicCacheControlToTools(payloadObj['tools'], plan.tools);
+    applyAnthropicCacheControlToTools(payloadObj['tools'], plan.tools, sharedToolCount);
   }
   if (plan.conversation) {
     applyAnthropicCacheControlToMessages(payloadObj['messages'], plan.conversation);

@@ -132,6 +132,16 @@ describe('a follow-up that changes a file this chat just made', () => {
     ).toBe(true);
   });
 
+  it('does not take file names in our own system text for file work of the chat', () => {
+    const messages = parseMessages([
+      { role: 'system', content: 'Use the skill to write a Word (.docx) document.' },
+      { role: 'user', content: 'Which holidays are this month?' },
+      { role: 'assistant', content: 'New Year.' },
+      { role: 'user', content: followUp },
+    ]);
+    expect(continuesOfficeFileWork(messages, messages.length - 1, followUp)).toBe(false);
+  });
+
   it.each(['Translate my doc into Spanish.', 'Shorten budget-tracker.', 'Simplify the notes.'])(
     'offers it for every word that asks for a change: %s',
     (asked) => {

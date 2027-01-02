@@ -17,6 +17,7 @@ import {
   GMAIL_SEND_DRAFT_ACTION,
   GMAIL_SERVER_SEND_MESSAGE,
 } from '@/lib/connectors/gmail-mail-by-id';
+import { mailSaysOnly } from '@/lib/connectors/mail-html-text';
 import { mcpToolResultObject } from '@/lib/connectors/mcp-untrusted-text';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
@@ -82,6 +83,8 @@ const SERVER_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const SERVER_NOT_FOUND_RE = /\bNOT_FOUND\b|\bnot found\b/i;
 const DRAFT_UNVERIFIED_MESSAGE =
   "The draft couldn't be checked against the email you approved, so nothing was sent.";
+const DRAFT_HOLDS_MORE_MESSAGE =
+  'The draft holds files or text that this card does not show, so nothing was sent. Open it in Gmail to send it.';
 const MESSAGE_UNANSWERED_MESSAGE = 'Gmail did not answer, so the message was not read. Try again.';
 const DRAFT_UNANSWERED_MESSAGE = 'Gmail did not answer about the draft, so nothing was sent.';
 /** Calls that leave something behind when they run, so a lost reply must not read as a failure. */
@@ -475,12 +478,9 @@ async function sendComposedEmail(
   const draftId = input.draft_id;
   let replyThreadId: string | null = null;
   if (draftId) {
-    const readDraft = () =>
-      callGmailServer(call, toolName, GMAIL_SERVER_GET_DRAFT, {
-        draftId,
-        messageFormat: 'MINIMAL',
-      });
-    const read = await readDraft();
+    const readDraft = (messageFormat: 'MINIMAL' | 'FULL_CONTENT') =>
+      callGmailServer(call, toolName, GMAIL_SERVER_GET_DRAFT, { draftId, messageFormat });
+    const read = await readDraft('MINIMAL');
     // Only a draft the server says is gone (deleted since the card was drawn) lets the card go
     // out as a new message, as it did over REST on a 404; any other failure sends nothing.
     if (!read.ok && !read.notFound) return read.failure;
@@ -495,10 +495,24 @@ async function sendComposedEmail(
         if (!updated.ok) return updated.failure;
         // update_draft merges, so the draft is read back and sent only if it now holds exactly
         // what the person approved.
-        const check = await readDraft();
+        const check = await readDraft('FULL_CONTENT');
         if (!check.ok) return check.failure;
-        if (!check.record || !draftMatchesCard(check.record, input)) {
+        const messageId = serverId(check.record, 'messageId');
+        if (!check.record || !messageId || !draftMatchesCard(check.record, input)) {
           return { content: DRAFT_UNVERIFIED_MESSAGE, isError: true };
+        }
+        const message = await callGmailServer(call, toolName, GMAIL_SERVER_GET_MESSAGE, {
+          messageId,
+          messageFormat: 'PLAIN_TEXT',
+        });
+        if (!message.ok) return message.failure;
+        if (!message.record) return { content: DRAFT_UNVERIFIED_MESSAGE, isError: true };
+        const { plaintextBody, htmlBody } = check.record;
+        if (
+          gmailMessageAttachments(message.record).length > 0 ||
+          !mailSaysOnly(plaintextBody, htmlBody, input.body)
+        ) {
+          return { content: DRAFT_HOLDS_MORE_MESSAGE, isError: true };
         }
         const sent = await callGmailServer(call, toolName, GMAIL_SERVER_SEND_MESSAGE, { draftId });
         if (!sent.ok) return sent.failure;

@@ -96,6 +96,11 @@ export interface ToolCallGateContext {
    */
   knownUrls?: ReadonlySet<string>;
   /**
+   * The page fetch takes the place of one the provider would have run, and
+   * keeps its rule: an address in `knownUrls` opens, any other asks.
+   */
+  fetchStandsInForProvider?: boolean;
+  /**
    * The part of `knownUrls` whose whole site the run may open: only what the
    * person wrote or approved. A search-result link is never one, because
    * whoever runs the result's site chooses what a search returns. Absent, no
@@ -203,7 +208,9 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     rank: 7,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
-    applies: (subject) => subject.savedLevel === 'allow' && subject.injectionEscalation,
+    applies: (subject) =>
+      (subject.savedLevel === 'allow' || standInFetchOfUnshownAddress(subject)) &&
+      subject.injectionEscalation,
   },
   {
     rank: 8,
@@ -301,6 +308,14 @@ type GateSubjectLegs = Omit<ToolCallGateSubject, 'injectionEscalation'>;
 function fetchTargetIsKnown(subject: GateSubjectLegs): boolean {
   const target = normalizeContextUrl(subject.args?.['url']);
   return target !== null && subject.knownUrls?.has(target) === true;
+}
+
+function fetchStandsIn(subject: GateSubjectLegs): boolean {
+  return subject.fetchStandsInForProvider === true && toolFetchesUrl(subject.qualifiedName);
+}
+
+function standInFetchOfUnshownAddress(subject: GateSubjectLegs): boolean {
+  return fetchStandsIn(subject) && !fetchTargetIsKnown(subject);
 }
 
 function cloudStepAsksForItsAction(subject: GateSubjectLegs): boolean {
@@ -446,6 +461,7 @@ export function toolCallRunsCodeForServerSkill(subject: GateSubjectLegs): boolea
 
 /** The one escalation ranks 7, 10 and 12 read; its machine reason stays `lethal_trifecta`. */
 export function toolCallEscalatesForInjection(subject: GateSubjectLegs): boolean {
+  if (fetchStandsIn(subject)) return standInFetchOfUnshownAddress(subject);
   return (
     toolCallCompletesTrifecta(subject) ||
     toolCallPlantsStandingText(subject) ||

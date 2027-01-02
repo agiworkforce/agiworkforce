@@ -18,7 +18,10 @@ import { getNeonDb } from '@/lib/server/neon-db';
 const READING_REUSE_MS = 5 * 60 * 1000;
 const MAX_CACHED_READINGS = 5_000;
 
-const PERSONAL_BUCKETS_SQL = `select distinct floor(extract(epoch from m.created_at) / $2::numeric)::bigint as bucket
+// The visit being served counts as one: no reply of it is stored yet.
+const PERSONAL_BUCKETS_SQL = `select floor(extract(epoch from now()) / $2::numeric)::bigint as bucket
+  union
+ select distinct floor(extract(epoch from m.created_at) / $2::numeric)::bigint as bucket
    from public.web_conversations c
    join public.web_messages m on m.conversation_id = c.id
   where c.user_id = $1
@@ -26,7 +29,8 @@ const PERSONAL_BUCKETS_SQL = `select distinct floor(extract(epoch from m.created
     and c.deleted_at is null
     and m.deleted_at is null
     and c.updated_at > now() - make_interval(mins => $3::int)
-    and m.role = 'user'
+    and m.role = 'assistant'
+    and m.model = $5
     and m.created_at > now() - make_interval(mins => $3::int)`;
 
 const SHARED_BUCKETS_SQL = `select distinct floor(extract(epoch from occurred_at) / $2::numeric)::bigint as bucket
@@ -67,8 +71,9 @@ async function sessionsFor(
 
 /**
  * How often this turn's cached prefixes were needed afresh in the provider's
- * trailing long lifetime: this user's own sessions, from their stored
- * messages, and every chat session on the model, from the cost ledger. Each
+ * trailing long lifetime: this user's own sessions, from the replies this model
+ * gave them, and every chat session on the model, from the cost ledger. A cache
+ * belongs to one model, so turns on another one do not count. Each
  * session is a run of activity with no gap longer than the short lifetime, so
  * steady traffic reads as one. Read for a standard turn only, and never fails
  * a turn: without a reading the adapter keeps its default lifetime.
@@ -89,13 +94,13 @@ export async function readPromptCacheReuse(
   try {
     const [personal, shared] = await Promise.all([
       sessionsFor(
-        `p:${input.dialect}:${input.userId}:${input.organizationId ?? 'personal'}`,
+        `p:${input.dialect}:${input.model}:${input.userId}:${input.organizationId ?? 'personal'}`,
         PERSONAL_BUCKETS_SQL,
         input.userId,
         input.dialect,
         db,
         now,
-        [input.organizationId],
+        [input.organizationId, input.model],
       ),
       sessionsFor(
         `s:${input.dialect}:${input.model}`,

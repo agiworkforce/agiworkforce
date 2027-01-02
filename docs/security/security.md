@@ -353,9 +353,15 @@ chat holds no untrusted content (an upload, selected connector context, an
 earlier page fetch or search call of ours, a summarized history that held one, a
 triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated
 `url_fetch`, and a non-streaming request that would need it is refused with 422
-`web_fetch_stream_required`. A fetch or search the provider ran in an earlier
-turn leaves no call record and is not counted. Provider-native web search and
-code execution keep following the account policy alone.
+`web_fetch_stream_required`. On Claude a turn with connected tools gets the gated
+`url_fetch` from its first step, so its tools stay the same throughout. There it
+keeps the provider's rule (`fetchStandsInForProvider`): an address the person
+wrote or a search returned opens, any other asks, and an unattended run that
+cannot pause refuses it. Once outside content other than pages the run opened or
+provider-run results is in the turn, the general rule above applies. A fetch or
+search the provider ran in an earlier turn leaves no call record and is not
+counted. Provider-native web search and code execution keep following the account
+policy alone.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 6 and the desktop asks
@@ -443,6 +449,7 @@ inspection apply, and the tool-call gate is resolved with `approvalMode: 'manual
 The route refuses a Local, BYOK, temporary or unknown-origin chat at the trust boundary, whatever the client sends.
 It sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked, and offers a connection only for a released one.
 While no mail connector is released it tells the card that connecting is coming soon, by the connector's name alone: that answer needs no provider configuration, starts no OAuth flow and contacts no provider, and it is withheld when the send tool is denied.
+A card that stands for a Gmail draft updates it, reads it back whole and sends it only when its recipients, subject and text are the card's and it holds no file, since the card shows none.
 The person's confirm in the card is the approval and is recorded as `tool_approval_decided` with source `mail_card`; a workspace redaction refuses the send rather than sending text the person did not confirm.
 A retry with the same Idempotency-Key inside the tool idempotency window (`AGI_TOOL_IDEMPOTENCY_WINDOW_MS`, 15 minutes by default) never sends twice, and the route refuses to send without a key-value store to hold that key.
 A provider timeout after the provider accepted the message is still reported

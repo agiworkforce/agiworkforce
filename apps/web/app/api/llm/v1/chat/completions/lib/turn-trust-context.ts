@@ -18,6 +18,7 @@ import {
   toolResultCarriesUntrustedContent,
   untrustedToolContentInContext,
 } from './tool-call-gate';
+import { toolFetchesUrl } from './tool-metadata';
 
 /**
  * The fields read here, which the processed message and the request's own wire
@@ -115,6 +116,11 @@ export const TurnTrustSnapshotSchema = z.object({
   shownUrls: SnapshotUrlsSchema,
   searchUrls: SnapshotUrlsSchema.optional(),
   /**
+   * `TurnTrust.untrustedBeyondPages`, saved by a turn whose page fetch stands
+   * in for the provider's. Missing on an untrusted snapshot, it reads as true.
+   */
+  untrustedBeyondPages: z.boolean().optional(),
+  /**
    * Carried here because context compaction can drop a turn's earlier steps
    * before a steer message, and a count read from the transcript would fall.
    */
@@ -139,6 +145,9 @@ export function parseTurnTrustSnapshot(raw: unknown): TurnTrustSnapshot | null {
     untrusted: parsed.data.untrusted,
     shownUrls: normalizedUrls(parsed.data.shownUrls),
     ...(parsed.data.searchUrls ? { searchUrls: normalizedUrls(parsed.data.searchUrls) } : {}),
+    ...(parsed.data.untrustedBeyondPages === undefined
+      ? {}
+      : { untrustedBeyondPages: parsed.data.untrustedBeyondPages }),
     ...(parsed.data.serverSkillAttempts
       ? { serverSkillAttempts: parsed.data.serverSkillAttempts }
       : {}),
@@ -185,12 +194,16 @@ function messageTexts(message: TurnMessage): string[] {
 }
 
 // A site the person names without a scheme ("open example.com"). Read only
-// from the person's own text, as `https://<host>/`.
-const BARE_HOST =
-  /(?<![\w@./:-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(?![\w-]|\.[a-z0-9])/gi;
+// from the person's own text, as `https://<host>/` and, where they wrote a path
+// or query after it, as that address too. `collectContextUrls` trims its end.
+const BARE_ADDRESS =
+  /(?<![\p{L}\p{N}_@./:-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])([/?][^\s<>"'`]*)?/gu;
 
-function bareHostUrls(text: string): string[] {
-  return [...text.matchAll(BARE_HOST)].map((match) => `https://${match[1]!.toLowerCase()}/`);
+function bareAddressUrls(text: string): string[] {
+  return [...text.matchAll(BARE_ADDRESS)].flatMap(([, host, rest]) => {
+    const site = `https://${host!.toLowerCase()}`;
+    return rest ? [`${site}/`, `${site}${rest}`] : [`${site}/`];
+  });
 }
 
 function isCallerObservation(text: string): boolean {
@@ -213,7 +226,7 @@ export function capturePersonShownUrls(messages: readonly TurnMessage[]): string
     for (const text of messageTexts(message)) {
       if (isCallerObservation(text)) continue;
       const own = text.replace(TRIGGERING_EVENT_BLOCK, ' ').replace(FENCED_BLOCK, ' ');
-      texts.push(own, ...bareHostUrls(own));
+      texts.push(own, ...bareAddressUrls(own));
     }
   }
   return [...collectContextUrls(texts)].slice(0, MAX_SHOWN_URLS);
@@ -253,6 +266,11 @@ export function providerLineCarriesOutsideContent(line: ProviderTrustLine): bool
 export interface TurnTrust {
   /** Outside content is in the run: the U leg. */
   readonly untrusted: boolean;
+  /**
+   * Some of it is more than pages this run opened and what a provider-run
+   * search or fetch returned: a connector, a file, an earlier turn.
+   */
+  readonly untrustedBeyondPages: boolean;
   /** An outside system's event started the run. */
   readonly event: boolean;
   /** What the person wrote or approved: the gate's `siteClearingUrls`. */
@@ -292,10 +310,11 @@ export interface TurnTrust {
 export function createTurnTrust(
   processed: TurnTrustCarrier & Pick<ProcessedRequest, 'chatRequest'>,
   messages: readonly TurnMessage[],
-  options: { continuesTurn: boolean },
+  options: { continuesTurn: boolean; replacesProviderFetch?: boolean },
 ): TurnTrust {
   const restored = readTurnTrust(processed);
   let untrusted = restored?.untrusted === true || hasUntrustedContext(processed, messages);
+  let untrustedBeyondPages = untrusted && restored?.untrustedBeyondPages !== false;
   const shownUrls = new Set<string>(
     restored
       ? restored.shownUrls
@@ -326,11 +345,16 @@ export function createTurnTrust(
     get untrusted() {
       return untrusted;
     },
+    get untrustedBeyondPages() {
+      return untrustedBeyondPages;
+    },
     event,
     shownUrls,
     knownUrls,
     noteToolResult(qualifiedName, result) {
-      if (toolResultCarriesUntrustedContent(qualifiedName, result)) markUntrusted();
+      if (!toolResultCarriesUntrustedContent(qualifiedName, result)) return;
+      markUntrusted();
+      if (!toolFetchesUrl(qualifiedName)) untrustedBeyondPages = true;
     },
     noteProviderLine(line) {
       if (providerLineCarriesOutsideContent(line)) markUntrusted();
@@ -343,6 +367,7 @@ export function createTurnTrust(
     },
     noteCallerObservation() {
       markUntrusted();
+      untrustedBeyondPages = true;
     },
     noteSearchSources(sources) {
       for (const source of sources) addUrl(searchUrls, source.url);
@@ -373,6 +398,7 @@ export function createTurnTrust(
         untrusted,
         shownUrls: [...shownUrls],
         ...(searchUrls.size > 0 ? { searchUrls: [...searchUrls] } : {}),
+        ...(options.replacesProviderFetch ? { untrustedBeyondPages } : {}),
         ...(Object.keys(skillAttempts).length > 0
           ? { serverSkillAttempts: { ...skillAttempts } }
           : {}),

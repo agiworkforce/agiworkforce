@@ -156,3 +156,24 @@ export function mailHtmlText(html: string): { text: string; cut: boolean } {
     .trim();
   return { text, cut: budget.cut || html.length > MAX_HTML_CHARS };
 }
+
+const sameWords = (left: string, right: string) =>
+  left.replace(/\s+/g, '') === right.replace(/\s+/g, '');
+
+/** What the receiver reads: the HTML version, whenever it says anything the plain one does not. */
+export function mailBodyText(plain: unknown, html: unknown): { text: string; cut: boolean } {
+  const plainText = typeof plain === 'string' ? plain : '';
+  if (typeof html !== 'string' || !html.trim()) return { text: plainText, cut: false };
+  const rich = mailHtmlText(html);
+  return !rich.cut && sameWords(rich.text, plainText) ? { text: plainText, cut: false } : rich;
+}
+
+/** A link a mail program adds to an address in the text, which says nothing the text does not. */
+const ADDED_LINK = /(\S+) \((?:https?:\/\/|mailto:)\1\/?\)/g;
+
+/** Whether a mail says just this text, in its plain and in its HTML version. */
+export function mailSaysOnly(plain: unknown, html: unknown, text: string): boolean {
+  if (typeof plain === 'string' && plain.trim() && !sameWords(plain, text)) return false;
+  const body = mailBodyText(plain, html);
+  return !body.cut && sameWords(body.text.replace(ADDED_LINK, '$1'), text);
+}

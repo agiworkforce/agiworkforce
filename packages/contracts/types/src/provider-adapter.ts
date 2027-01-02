@@ -105,6 +105,8 @@ export interface ToolResultBlock {
   toolUseId: string;
   content: string | TextBlock[];
   isError?: boolean;
+  /** Deferred tools this result loads, by name; a provider that defers sends them in place of `content`. */
+  toolReferences?: string[];
 }
 
 export interface ThinkingBlock {
@@ -163,6 +165,17 @@ export interface ToolDef {
   description: string;
   inputSchema: Record<string, unknown>;
   strict?: boolean;
+  /**
+   * One account's own tool, such as a connector's. It follows the tools every
+   * account is sent, so a provider whose cache is shared can keep those warm
+   * for everyone.
+   */
+  accountScoped?: boolean;
+  /**
+   * Declared but left out of the prompt until a tool result names it in
+   * `toolReferences`. Set only for a provider that loads tools this way.
+   */
+  deferLoading?: boolean;
 }
 
 export type ToolChoice = 'auto' | 'none' | 'required' | { type: 'tool'; name: string };

@@ -7,6 +7,7 @@ import {
   DEFAULT_TOOL_SCHEMA_BUDGET,
   DEFAULT_TOOL_SCHEMA_BYTES,
   TOOL_DIRECTORY_TOOL_NAME,
+  connectedToolDirectoryDef,
   expandDeferredToolSchemas,
   selectToolSchemas,
   toolDirectoryToolDef,
@@ -210,5 +211,29 @@ describe('tool access mode budgets', () => {
     });
     expect(selected.tools).toHaveLength(1);
     expect(selected.deferred).toHaveLength(2);
+  });
+});
+
+describe('a provider that loads tools on demand', () => {
+  const tools = [
+    tool('mail', 'search_threads', 'Search mail threads.'),
+    tool('calendar', 'list_events', 'List events.'),
+  ];
+
+  it('is given no schema for a question that names no connected tool', () => {
+    const selected = selectToolSchemas({
+      tools,
+      turnText: 'why do cats purr',
+      whenNoneRelevant: 'defer',
+    });
+    expect(selected.tools).toEqual([]);
+    expect(selected.deferred).toHaveLength(2);
+  });
+
+  it('is shown one directory of every tool, whatever order they were listed in', () => {
+    const directory = connectedToolDirectoryDef(tools);
+    expect(connectedToolDirectoryDef([...tools].reverse())).toEqual(directory);
+    for (const { qualifiedName } of tools) expect(directory!.description).toContain(qualifiedName);
+    expect(connectedToolDirectoryDef([])).toBeNull();
   });
 });
