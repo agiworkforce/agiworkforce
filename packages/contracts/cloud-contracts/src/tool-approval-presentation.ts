@@ -111,9 +111,21 @@ const LINE_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/gu;
 const READS_AS_STRUCTURE = /^$|^\s|\s$|^(?:\[\]|\{\})$|[,;·"]|:\s/u;
 /** They turn the reading direction of everything after them, so a row could read backwards. */
 const DIRECTION_OVERRIDES = /[\u202a-\u202e\u2066-\u2069]/gu;
+/** They take no room, so two different texts would look the same. */
+const UNSEEN_CHARACTERS =
+  /[\u00ad\u061c\u115f\u1160\u200b-\u200f\u2060-\u2065\u206a-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]|\u034f|\u17b4|\u17b5|\u180b|\u180c|\u180d|\u180e/gu;
+/** Between letters of such a script or parts of an emoji, these four are how the text is written. */
+const WRITTEN_BETWEEN = /[\u200c-\u200f]/u;
+const beyondLatin = (character: string | undefined) => (character ?? '') > '\u02ff';
 
-function withoutOverrides(text: string): string {
-  return text.replace(DIRECTION_OVERRIDES, '�');
+function withoutHiddenCharacters(text: string): string {
+  return text
+    .replace(DIRECTION_OVERRIDES, '�')
+    .replace(UNSEEN_CHARACTERS, (character, at: number) =>
+      WRITTEN_BETWEEN.test(character) && beyondLatin(text[at - 1]) && beyondLatin(text[at + 1])
+        ? character
+        : '�',
+    );
 }
 
 /** One entry on one line, in quotes where its own text could pass for another entry. */
@@ -152,7 +164,7 @@ const NESTED_DEPTH = 4;
 
 /** The whole value in words a person can check: one line for each entry of a list of records. */
 function readableValue(value: unknown): string {
-  return withoutOverrides(valueText(value));
+  return withoutHiddenCharacters(valueText(value));
 }
 
 function valueText(value: unknown): string {
@@ -583,7 +595,7 @@ function recipientText(value: unknown): string {
       const recipient = nameKey ? `${String(value[nameKey])} <${address}>` : address;
       const rest = Object.entries(value).filter(([key]) => key !== addressKey && key !== nameKey);
       const details = rest.length > 0 ? ` (${fullValue(Object.fromEntries(rest))})` : '';
-      return `${withoutOverrides(recipient)}${details}`;
+      return `${withoutHiddenCharacters(recipient)}${details}`;
     }
   }
   return fullValue(value);
@@ -594,7 +606,7 @@ function recipientValues(value: unknown): string[] {
   if (typeof value === 'string') {
     const parts = value
       .split(/[,;]/)
-      .map((part) => withoutOverrides(part.trim()))
+      .map((part) => withoutHiddenCharacters(part.trim()))
       .filter((part) => part.length > 0);
     return parts.length > 0 ? parts : ['""'];
   }
@@ -623,7 +635,7 @@ export function toolApprovalActionView(
         view.recipients.push({ field: key, value: recipient });
       }
     } else if (CONTENT_FIELDS.has(field) && typeof value === 'string') {
-      view.content.push({ field: key, text: withoutOverrides(value) });
+      view.content.push({ field: key, text: withoutHiddenCharacters(value) });
     } else if (AMOUNT_FIELDS.has(field)) {
       view.amounts.push({
         field: key,

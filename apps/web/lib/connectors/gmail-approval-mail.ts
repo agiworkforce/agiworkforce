@@ -24,6 +24,7 @@ import type { ConnectorServerToolCall } from '@/lib/user-connector-tools';
 const GMAIL_LABEL = 'Gmail';
 const SENT_LABEL = 'SENT';
 const ADDRESS_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+$/;
+const UNSEEN_RE = /[\p{Cf}\p{Cc}]/u;
 const MAX_ADDRESS_CHARS = 320;
 const MAX_FILE_NAME_CHARS = 255;
 const UNREADABLE_MESSAGE =
@@ -51,7 +52,9 @@ function addressOf(value: unknown): string | null {
         : null;
   if (typeof text !== 'string') return null;
   const address = (/<([^<>]*)>\s*$/.exec(text)?.[1] ?? text).trim();
-  return address.length <= MAX_ADDRESS_CHARS && ADDRESS_RE.test(address) ? address : null;
+  return address.length <= MAX_ADDRESS_CHARS && ADDRESS_RE.test(address) && !UNSEEN_RE.test(address)
+    ? address
+    : null;
 }
 
 /** Every address of a list, or null when one cannot be read: a list with a gap is not the list. */

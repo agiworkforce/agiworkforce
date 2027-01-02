@@ -1525,9 +1525,6 @@ importers:
       google-auth-library:
         specifier: 11.4.0
         version: 11.4.0
-      hast-util-from-html:
-        specifier: 2.0.3
-        version: 2.0.3
       i18next:
         specifier: ^26.7.2
         version: 26.7.2(typescript@5.9.3)
@@ -1573,6 +1570,9 @@ importers:
       openai:
         specifier: ^7.74.0
         version: 7.74.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0)(undici@8.14.1)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))(zod@4.6.7)
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       pdfjs-dist:
         specifier: ^6.5.438
         version: 6.5.438

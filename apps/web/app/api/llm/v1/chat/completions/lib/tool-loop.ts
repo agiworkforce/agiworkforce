@@ -5747,7 +5747,7 @@ export async function* runToolLoop(
     options: { withoutOutsideContent?: true } = {},
   ): ToolCallGate {
     const outsideContent = options.withoutOutsideContent !== true;
-    return resolveToolCallGate(
+    const gate = resolveToolCallGate(
       {
         qualifiedName: toolCall.qualifiedName,
         savedLevel: decisionTimeLevel(toolCall.qualifiedName),
@@ -5777,6 +5777,10 @@ export async function* runToolLoop(
         ...(actingOnServerSkill ? { actingOnServerSkill: true } : {}),
       },
     );
+    // No standing permission covers an email its arguments only name: each one is shown first.
+    return gate.verdict === 'allow' && callSendsMailById(toolCall)
+      ? { ...gate, verdict: 'ask', reason: 'manual_approval_mode' }
+      : gate;
   }
 
   // The answer a read of this connector would get now, for a server skill

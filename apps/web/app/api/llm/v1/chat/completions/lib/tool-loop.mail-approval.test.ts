@@ -54,7 +54,10 @@ function stream(events: unknown[]): ReadableStream<Uint8Array> {
     .body as ReadableStream<Uint8Array>;
 }
 
-const callsSendDraft = () =>
+const callsSendDraft = (
+  name = SEND_DRAFT.qualifiedName,
+  args: Record<string, unknown> = { draft_id: 'r567' },
+) =>
   stream([
     {
       choices: [
@@ -65,7 +68,7 @@ const callsSendDraft = () =>
                 index: 0,
                 id: 'call-1',
                 type: 'function',
-                function: { name: SEND_DRAFT.qualifiedName, arguments: '{"draft_id":"r567"}' },
+                function: { name, arguments: JSON.stringify(args) },
               },
             ],
           },
@@ -199,6 +202,31 @@ describe('the question before a draft is sent', () => {
     });
     expect(request['approval_scopes']).toEqual(['once']);
     expect(request).not.toHaveProperty('task_scope');
+  });
+
+  it.each([
+    ['send_message', { draftId: 'r567', to: ['ada@example.test'], body: 'Hi' }],
+    ['send_draft', { draft_id: 'r567' }],
+    ['reply', { messageId: 'm1', body: 'Hi' }],
+  ])('is asked for %s whatever was allowed before', async (toolName, args) => {
+    const qualifiedName = `mcp__gmail__${toolName}`;
+    const connectorExecutor = vi.fn();
+    provider.stream.mockResolvedValueOnce(callsSendDraft(qualifiedName, args));
+    const output = await collect(
+      runToolLoop(makeProcessed(), {
+        userId: 'user-1',
+        approvalMode: 'manual',
+        mcpTools: [{ ...SEND_DRAFT, qualifiedName, toolName }],
+        toolApprovalPolicy: 'autonomous',
+        connectorPermissions: connectorToolPermissionsFromEntries([
+          { connectorId: 'gmail', toolName, level: 'allow' },
+        ]),
+        connectorExecutor,
+        onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
+      }),
+    );
+    expect(connectorExecutor).not.toHaveBeenCalled();
+    expect(approvalRequest(output)).toHaveProperty('mail');
   });
 
   async function answer(
