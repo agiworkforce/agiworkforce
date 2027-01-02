@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { AgentActivityEntry, AgentActivityState } from '@agiworkforce/client-runtime';
 
@@ -189,6 +189,25 @@ describe('a permission the person refused', () => {
     fireEvent.press(view.getByText('Used a tool'));
     expect(view.getByText(NEEDS_PERMISSION)).toBeTruthy();
     expect(view.queryByText(/failed|reconnect/i)).toBeNull();
+  });
+
+  it.each([
+    ['failed', 'Failed', 1],
+    ['succeeded', 'Done', 0],
+  ] as const)('leaves the closing row to the other steps: %s', (status, label, rows) => {
+    const tools: ToolCall[] = [
+      { id: 'tool-4', name: 'mcp__gmail__search_threads', status, output: 'x' },
+      { id: 'tool-5', name: REFUSED_TOOL, status: 'failed', output: REFUSED_ENVELOPE },
+    ];
+    const view = render(
+      <ToolCallTimeline messageId="m5" toolCalls={tools} summary="Used 2 tools" />,
+    );
+    fireEvent.press(view.getByText('Used 2 tools'));
+    expect(view.getByText(NEEDS_PERMISSION)).toBeTruthy();
+    const closing = view
+      .queryAllByText(label)
+      .filter((node) => StyleSheet.flatten(node.props.style).fontWeight === '600');
+    expect(closing).toHaveLength(rows);
   });
 });
 

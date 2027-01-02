@@ -22,6 +22,7 @@ import {
 import { connectorAuthorizationNotice } from '@/src/features/settings/cloud-connectors/connectorAuthorizationOutcome';
 import { connectorFailureMessage } from '@/src/features/settings/cloud-connectors/connectorFailureMessage';
 import { askConnectorConsent } from '@/src/features/settings/cloud-connectors/connectorConsent';
+import { sayInChat } from '@/src/i18n/chatWords';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
@@ -179,11 +180,11 @@ export function ConnectorConnectCard({
         >
           {phase === 'connected'
             ? `${request.connectorName} is connected`
-            : connectorConnectHeadline(request)}
+            : connectorConnectHeadline(request, sayInChat)}
         </Text>
       </View>
       <Text style={{ fontSize: typeScale.footnote, lineHeight: 18, color: colors.textSecondary }}>
-        {connectorConnectExplanation(request)}
+        {connectorConnectExplanation(request, sayInChat)}
       </Text>
       {request.scopes.length > 0 ? (
         <Text

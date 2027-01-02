@@ -842,11 +842,14 @@ export function ToolCallTimeline({
     () => toolCalls.length > 0 && toolCalls.every((t) => isTerminalToolStatus(effectiveStatus(t))),
     [toolCalls],
   );
-  const outcome = useMemo(() => groupOutcome(toolCalls), [toolCalls]);
-  const missesPermission = useMemo(
-    () => toolCalls.some((tool) => missingPermissionSentence(tool) !== null),
+  const finishable = useMemo(
+    () => toolCalls.filter((tool) => missingPermissionSentence(tool) === null),
     [toolCalls],
   );
+  const outcome = useMemo(() => groupOutcome(finishable), [finishable]);
+  // Beside a step that waits for a permission, steps that went well are not a finished run.
+  const showsOutcome =
+    allDone && (finishable.length === toolCalls.length || outcome !== 'succeeded');
   const shownSummary =
     allDone && toolCallsEndedByDecline(toolCalls) ? declinedToolCallsSummary(toolCalls) : summary;
   const OutcomeGlyph =
@@ -908,7 +911,7 @@ export function ToolCallTimeline({
               key={tool.id}
               tool={tool}
               isFirst={i === 0}
-              isLast={i === toolCalls.length - 1 && !allDone}
+              isLast={i === toolCalls.length - 1 && !showsOutcome}
               onOpenFullScreen={setFullScreenTool}
               onResolveApproval={onResolveApproval}
               onAllowApprovalForChat={onAllowApprovalForChat}
@@ -918,7 +921,7 @@ export function ToolCallTimeline({
               codeRunConversationId={codeRunConversationId}
             />
           ))}
-          {allDone && !missesPermission ? (
+          {showsOutcome ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 30 }}>
               <TimelineConnector tone={colors.borderLight} showTop showBottom={false} />
               <View
