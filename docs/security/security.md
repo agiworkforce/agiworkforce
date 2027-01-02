@@ -353,9 +353,15 @@ chat holds no untrusted content (an upload, selected connector context, an
 earlier page fetch or search call of ours, a summarized history that held one, a
 triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated
 `url_fetch`, and a non-streaming request that would need it is refused with 422
-`web_fetch_stream_required`. A fetch or search the provider ran in an earlier
-turn leaves no call record and is not counted. Provider-native web search and
-code execution keep following the account policy alone.
+`web_fetch_stream_required`. On Claude a turn with connected tools gets the gated
+`url_fetch` from its first step, so its tools stay the same throughout. There it
+keeps the provider's rule (`fetchStandsInForProvider`): an address the person
+wrote or a search returned opens, any other asks, and an unattended run that
+cannot pause refuses it. Once outside content other than pages the run opened or
+provider-run results is in the turn, the general rule above applies. A fetch or
+search the provider ran in an earlier turn leaves no call record and is not
+counted. Provider-native web search and code execution keep following the account
+policy alone.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 6 and the desktop asks

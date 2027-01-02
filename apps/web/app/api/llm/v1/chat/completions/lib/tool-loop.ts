@@ -439,6 +439,7 @@ import {
   URL_FETCH_MAX_CALLS_PER_TURN,
   urlFetchBudgetExhaustedMessage,
   URL_FETCH_TOOL,
+  isProviderWebFetchTool,
   withGatedPageFetch,
 } from '@/lib/url-fetch/url-fetch-tool';
 import {
@@ -5382,6 +5383,8 @@ export async function* runToolLoop(
       : DEFAULT_TOOL_ACCESS_MODE;
   const connectorToolsDeferrable =
     schemaTools.length > 0 && loadsDeferredTools(processed.provider, processed.llmRequest.model);
+  const replacesProviderFetch =
+    connectorToolsDeferrable && (processed.llmRequest.tools ?? []).some(isProviderWebFetchTool);
   const defersToolSchemas = connectorToolsDeferrable && toolAccessMode !== 'always';
   const toolSchemaSelection = selectToolSchemas({
     tools: schemaTools,
@@ -5757,6 +5760,9 @@ export async function* runToolLoop(
         ...(outsideContent && turnTrust.event ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         knownUrls: turnTrust.knownUrls,
+        ...(replacesProviderFetch && !turnTrust.untrustedBeyondPages
+          ? { fetchStandsInForProvider: true }
+          : {}),
         siteClearingUrls: turnTrust.shownUrls,
         ...(actingOnServerSkill ? { actingOnServerSkill: true } : {}),
       },

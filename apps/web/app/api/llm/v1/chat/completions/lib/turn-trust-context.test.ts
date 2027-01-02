@@ -186,6 +186,38 @@ describe('the live trust state of one run', () => {
   });
 });
 
+describe('outside content beyond the pages a run opened', () => {
+  const fresh = () =>
+    createTurnTrust(processedWith([{ role: 'user', content: 'hello' }]), [], {
+      continuesTurn: false,
+    });
+
+  it('is not there after a page or a search the provider ran', () => {
+    const trust = fresh();
+    trust.noteToolResult('url_fetch', { isError: false });
+    trust.noteProviderLine({ searchActivity: true });
+    expect(trust.untrusted).toBe(true);
+    expect(trust.untrustedBeyondPages).toBe(false);
+  });
+
+  it('is there after a connector result or what a caller observed', () => {
+    const connector = fresh();
+    connector.noteToolResult('mcp__gmail__search_threads', { isError: false });
+    expect(connector.untrustedBeyondPages).toBe(true);
+    const observed = fresh();
+    observed.noteCallerObservation();
+    expect(observed.untrustedBeyondPages).toBe(true);
+  });
+
+  it('is there from the start when the run began with outside content', () => {
+    const processed = processedWith([{ role: 'user', content: 'hello' }]);
+    processed.untrustedContextPresent = true;
+    expect(createTurnTrust(processed, [], { continuesTurn: false }).untrustedBeyondPages).toBe(
+      true,
+    );
+  });
+});
+
 describe('the saved snapshot', () => {
   it('round-trips and normalizes its URLs', () => {
     expect(parseTurnTrustSnapshot({ untrusted: true, shownUrls: ['https://Example.com'] })).toEqual(

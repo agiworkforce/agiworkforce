@@ -18,6 +18,7 @@ import {
   toolResultCarriesUntrustedContent,
   untrustedToolContentInContext,
 } from './tool-call-gate';
+import { toolFetchesUrl } from './tool-metadata';
 
 /**
  * The fields read here, which the processed message and the request's own wire
@@ -253,6 +254,11 @@ export function providerLineCarriesOutsideContent(line: ProviderTrustLine): bool
 export interface TurnTrust {
   /** Outside content is in the run: the U leg. */
   readonly untrusted: boolean;
+  /**
+   * Some of it is more than pages this run opened and what a provider-run
+   * search or fetch returned: a connector, a file, an earlier turn.
+   */
+  readonly untrustedBeyondPages: boolean;
   /** An outside system's event started the run. */
   readonly event: boolean;
   /** What the person wrote or approved: the gate's `siteClearingUrls`. */
@@ -296,6 +302,7 @@ export function createTurnTrust(
 ): TurnTrust {
   const restored = readTurnTrust(processed);
   let untrusted = restored?.untrusted === true || hasUntrustedContext(processed, messages);
+  let untrustedBeyondPages = untrusted;
   const shownUrls = new Set<string>(
     restored
       ? restored.shownUrls
@@ -326,11 +333,16 @@ export function createTurnTrust(
     get untrusted() {
       return untrusted;
     },
+    get untrustedBeyondPages() {
+      return untrustedBeyondPages;
+    },
     event,
     shownUrls,
     knownUrls,
     noteToolResult(qualifiedName, result) {
-      if (toolResultCarriesUntrustedContent(qualifiedName, result)) markUntrusted();
+      if (!toolResultCarriesUntrustedContent(qualifiedName, result)) return;
+      markUntrusted();
+      if (!toolFetchesUrl(qualifiedName)) untrustedBeyondPages = true;
     },
     noteProviderLine(line) {
       if (providerLineCarriesOutsideContent(line)) markUntrusted();
@@ -343,6 +355,7 @@ export function createTurnTrust(
     },
     noteCallerObservation() {
       markUntrusted();
+      untrustedBeyondPages = true;
     },
     noteSearchSources(sources) {
       for (const source of sources) addUrl(searchUrls, source.url);

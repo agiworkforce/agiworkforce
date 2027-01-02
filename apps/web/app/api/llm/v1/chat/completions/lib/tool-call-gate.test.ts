@@ -1063,6 +1063,62 @@ describe('Auto (autonomous): a fetch runs only for a URL the conversation alread
   });
 });
 
+describe('a page fetch that stands in for one the provider runs', () => {
+  const PAGE = 'https://docs.example.com/guide/start';
+  const gate = (
+    url: string,
+    overrides: Partial<ToolCallGateContext> = {},
+    savedLevel?: ConnectorToolPermissionLevel,
+  ) =>
+    resolveToolCallGate(
+      {
+        qualifiedName: 'url_fetch',
+        savedLevel,
+        batchIntroducesUntrustedContent: true,
+        args: { url },
+      },
+      {
+        approvalMode: 'manual',
+        toolApprovalPolicy: 'auto_approve_read_only',
+        unattended: false,
+        deviceHostPresent: false,
+        cloudHostPresent: false,
+        untrustedContentInContext: false,
+        sensitiveSourceAvailable: true,
+        knownUrls: collectContextUrls([`read ${PAGE}`]),
+        fetchStandsInForProvider: true,
+        ...overrides,
+      },
+    );
+
+  it('opens an address the run was shown', () => {
+    expect(gate(PAGE).verdict).toBe('allow');
+  });
+
+  it.each([`${PAGE}?a=1`, 'https://other.example.net/', 'not an address'])(
+    'asks for any other: %s',
+    (url) => {
+      for (const sensitiveSourceAvailable of [true, false]) {
+        for (const savedLevel of [undefined, 'allow'] as const) {
+          expect(gate(url, { sensitiveSourceAvailable }, savedLevel).verdict).toBe('ask');
+        }
+        expect(gate(url, { sensitiveSourceAvailable, unattended: true }).verdict).toBe('deny');
+        expect(
+          gate(url, {
+            sensitiveSourceAvailable,
+            unattended: true,
+            unattendedEscalationPauses: true,
+          }).verdict,
+        ).toBe('ask');
+      }
+    },
+  );
+
+  it('keeps an account that asks every time asking', () => {
+    expect(gate(PAGE, { toolApprovalPolicy: 'ask_every_time' }).verdict).toBe('ask');
+  });
+});
+
 describe('a device step on a turn driving the cloud computer', () => {
   const cloudContext = (overrides: Partial<ToolCallGateContext> = {}): ToolCallGateContext => ({
     approvalMode: 'auto',
