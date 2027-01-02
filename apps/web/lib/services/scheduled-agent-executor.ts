@@ -9,6 +9,7 @@ import { usageOfFailedCall } from '@/app/api/llm/v1/chat/completions/lib/undeliv
 import { createFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
 import { UNREAD_RUN_FIRST_TOKEN_DEADLINES } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import type { ToolLoopFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
+import { MAIL_ONLY_FROM_CHAT, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { connectorsAllowedWithoutRequest } from '@/lib/connectors/connector-capability';
 import { createPostgresContextManifestStore, resolveContext } from '@agiworkforce/context-engine';
 import {
@@ -101,7 +102,7 @@ import {
 import { EXECUTE_CODE_TOOL, resolveTurnCodeExecutionTools } from '@/lib/e2b/execution-tools';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import { e2bChatTemplate } from '@/lib/e2b/chat-template';
-import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import { parseQualifiedToolName, type WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
   formatProjectSystemPrompt,
   loadProjectContext,
@@ -1259,14 +1260,17 @@ export function approvalToolCalls(
     const requested = checkpoint.events
       .map((envelope) => envelope.event)
       .find((event) => event.type === 'approval-requested' && event.toolCallId === call.id);
+    const tool = parseQualifiedToolName(call.qualifiedName);
     const input = Object.keys(call.args).length > 0 ? JSON.stringify(call.args, null, 2) : null;
     return {
       id: call.id,
       name: call.qualifiedName,
       summary:
-        requested?.type === 'approval-requested'
-          ? requested.summary
-          : canonicalToolSummary(call.qualifiedName, 'other', call.args),
+        tool && sendsMailById(tool.serverId, tool.toolName, call.args)
+          ? MAIL_ONLY_FROM_CHAT
+          : requested?.type === 'approval-requested'
+            ? requested.summary
+            : canonicalToolSummary(call.qualifiedName, 'other', call.args),
       input:
         input && input.length > MAX_APPROVAL_INPUT_CHARS
           ? `${input.slice(0, MAX_APPROVAL_INPUT_CHARS - 1)}…`

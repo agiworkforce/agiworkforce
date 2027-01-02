@@ -100,7 +100,7 @@ describe('a live voice connector approval', () => {
       const result = await call(voiceDb(), 'mcp__gmail__send_draft', decision);
       expect(result).toMatchObject({
         status: 'blocked',
-        output: expect.stringContaining('in the chat on the web'),
+        output: expect.stringContaining('voice cannot show the email first'),
       });
       expect(mocks.connectorCall).not.toHaveBeenCalled();
     },

@@ -433,6 +433,7 @@ const ResumeApprovalSchema = z
     cloudComputerSites: z
       .record(z.string().min(1).max(256), z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH))
       .optional(),
+    unreadMail: z.array(z.string().min(1).max(256)).min(1).max(32).optional(),
     shownContentHashes: z
       .record(z.string().min(1).max(256), ToolApprovalActionHashSchema)
       .optional(),

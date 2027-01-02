@@ -3,9 +3,17 @@ export const GMAIL_SEND_DRAFT_ACTION = 'send_draft';
 export const GMAIL_SERVER_SEND_MESSAGE = 'send_message';
 const SERVER_REPLY = 'reply';
 
-/** What a send answers when its question did not show the email: on a surface that cannot, or after a failed read. */
+/** What a send answers after a question whose email could not be read. */
+export const MAIL_NOT_READ_MESSAGE =
+  'Nothing was sent, because Gmail could not be read. Try again.';
+/** What it answers when the place that asked did not show the email. */
 export const MAIL_NOT_SHOWN_MESSAGE =
-  'Nothing was sent, because the email was not shown before it was allowed. Ask to send it again in the chat on the web, where the email is shown first.';
+  'Nothing was sent, because the email was not shown first. Ask for it in the chat.';
+export const MAIL_NOT_BY_VOICE_MESSAGE =
+  'Nothing was sent, because voice cannot show the email first. Ask for it in the chat.';
+/** What a place that cannot show the email says in its question. */
+export const MAIL_ONLY_FROM_CHAT =
+  'This email can only be sent from the chat, where it is shown first. Allowing it here sends nothing.';
 
 /**
  * The arguments under one spelling: a Google server reads `draft_id` and `draftId` as the same

@@ -43,7 +43,7 @@ import {
   markConversationGoogleUserData,
   readsGoogleUserData,
 } from '@/lib/connectors/google-user-data';
-import { MAIL_NOT_SHOWN_MESSAGE, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
+import { MAIL_NOT_BY_VOICE_MESSAGE, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { bindMcpTask } from '@/lib/connectors/mcp-state-store';
 import {
   capOutput,
@@ -497,7 +497,7 @@ export async function handleLiveVoiceToolCall(
   const named = parseQualifiedToolName(call.name);
   if (named && sendsMailById(named.serverId, named.toolName, args)) {
     await auditCall(input, 'blocked');
-    return { status: 'blocked', output: MAIL_NOT_SHOWN_MESSAGE };
+    return { status: 'blocked', output: MAIL_NOT_BY_VOICE_MESSAGE };
   }
   const argumentProblem = isExecutionTool(call.name)
     ? executionToolArgumentProblem(call.name, { args })

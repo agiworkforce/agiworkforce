@@ -619,7 +619,11 @@ import {
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
 import type { ConnectorApprovalRead } from '@/lib/connectors/connector-approval-read';
-import { MAIL_NOT_SHOWN_MESSAGE, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
+import {
+  MAIL_NOT_READ_MESSAGE,
+  MAIL_NOT_SHOWN_MESSAGE,
+  sendsMailById,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
@@ -834,6 +838,8 @@ export interface ResumeApproval {
   cloudComputerSites?: Record<string, string>;
   /** What each approved call was shown to send, from the same checkpoint (`shownContentHash`). */
   shownContentHashes?: Record<string, string>;
+  /** The approved sends whose email could not be read when the question was asked. */
+  unreadMail?: string[];
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -9584,7 +9590,13 @@ export async function* runToolLoop(
           !approvedContentHashes.has(p.id) &&
           callSendsMailById(p)
         ) {
-          yield* finishUnexecutedResumeTool(p, MAIL_NOT_SHOWN_MESSAGE, true);
+          yield* finishUnexecutedResumeTool(
+            p,
+            options.resume.unreadMail?.includes(p.id)
+              ? MAIL_NOT_READ_MESSAGE
+              : MAIL_NOT_SHOWN_MESSAGE,
+            true,
+          );
         } else if (
           decision === 'approved' &&
           isToolOffered(p.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())
