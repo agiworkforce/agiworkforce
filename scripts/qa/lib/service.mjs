@@ -30,6 +30,16 @@ function unitOf(node, sourceFile) {
   return 'main';
 }
 
+// The question before a connector sends mail shows somebody's mail; the server sends nothing itself.
+const SHOWN_MAIL_TYPE = 'ToolApprovalMail';
+
+function onlyShowsMail(node, sourceFile) {
+  for (let current = node.parent; current && current !== sourceFile; current = current.parent) {
+    if (ts.isFunctionDeclaration(current)) return current.type?.getText() === SHOWN_MAIL_TYPE;
+  }
+  return false;
+}
+
 const property = (node, name) =>
   node.properties.find(
     (p) =>
@@ -80,7 +90,11 @@ export function collectService(root) {
     const visit = (node) => {
       if (ts.isObjectLiteralExpression(node)) {
         const subject = property(node, 'subject');
-        if (subject && (property(node, 'html') || property(node, 'text'))) {
+        if (
+          subject &&
+          (property(node, 'html') || property(node, 'text')) &&
+          !onlyShowsMail(node, tree)
+        ) {
           const assigned = [];
           for (const [, value] of text.matchAll(/\bsubject(?:: | = )(['`"][^\n]+?)(?:,|;)?$/gm)) {
             assigned.push(value.replace(/^['`"]|['`"]$/g, ''));
