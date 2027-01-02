@@ -94,6 +94,18 @@ describe('a live voice connector approval', () => {
     mocks.catalog.mockResolvedValue({ tools: [], dropped: [], limit: null });
   });
 
+  it.each([undefined, 'approved'] as const)(
+    'never sends an email it cannot show, answered %s',
+    async (decision) => {
+      const result = await call(voiceDb(), 'mcp__gmail__send_draft', decision);
+      expect(result).toMatchObject({
+        status: 'blocked',
+        output: expect.stringContaining('in the chat on the web'),
+      });
+      expect(mocks.connectorCall).not.toHaveBeenCalled();
+    },
+  );
+
   it('rejects missing hosted content before asking for a voice approval', async () => {
     const result = await handleLiveVoiceToolCall({
       db: voiceDb(),

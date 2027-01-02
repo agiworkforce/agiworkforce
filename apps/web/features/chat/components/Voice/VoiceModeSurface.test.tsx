@@ -629,7 +629,7 @@ describe('VoiceModeSurface tool approvals and results', () => {
       'This tool can change or delete data, and you may not be able to undo it.',
     );
     expect(card).not.toHaveTextContent(/risk/i);
-    expect(within(card).getByText('draft_id')).toBeInTheDocument();
+    expect(within(card).getByText('Draft id')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Always allow' })).toBeNull();
 
     fireEvent.click(within(card).getByRole('button', { name: 'Allow' }));

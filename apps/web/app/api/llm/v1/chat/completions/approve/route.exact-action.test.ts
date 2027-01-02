@@ -429,8 +429,14 @@ describe('POST /approve accepts consent only for the exact action from the run o
     expect(refused.status).toBe(409);
     expect(workflowMocks.start).not.toHaveBeenCalled();
 
+    const decision = decide(toolApprovalActionHash(draftCheckpoint.checkpoint, DRAFT));
+    await (await POST(makeRequest(decision))).text();
+    expect(JSON.stringify(workflowMocks.start.mock.calls)).not.toContain('shownContentHashes');
+
+    workflowMocks.start.mockClear();
+    const [named] = decision.tool_approvals;
     const response = await POST(
-      makeRequest(decide(toolApprovalActionHash(draftCheckpoint.checkpoint, DRAFT))),
+      makeRequest({ ...decision, tool_approvals: [{ ...named, mail_hash: 'c'.repeat(64) }] }),
     );
     await response.text();
     expect(workflowMocks.start).toHaveBeenCalledWith(

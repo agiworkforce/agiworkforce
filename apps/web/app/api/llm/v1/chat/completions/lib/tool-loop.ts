@@ -619,6 +619,7 @@ import {
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
 import type { ConnectorApprovalRead } from '@/lib/connectors/connector-approval-read';
+import { MAIL_NOT_SHOWN_MESSAGE, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
@@ -878,6 +879,7 @@ export interface ToolLoopInputCheckpoint {
     id: string;
     qualifiedName: string;
     args: Record<string, unknown>;
+    shownContentHash?: string;
   }>;
   /** UNTRUSTED, host-bounded remote input-request definitions, per tool call. */
   inputRequests: Record<string, Record<string, unknown>>;
@@ -3334,6 +3336,14 @@ async function runCodeModeScript(
   };
 }
 
+function callSendsMailById({
+  qualifiedName,
+  args,
+}: Pick<PendingToolCall, 'qualifiedName' | 'args'>): boolean {
+  const tool = parseQualifiedToolName(qualifiedName);
+  return tool !== null && sendsMailById(tool.serverId, tool.toolName, args);
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -5640,7 +5650,10 @@ export async function* runToolLoop(
   // A grant for the conversation or for always only changes anything for a
   // connector tool the gate would otherwise ask about; under the lethal-trifecta
   // escalation a saved allow still asks, so offering one there would mislead.
-  function toolApprovalReview(qualifiedName: string, gate: ToolCallGate): ToolApprovalReviewWire {
+  function toolApprovalReview(
+    { qualifiedName, args }: Pick<PendingToolCall, 'qualifiedName' | 'args'>,
+    gate: ToolCallGate,
+  ): ToolApprovalReviewWire {
     const annotations = mcpTools.find((tool) => tool.qualifiedName === qualifiedName)?.annotations;
     return toolApprovalReviewWire({
       riskTier: toolRiskTier(qualifiedName, annotations),
@@ -5651,6 +5664,7 @@ export async function* runToolLoop(
           (tool) => tool.qualifiedName === qualifiedName && tool.origin === 'connector',
         ) &&
         !gateHeldForInjection(gate) &&
+        !callSendsMailById({ qualifiedName, args }) &&
         processed.conversationIsTemporary !== true &&
         connectorPermissions.canRememberApproval?.(qualifiedName) === true &&
         connectorPermissions.sessionGrantsAvailable === true,
@@ -5676,7 +5690,7 @@ export async function* runToolLoop(
   let cloudAssessments = new Map<string, CloudHostAssessment>();
   // Approved cloud-computer steps of this resume and the class each was approved as.
   const approvedCloudActions = new Map<string, CloudComputerActionClass>();
-  const approvedContentHashes = new Map<string, string>();
+  const approvedContentHashes = new Map(Object.entries(options.resume?.shownContentHashes ?? {}));
   const cloudSafetyContext = {
     toolApprovalPolicy,
     siteRules: processed.deviceWebDomainPolicy ?? null,
@@ -9002,7 +9016,14 @@ export async function* runToolLoop(
         completedSteps: suspendContext.completedSteps,
         events: inputEvents,
         messages: messages.map((message) => ({ ...message })),
-        pendingToolCalls: inputRequiredCalls.map(({ tc }) => ({ ...tc, args: { ...tc.args } })),
+        pendingToolCalls: inputRequiredCalls.map(({ tc }) => {
+          const shownContentHash = approvedContentHashes.get(tc.id);
+          return {
+            ...tc,
+            args: { ...tc.args },
+            ...(shownContentHash ? { shownContentHash } : {}),
+          };
+        }),
         inputRequests: inputRequestsMap,
         requestState: requestStateMap,
       });
@@ -9556,12 +9577,16 @@ export async function* runToolLoop(
           yield* finishUnexecutedResumeTool(p, content, true);
         } else if (
           decision === 'approved' &&
+          !approvedContentHashes.has(p.id) &&
+          callSendsMailById(p)
+        ) {
+          yield* finishUnexecutedResumeTool(p, MAIL_NOT_SHOWN_MESSAGE, true);
+        } else if (
+          decision === 'approved' &&
           isToolOffered(p.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())
         ) {
           const approvedClass = options.resume.cloudComputerActions?.[p.id];
           if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
-          const shownContentHash = options.resume.shownContentHashes?.[p.id];
-          if (shownContentHash) approvedContentHashes.set(p.id, shownContentHash);
           if (p.qualifiedName === CLOUD_NAVIGATE_STEP) turnTrust.noteApprovedAddress(p.args['url']);
           const approvedSite = options.resume.cloudComputerSites?.[p.id];
           if (approvedSite) turnTrust.noteApprovedAddress(approvedSite);
@@ -11184,7 +11209,7 @@ export async function* runToolLoop(
         const approvalReads = await readApprovals(approvalCalls.map(({ tc }) => tc));
         for (const { tc, gate } of approvalCalls) {
           const read = approvalReads.get(tc.id);
-          const review = toolApprovalReview(tc.qualifiedName, gate);
+          const review = toolApprovalReview(tc, gate);
           const cloudAssessment = cloudAssessments.get(tc.id);
           approvalChunks.push(
             encoder.encode(
@@ -11211,6 +11236,7 @@ export async function* runToolLoop(
                 ...(approvalExpiresAt &&
                 gate.reason === 'manual_approval_mode' &&
                 !gateHeldForInjection(gate) &&
+                !callSendsMailById(tc) &&
                 runTaskGrantEligible(tc.qualifiedName, review.risk_tier, toolApprovalPolicy)
                   ? { task_scope: true as const }
                   : {}),
@@ -11267,7 +11293,7 @@ export async function* runToolLoop(
           events: approvalEvents,
           messages: messages.map((message) => ({ ...message })),
           pendingToolCalls: approvalCalls.map(({ tc: call, gate }) => {
-            const approvalScopes = toolApprovalReview(call.qualifiedName, gate).approval_scopes;
+            const approvalScopes = toolApprovalReview(call, gate).approval_scopes;
             const connectorId = parseQualifiedToolName(call.qualifiedName)?.serverId;
             const permissionGeneration =
               approvalScopes.length > 1 && connectorId

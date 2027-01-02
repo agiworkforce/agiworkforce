@@ -7,7 +7,8 @@ import {
   GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
   draftFileNames,
 } from '@/lib/connectors/gmail-actions';
-import { readGmailApprovalMail, sendsMailById } from '@/lib/connectors/gmail-approval-mail';
+import { readGmailApprovalMail, unreadGmailMail } from '@/lib/connectors/gmail-approval-mail';
+import { gmailMailById, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { connectorAccountAddresses } from '@/lib/connectors/oauth-store';
 import { logger } from '@/lib/logger';
 import { callConnectorServerTool, type ConnectorServerToolCall } from '@/lib/user-connector-tools';
@@ -64,14 +65,15 @@ export async function readConnectorApproval(input: {
         ),
       };
     }
-    if (!sendsMailById(toolName, args)) return {};
+    if (!sendsMailById(serverId, toolName, args)) return {};
     const call = withinTime((name, input) =>
       callConnectorServerTool(userId, serverId, name, input),
     );
-    const own = args['replyAll'] === true ? await connectorAccountAddresses(userId, serverId) : [];
-    return (await readGmailApprovalMail(toolName, args, call, own)) ?? {};
+    const replies = gmailMailById(toolName, args) === 'reply';
+    const own = replies ? await connectorAccountAddresses(userId, serverId) : [];
+    return await readGmailApprovalMail(toolName, args, call, own);
   } catch (error) {
     logger.warn({ error, serverId, toolName }, '[connector-approval] the call was not read');
-    return {};
+    return sendsMailById(serverId, toolName, args) ? { mail: unreadGmailMail(toolName, args) } : {};
   }
 }

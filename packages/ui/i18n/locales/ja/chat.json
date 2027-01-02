@@ -1055,11 +1055,13 @@
       "body": "本文",
       "cc": "Cc",
       "bcc": "Bcc",
-      "files": "ファイル"
+      "files": "ファイル",
+      "starts": "開始",
+      "ends": "終了"
     },
     "mail": {
-      "draftUnread": "{{service}} から宛先、件名、本文を読み取れませんでした。",
-      "replyUnread": "{{service}} から宛先と件名を読み取れませんでした。",
+      "draftUnread": "{{service}} から宛先、件名、本文を読み取れなかったため、何も送信されません。",
+      "replyUnread": "{{service}} から宛先と件名を読み取れなかったため、何も送信されません。",
       "filesUnread": "{{service}} から添付ファイルを読み取れませんでした。",
       "cut": "本文はここに表示されている分より長いです。"
     }

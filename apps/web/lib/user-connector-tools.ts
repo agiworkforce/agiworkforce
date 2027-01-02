@@ -141,6 +141,7 @@ import {
   isGmailActionTool,
 } from '@/lib/connectors/gmail-actions';
 import { approvedGmailCall } from '@/lib/connectors/gmail-approval-mail';
+import { gmailMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { resolveToolMetadata } from '@/app/api/llm/v1/chat/completions/lib/tool-metadata';
 import {
   CUSTOM_SERVER_PREFIX,
@@ -3152,7 +3153,7 @@ export function makeUserConnectorExecutor(
             verdict.value,
             options.approvedContentHash,
             (name, input) => callConnectorServerTool(userId, serverId, name, input),
-            verdict.value['replyAll'] === true
+            gmailMailById(toolName, verdict.value) === 'reply'
               ? await connectorAccountAddresses(userId, serverId)
               : [],
           );

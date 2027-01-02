@@ -69,6 +69,7 @@ jest.mock('../lib/mmkv', () => ({
   },
 }));
 
+import type { ToolApprovalMail } from '@agiworkforce/cloud-contracts';
 import { httpErrorFrom } from '../services/apiErrors';
 import { streamChat, streamToolApprovalResume, type StreamCallbacks } from '../services/streaming';
 import {
@@ -163,7 +164,11 @@ function pausedForApproval(firstSequence: number) {
   ];
 }
 
-async function pauseOnCodeApproval(timesAsked = 1, actionHash?: string): Promise<string> {
+async function pauseOnCodeApproval(
+  timesAsked = 1,
+  actionHash?: string,
+  mail?: ToolApprovalMail,
+): Promise<string> {
   mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
     callbacks.onRunReference?.({
       runId: RUN_ID,
@@ -185,6 +190,7 @@ async function pauseOnCodeApproval(timesAsked = 1, actionHash?: string): Promise
           name: 'execute_code',
           args: CODE_ARGS,
           ...(actionHash ? { action_hash: actionHash } : {}),
+          ...(mail ? { mail } : {}),
           ...CODE_REVIEW,
         },
       });
@@ -344,6 +350,32 @@ describe('the action an answer names', () => {
     expect(mockStreamResume.mock.calls[0]![0]).toMatchObject({
       tool_approvals: [{ tool_call_id: 'call_0', decision: 'approved', action_hash: HASH }],
     });
+  });
+
+  it('names the email that was shown, whose text the phone then lets go', async () => {
+    const mail: ToolApprovalMail = {
+      service: 'Gmail',
+      kind: 'draft',
+      to: ['ada@example.com'],
+      cc: [],
+      bcc: [],
+      subject: 'Lease',
+      text: 'Hello',
+      cut: false,
+      files: [],
+      hash: 'd'.repeat(64),
+    };
+    const assistantId = await pauseOnCodeApproval(1, HASH, mail);
+    const call = () => lastAssistantMessage()!.toolCalls!.find((t) => t.toolCallId === 'call_0');
+    expect(call()?.approvalRead?.mail).toEqual(mail);
+    await useChatExecutionStore
+      .getState()
+      .resolveToolApproval(CONV_ID, assistantId, 'call_0', 'approved');
+
+    expect(mockStreamResume.mock.calls[0]![0]).toMatchObject({
+      tool_approvals: [{ action_hash: HASH, mail_hash: mail.hash }],
+    });
+    expect(call()?.approvalRead).toBeUndefined();
   });
 
   it('is left out when they decline it, or when the server named none', async () => {

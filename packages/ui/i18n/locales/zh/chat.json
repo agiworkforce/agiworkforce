@@ -1055,11 +1055,13 @@
       "body": "正文",
       "cc": "抄送",
       "bcc": "密送",
-      "files": "文件"
+      "files": "文件",
+      "starts": "开始",
+      "ends": "结束"
     },
     "mail": {
-      "draftUnread": "无法从 {{service}} 读取收件人、主题和正文。",
-      "replyUnread": "无法从 {{service}} 读取收件人和主题。",
+      "draftUnread": "无法从 {{service}} 读取收件人、主题和正文，因此不会发送任何内容。",
+      "replyUnread": "无法从 {{service}} 读取收件人和主题，因此不会发送任何内容。",
       "filesUnread": "无法从 {{service}} 读取附件。",
       "cut": "正文比此处显示的更长。"
     }

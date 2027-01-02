@@ -1058,11 +1058,13 @@
       "body": "texte",
       "cc": "cc",
       "bcc": "cci",
-      "files": "fichiers"
+      "files": "fichiers",
+      "starts": "début",
+      "ends": "fin"
     },
     "mail": {
-      "draftUnread": "Les destinataires, l’objet et le texte n’ont pas pu être lus dans {{service}}.",
-      "replyUnread": "Les destinataires et l’objet n’ont pas pu être lus dans {{service}}.",
+      "draftUnread": "Les destinataires, l’objet et le texte n’ont pas pu être lus dans {{service}}, donc rien ne sera envoyé.",
+      "replyUnread": "Les destinataires et l’objet n’ont pas pu être lus dans {{service}}, donc rien ne sera envoyé.",
       "filesUnread": "Les fichiers joints n’ont pas pu être lus dans {{service}}.",
       "cut": "Le texte est plus long que ce qui est affiché ici."
     }

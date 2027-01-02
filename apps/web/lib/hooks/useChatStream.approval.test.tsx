@@ -1699,6 +1699,37 @@ describe('useChatStream, approval scopes and connector input', () => {
     ]);
   });
 
+  it('names the email it showed with the decision', async () => {
+    const mail = {
+      service: 'Gmail',
+      kind: 'draft',
+      to: ['ada@example.com'],
+      cc: [],
+      bcc: [],
+      subject: 'Lease',
+      text: 'Hello',
+      cut: false,
+      files: [],
+      hash: 'd'.repeat(64),
+    };
+    const request = reviewedApproval.choices[0]!.delta.x_tool_approval_request;
+    mockSseStream([{ choices: [{ delta: { x_tool_approval_request: { ...request, mail } } }] }]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('send it', { conversationId: TEMP_CONVERSATION.id });
+    });
+    mockSseStream([{ choices: [{ delta: { content: 'Done.' } }] }]);
+    await act(async () => {
+      await result.current.resolveToolApproval(assistantMessage()!.id, 'call_1', 'approved');
+    });
+    const approveCall = vi
+      .mocked(fetch)
+      .mock.calls.find((c) => String(c[0]).includes('/api/llm/v1/chat/completions/approve'));
+    expect(JSON.parse((approveCall![1] as RequestInit).body as string).tool_approvals).toEqual([
+      { tool_call_id: 'call_1', decision: 'approved', mail_hash: mail.hash },
+    ]);
+  });
+
   it('pauses on a connector input request and resumes through resume-input with the answers', async () => {
     mockSseStream([inputEvent]);
     const { result } = renderHook(() => useChatStream());

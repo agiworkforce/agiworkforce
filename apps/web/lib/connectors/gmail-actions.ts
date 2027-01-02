@@ -12,6 +12,11 @@ import {
   connectorUnreachableMessage,
   resolveConnectorAccessToken,
 } from '@/lib/connectors/oauth-access';
+import {
+  GMAIL_CONNECTOR_ID,
+  GMAIL_SEND_DRAFT_ACTION,
+  GMAIL_SERVER_SEND_MESSAGE,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { mcpToolResultObject } from '@/lib/connectors/mcp-untrusted-text';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
@@ -28,9 +33,8 @@ import type {
   ConnectorServerToolOutcome,
 } from '@/lib/user-connector-tools';
 
-export const GMAIL_CONNECTOR_ID = 'gmail';
+export { GMAIL_CONNECTOR_ID, GMAIL_SEND_DRAFT_ACTION };
 const GMAIL_LABEL = 'Gmail';
-export const GMAIL_SEND_DRAFT_ACTION = 'send_draft';
 export const GMAIL_READ_ATTACHMENTS_ACTION = 'read_attachments';
 export const GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION = 'create_draft_with_attachments';
 export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
@@ -70,7 +74,6 @@ const UNTRUSTED_ATTACHMENT_SENTINEL =
  * (https://developers.google.com/workspace/gmail/api/reference/mcp, read 2026-12-20); the
  * argument names come from the server's own tool schemas.
  */
-export const GMAIL_SERVER_SEND_MESSAGE = 'send_message';
 const SERVER_CREATE_DRAFT = 'create_draft';
 const SERVER_UPDATE_DRAFT = 'update_draft';
 export const GMAIL_SERVER_GET_DRAFT = 'get_draft';

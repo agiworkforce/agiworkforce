@@ -5,9 +5,16 @@ import type { ChatMessage } from '@/types/chat';
 /**
  * A message as the phone may keep it. Google Maps Platform lets an app store a place ID and
  * nothing else Places returns, so a stored message holds its Places and itinerary cards in the
- * reduced form the server also keeps. The live card stays on screen until the app closes.
+ * reduced form the server also keeps. The live card stays on screen until the app closes. An email
+ * read for a question is for that question only, so it is never stored.
  */
-export function storableMessage<T extends ChatMessage>(message: T): T {
+export function storableMessage<T extends ChatMessage>(shown: T): T {
+  const message = shown.toolCalls?.some((call) => call.approvalRead)
+    ? {
+        ...shown,
+        toolCalls: shown.toolCalls.map(({ approvalRead: _read, ...call }) => call),
+      }
+    : shown;
   const cards = message.interactiveCards;
   const hasMetadataCards = Array.isArray(message.metadata?.[INTERACTIVE_CARDS_METADATA_KEY]);
   if (!cards?.length && !hasMetadataCards) return message;

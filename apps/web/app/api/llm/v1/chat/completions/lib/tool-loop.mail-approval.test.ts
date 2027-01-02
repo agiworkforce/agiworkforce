@@ -20,7 +20,12 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
 }));
 
 import { runToolLoop, type ToolLoopApprovalCheckpoint } from './tool-loop';
-import { shownContentHashesFor, toolApprovalActionHash } from './tool-approval-action';
+import {
+  contentHashes,
+  shownContentHashesFor,
+  toolApprovalActionHash,
+} from './tool-approval-action';
+import { connectorToolPermissionsFromEntries } from './connector-tool-permissions';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -129,7 +134,7 @@ function approvalRequest(output: string): Record<string, unknown> {
   ).choices[0].delta.x_tool_approval_request;
 }
 
-async function ask() {
+async function ask(options: Partial<Parameters<typeof runToolLoop>[1]> = {}) {
   const checkpoint = vi
     .fn<(value: ToolLoopApprovalCheckpoint) => Promise<void>>()
     .mockResolvedValue(undefined);
@@ -142,6 +147,7 @@ async function ask() {
       toolApprovalPolicy: 'ask_every_time',
       connectorExecutor: vi.fn(),
       onApprovalCheckpoint: checkpoint,
+      ...options,
     }),
   );
   return { request: approvalRequest(output), saved: checkpoint.mock.calls[0]![0] };
@@ -183,34 +189,120 @@ describe('the question before a draft is sent', () => {
     expect(saved.pendingToolCalls[0]).not.toHaveProperty('shownContentHash');
   });
 
-  it('hands the executor the email that was approved', async () => {
-    const { saved } = await ask();
-    const connectorExecutor = vi
-      .fn()
-      .mockResolvedValue({ handled: true, content: '{"sent":true}', isError: false });
+  it('offers a single Allow, so no later send goes out unseen', async () => {
+    const { request } = await ask({
+      toolApprovalPolicy: 'auto_approve_read_only',
+      connectorPermissions: {
+        ...connectorToolPermissionsFromEntries([]),
+        sessionGrantsAvailable: true,
+      },
+    });
+    expect(request['approval_scopes']).toEqual(['once']);
+    expect(request).not.toHaveProperty('task_scope');
+  });
+
+  async function answer(
+    saved: ToolLoopApprovalCheckpoint,
+    mailHash: string | undefined,
+    executorResult: Record<string, unknown> = { content: '{"sent":true}', isError: false },
+  ) {
+    const connectorExecutor = vi.fn().mockResolvedValue({ handled: true, ...executorResult });
+    const onInputCheckpoint = vi.fn(async (_saved: unknown) => undefined);
     provider.stream.mockResolvedValueOnce(answers());
-    const approvals = [{ toolCallId: 'call-1', decision: 'approved' as const }];
-    await collect(
+    const output = await collect(
       runToolLoop(makeProcessed(saved.messages), {
         userId: 'user-1',
         approvalMode: 'manual',
         mcpTools: [SEND_DRAFT],
         toolApprovalPolicy: 'ask_every_time',
         connectorExecutor,
+        onInputCheckpoint,
         eventSessionId: saved.sessionId,
         eventTurnId: saved.turnId,
         initialEventSequence: saved.nextEventSequence,
         initialCompletedSteps: saved.completedSteps,
-        resume: { approvals, ...shownContentHashesFor(saved.pendingToolCalls, approvals) },
+        resume: {
+          approvals: [{ toolCallId: 'call-1', decision: 'approved' }],
+          ...shownContentHashesFor(saved.pendingToolCalls, [
+            { tool_call_id: 'call-1', ...(mailHash ? { mail_hash: mailHash } : {}) },
+          ]),
+        },
       }),
     );
+    return { connectorExecutor, onInputCheckpoint, output };
+  }
+
+  it('hands the executor the email that was shown and approved', async () => {
+    const { request, saved } = await ask();
+    const { hash } = request['mail'] as { hash: string };
+    const { connectorExecutor } = await answer(saved, hash);
     expect(connectorExecutor).toHaveBeenCalledWith(
       'gmail',
       'send_draft',
       { draft_id: 'r567' },
-      expect.objectContaining({
-        approvedContentHash: saved.pendingToolCalls[0]!.shownContentHash,
+      expect.objectContaining({ approvedContentHash: hash }),
+    );
+  });
+
+  it('sends nothing when an approval comes from a surface that did not show the email', async () => {
+    const { saved } = await ask();
+    for (const mailHash of [undefined, 'f'.repeat(64)]) {
+      const { connectorExecutor, output } = await answer(saved, mailHash);
+      expect(connectorExecutor).not.toHaveBeenCalled();
+      expect(output).toContain('Ask to send it again in the chat on the web');
+    }
+  });
+
+  it('sends nothing after a failed read, and sends once Gmail answers again', async () => {
+    gmail.call.mockResolvedValueOnce({ kind: 'unreachable' });
+    const unread = await ask();
+    const refused = await answer(unread.saved, undefined);
+    expect(refused.connectorExecutor).not.toHaveBeenCalled();
+    expect(refused.output).toContain('Nothing was sent');
+
+    const again = await ask();
+    const sent = await answer(again.saved, (again.request['mail'] as { hash: string }).hash);
+    expect(sent.connectorExecutor).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the approved email when the connector asks a question of its own', async () => {
+    const { request, saved } = await ask();
+    const { hash } = request['mail'] as { hash: string };
+    const { onInputCheckpoint } = await answer(saved, hash, {
+      content: 'more input',
+      isError: true,
+      inputRequired: {
+        inputRequests: {
+          confirm: {
+            method: 'elicitation/create',
+            params: {
+              mode: 'form',
+              message: 'Send?',
+              requestedSchema: { type: 'object', properties: { confirm: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    });
+    const paused = onInputCheckpoint.mock.calls[0]![0] as ToolLoopApprovalCheckpoint;
+    expect(paused.pendingToolCalls[0]?.shownContentHash).toBe(hash);
+
+    const connectorExecutor = vi
+      .fn()
+      .mockResolvedValue({ handled: true, content: 'sent', isError: false });
+    provider.stream.mockResolvedValueOnce(answers());
+    await collect(
+      runToolLoop(makeProcessed(saved.messages), {
+        userId: 'user-1',
+        approvalMode: 'manual',
+        mcpTools: [SEND_DRAFT],
+        connectorExecutor,
+        resume: {
+          inputResponses: [{ toolCallId: 'call-1', inputResponses: { confirm: 'yes' }, round: 1 }],
+          ...contentHashes(paused.pendingToolCalls),
+        },
       }),
     );
+    expect(connectorExecutor.mock.calls[0]![3]).toMatchObject({ approvedContentHash: hash });
   });
 });
