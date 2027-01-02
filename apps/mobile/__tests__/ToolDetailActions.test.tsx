@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { AgentActivityEntry, AgentActivityState } from '@agiworkforce/client-runtime';
 
@@ -48,8 +48,17 @@ const ENVELOPE = JSON.stringify({
   reason: 'authorization_expired',
   connectUrl: '/api/connectors/oauth/start?connectorId=notion',
 });
-const EXPIRED_SENTENCE =
-  'Your Notion authorization expired or was revoked, so the request couldn’t run.';
+const EXPIRED_SENTENCE = 'Your Notion sign-in expired or was revoked.';
+const REFUSED_ENVELOPE = JSON.stringify({
+  agi_connector_authorization_required: true,
+  connectorId: 'google-calendar',
+  connectorName: 'Google Calendar',
+  toolName: 'agi_reconnect',
+  reason: 'insufficient_scope',
+  connectUrl: '/api/connectors/oauth/start?connectorId=google-calendar',
+});
+const REFUSED_TOOL = 'mcp__google-calendar__agi_reconnect';
+const NEEDS_PERMISSION = 'Google Calendar needs more permission';
 
 function activity(entries: AgentActivityEntry[]): AgentActivityState {
   return {
@@ -142,6 +151,63 @@ describe('tool request and result in the activity timeline', () => {
     expect(view.getByText(EXPIRED_SENTENCE)).toBeTruthy();
     expect(view.queryByText(/agi_connector_authorization_required/)).toBeNull();
     expect(view.queryByLabelText('Copy result')).toBeNull();
+  });
+});
+
+describe('a permission the person refused', () => {
+  it('is one calm line in the activity timeline', () => {
+    const entry = toolEntry({
+      name: REFUSED_TOOL,
+      summary: 'Could not get access',
+      status: 'failed',
+      output: REFUSED_ENVELOPE,
+      error: REFUSED_ENVELOPE,
+    });
+    const view = render(
+      <AgentActivityTimeline
+        messageId="m3"
+        activity={{ ...activity([entry]), status: 'failed' } as AgentActivityState}
+      />,
+    );
+    expect(view.getByText(NEEDS_PERMISSION)).toBeTruthy();
+    expect(view.queryByText(/failed/i)).toBeNull();
+    fireEvent.press(view.getByLabelText(`Show agent activity: ${NEEDS_PERMISSION}`));
+    expect(view.getByLabelText(NEEDS_PERMISSION)).toBeTruthy();
+    expect(view.queryByText(/failed|agi.?reconnect|could not/i)).toBeNull();
+  });
+
+  it('is one calm row in the legacy tool timeline', () => {
+    const tool: ToolCall = {
+      id: 'tool-3',
+      name: REFUSED_TOOL,
+      status: 'failed',
+      output: REFUSED_ENVELOPE,
+    };
+    const view = render(
+      <ToolCallTimeline messageId="m4" toolCalls={[tool]} summary="Used a tool" />,
+    );
+    fireEvent.press(view.getByText('Used a tool'));
+    expect(view.getByText(NEEDS_PERMISSION)).toBeTruthy();
+    expect(view.queryByText(/failed|reconnect/i)).toBeNull();
+  });
+
+  it.each([
+    ['failed', 'Failed', 1],
+    ['succeeded', 'Done', 0],
+  ] as const)('leaves the closing row to the other steps: %s', (status, label, rows) => {
+    const tools: ToolCall[] = [
+      { id: 'tool-4', name: 'mcp__gmail__search_threads', status, output: 'x' },
+      { id: 'tool-5', name: REFUSED_TOOL, status: 'failed', output: REFUSED_ENVELOPE },
+    ];
+    const view = render(
+      <ToolCallTimeline messageId="m5" toolCalls={tools} summary="Used 2 tools" />,
+    );
+    fireEvent.press(view.getByText('Used 2 tools'));
+    expect(view.getByText(NEEDS_PERMISSION)).toBeTruthy();
+    const closing = view
+      .queryAllByText(label)
+      .filter((node) => StyleSheet.flatten(node.props.style).fontWeight === '600');
+    expect(closing).toHaveLength(rows);
   });
 });
 

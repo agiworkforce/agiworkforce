@@ -22,7 +22,9 @@ import {
   agentPresenceFor,
   ATTENDED_REPLY_WORK_MODE,
   agentRunLabelFor,
+  parseQualifiedMcpToolName,
   readPersistedInteractiveCards,
+  ToolApprovalActionHashSchema,
   type AgentPresence,
   type AgentStatus,
   type CloudAgentOriginSurface,
@@ -42,6 +44,7 @@ import {
   type CloudWorkMode,
   type InteractiveCard,
 } from '@agiworkforce/types';
+import { MAIL_ONLY_FROM_CHAT, sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
 import { MAX_DEVICE_STEP_RESULT_LENGTH } from '@agiworkforce/local-runtime-contract';
 import {
   CLOUD_COMPUTER_ACTION_CLASSES,
@@ -275,6 +278,7 @@ const PendingToolCallSchema = z.object({
     .string()
     .regex(/^\d{1,19}$/)
     .optional(),
+  shownContentHash: ToolApprovalActionHashSchema.optional(),
   /** What the cloud computer's page read as when this step asked (`cloud-host-safety.ts`). */
   cloudComputerAction: z.enum(CLOUD_COMPUTER_ACTION_CLASSES).optional(),
   cloudComputerSite: z.string().min(1).max(CLOUD_COMPUTER_SITE_MAX_LENGTH).optional(),
@@ -566,6 +570,13 @@ const PENDING_DEVICE_COLUMNS = `
   pending_device.pending_tool_calls as pending_device_tool_calls,
   pending_device.device_step as pending_device_step`;
 
+function approvalArgsPreview(call: z.infer<typeof PendingToolCallSchema>): string {
+  const tool = parseQualifiedMcpToolName(call.qualifiedName);
+  return tool && sendsMailById(tool.serverId, tool.toolName, call.args)
+    ? MAIL_ONLY_FROM_CHAT
+    : JSON.stringify(call.args).slice(0, MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH);
+}
+
 function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApproval'] {
   const requestedAt = toIsoTimestamp(row.pending_approval_requested_at ?? null);
   if (!requestedAt) return undefined;
@@ -581,10 +592,7 @@ function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApprov
     toolCalls: parsed.data.map((call) => ({
       toolCallId: call.id,
       name: call.qualifiedName,
-      argsPreview: JSON.stringify(call.args).slice(
-        0,
-        MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH,
-      ),
+      argsPreview: approvalArgsPreview(call),
       // The hash names this exact call; an approval of an agent-bound run sends it back.
       ...(pause ? { actionHash: toolApprovalActionHash(pause, call) } : {}),
     })),

@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
+import { describeConnectorScope } from '@agiworkforce/cloud-contracts';
 
 afterEach(cleanup);
 
@@ -20,13 +21,17 @@ function request(overrides: Partial<ConnectorConnectRequest> = {}): ConnectorCon
 }
 
 describe('ConnectorConnectCard · connectable provider', () => {
-  it('names the connector, the tool that needs it, and the scopes requested', () => {
-    render(<ConnectorConnectCard request={request()} />);
+  it('names the connector and what it asks for, and no tool name', () => {
+    const { container } = render(<ConnectorConnectCard request={request()} />);
 
     expect(screen.getByRole('group', { name: 'Connect Linear' })).toBeTruthy();
-    expect(screen.getByText('mcp__linear__search_issues')).toBeTruthy();
-    expect(screen.getByText(/Linear, search_issues/)).toBeTruthy();
-    expect(screen.getByText('read')).toBeTruthy();
+    expect(
+      screen.getByText('This needs your Linear account, which isn’t connected yet.'),
+    ).toBeTruthy();
+    expect(container.textContent).not.toContain('search_issues');
+    expect(
+      screen.getByText('Reads issues, projects, and comments in your workspace.'),
+    ).toBeTruthy();
     expect(screen.getByText('write:issues')).toBeTruthy();
   });
 
@@ -101,6 +106,52 @@ describe('ConnectorConnectCard · connectable provider', () => {
   });
 });
 
+describe('ConnectorConnectCard · a permission the person refused', () => {
+  const CALENDAR = 'https://www.googleapis.com/auth/calendar.events';
+  const refused = request({
+    connectorId: 'google-calendar',
+    connectorName: 'Google Calendar',
+    toolName: 'agi_reconnect',
+    qualifiedToolName: 'mcp__google-calendar__agi_reconnect',
+    reason: 'insufficient_scope',
+    connectUrl: '/api/connectors/oauth/start?connectorId=google-calendar',
+    scopes: [
+      CALENDAR,
+      'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+      'openid',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://vendor.example/undescribed',
+    ],
+  });
+
+  it('says what is missing and lists it in the words of the connect dialog', () => {
+    const { container } = render(<ConnectorConnectCard request={refused} onRetryTurn={vi.fn()} />);
+
+    expect(screen.getByText('Google Calendar needs more permission')).toBeTruthy();
+    expect(
+      screen.getByText('Google Calendar is connected, but without a permission this needs.'),
+    ).toBeTruthy();
+    const listed = within(screen.getByRole('list', { name: 'Requested permissions' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(listed).toEqual([
+      describeConnectorScope(CALENDAR)?.sentence,
+      'Reads the list of Google calendars you subscribe to.',
+      'Confirms your identity when you sign in.',
+      'Reads your email address.',
+      'https://vendor.example/undescribed',
+    ]);
+    for (const internal of ['agi_reconnect', 'mcp__', 'googleapis.com', 'Requested by']) {
+      expect(container.textContent).not.toContain(internal);
+    }
+    expect(screen.getByTestId('connector-connect-link').textContent).toBe(
+      'Reconnect Google Calendar',
+    );
+    expect(screen.getByTestId('connector-connect-retry').textContent).toBe('Retry this turn');
+  });
+});
+
 describe('ConnectorConnectCard · a sign-in whose scopes are not known in advance', () => {
   it('names the provider consent screen instead of an empty list', () => {
     render(<ConnectorConnectCard request={request({ scopes: [] })} />);
@@ -128,7 +179,7 @@ describe('ConnectorConnectCard · unconfigured provider (the honest default toda
 
     expect(screen.queryByTestId('connector-connect-link')).toBeNull();
     expect(screen.getByText(/can’t be connected here/)).toBeTruthy();
-    expect(screen.getByText(/no Linear authorization app configured/)).toBeTruthy();
+    expect(screen.getByText('Sign-in to Linear is not set up here.')).toBeTruthy();
   });
 
   it('offers no Retry either, re-running cannot fix missing configuration', () => {

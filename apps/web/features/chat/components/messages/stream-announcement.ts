@@ -22,7 +22,10 @@ function metadataField(message: AnnouncedMessage, key: string): unknown {
 export function readAgentActivityStatus(message: AnnouncedMessage | undefined | null): unknown {
   const activity = message ? metadataField(message, 'agentActivity') : undefined;
   if (!activity || typeof activity !== 'object' || !('status' in activity)) return undefined;
-  const state = activity as Pick<AgentActivityState, 'entries' | 'status'>;
+  const state = activity as Pick<
+    AgentActivityState,
+    'entries' | 'status' | 'stopReason' | 'taskState'
+  >;
   return Array.isArray(state.entries) ? settledActivityStatus(state) : state.status;
 }
 

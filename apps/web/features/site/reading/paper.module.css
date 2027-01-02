@@ -1,6 +1,6 @@
 /*
- * The document. A rail of contents on the squared paper, a white sheet beside it, and everything on
- * one vertical axis: title over sheet, shelf name over contents.
+ * The document. Its title across the page, then a rail of contents on the squared paper with a white
+ * sheet beside it.
  */
 .paper {
   --rail: 14.5rem;
@@ -9,7 +9,6 @@
   padding-block-end: var(--s-chapter);
 }
 
-.head,
 .body {
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
@@ -17,21 +16,10 @@
 }
 
 .head {
-  align-items: baseline;
   padding-block: clamp(3.5rem, 2.5rem + 4vw, 6.5rem) clamp(2.5rem, 2rem + 2vw, 4rem);
 }
 
-[data-site] .shelf {
-  color: var(--s-soft);
-  font-size: var(--s-t-small);
-  font-weight: 540;
-}
-
-.title {
-  grid-column: 2;
-}
-
-[data-site] .title > h1 {
+[data-site] .head > h1 {
   max-inline-size: 15em;
 }
 
@@ -40,12 +28,12 @@
   margin-block-start: 1.5rem;
 }
 
-.title :is(strong, b) {
+.head :is(strong, b) {
   color: var(--s-ink);
   font-weight: 580;
 }
 
-.title .actions {
+.head .actions {
   margin-block-start: 1.75rem;
 }
 
@@ -412,17 +400,14 @@
     padding-block-end: 0;
   }
 
-  .head,
   .body {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .head {
-    row-gap: 0.75rem;
     padding-block: 2.75rem 1.75rem;
   }
 
-  .title,
   .sheet {
     grid-column: 1;
   }
@@ -530,7 +515,7 @@
     padding-block-end: 14pt;
   }
 
-  [data-site] .title > h1 {
+  [data-site] .head > h1 {
     font-size: var(--s-t-print-24);
   }
 

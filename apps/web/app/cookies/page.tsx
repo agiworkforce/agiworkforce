@@ -396,7 +396,6 @@ export default function CookiesPage() {
     <Paper>
       <PaperHead
         id="agi-cookies-title"
-        eyebrow="Legal"
         title="Cookies."
         lede={
           <>

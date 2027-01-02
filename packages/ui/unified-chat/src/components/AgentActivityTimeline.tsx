@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
+import type { ToolApprovalSay } from '@agiworkforce/cloud-contracts';
 import { safeLinkTarget, type CloudWorkMode } from '@agiworkforce/types';
 import {
   isBackgroundTaskActivityEntry,
@@ -26,6 +27,8 @@ import {
   connectorFailureReason,
   connectorSentence,
   isConnectorStep,
+  missingPermissionSummary,
+  permissionRequestFor,
   settledActivityStatus,
 } from '../lib/activity-status';
 import { SCREEN_STEP_ACTIONS, categoryToKind } from '../lib/activity-kinds';
@@ -200,8 +203,11 @@ function isWaitingForInput(activity: Pick<AgentActivityState, 'entries' | 'statu
   );
 }
 
+const sayInChat: ToolApprovalSay = (key, english, values) =>
+  translateUi('chat', key, english, values);
+
 function stepSummary(entry: Extract<AgentActivityEntry, { summary: string }>): string {
-  return connectorSentence(entry) ?? entry.summary;
+  return connectorSentence(entry, sayInChat) ?? entry.summary;
 }
 
 function latestActiveSummary(activity: AgentActivityState): string | undefined {
@@ -303,8 +309,12 @@ function lastSummary(
   return undefined;
 }
 
+/** What a run that failed says of itself: a step that only waits for a permission is not why. */
 function finalSummary(activity: AgentActivityState): string | undefined {
-  return lastSummary(activity, () => true);
+  return lastSummary(
+    activity,
+    (entry) => entry.kind !== 'tool' || permissionRequestFor(entry) === null,
+  );
 }
 
 function labelForActivity(
@@ -469,6 +479,18 @@ function dedupeUnavailableNotices(entries: AgentActivityEntry[]): AgentActivityE
   });
 }
 
+/** Two calls that miss the same app's permission ask for one thing, so one of them is shown. */
+function withoutRepeatedPermissionRequests(entries: AgentActivityEntry[]): AgentActivityEntry[] {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const request = entry.kind === 'tool' ? permissionRequestFor(entry) : null;
+    if (!request) return true;
+    if (seen.has(request.connectorId)) return false;
+    seen.add(request.connectorId);
+    return true;
+  });
+}
+
 function recoveredFailures(entries: readonly AgentActivityEntry[]): ReadonlySet<string> {
   const recovered = new Set<string>();
   const succeededLater = new Set<string>();
@@ -587,6 +609,8 @@ export function buildAgentActivitySummary(
       : `${STOPPED_RUN_LABEL}${TRACE_QUERY_SEPARATOR}${stoppedAt}`;
   }
   if (status === 'completed') {
+    const missingPermission = missingPermissionSummary(activity, sayInChat);
+    if (missingPermission) return missingPermission;
     return isAgiWork
       ? `${AGI_WORK_COMPLETED_PREFIX} ${formatRunDuration(activity)}`
       : collapsedCompletionSummary(activity, turnSourceCount);
@@ -634,7 +658,9 @@ function buildAgentActivityAnnouncement(
   if (status === 'failed') return 'Agent activity failed';
   if (status === 'partial') return 'Agent activity finished with errors';
   if (status === 'cancelled') return announceStopped ? 'Agent activity stopped' : '';
-  if (status === 'completed') return 'Agent activity completed';
+  if (status === 'completed') {
+    return missingPermissionSummary(activity, sayInChat) ?? 'Agent activity completed';
+  }
   return isWritingResponse(activity, answerStarted)
     ? WRITING_ANNOUNCEMENT
     : `Agent working: ${summary}`;
@@ -1420,10 +1446,12 @@ export function AgentActivityTimeline({
   // A child row that only restates the summary above it is not a step. The
   // collapsed line is derived from the latest entry, so a run with one entry
   // printed the same sentence twice, once as the header and once beneath it.
-  const visibleEntries = dedupeUnavailableNotices(
-    rowEntries
-      .slice(hiddenEntryCount)
-      .filter((entry) => !restatesSummary(entry, rowEntries.length, summary)),
+  const visibleEntries = withoutRepeatedPermissionRequests(
+    dedupeUnavailableNotices(
+      rowEntries
+        .slice(hiddenEntryCount)
+        .filter((entry) => !restatesSummary(entry, rowEntries.length, summary)),
+    ),
   );
   const expandable =
     visibleEntries.length > 0 ||
@@ -1656,6 +1684,9 @@ export function AgentActivityTimeline({
       const finishedSearch = entry.id === lastVisibleSearchId;
       const rowFinished = finishedSearch || entry.status === 'completed';
       const rowName = traceRowName(entry, rowFinished);
+      const needsPermission = permissionRequestFor(entry) !== null;
+      // The line above the steps already says it, so the card stands alone.
+      const inPlaceOfRow = needsPermission && rowName === summary ? <></> : approvalRequest;
       const rowImages = stepImagesFor?.(entry) ?? [];
       const stepSources = webStepSources(entry);
       const rowSources = stepSources ? citedFirst(stepSources, citedUrlSet) : undefined;
@@ -1664,7 +1695,7 @@ export function AgentActivityTimeline({
         : undefined;
       return (
         <div key={entry.id}>
-          {approvalRequest ?? (
+          {inPlaceOfRow ?? (
             <div className="flex w-full min-w-0 items-center gap-2">
               <ToolCallCard
                 className="min-w-0 flex-1"
@@ -1677,7 +1708,11 @@ export function AgentActivityTimeline({
                 iconStyle="plain"
                 toolName={entry.name}
                 showCopyAction={false}
-                status={finishedSearch ? 'complete' : (inputStatus ?? toToolStatus(entry))}
+                status={
+                  finishedSearch || needsPermission
+                    ? 'complete'
+                    : (inputStatus ?? toToolStatus(entry))
+                }
                 deviceStep={
                   entry.deviceStep && {
                     deviceName: entry.deviceStep.deviceName,

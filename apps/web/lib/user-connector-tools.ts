@@ -83,7 +83,10 @@ import {
   resolveConnectorAccessToken,
   type ReadyConnectorAccess,
 } from '@/lib/connectors/oauth-access';
-import { getUserConnectorOAuthGrantSummaries } from '@/lib/connectors/oauth-store';
+import {
+  connectorAccountAddresses,
+  getUserConnectorOAuthGrantSummaries,
+} from '@/lib/connectors/oauth-store';
 import {
   isSensitiveDataToolOffered,
   sensitiveDataConnector,
@@ -137,6 +140,12 @@ import {
   gmailActionToolDefs,
   isGmailActionTool,
 } from '@/lib/connectors/gmail-actions';
+import { approvedGmailCall } from '@/lib/connectors/gmail-approval-mail';
+import {
+  MAIL_NOT_SHOWN_MESSAGE,
+  gmailMailById,
+  sendsMailById,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { resolveToolMetadata } from '@/app/api/llm/v1/chat/completions/lib/tool-metadata';
 import {
   CUSTOM_SERVER_PREFIX,
@@ -268,6 +277,11 @@ export interface ConnectorExecOptions {
    * the call instead of sending something other than what they approved.
    */
   refuseRedactedContent?: boolean;
+  /**
+   * The email the person approved (`GmailApprovalMail.contentHash`). A send that only names its
+   * email by id never runs without it, and runs only while it still sends that one.
+   */
+  approvedContentHash?: string;
 }
 
 export const CONFIRMED_CONTENT_REDACTED_MESSAGE =
@@ -3129,11 +3143,30 @@ export function makeUserConnectorExecutor(
         log('blocked');
         return { handled: true, content: verdict.message, isError: true };
       }
-      if (verdict.action === 'redacted' && options?.refuseRedactedContent === true) {
+      if (
+        verdict.action === 'redacted' &&
+        (options?.refuseRedactedContent === true || options?.approvedContentHash !== undefined)
+      ) {
         log('blocked');
         return { handled: true, content: CONFIRMED_CONTENT_REDACTED_MESSAGE, isError: true };
       }
       try {
+        if (sendsMailById(serverId, toolName, verdict.value)) {
+          if (!options?.approvedContentHash) {
+            return meter({ handled: true, content: MAIL_NOT_SHOWN_MESSAGE, isError: true });
+          }
+          const approved = await approvedGmailCall(
+            toolName,
+            verdict.value,
+            options.approvedContentHash,
+            (name, input) => callConnectorServerTool(userId, serverId, name, input),
+            gmailMailById(toolName, verdict.value) === 'reply'
+              ? await connectorAccountAddresses(userId, serverId)
+              : [],
+          );
+          if (!approved.ok) return meter({ handled: true, ...approved.result });
+          return meter(await run(approved.args));
+        }
         return meter(await run(verdict.value));
       } catch (error) {
         // A connector that has stopped answering throws here rather than

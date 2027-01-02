@@ -12,6 +12,11 @@ import {
   connectorUnreachableMessage,
   resolveConnectorAccessToken,
 } from '@/lib/connectors/oauth-access';
+import {
+  GMAIL_CONNECTOR_ID,
+  GMAIL_SEND_DRAFT_ACTION,
+  GMAIL_SERVER_SEND_MESSAGE,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { mcpToolResultObject } from '@/lib/connectors/mcp-untrusted-text';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
@@ -28,9 +33,8 @@ import type {
   ConnectorServerToolOutcome,
 } from '@/lib/user-connector-tools';
 
-export const GMAIL_CONNECTOR_ID = 'gmail';
+export { GMAIL_CONNECTOR_ID, GMAIL_SEND_DRAFT_ACTION };
 const GMAIL_LABEL = 'Gmail';
-export const GMAIL_SEND_DRAFT_ACTION = 'send_draft';
 export const GMAIL_READ_ATTACHMENTS_ACTION = 'read_attachments';
 export const GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION = 'create_draft_with_attachments';
 export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
@@ -70,10 +74,9 @@ const UNTRUSTED_ATTACHMENT_SENTINEL =
  * (https://developers.google.com/workspace/gmail/api/reference/mcp, read 2026-12-20); the
  * argument names come from the server's own tool schemas.
  */
-const SERVER_SEND_MESSAGE = 'send_message';
 const SERVER_CREATE_DRAFT = 'create_draft';
 const SERVER_UPDATE_DRAFT = 'update_draft';
-const SERVER_GET_DRAFT = 'get_draft';
+export const GMAIL_SERVER_GET_DRAFT = 'get_draft';
 export const GMAIL_SERVER_GET_MESSAGE = 'get_message';
 const SERVER_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const SERVER_NOT_FOUND_RE = /\bNOT_FOUND\b|\bnot found\b/i;
@@ -83,7 +86,7 @@ const MESSAGE_UNANSWERED_MESSAGE = 'Gmail did not answer, so the message was not
 const DRAFT_UNANSWERED_MESSAGE = 'Gmail did not answer about the draft, so nothing was sent.';
 /** Calls that leave something behind when they run, so a lost reply must not read as a failure. */
 const SERVER_TOOLS_WITH_EFFECT: ReadonlySet<string> = new Set([
-  SERVER_SEND_MESSAGE,
+  GMAIL_SERVER_SEND_MESSAGE,
   SERVER_CREATE_DRAFT,
 ]);
 
@@ -125,7 +128,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
       origin: 'connector',
       ...label,
       description:
-        'Create a Gmail draft with files attached, such as a file you created in this conversation or one the user uploaded. Name each file by its /api/files/<id> address. The draft is not sent; send it with send_draft after the user has seen it.',
+        'Create a Gmail draft with files attached, such as a file you created in this conversation or one the user uploaded. Name each file by its /api/files/<id> address, or by the id in its "[attached file: …]" line. Whenever the user wants a file in the email, use this tool and not create_draft. The draft is not sent; send it with send_draft after the user has seen it.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -137,7 +140,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
           files: {
             type: 'array',
             items: { type: 'string' },
-            description: 'Up to five files to attach, each as /api/files/<id>.',
+            description: 'Up to five files to attach, each as /api/files/<id> or the id alone.',
           },
         },
         required: ['to', 'subject', 'body', 'files'],
@@ -167,7 +170,7 @@ export function gmailActionToolDefs(serverLabel?: string): WebMcpToolDef[] {
   ];
 }
 
-interface GmailActionResult {
+export interface GmailActionResult {
   content: string;
   isError: boolean;
   outcomeUnknown?: true;
@@ -257,7 +260,9 @@ async function downloadAttachment(
   }
 }
 
-function messageAttachments(record: Record<string, unknown> | null): MessageAttachment[] {
+export function gmailMessageAttachments(
+  record: Record<string, unknown> | null,
+): MessageAttachment[] {
   const listed = record?.['attachments'];
   if (!Array.isArray(listed)) return [];
   return listed.flatMap((entry) => {
@@ -329,7 +334,7 @@ function serverId(record: Record<string, unknown> | null, key: string): string |
  * for a refused or missing grant, the unreachable sentence for a refresh that failed for a
  * moment, and otherwise a plain failure whose server text stays inside the MCP client's fence.
  */
-async function callServer(
+export async function callGmailServer(
   call: ConnectorServerToolCall,
   toolName: string,
   serverTool: string,
@@ -471,7 +476,10 @@ async function sendComposedEmail(
   let replyThreadId: string | null = null;
   if (draftId) {
     const readDraft = () =>
-      callServer(call, toolName, SERVER_GET_DRAFT, { draftId, messageFormat: 'MINIMAL' });
+      callGmailServer(call, toolName, GMAIL_SERVER_GET_DRAFT, {
+        draftId,
+        messageFormat: 'MINIMAL',
+      });
     const read = await readDraft();
     // Only a draft the server says is gone (deleted since the card was drawn) lets the card go
     // out as a new message, as it did over REST on a 404; any other failure sends nothing.
@@ -480,7 +488,7 @@ async function sendComposedEmail(
       const draft = read.record;
       if (!draft) return { content: DRAFT_UNVERIFIED_MESSAGE, isError: true };
       if (!cardClearsWhatDraftHolds(draft, input)) {
-        const updated = await callServer(call, toolName, SERVER_UPDATE_DRAFT, {
+        const updated = await callGmailServer(call, toolName, SERVER_UPDATE_DRAFT, {
           draftId,
           ...newMessageFields(input),
         });
@@ -492,7 +500,7 @@ async function sendComposedEmail(
         if (!check.record || !draftMatchesCard(check.record, input)) {
           return { content: DRAFT_UNVERIFIED_MESSAGE, isError: true };
         }
-        const sent = await callServer(call, toolName, SERVER_SEND_MESSAGE, { draftId });
+        const sent = await callGmailServer(call, toolName, GMAIL_SERVER_SEND_MESSAGE, { draftId });
         if (!sent.ok) return sent.failure;
         return {
           content: JSON.stringify({
@@ -507,7 +515,7 @@ async function sendComposedEmail(
       replyThreadId = serverId(draft, 'threadId');
     }
   }
-  const sent = await callServer(call, toolName, SERVER_SEND_MESSAGE, {
+  const sent = await callGmailServer(call, toolName, GMAIL_SERVER_SEND_MESSAGE, {
     ...newMessageFields(input),
     ...(replyThreadId ? { replyThreadId } : {}),
   });
@@ -522,12 +530,7 @@ async function sendComposedEmail(
   };
 }
 
-async function loadOwnedFile(
-  userId: string,
-  organizationId: string | null,
-  reference: string,
-  maxBytes: number,
-): Promise<DraftAttachment | string> {
+async function findOwnedFile(userId: string, organizationId: string | null, reference: string) {
   const assetId = FILE_REFERENCE_RE.exec(reference)?.[1];
   const asset = assetId
     ? await getActiveWorkspaceMediaAssetById(userId, assetId, getNeonDb(), { organizationId })
@@ -539,13 +542,45 @@ async function loadOwnedFile(
     asset.deletedAt ||
     !asset.storagePathname
   ) {
-    return `${reference} is not a file in this account.`;
+    return null;
   }
-  const stored = await readStoredMedia(asset.storagePathname, maxBytes);
-  if (!stored) return `${reference} could not be read.`;
   const name = asset.metadata['filename'];
   return {
+    mimeType: asset.mimeType,
+    storagePathname: asset.storagePathname,
     fileName: typeof name === 'string' && name.trim() ? name.trim() : `file-${asset.id}`,
+  };
+}
+
+/** The names of the files a draft attaches, by the address the call gives each one. */
+export async function draftFileNames(
+  userId: string,
+  organizationId: string | null,
+  args: Record<string, unknown>,
+): Promise<Record<string, string>> {
+  const files = DraftWithAttachmentsArgs.shape.files.safeParse(args['files']);
+  if (!files.success) return {};
+  const named = await Promise.all(
+    files.data.map(async (reference) => {
+      const file = await findOwnedFile(userId, organizationId, reference);
+      return file ? [[reference, file.fileName] as const] : [];
+    }),
+  );
+  return Object.fromEntries(named.flat());
+}
+
+async function loadOwnedFile(
+  userId: string,
+  organizationId: string | null,
+  reference: string,
+  maxBytes: number,
+): Promise<DraftAttachment | string> {
+  const asset = await findOwnedFile(userId, organizationId, reference);
+  if (!asset) return `${reference} is not a file in this account.`;
+  const stored = await readStoredMedia(asset.storagePathname, maxBytes);
+  if (!stored) return `${reference} could not be read.`;
+  return {
+    fileName: asset.fileName,
     mimeType: MIME_TYPE_RE.test(asset.mimeType) ? asset.mimeType : FALLBACK_MIME_TYPE,
     data: stored.data,
   };
@@ -603,7 +638,7 @@ async function createDraftWithAttachments(
     }
     attachments.push(loaded);
   }
-  const created = await callServer(
+  const created = await callGmailServer(
     call,
     GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
     SERVER_CREATE_DRAFT,
@@ -635,7 +670,7 @@ async function sendDraft(
   if (!parsed.success) {
     return { content: `${GMAIL_SEND_DRAFT_ACTION} needs a draft_id.`, isError: true };
   }
-  const sent = await callServer(call, GMAIL_SEND_DRAFT_ACTION, SERVER_SEND_MESSAGE, {
+  const sent = await callGmailServer(call, GMAIL_SEND_DRAFT_ACTION, GMAIL_SERVER_SEND_MESSAGE, {
     draftId: parsed.data.draft_id,
   });
   if (!sent.ok) return sent.failure;
@@ -675,12 +710,17 @@ async function readAttachments(
     return { content: `${GMAIL_READ_ATTACHMENTS_ACTION} needs a message_id.`, isError: true };
   }
   const messageId = parsed.data.message_id;
-  const message = await callServer(call, GMAIL_READ_ATTACHMENTS_ACTION, GMAIL_SERVER_GET_MESSAGE, {
-    messageId,
-    messageFormat: 'PLAIN_TEXT',
-  });
+  const message = await callGmailServer(
+    call,
+    GMAIL_READ_ATTACHMENTS_ACTION,
+    GMAIL_SERVER_GET_MESSAGE,
+    {
+      messageId,
+      messageFormat: 'PLAIN_TEXT',
+    },
+  );
   if (!message.ok) return message.failure;
-  const attachments = messageAttachments(message.record);
+  const attachments = gmailMessageAttachments(message.record);
   if (attachments.length === 0) {
     return { content: 'This message has no attachments.', isError: false };
   }

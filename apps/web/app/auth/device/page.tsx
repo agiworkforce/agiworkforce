@@ -246,12 +246,9 @@ function DeviceForm() {
   return card(
     'waiting',
     <>
-      <div>
-        <p className={styles['kicker']}>{t('auth:device.eyebrow')}</p>
-        <h1 className="s-h2" id="device-auth-title">
-          {t('auth:device.title')}
-        </h1>
-      </div>
+      <h1 className="s-h2" id="device-auth-title">
+        {t('auth:device.title')}
+      </h1>
       <p className="s-copy">
         {t('auth:device.lede')} <strong>{t('auth:device.ledeWarning')}</strong>
       </p>

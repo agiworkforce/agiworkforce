@@ -161,10 +161,15 @@ function filenameFromMetadata(metadata: Record<string, unknown>, fallback: strin
  * filename it never surfaced. Every resolved
  * attachment gets this same plain-text line first, so the model always has the
  * name and type in the context it actually reads, independent of how any given
- * provider exposes (or drops) file-part metadata.
+ * provider exposes (or drops) file-part metadata. The id is what a tool that takes a
+ * file is called with, such as the Gmail draft with files attached.
  */
-function attachmentContextHeader(filename: string, mimeType: string): AttachmentReferencePart {
-  return { type: 'text', text: `[attached file: ${filename} (${mimeType})]` };
+function attachmentContextHeader(
+  filename: string,
+  mimeType: string,
+  assetId: string,
+): AttachmentReferencePart {
+  return { type: 'text', text: `[attached file: ${filename} (${mimeType}), id ${assetId}]` };
 }
 
 /**
@@ -791,7 +796,7 @@ export async function hydrateChatAttachments(
     }
     const { object } = candidate.read;
 
-    const header = attachmentContextHeader(filename, asset.mimeType);
+    const header = attachmentContextHeader(filename, asset.mimeType, asset.id);
     // The sandbox gets the file as uploaded, not the shape the provider wire
     // wants: a notebook reaches the model as extracted text, and code that
     // opens a .ipynb needs the real JSON.

@@ -720,6 +720,22 @@
     "continuesWhenConnected": "连接 {{app}} 后，此回复将继续，除非它已做过更改。",
     "retryAfterConnect": "连接后，请重新运行此请求。"
   },
+  "connectorConnect": {
+    "cannotConnect": "无法在此处连接 {{app}}",
+    "connect": "连接 {{app}}",
+    "reconnect": "重新连接 {{app}}",
+    "needsPermission": "{{app}} 需要更多权限",
+    "notSetUp": "此处未设置 {{app}} 登录。",
+    "notConnected": "这需要您的 {{app}} 账号，但尚未连接。",
+    "expired": "您的 {{app}} 登录已过期或被撤销。",
+    "missingPermission": "{{app}} 已连接，但缺少此操作所需的权限。",
+    "rejected": "{{app}} 不再接受已保存的登录信息。",
+    "willRequest": "将请求",
+    "wouldRequest": "本应请求",
+    "requestedPermissions": "请求的权限",
+    "morePermissions": "还有 {{number}} 项",
+    "retryTurn": "重试此请求"
+  },
   "homeStarters": {
     "label": "建议",
     "image": {
@@ -1036,7 +1052,18 @@
       "path": "路径",
       "query": "搜索",
       "description": "说明",
-      "body": "正文"
+      "body": "正文",
+      "cc": "抄送",
+      "bcc": "密送",
+      "files": "文件",
+      "starts": "开始",
+      "ends": "结束"
+    },
+    "mail": {
+      "draftUnread": "无法从 {{service}} 读取收件人、主题和正文，因此不会发送任何内容。",
+      "replyUnread": "无法从 {{service}} 读取收件人和主题，因此不会发送任何内容。",
+      "filesUnread": "无法从 {{service}} 读取附件。",
+      "cut": "正文比此处显示的更长。"
     }
   },
   "approvalMode": {

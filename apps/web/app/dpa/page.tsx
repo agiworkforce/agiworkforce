@@ -487,7 +487,6 @@ export default function DpaPage() {
     <Paper>
       <PaperHead
         id="agi-dpa-title"
-        eyebrow="Legal"
         title="Data Processing Addendum."
         lede={
           <>

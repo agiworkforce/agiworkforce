@@ -40,6 +40,8 @@ import { processRequest, type ProcessedRequest } from '../lib/request-processor'
 import { settleRefusedFreeTrial } from '../lib/settle-refused-free-trial';
 import { loadMcpToolDefs } from '../lib/tool-loop';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
+import { sendsMailById } from '@/lib/connectors/gmail-mail-by-id';
+import { parseQualifiedToolName } from '@/lib/mcp-tool-executor';
 import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
@@ -82,6 +84,7 @@ import {
 import {
   checkToolApprovalActions,
   runTaskGrantEligible,
+  shownContentHashesFor,
   type ToolApprovalActionCheck,
 } from '../lib/tool-approval-action';
 import { toolRiskTier } from '../lib/tool-metadata';
@@ -573,8 +576,10 @@ async function handleToolApproval(
     const annotations = mcpTools.find(
       (tool) => tool.qualifiedName === call?.qualifiedName,
     )?.annotations;
+    const named = parseQualifiedToolName(call?.qualifiedName ?? '');
     if (
       !call ||
+      (named && sendsMailById(named.serverId, named.toolName, call.args)) ||
       !runTaskGrantEligible(
         call.qualifiedName,
         toolRiskTier(call.qualifiedName, annotations),
@@ -704,6 +709,7 @@ async function handleToolApproval(
         resume: {
           approvals: enforcedApprovals,
           ...cloudComputerActionsFor(claim.checkpoint.pendingToolCalls, enforcedApprovals),
+          ...shownContentHashesFor(claim.checkpoint.pendingToolCalls, resumeFields.tool_approvals),
           ...(resumeFields.guidance ? { guidance: resumeFields.guidance } : {}),
         },
       },

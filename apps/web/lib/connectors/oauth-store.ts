@@ -717,6 +717,17 @@ export async function getUserConnectorOAuthGrantSummaries(
 /**
  * Every account connected for one connector, or for all of them.
  */
+/** The mail addresses among the names of a person's accounts of one connector. */
+export async function connectorAccountAddresses(
+  userId: string,
+  connectorId: string,
+): Promise<string[]> {
+  const accounts = await listConnectorAccounts(userId, connectorId);
+  return accounts.flatMap(({ accountLabel }) =>
+    accountLabel?.includes('@') ? [accountLabel] : [],
+  );
+}
+
 export async function listConnectorAccounts(
   userId: string,
   connectorId?: string | null,

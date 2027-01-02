@@ -37,6 +37,24 @@ function message(overrides: Partial<ChatMessage>): ChatMessage {
 }
 
 describe('storableMessage', () => {
+  it('never stores the email a question was asked with', () => {
+    const call = { id: 't1', name: 'mcp__gmail__send_draft', status: 'awaiting-approval' as const };
+    const mail = {
+      service: 'Gmail',
+      kind: 'draft' as const,
+      to: ['ada@example.com'],
+      cc: [],
+      bcc: [],
+      subject: 'Lease',
+      text: 'Hello',
+      cut: false,
+      files: [],
+    };
+    const shown = message({ toolCalls: [{ ...call, approvalRead: { mail } }] });
+    expect(storableMessage(shown).toolCalls).toEqual([call]);
+    expect(shown.toolCalls?.[0]?.approvalRead?.mail).toEqual(mail);
+  });
+
   it('keeps only the place id of a places card the phone is about to write to storage', () => {
     const stored = storableMessage(message({ interactiveCards: [PLACES_CARD] }));
 

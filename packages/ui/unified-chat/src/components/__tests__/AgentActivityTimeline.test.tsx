@@ -1041,7 +1041,9 @@ describe('AgentActivityTimeline · connector authorization required', () => {
 
     const card = screen.getByTestId('connector-connect-card');
     expect(card.getAttribute('data-connector-id')).toBe('linear');
-    expect(screen.getByText('read')).toBeTruthy();
+    expect(
+      screen.getByText('Reads issues, projects, and comments in your workspace.'),
+    ).toBeTruthy();
     expect(screen.getByText('write:issues')).toBeTruthy();
     expect(
       screen

@@ -32,7 +32,6 @@ export default function EuRepresentativePage() {
     <Paper>
       <PaperHead
         id="agi-eu-rep-title"
-        eyebrow="Legal"
         title="EU representative."
         lede={
           <>

@@ -134,6 +134,7 @@ const cloudModules = [
   'trigger-sources',
   'project-studio',
   'artifact-library',
+  'connector-connect-copy',
   'connector-consent-points',
   'connector-trust-copy',
   'connector-outcome',

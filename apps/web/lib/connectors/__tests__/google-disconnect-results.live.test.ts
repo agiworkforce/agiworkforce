@@ -128,7 +128,14 @@ async function seed(
   const metadata = {
     model: 'fixture',
     tools: [
-      { id: 'c1', name: tool, status: 'completed', args: { query: 'invoice' }, result: SECRET },
+      {
+        id: 'c1',
+        name: tool,
+        status: 'completed',
+        args: { query: 'invoice' },
+        result: SECRET,
+        approvalRequest: { reason: 'tool_set_to_ask', mail: { text: SECRET } },
+      },
       { id: 'c2', name: OTHER_TOOL, status: 'completed', args: {}, result: 'a page' },
     ],
     agentActivity: {
@@ -273,6 +280,7 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
           status: 'completed',
           args: { query: 'invoice' },
           result: CONNECTOR_RESULT_REMOVED_TEXT,
+          approvalRequest: { reason: 'tool_set_to_ask' },
         },
         { id: 'c2', name: OTHER_TOOL, status: 'completed', args: {}, result: 'a page' },
       ]);
@@ -305,6 +313,24 @@ describe.skipIf(!live)('what a disconnected Google connector had returned', () =
         digest: null,
       });
       expect(of(other.conversationId)?.['compaction_summary']).toContain(SECRET);
+    });
+  });
+
+  it('goes from a call that went on after the server asked the person', async () => {
+    await rolledBack(async (db) => {
+      const { runId } = await seed(db, userId);
+      await db.execute(
+        `insert into public.cloud_agent_execution_operations
+           (run_id, user_id, operation_key, operation_kind, input_hash, retry_safety, status,
+            result, completed_at)
+         values ($1, $2, 'tool:c1:input:1', 'tool', repeat('b', 64), 'safe', 'completed',
+                 $3::jsonb, now())`,
+        [runId, userId, JSON.stringify({ content: SECRET, isError: false })],
+      );
+      await grant(db, userId, 'gmail', { revokedMinutesAgo: 0 });
+
+      expect(await removeDisconnectedGoogleResults(userId, 'gmail')).toBe('removed');
+      expect(await everythingStored(db, userId)).not.toContain(SECRET);
     });
   });
 

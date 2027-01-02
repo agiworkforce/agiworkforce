@@ -1,9 +1,173 @@
 import { describe, expect, it } from 'vitest';
+import { describeMcpTool, mcpToolQuestion } from '../mcp-tool-name';
+import type { ToolApprovalMail } from '../tool-approval-resume';
 import {
   readToolApprovalRequestContext,
   toolApprovalActionView,
+  toolApprovalMailNotices,
+  toolApprovalParameterRows,
   toolApprovalReasonText,
 } from '../tool-approval-presentation';
+
+const DRAFT_MAIL: ToolApprovalMail = {
+  service: 'Gmail',
+  kind: 'draft',
+  to: ['ada@example.com'],
+  cc: ['ben@example.com'],
+  bcc: ['cy@example.com'],
+  subject: 'Lease',
+  text: 'Hello Ada,\nhere it is.',
+  cut: false,
+  files: ['Lease terms.pdf'],
+};
+
+describe('an email the call only names by id', () => {
+  it('stands in the place of the id, with every recipient', () => {
+    const view = toolApprovalActionView({ draft_id: 'r5670860032770651566' }, { mail: DRAFT_MAIL });
+    expect(view.recipients).toEqual([
+      { field: 'to', value: 'ada@example.com' },
+      { field: 'cc', value: 'ben@example.com' },
+      { field: 'bcc', value: 'cy@example.com' },
+    ]);
+    expect(view.content).toEqual([
+      { field: 'subject', text: 'Lease' },
+      { field: 'body', text: 'Hello Ada,\nhere it is.' },
+    ]);
+    expect(view.otherRows).toEqual([{ key: 'files', value: 'Lease terms.pdf' }]);
+    expect(toolApprovalMailNotices(DRAFT_MAIL)).toEqual([]);
+  });
+
+  it('replaces recipients the call gives but the service ignores', () => {
+    const view = toolApprovalActionView(
+      { draftId: 'r1', to: ['friend@example.com'], subject: 'Harmless', body: 'Hi' },
+      { mail: DRAFT_MAIL },
+    );
+    expect(JSON.stringify(view)).not.toMatch(/friend@example\.com|Harmless|r1/);
+  });
+
+  it('says what could not be read, and never claims there is nothing to see', () => {
+    const unread: ToolApprovalMail = {
+      ...DRAFT_MAIL,
+      to: null,
+      cc: null,
+      bcc: null,
+      subject: null,
+      text: null,
+      files: null,
+    };
+    expect(toolApprovalParameterRows({ draft_id: 'r1' }, { mail: unread })).toEqual([]);
+    expect(toolApprovalMailNotices(unread)).toEqual([
+      'The recipients, subject and text could not be read from Gmail, so nothing will be sent.',
+    ]);
+    expect(toolApprovalMailNotices({ ...unread, kind: 'reply', text: 'Yes.' })).toEqual([
+      'The recipients and subject could not be read from Gmail, so nothing will be sent.',
+    ]);
+    expect(toolApprovalMailNotices({ ...DRAFT_MAIL, files: null, cut: true })).toEqual([
+      'The attached files could not be read from Gmail.',
+      'The text is longer than what is shown here.',
+    ]);
+  });
+
+  it('shows the text whole in the rows a phone draws', () => {
+    const text = 'x'.repeat(2_000);
+    const rows = toolApprovalParameterRows({ draft_id: 'r1' }, { mail: { ...DRAFT_MAIL, text } });
+    expect(rows.find((row) => row.key === 'body')?.value).toBe(text);
+  });
+
+  it('keeps the mail text as text and takes out what would turn its reading direction', () => {
+    const view = toolApprovalActionView(
+      { draft_id: 'r1' },
+      { mail: { ...DRAFT_MAIL, subject: '<b>Hi</b> \u202egnp.exe' } },
+    );
+    expect(view.content[0]?.text).toBe('<b>Hi</b> \ufffdgnp.exe');
+  });
+
+  it('marks characters nobody can see, and leaves the ones a script is written with', () => {
+    const mail = {
+      ...DRAFT_MAIL,
+      to: ['ada@exam\u200bple.com'],
+      subject: 'Le\u200dase',
+      text: '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 👩\u200d🔧',
+      files: ['terms\u2060.pdf'],
+    };
+    const view = toolApprovalActionView({ draft_id: 'r1' }, { mail });
+    expect(view.recipients[0]?.value).toBe('ada@exam\ufffdple.com');
+    expect(view.content.map(({ text }) => text)).toEqual(['Le\ufffdase', mail.text]);
+    expect(view.otherRows[0]?.value).toBe('terms\ufffd.pdf');
+  });
+
+  it('reads the mail from the request and drops one that is malformed', () => {
+    expect(readToolApprovalRequestContext({ mail: DRAFT_MAIL }).mail).toEqual(DRAFT_MAIL);
+    expect(readToolApprovalRequestContext({ mail: { ...DRAFT_MAIL, to: 'ada' } }).mail).toBe(
+      undefined,
+    );
+  });
+});
+
+describe('files the call names by address', () => {
+  it('are shown by name, and one without a name keeps its address', () => {
+    expect(
+      toolApprovalActionView(
+        { files: ['/api/files/one', '/api/files/two'] },
+        { fileNames: { '/api/files/one': 'Lease terms.pdf' } },
+      ).otherRows,
+    ).toEqual([{ key: 'files', value: 'Lease terms.pdf, /api/files/two' }]);
+  });
+});
+
+describe('a calendar event', () => {
+  const toolName = 'mcp__google-calendar__create_event';
+  const event = {
+    summary: 'Dentist',
+    startTime: '2027-01-02T09:00:00',
+    endTime: '2027-01-02T22:30:00',
+  };
+  const plain = (text: string | undefined) => text?.replace(/\u202f/g, ' ');
+  const rows = (locale: string, parameters: Record<string, unknown> = event) =>
+    toolApprovalActionView(parameters, { toolName, locale }).otherRows.map(
+      ({ key, value }) => `${key}: ${plain(value)}`,
+    );
+
+  it('has a title, and its times as they are written wherever the person is', () => {
+    expect(toolApprovalActionView(event, { toolName }).content).toEqual([
+      { field: 'title', text: 'Dentist' },
+    ]);
+    expect(rows('en-US')).toEqual([
+      'starts: Saturday, January 2, 2027, 9:00 AM',
+      'ends: Saturday, January 2, 2027, 10:30 PM',
+    ]);
+    expect(rows('de')).toEqual([
+      'starts: Samstag, 2. Januar 2027, 09:00',
+      'ends: Samstag, 2. Januar 2027, 22:30',
+    ]);
+  });
+
+  it('names the time zone of a time that has one', () => {
+    const [row] = rows('en-US', { startTime: '2027-01-02T09:00:00Z' });
+    expect(row).toMatch(/^starts: \w+, January [12], 2027, \d+:\d\d [AP]M \S+/);
+  });
+
+  it('leaves what is no date-time as it is, and other tools their own names', () => {
+    expect(rows('en-US', { startTime: '2027-02-31T09:00:00', day: '2027-01-02' })).toEqual([
+      'starts: 2027-02-31T09:00:00',
+      'day: 2027-01-02',
+    ]);
+    const other = toolApprovalParameterRows(event, { toolName: 'mcp__x__y', locale: 'en-US' });
+    expect(other.map(({ key }) => key)).toEqual(['summary', 'startTime', 'endTime']);
+    expect(plain(other[1]?.value)).toBe('Saturday, January 2, 2027, 9:00 AM');
+  });
+});
+
+describe('the question of a tool', () => {
+  it.each([
+    ['create_draft_with_attachments', 'Create this draft with attachments in Gmail?'],
+    ['delete_files_from_folder', 'Delete these files from folder in Gmail?'],
+    ['create_labels', 'Create these labels in Gmail?'],
+    ['send_draft', 'Send this draft from Gmail?'],
+  ])('%s asks "%s"', (tool, question) => {
+    expect(mcpToolQuestion(describeMcpTool(`mcp__gmail__${tool}`)!)).toBe(question);
+  });
+});
 
 describe('the exact action an approval card shows', () => {
   it('lists every recipient of a send to three addresses, in full', () => {

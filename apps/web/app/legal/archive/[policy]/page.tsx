@@ -72,7 +72,6 @@ export default async function PolicyHistoryPage({
     <Paper>
       <PaperHead
         id="agi-policy-history-title"
-        eyebrow={history.label}
         title="Version history."
         lede={
           <>

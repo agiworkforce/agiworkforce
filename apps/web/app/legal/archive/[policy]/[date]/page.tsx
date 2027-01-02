@@ -54,11 +54,10 @@ export default async function ArchivedPolicyPage({ params }: { params: Params })
     <Paper>
       <PaperHead
         id="agi-archived-policy-title"
-        eyebrow={`${history.label}, version dated ${text.date}`}
         title={text.title}
         lede={
           <>
-            <strong>{versionStanding(history, text.date)}</strong>{' '}
+            Version dated {text.date}. <strong>{versionStanding(history, text.date)}</strong>{' '}
             <Link href={history.route}>Read the current version</Link> or see the{' '}
             <Link href={policyHistoryHref(history)}>version history</Link>.
           </>

@@ -621,6 +621,12 @@ import {
   memoryToolSource,
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
+import type { ConnectorApprovalRead } from '@/lib/connectors/connector-approval-read';
+import {
+  MAIL_NOT_READ_MESSAGE,
+  MAIL_NOT_SHOWN_MESSAGE,
+  sendsMailById,
+} from '@/lib/connectors/gmail-mail-by-id';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
@@ -790,6 +796,7 @@ export type ConnectorToolExecutor = (
     allowInputRequired?: boolean;
     inputResponses?: Record<string, unknown>;
     requestState?: string;
+    approvedContentHash?: string;
   },
 ) => Promise<{
   handled: boolean;
@@ -832,6 +839,10 @@ export interface ResumeApproval {
   cloudComputerActions?: Record<string, CloudComputerActionClass>;
   /** The site each approved typing step was shown for, from the same checkpoint; it clears that site for the run. */
   cloudComputerSites?: Record<string, string>;
+  /** What each approved call was shown to send, from the same checkpoint (`shownContentHash`). */
+  shownContentHashes?: Record<string, string>;
+  /** The approved sends whose email could not be read when the question was asked. */
+  unreadMail?: string[];
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -859,6 +870,7 @@ export interface ToolLoopApprovalCheckpoint {
     args: Record<string, unknown>;
     approvalScopes: ToolApprovalScope[];
     permissionGeneration?: string;
+    shownContentHash?: string;
   }>;
 }
 
@@ -876,6 +888,7 @@ export interface ToolLoopInputCheckpoint {
     id: string;
     qualifiedName: string;
     args: Record<string, unknown>;
+    shownContentHash?: string;
   }>;
   /** UNTRUSTED, host-bounded remote input-request definitions, per tool call. */
   inputRequests: Record<string, Record<string, unknown>>;
@@ -3334,6 +3347,14 @@ async function runCodeModeScript(
   };
 }
 
+function callSendsMailById({
+  qualifiedName,
+  args,
+}: Pick<PendingToolCall, 'qualifiedName' | 'args'>): boolean {
+  const tool = parseQualifiedToolName(qualifiedName);
+  return tool !== null && sendsMailById(tool.serverId, tool.toolName, args);
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -3371,6 +3392,7 @@ async function runMcpTool(
     allowInputRequired?: boolean;
     inputResponses?: Record<string, unknown>;
     requestState?: string;
+    approvedContentHash?: string;
     loadSkillInstallOverrides?: () => Promise<SkillInstallOverrides>;
     allowSkill?: (skillName: string) => boolean;
     temporaryChat?: boolean;
@@ -4185,6 +4207,9 @@ async function runMcpTool(
             : {}),
           ...(executionContext?.requestState
             ? { requestState: executionContext.requestState }
+            : {}),
+          ...(executionContext?.approvedContentHash
+            ? { approvedContentHash: executionContext.approvedContentHash }
             : {}),
         },
       );
@@ -5672,7 +5697,10 @@ export async function* runToolLoop(
   // A grant for the conversation or for always only changes anything for a
   // connector tool the gate would otherwise ask about; under the lethal-trifecta
   // escalation a saved allow still asks, so offering one there would mislead.
-  function toolApprovalReview(qualifiedName: string, gate: ToolCallGate): ToolApprovalReviewWire {
+  function toolApprovalReview(
+    { qualifiedName, args }: Pick<PendingToolCall, 'qualifiedName' | 'args'>,
+    gate: ToolCallGate,
+  ): ToolApprovalReviewWire {
     const annotations = mcpTools.find((tool) => tool.qualifiedName === qualifiedName)?.annotations;
     return toolApprovalReviewWire({
       riskTier: toolRiskTier(qualifiedName, annotations),
@@ -5683,6 +5711,7 @@ export async function* runToolLoop(
           (tool) => tool.qualifiedName === qualifiedName && tool.origin === 'connector',
         ) &&
         !gateHeldForInjection(gate) &&
+        !callSendsMailById({ qualifiedName, args }) &&
         processed.conversationIsTemporary !== true &&
         connectorPermissions.canRememberApproval?.(qualifiedName) === true &&
         connectorPermissions.sessionGrantsAvailable === true,
@@ -5709,10 +5738,38 @@ export async function* runToolLoop(
   let cloudAssessments = new Map<string, CloudHostAssessment>();
   // Approved cloud-computer steps of this resume and the class each was approved as.
   const approvedCloudActions = new Map<string, CloudComputerActionClass>();
+  const approvedContentHashes = new Map(Object.entries(options.resume?.shownContentHashes ?? {}));
   const cloudSafetyContext = {
     toolApprovalPolicy,
     siteRules: processed.deviceWebDomainPolicy ?? null,
   };
+  async function readApprovals(
+    calls: readonly PendingToolCall[],
+  ): Promise<Map<string, ConnectorApprovalRead>> {
+    const reads = new Map<string, ConnectorApprovalRead>();
+    const { userId, connectorExecutor } = options;
+    const named = calls.flatMap((call) => {
+      const tool = parseQualifiedToolName(call.qualifiedName);
+      return tool ? [{ ...tool, id: call.id, args: call.args }] : [];
+    });
+    if (!userId || !connectorExecutor || named.length === 0) return reads;
+    const { readConnectorApproval } = await import('@/lib/connectors/connector-approval-read');
+    await Promise.all(
+      named.map(async ({ id, serverId, toolName, args }) => {
+        reads.set(
+          id,
+          await readConnectorApproval({
+            userId,
+            organizationId: processed.organizationId ?? null,
+            serverId,
+            toolName,
+            args,
+          }),
+        );
+      }),
+    );
+    return reads;
+  }
   async function assessCloudCalls(calls: readonly PendingToolCall[]): Promise<void> {
     cloudAssessments = new Map();
     const host = processed.cloudHost;
@@ -5738,7 +5795,7 @@ export async function* runToolLoop(
     options: { withoutOutsideContent?: true } = {},
   ): ToolCallGate {
     const outsideContent = options.withoutOutsideContent !== true;
-    return resolveToolCallGate(
+    const gate = resolveToolCallGate(
       {
         qualifiedName: toolCall.qualifiedName,
         savedLevel: decisionTimeLevel(toolCall.qualifiedName),
@@ -5771,6 +5828,10 @@ export async function* runToolLoop(
         ...(actingOnServerSkill ? { actingOnServerSkill: true } : {}),
       },
     );
+    // No standing permission covers an email its arguments only name: each one is shown first.
+    return gate.verdict === 'allow' && callSendsMailById(toolCall)
+      ? { ...gate, verdict: 'ask', reason: 'manual_approval_mode' }
+      : gate;
   }
 
   // The answer a read of this connector would get now, for a server skill
@@ -8428,6 +8489,9 @@ export async function* runToolLoop(
               ...(allowConnectorInputRequired && !fromScript ? { allowInputRequired: true } : {}),
               ...(resumeInput ? { inputResponses: resumeInput.inputResponses } : {}),
               ...(resumeInput?.requestState ? { requestState: resumeInput.requestState } : {}),
+              ...(approvedContentHashes.has(tc.id)
+                ? { approvedContentHash: approvedContentHashes.get(tc.id)! }
+                : {}),
               sensitiveDataRead: () => sensitiveDataRead,
               outsideContentInTurn: () => turnTrust.untrusted || turnTrust.event,
               googleUserDataRead: () => googleUserDataRead,
@@ -9012,7 +9076,14 @@ export async function* runToolLoop(
         completedSteps: suspendContext.completedSteps,
         events: inputEvents,
         messages: messages.map((message) => ({ ...message })),
-        pendingToolCalls: inputRequiredCalls.map(({ tc }) => ({ ...tc, args: { ...tc.args } })),
+        pendingToolCalls: inputRequiredCalls.map(({ tc }) => {
+          const shownContentHash = approvedContentHashes.get(tc.id);
+          return {
+            ...tc,
+            args: { ...tc.args },
+            ...(shownContentHash ? { shownContentHash } : {}),
+          };
+        }),
         inputRequests: inputRequestsMap,
         requestState: requestStateMap,
       });
@@ -9564,6 +9635,18 @@ export async function* runToolLoop(
             blockedToolResultMessage(p.qualifiedName),
           );
           yield* finishUnexecutedResumeTool(p, content, true);
+        } else if (
+          decision === 'approved' &&
+          !approvedContentHashes.has(p.id) &&
+          callSendsMailById(p)
+        ) {
+          yield* finishUnexecutedResumeTool(
+            p,
+            options.resume.unreadMail?.includes(p.id)
+              ? MAIL_NOT_READ_MESSAGE
+              : MAIL_NOT_SHOWN_MESSAGE,
+            true,
+          );
         } else if (
           decision === 'approved' &&
           isToolOffered(p.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())
@@ -11215,13 +11298,20 @@ export async function* runToolLoop(
         const approvalAgent = processed.agentTurn
           ? { id: processed.agentTurn.agentId, name: processed.agentTurn.config.name }
           : undefined;
+        const approvalReads = await readApprovals(approvalCalls.map(({ tc }) => tc));
         for (const { tc, gate } of approvalCalls) {
-          const review = toolApprovalReview(tc.qualifiedName, gate);
+          const read = approvalReads.get(tc.id);
+          const review = toolApprovalReview(tc, gate);
           const cloudAssessment = cloudAssessments.get(tc.id);
           approvalChunks.push(
             encoder.encode(
               toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
-                action_hash: toolApprovalActionHash(approvalPause, tc),
+                action_hash: toolApprovalActionHash(approvalPause, {
+                  ...tc,
+                  shownContentHash: read?.contentHash,
+                }),
+                ...(read?.mail ? { mail: read.mail } : {}),
+                ...(read?.fileNames ? { file_names: read.fileNames } : {}),
                 ...cardReason(gate, cloudAssessment !== undefined, tc.qualifiedName, review),
                 ...(cloudAssessment
                   ? {
@@ -11238,6 +11328,7 @@ export async function* runToolLoop(
                 ...(approvalExpiresAt &&
                 gate.reason === 'manual_approval_mode' &&
                 !gateHeldForInjection(gate) &&
+                !callSendsMailById(tc) &&
                 runTaskGrantEligible(tc.qualifiedName, review.risk_tier, toolApprovalPolicy)
                   ? { task_scope: true as const }
                   : {}),
@@ -11294,12 +11385,13 @@ export async function* runToolLoop(
           events: approvalEvents,
           messages: messages.map((message) => ({ ...message })),
           pendingToolCalls: approvalCalls.map(({ tc: call, gate }) => {
-            const approvalScopes = toolApprovalReview(call.qualifiedName, gate).approval_scopes;
+            const approvalScopes = toolApprovalReview(call, gate).approval_scopes;
             const connectorId = parseQualifiedToolName(call.qualifiedName)?.serverId;
             const permissionGeneration =
               approvalScopes.length > 1 && connectorId
                 ? connectorPermissions.permissionGenerationFor?.(connectorId)
                 : undefined;
+            const shownContentHash = approvalReads.get(call.id)?.contentHash;
             const cloudAction = cloudAssessments.get(call.id)?.actionClass;
             const typingSite = cloudHostStepEntersText(call.qualifiedName, call.args)
               ? cloudAssessments.get(call.id)?.target?.origin
@@ -11309,6 +11401,7 @@ export async function* runToolLoop(
               args: { ...call.args },
               approvalScopes,
               ...(permissionGeneration !== undefined ? { permissionGeneration } : {}),
+              ...(shownContentHash ? { shownContentHash } : {}),
               ...(cloudAction ? { cloudComputerAction: cloudAction } : {}),
               ...(typingSite && typingSite.length <= CLOUD_COMPUTER_SITE_MAX_LENGTH
                 ? { cloudComputerSite: typingSite }

@@ -1618,6 +1618,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | Prop | Type | Default |
 | --- | --- | --- |
 | `toolCallId` | `string` | required |
+| `toolName` | `string` |  |
 | `label` | `string` | required |
 | `question` | `string` |  |
 | `connectorName` | `string` |  |
@@ -1647,7 +1648,9 @@ Built from: `FieldRow`; the hook `useUiTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
+| `toolName` | `string \| undefined` |  |
 | `parameters` | `Record<string, unknown> \| undefined` |  |
+| `request` | `ToolApprovalRequestContext \| undefined` |  |
 
 ### ToolApprovalChange
 
@@ -1684,7 +1687,7 @@ Built from: the hook `useUiTranslation`.
 
 ### ToolApprovalCard
 
-File: [`ToolApprovalCard.tsx`](../../../apps/web/features/chat/components/approvals/ToolApprovalCard.tsx). Imported by 3 files of the web app. Tested in `ToolApprovalCard.language.test.tsx`, `ToolApprovalCard.test.tsx`.
+File: [`ToolApprovalCard.tsx`](../../../apps/web/features/chat/components/approvals/ToolApprovalCard.tsx). Imported by 3 files of the web app. Tested in `ToolApprovalCard.language.test.tsx`, `ToolApprovalCard.mail.test.tsx`, `ToolApprovalCard.test.tsx`.
 
 Used in: `features/chat/components/Voice/VoiceModeSurface.tsx`, `features/chat/components/approvals/DockedApproval.tsx`, `features/chat/components/messages/MessageBubble.tsx`.
 
@@ -1697,6 +1700,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | Prop | Type | Default |
 | --- | --- | --- |
 | `toolCallId` | `string` | required |
+| `toolName` | `string` |  |
 | `label` | `string` | required |
 | `question` | `string` | `` `${label}?` `` |
 | `connectorName` | `string` |  |

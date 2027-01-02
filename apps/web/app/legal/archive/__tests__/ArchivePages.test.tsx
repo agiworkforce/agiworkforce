@@ -87,7 +87,7 @@ describe('/legal/archive', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of service.' })).toBeVisible();
     expect(document.body.textContent).toContain(
-      'This version applied until the version dated 2026-09-23 replaced it on this site.',
+      'Version dated 2026-08-11. This version applied until the version dated 2026-09-23 replaced it on this site.',
     );
     expect(document.body.textContent).toContain('Last updated: 2026-08-11.');
     expect(screen.getByRole('heading', { name: '02 · Eligibility and age' })).toBeVisible();

@@ -16,6 +16,11 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 vi.mock('server-only', () => ({}));
 
 const gmailAction = vi.hoisted(() => vi.fn());
+const approvedGmailCall = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/connectors/gmail-approval-mail', async (importOriginal) => ({
+  ...(await importOriginal<GmailApprovalMailModule>()),
+  approvedGmailCall,
+}));
 vi.mock('@/lib/connectors/gmail-actions', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   executeGmailAction: gmailAction,
@@ -87,6 +92,7 @@ import { EgressPolicyError } from '@/lib/egress-policy';
 import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
 import { UNANSWERED_CALL_NOTICE } from '@/lib/connectors/call-outcome';
 
+type GmailApprovalMailModule = typeof import('@/lib/connectors/gmail-approval-mail');
 type TypesModule = typeof import('@agiworkforce/types');
 
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
@@ -555,6 +561,35 @@ describe('makeUserConnectorExecutor', () => {
       );
     },
   );
+
+  it('runs no Gmail call whose email is not the approved one', async () => {
+    stubDb({ activeConnectors: ['gmail'] });
+    const refused = { content: 'The draft changed.', isError: true };
+    approvedGmailCall.mockResolvedValue({ ok: false, result: refused });
+    const exec = makeUserConnectorExecutor('user-1', null);
+    const options = { approvedContentHash: 'a'.repeat(64) };
+    expect(await exec('gmail', 'send_draft', { draft_id: 'r1' })).toMatchObject({
+      isError: true,
+      content: expect.stringContaining('Nothing was sent'),
+    });
+    expect(approvedGmailCall).not.toHaveBeenCalled();
+    expect(await exec('gmail', 'send_draft', { draft_id: 'r1' }, options)).toEqual({
+      handled: true,
+      ...refused,
+    });
+    expect(gmailAction).not.toHaveBeenCalled();
+
+    approvedGmailCall.mockResolvedValue({ ok: true, args: { draft_id: 'checked' } });
+    gmailAction.mockResolvedValue({ content: 'sent', isError: false });
+    await exec('gmail', 'send_draft', { draft_id: 'r1' }, options);
+    expect(gmailAction).toHaveBeenCalledWith(
+      'user-1',
+      'send_draft',
+      { draft_id: 'checked' },
+      null,
+      expect.any(Function),
+    );
+  });
 
   it('executes a github diff tool via the GitHub integration', async () => {
     stubDb({

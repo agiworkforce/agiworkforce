@@ -9,6 +9,8 @@ const AZURE_ARM_SCOPE_PREFIX = 'https://management.azure.com/';
 
 const OIDC_SCOPES: readonly string[] = ['openid', 'profile', 'email'];
 const OFFLINE_ACCESS_SCOPE = 'offline_access';
+/** What signs a person in and keeps them signed in. A provider may leave these out of a grant. */
+export const CONNECTOR_SIGN_IN_SCOPES: readonly string[] = [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE];
 const NO_SCOPE_PARAMETER: readonly string[] = Object.freeze([]);
 
 function google(...names: readonly string[]): string[] {

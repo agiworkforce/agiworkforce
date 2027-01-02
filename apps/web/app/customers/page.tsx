@@ -173,7 +173,6 @@ export default function CustomersPage() {
     <SitePage>
       <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-customers-title">
         <div className={styles['heroWords']}>
-          <p className="s-small s-soft">Customers</p>
           <h1 className="s-hero" id="agi-customers-title">
             Only written permission puts a name on this page.
           </h1>

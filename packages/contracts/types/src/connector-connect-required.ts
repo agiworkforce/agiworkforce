@@ -2,6 +2,12 @@ import { isInAppPath } from './safe-link-target';
 
 export const CONNECTOR_AUTHORIZATION_REQUIRED_KEY = 'agi_connector_authorization_required';
 
+/**
+ * The tool offered in place of a connector's tools when its sign-in or its permissions cannot
+ * run them. It is our own name for a button, so every label a person reads replaces it.
+ */
+export const CONNECTOR_RECONNECT_TOOL_NAME = 'agi_reconnect';
+
 export const CONNECTOR_OAUTH_START_PATH = '/api/connectors/oauth/start';
 
 export type ConnectorAuthorizationReason =

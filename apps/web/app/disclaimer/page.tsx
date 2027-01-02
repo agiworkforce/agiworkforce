@@ -22,7 +22,6 @@ export default function DisclaimerPage() {
     <Paper>
       <PaperHead
         id="agi-disclaimer-title"
-        eyebrow="Legal"
         title="Disclaimer."
         lede={
           <>

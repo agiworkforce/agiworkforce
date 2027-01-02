@@ -15,6 +15,7 @@ import {
   resolveConnectorAccessToken,
 } from '@/lib/connectors/oauth-access';
 import { getConnectorOAuthProvider } from '@/lib/connectors/oauth-registry';
+import { reconnectWouldAddScope } from '@/lib/connectors/tool-scope-requirements';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
   createDeadline,
@@ -882,7 +883,16 @@ export async function executeGraphTool(
     if (error instanceof GraphApiError && error.status === UNAUTHORIZED_STATUS) {
       return authorizationRequired(serverId, toolName, 'authorization_expired');
     }
-    if (error instanceof GraphApiError && error.status === FORBIDDEN_STATUS) {
+    // Graph answers 403 as well for a file or a site the person has no rights to, which no
+    // reconnect changes.
+    if (
+      error instanceof GraphApiError &&
+      error.status === FORBIDDEN_STATUS &&
+      reconnectWouldAddScope(
+        access.grantedScopes,
+        getConnectorOAuthProvider(serverId)?.scopes ?? [],
+      )
+    ) {
       return authorizationRequired(serverId, toolName, 'insufficient_scope');
     }
     if (error instanceof GraphWriteUnansweredError) {

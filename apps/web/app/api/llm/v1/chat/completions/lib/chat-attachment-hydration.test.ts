@@ -99,7 +99,7 @@ describe('hydrateChatAttachments', () => {
 
     expect(messages[0]?.content[1]).toMatchObject({
       type: 'text',
-      text: '[attached file: brief.pdf (application/pdf)]',
+      text: `[attached file: brief.pdf (application/pdf), id ${assetId}]`,
       x_native_document: {
         filename: 'brief.pdf',
         mediaType: 'application/pdf',
@@ -305,7 +305,7 @@ describe('hydrateChatAttachments', () => {
 
     expect(messages[0]?.content[0]).toEqual({
       type: 'text',
-      text: '[attached file: revenue.ipynb (application/x-ipynb+json)]',
+      text: `[attached file: revenue.ipynb (application/x-ipynb+json), id ${assetId}]`,
     });
     const part = messages[0]?.content[1] as unknown as {
       type: string;
@@ -532,7 +532,10 @@ describe('hydrateChatAttachments', () => {
 
     const parts = partsOf(messages[0]);
     expect(parts[0]).toEqual({ type: 'text', text: 'Compare these' });
-    expect(parts[1]).toEqual({ type: 'text', text: '[attached file: readable.txt (text/plain)]' });
+    expect(parts[1]).toEqual({
+      type: 'text',
+      text: `[attached file: readable.txt (text/plain), id ${goodId}]`,
+    });
     expect(parts[2]?.file?.filename).toBe('readable.txt');
     expect(Buffer.from(parts[2]!.file!.file_data!.split(',')[1]!, 'base64').toString()).toBe(
       'usable contents',
@@ -810,9 +813,15 @@ describe('hydrateChatAttachments', () => {
     await hydrateChatAttachments(messages, 'user-1', undefined, PAID_ATTACHMENTS_PER_MESSAGE, null);
 
     const parts = partsOf(messages[0]);
-    expect(parts[1]).toEqual({ type: 'text', text: '[attached file: notes.txt (text/plain)]' });
+    expect(parts[1]).toEqual({
+      type: 'text',
+      text: `[attached file: notes.txt (text/plain), id ${txtId}]`,
+    });
     expect(parts[2]?.file?.filename).toBe('notes.txt');
-    expect(parts[3]).toEqual({ type: 'text', text: '[attached file: report.csv (text/csv)]' });
+    expect(parts[3]).toEqual({
+      type: 'text',
+      text: `[attached file: report.csv (text/csv), id ${csvId}]`,
+    });
     expect(parts[4]?.file?.filename).toBe('report.csv');
   });
 
@@ -916,7 +925,7 @@ describe('hydrateChatAttachments', () => {
     await hydrateChatAttachments(messages, 'user-1', undefined, PAID_ATTACHMENTS_PER_MESSAGE, null);
 
     expect(partsOf(messages[0])).toEqual([
-      { type: 'text', text: '[attached file: report.csv (text/csv)]' },
+      { type: 'text', text: `[attached file: report.csv (text/csv), id ${assetId}]` },
       {
         type: 'file',
         file: {
@@ -1444,7 +1453,10 @@ describe('hydrateChatAttachments, deciding from the recorded size before reading
 
       const parts = partsOf(messages[0]);
       expect(parts[0]).toEqual(unavailable('broken.txt', UNREADABLE));
-      expect(parts[1]).toEqual({ type: 'text', text: '[attached file: later.txt (text/plain)]' });
+      expect(parts[1]).toEqual({
+        type: 'text',
+        text: expect.stringMatching(/^\[attached file: later\.txt \(text\/plain\), id .+\]$/),
+      });
       expect(parts[2]?.file?.filename).toBe('later.txt');
       expect(readPathnames()).toEqual([pathnameOf(broken), pathnameOf(later)]);
     },
@@ -1502,7 +1514,10 @@ describe('hydrateChatAttachments, deciding from the recorded size before reading
         await run;
         const parts = partsOf(messages[0]);
         expect(parts[0]).toEqual(unavailable('broken.txt', UNREADABLE));
-        expect(parts[1]).toEqual({ type: 'text', text: '[attached file: big.txt (text/plain)]' });
+        expect(parts[1]).toEqual({
+          type: 'text',
+          text: expect.stringMatching(/^\[attached file: big\.txt \(text\/plain\), id .+\]$/),
+        });
         expect(parts[2]?.file?.filename).toBe('big.txt');
         expect(parts[3]).toEqual(unavailable('small.txt', OVER_BUDGET));
       }

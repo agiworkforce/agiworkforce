@@ -723,6 +723,22 @@
     "continuesWhenConnected": "Cette réponse reprendra une fois {{app}} connecté, sauf si elle a déjà modifié quelque chose.",
     "retryAfterConnect": "Après la connexion, relancez cette demande."
   },
+  "connectorConnect": {
+    "cannotConnect": "{{app}} ne peut pas être connecté ici",
+    "connect": "Connecter {{app}}",
+    "reconnect": "Reconnecter {{app}}",
+    "needsPermission": "{{app}} a besoin d’autres autorisations",
+    "notSetUp": "La connexion à {{app}} n’est pas configurée ici.",
+    "notConnected": "Cela nécessite votre compte {{app}}, qui n’est pas encore connecté.",
+    "expired": "Votre connexion à {{app}} a expiré ou a été révoquée.",
+    "missingPermission": "{{app}} est connecté, mais sans une autorisation nécessaire ici.",
+    "rejected": "{{app}} n’accepte plus la connexion enregistrée.",
+    "willRequest": "Autorisations qui seront demandées",
+    "wouldRequest": "Autorisations qui seraient demandées",
+    "requestedPermissions": "Autorisations demandées",
+    "morePermissions": "+{{number}} de plus",
+    "retryTurn": "Relancer cette demande"
+  },
   "homeStarters": {
     "label": "Suggestions",
     "image": {
@@ -1039,7 +1055,18 @@
       "path": "chemin",
       "query": "recherche",
       "description": "description",
-      "body": "texte"
+      "body": "texte",
+      "cc": "cc",
+      "bcc": "cci",
+      "files": "fichiers",
+      "starts": "début",
+      "ends": "fin"
+    },
+    "mail": {
+      "draftUnread": "Les destinataires, l’objet et le texte n’ont pas pu être lus dans {{service}}, donc rien ne sera envoyé.",
+      "replyUnread": "Les destinataires et l’objet n’ont pas pu être lus dans {{service}}, donc rien ne sera envoyé.",
+      "filesUnread": "Les fichiers joints n’ont pas pu être lus dans {{service}}.",
+      "cut": "Le texte est plus long que ce qui est affiché ici."
     }
   },
   "approvalMode": {

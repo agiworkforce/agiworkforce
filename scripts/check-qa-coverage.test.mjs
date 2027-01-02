@@ -14,6 +14,7 @@ import { createGraph } from './qa/lib/imports.mjs';
 import { CUES, replyTo } from './qa/lib/model-replies.mjs';
 import { calledPaths, matchesRoute, namedPaths } from './qa/lib/routes.mjs';
 import { readControls, sharedConstants } from './qa/lib/source-controls.mjs';
+import { collectService } from './qa/lib/service.mjs';
 import { ACTIONS, EDGE_CASES, FLOW_PARTS, namesLabel, parseSpec } from './qa/lib/specs.mjs';
 import { createModelServer, webEnvironment } from './qa/model-server.mjs';
 import { MODES, createGate } from './qa/network-gate.mjs';
@@ -303,6 +304,23 @@ test('a component is on screen when a page draws it, not when an index file name
     return [`${base}.ts`, `${base}.tsx`].find((file) => fs.existsSync(file)) ?? null;
   });
   assert.deepEqual(dependencies(path.join(folder, 'page.tsx')), [path.join(folder, 'Used.tsx')]);
+});
+
+test('a mail the server sends counts, and the question that shows somebody their own mail does not', (t) => {
+  const folder = fs.mkdtempSync(path.join(process.env.TMPDIR ?? '/tmp', 'qa-service-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const lib = path.join(folder, 'apps/web/lib');
+  fs.mkdirSync(lib, { recursive: true });
+  fs.mkdirSync(path.join(folder, 'apps/web/app/api'), { recursive: true });
+  fs.writeFileSync(
+    path.join(lib, 'mail.ts'),
+    `export function readyEmail() { return { subject: 'Ready', text: 'It is ready' }; }
+     export function shown(): ToolApprovalMail { return { subject: 'Yours', text: 'Your words' }; }`,
+  );
+  assert.deepEqual(
+    collectService(folder).entries.map(({ id }) => id),
+    ['email:web/mail-ready-email'],
+  );
 });
 
 test('the index is written only when it is asked for without options', () => {

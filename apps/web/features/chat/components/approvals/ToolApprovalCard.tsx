@@ -36,6 +36,7 @@ const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
 export interface ToolApprovalCardProps {
   toolCallId: string;
+  toolName?: string;
   label: string;
   /** The question itself, when the action can be asked in plain words. */
   question?: string;
@@ -61,6 +62,7 @@ export interface ToolApprovalCardProps {
 
 export function ToolApprovalCard({
   toolCallId,
+  toolName,
   label,
   question = `${label}?`,
   connectorName,
@@ -173,7 +175,7 @@ export function ToolApprovalCard({
       </div>
 
       <ToolApprovalChange label={label} className="min-h-12 flex-auto">
-        <ToolApprovalActionDetails parameters={parameters} />
+        <ToolApprovalActionDetails toolName={toolName} parameters={parameters} request={request} />
         {expiresAt && !expired && timeLeft <= EXPIRY_SHOWN_WITHIN_MS ? (
           <p className="mt-3 text-muted-foreground">
             {t('approval.expires', 'Expires {{time}}', { time: EXPIRY_FORMAT.format(expiresAt) })}

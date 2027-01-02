@@ -207,7 +207,6 @@ export default function DataUsePage() {
     <Paper>
       <PaperHead
         id="agi-data-use-title"
-        eyebrow="Legal"
         title="How we use your data."
         lede={
           <>

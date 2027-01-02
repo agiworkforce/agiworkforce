@@ -68,7 +68,6 @@ export default async function ReferralWelcomePage() {
           aria-labelledby="agi-referral-welcome-title"
         >
           <div className={styles['words']}>
-            <p className={styles['kind']}>Invitation</p>
             <h1 className="s-h1" id="agi-referral-welcome-title">
               {invited ? 'A friend invited you to AGI.' : 'Your invite did not reach this browser.'}
             </h1>

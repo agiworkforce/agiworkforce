@@ -7353,13 +7353,17 @@ export function useResolveToolApproval(
 
         const assistantMessage = findConversationMessage(turn.conversationId, assistantMessageId);
         const assistantContent = assistantMessage?.content ?? '';
-        const toolApprovals = turn.calls.map((c) => ({
-          tool_call_id: c.toolCallId,
-          decision: turn.decisions.get(c.toolCallId) ?? 'rejected',
-          ...(c.actionHash ? { action_hash: c.actionHash } : {}),
-        }));
-
         const seedTools = assistantMessage?.metadata?.tools;
+        const toolApprovals = turn.calls.map((c) => {
+          const mailHash = seedTools?.find((tool) => tool.toolCallId === c.toolCallId)
+            ?.approvalRequest?.mail?.hash;
+          return {
+            tool_call_id: c.toolCallId,
+            decision: turn.decisions.get(c.toolCallId) ?? 'rejected',
+            ...(c.actionHash ? { action_hash: c.actionHash } : {}),
+            ...(mailHash ? { mail_hash: mailHash } : {}),
+          };
+        });
 
         startStreaming(assistantMessageId, turn.conversationId);
         setLoading(true, turn.conversationId);

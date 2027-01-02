@@ -720,6 +720,22 @@
     "continuesWhenConnected": "{{app}}이(가) 연결되면 이 답변이 이어집니다. 이미 변경한 내용이 있으면 이어지지 않습니다.",
     "retryAfterConnect": "연결한 후 이 요청을 다시 실행하세요."
   },
+  "connectorConnect": {
+    "cannotConnect": "여기서는 {{app}}을(를) 연결할 수 없습니다",
+    "connect": "{{app}} 연결",
+    "reconnect": "{{app}} 다시 연결",
+    "needsPermission": "{{app}}에 추가 권한이 필요합니다",
+    "notSetUp": "여기에는 {{app}} 로그인이 설정되어 있지 않습니다.",
+    "notConnected": "이 작업에는 아직 연결되지 않은 {{app}} 계정이 필요합니다.",
+    "expired": "{{app}} 로그인이 만료되었거나 취소되었습니다.",
+    "missingPermission": "{{app}}이(가) 연결되어 있지만 이 작업에 필요한 권한이 없습니다.",
+    "rejected": "{{app}}이(가) 저장된 로그인을 더 이상 허용하지 않습니다.",
+    "willRequest": "요청할 권한",
+    "wouldRequest": "요청했을 권한",
+    "requestedPermissions": "요청된 권한",
+    "morePermissions": "외 {{number}}개",
+    "retryTurn": "이 요청 다시 시도"
+  },
   "homeStarters": {
     "label": "추천",
     "image": {
@@ -1036,7 +1052,18 @@
       "path": "경로",
       "query": "검색어",
       "description": "설명",
-      "body": "본문"
+      "body": "본문",
+      "cc": "참조",
+      "bcc": "숨은 참조",
+      "files": "파일",
+      "starts": "시작",
+      "ends": "종료"
+    },
+    "mail": {
+      "draftUnread": "{{service}}에서 받는 사람, 제목, 본문을 읽지 못해 아무것도 보내지 않습니다.",
+      "replyUnread": "{{service}}에서 받는 사람과 제목을 읽지 못해 아무것도 보내지 않습니다.",
+      "filesUnread": "{{service}}에서 첨부 파일을 읽지 못했습니다.",
+      "cut": "본문이 여기에 표시된 것보다 깁니다."
     }
   },
   "approvalMode": {
