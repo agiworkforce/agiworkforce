@@ -60,7 +60,7 @@ class Budget {
           createElement: (...made) => {
             if (this.elements-- <= 0) throw new RangeError('The HTML has too many elements.');
             const element = defaultTreeAdapter.createElement(...made);
-            if (element.tagName === 'documentmock') whole = element;
+            if (element.tagName === 'documentmock') whole ??= element;
             return element;
           },
           appendChild: (parent, child) => {

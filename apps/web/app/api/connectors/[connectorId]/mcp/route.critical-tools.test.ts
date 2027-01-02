@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 const mocks = vi.hoisted(() => ({
   callTool: vi.fn(),
   permissions: vi.fn(),
+  connectorId: 'custom-abc',
   catalogTools: [] as Array<{ toolName: string; annotations?: Record<string, unknown> }>,
 }));
 
@@ -37,7 +38,7 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   withUserConnectorMcpHandle: vi.fn(
     async (_userId: string, _ref: string, run: (connection: unknown) => unknown) =>
       run({
-        connectorId: 'custom-abc',
+        connectorId: mocks.connectorId,
         handle: { callTool: mocks.callTool, catalog: { tools: mocks.catalogTools } },
       }),
   ),
@@ -66,12 +67,12 @@ type ConnectorToolPermissionsModule =
 type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
 type McpStateStoreModule = typeof import('@/lib/connectors/mcp-state-store');
 
-function callTool(name: string, approved = false) {
+function callTool(name: string, approved = false, args: Record<string, unknown> = {}) {
   return POST(
     new NextRequest('http://localhost/api/connectors/custom-abc/mcp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ operation: 'callTool', name, arguments: {}, approved }),
+      body: JSON.stringify({ operation: 'callTool', name, arguments: args, approved }),
     }),
     { params: Promise.resolve({ connectorId: 'custom-abc' }) },
   );
@@ -80,6 +81,7 @@ function callTool(name: string, approved = false) {
 describe('POST /api/connectors/[connectorId]/mcp, critical tools', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.connectorId = 'custom-abc';
     mocks.callTool.mockResolvedValue({ content: [] });
     mocks.permissions.mockResolvedValue(
       connectorToolPermissionsFromEntries([
@@ -103,6 +105,24 @@ describe('POST /api/connectors/[connectorId]/mcp, critical tools', () => {
     const response = await callTool('purge', true);
     expect(await response.json()).toMatchObject({ approvalRequired: false });
     expect(mocks.callTool).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['send_message', { draftId: 'r1', to: ['ada@example.test'] }],
+    ['reply', { messageId: 'm1', body: 'Yes.' }],
+  ])('never sends an email %s only names by id', async (name, args) => {
+    mocks.connectorId = 'gmail';
+    mocks.permissions.mockResolvedValue(
+      connectorToolPermissionsFromEntries([
+        { connectorId: 'gmail', toolName: name, level: 'allow' },
+      ]),
+    );
+    for (const approved of [false, true]) {
+      const response = await callTool(name, approved, args);
+      expect(response.status).toBe(403);
+      expect(JSON.stringify(await response.json())).toContain('the email was not shown first');
+    }
+    expect(mocks.callTool).not.toHaveBeenCalled();
   });
 
   it('still honours a saved allow for a tool that is not critical', async () => {
